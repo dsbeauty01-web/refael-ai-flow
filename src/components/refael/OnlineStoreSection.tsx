@@ -15,28 +15,28 @@ const DEMO_STORE = 'https://refael-widget.onrender.com/shop';
 
 const BENEFITS = [
   {
-    he: 'מכיר את המוצרים שלכם (קטלוג, מחירים, מלאי)',
-    en: 'Knows your products (catalog, prices, stock)',
+    he: 'מדברת עם קונים עם פנים וקול אמיתיים',
+    en: 'Talks to shoppers with a real face and voice',
   },
   {
-    he: 'ממליץ על הפריטים הנכונים',
-    en: 'Recommends the right items',
+    he: 'מכירה את המוצרים וממליצה על הנכונים',
+    en: 'Knows your products and recommends the right ones',
   },
   {
-    he: 'מקשר ישירות למוצר',
-    en: 'Links straight to the product',
+    he: 'מקשרת ישירות למוצר ולשלב התשלום',
+    en: 'Links straight to the product and to checkout',
   },
   {
-    he: 'עונה על מידות, משלוחים והחזרות מתוך המידע של החנות',
-    en: 'Answers sizes, shipping and returns from your store facts',
+    he: 'עונה על שאלות משלוח, החזרות ומידות',
+    en: 'Answers shipping, returns and size questions',
   },
   {
-    he: 'שולח קונים לשלב התשלום בלחיצה אחת',
-    en: 'Sends shoppers to checkout with one tap',
+    he: 'מתריעה לכם כשמישהו רוצה לקנות או כשהיא לא יודעת לענות',
+    en: 'Notifies you when someone wants to buy or asks something it can\u2019t answer',
   },
   {
-    he: 'לוכד ליד כשאין לו את התשובה',
-    en: "Catches leads when it doesn't know the answer",
+    he: 'לוכדת את פרטי הקונים כלידים',
+    en: 'Catches shopper details as leads',
   },
 ];
 
@@ -55,12 +55,12 @@ export default function OnlineStoreSection() {
             <h2
               className={`mt-3 ${fontDisplay} text-[clamp(2.25rem,5vw,3.5rem)] leading-[1.1] text-ink max-w-[22ch]`}
             >
-              {pick('עוזרת קניות AI לחנות אונליין', 'An AI shopping assistant for your online store')}
+              {pick('עוזרת מכירות AI עם פנים לחנות אונליין', 'AI sales assistant with a face for online stores')}
             </h2>
             <p className="mt-4 text-[1.05rem] text-muted-foreground max-w-[60ch] leading-[1.7]">
               {pick(
-                'היא מכירה את המוצרים שלכם, עונה לקונים תוך שניות ושולחת אותם לשלב התשלום. עובד עם Shopify.',
-                'It knows your products, answers shoppers in seconds and sends them to checkout. Works with Shopify.'
+                'פרצוף מדבר בחנות שלכם שמכיר את המוצרים, ממליץ עליהם בקול ושולח קונים לשלב התשלום. מתחבר ל-Shopify.',
+                'A talking face on your store that knows your products, recommends them by voice and sends shoppers to checkout. Connects to Shopify.'
               )}
             </p>
           </FadeUp>

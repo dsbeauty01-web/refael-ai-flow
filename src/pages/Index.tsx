@@ -15,6 +15,7 @@ import About from '@/components/refael/About';
 import LeadForm from '@/components/refael/LeadForm';
 import SiteLayout from '@/components/site/SiteLayout';
 import ProductsGrid from '@/components/site/ProductsGrid';
+import OnlineStoreSection from '@/components/refael/OnlineStoreSection';
 import { useSeo } from '@/components/site/Seo';
 import { SHOW_PRICES } from '@/config/site';
 
@@ -33,6 +34,7 @@ const Index = () => {
     <SiteLayout sections={SECTIONS}>
       <Hero />
       <ProductsGrid />
+      <OnlineStoreSection />
       <CapabilitiesShowcase />
       <AvatarsSection />
       <LiveProof />

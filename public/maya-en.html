@@ -6,7 +6,7 @@
 <title>Maya | the AI character that sells on live</title>
 <meta name="description" content="A live AI character that answers every viewer by name, out loud. Send a product photo and watch her present it.">
 <meta name="robots" content="noindex,follow">
-<link rel="canonical" href="https://refael-ai-flow.lovable.app/live-selling?lang=en">
+<link rel="canonical" href="https://refael-ai-flow.lovable.app/live?lang=en">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Refael.ai">
 <meta property="og:title" content="Your bot is asleep. Maya sells.">
@@ -21,7 +21,7 @@
   // Moved into the main site. Keep the visitor's ?utm/fbclid and #hash.
   (function () {
     var clean = false;
-    var to = clean ? "" : "/live-selling";
+    var to = clean ? "" : "/live";
     var p = new URLSearchParams(location.search);
     if (!p.has('lang')) p.set('lang', "en");
     var q = p.toString();
@@ -31,6 +31,6 @@
 <style>html,body{margin:0;background:#080B12;color:#E8EEF7;font:16px system-ui,sans-serif}a{color:#00B8D9}main{min-height:100vh;display:grid;place-items:center}</style>
 </head>
 <body>
-<main><a href="/live-selling?lang=en">Continue</a></main>
+<main><a href="/live?lang=en">Continue</a></main>
 </body>
 </html>

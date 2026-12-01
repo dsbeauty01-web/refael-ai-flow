@@ -10,12 +10,12 @@ import { captureUtm } from "@/lib/analytics";
 import Index from "./pages/Index";
 
 // Home loads with the bundle; every other page is its own chunk.
-const LiveSelling = lazy(() => import("./pages/LiveSelling"));
 const Landing = lazy(() => import("./pages/Landing"));
-const AgentPage = lazy(() => import("./pages/AgentPage"));
 const Maya = lazy(() => import("./pages/Maya"));
 const Voices = lazy(() => import("./pages/Voices"));
-const Clinics = lazy(() => import("./pages/Clinics"));
+const Stores = lazy(() => import("./pages/Stores"));
+const Services = lazy(() => import("./pages/Services"));
+const Live = lazy(() => import("./pages/Live"));
 const Legal = lazy(() => import("./pages/Legal"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
@@ -47,26 +47,29 @@ const App = () => {
           <Suspense fallback={<Blank />}>
             <Routes>
               <Route path="/" element={<Index />} />
-              <Route path="/live-selling" element={<LiveSelling />} />
+              <Route path="/stores" element={<Stores />} />
+              <Route path="/services" element={<Services />} />
+              <Route path="/live" element={<Live />} />
               <Route path="/live-avatar" element={<Maya />} />
-              <Route path="/customer-service" element={<AgentPage />} />
               <Route path="/ai-avatar" element={<Landing />} />
               <Route path="/brand-character" element={<Landing />} />
               <Route path="/avatar-videos" element={<Landing />} />
               <Route path="/voices" element={<Voices />} />
-              <Route path="/clinics" element={<Clinics />} />
               <Route path="/legal/:slug" element={<Legal />} />
 
-              {/* moved pages */}
+              {/* moved pages (Dec 2026 restructure: stores / services / live) */}
+              <Route path="/clinics" element={<Moved to="/services" />} />
+              <Route path="/customer-service" element={<Moved to="/services" />} />
+              <Route path="/live-selling" element={<Moved to="/live" />} />
               <Route path="/maya" element={<Moved to="/live-avatar" />} />
-              <Route path="/maya-en" element={<Moved to="/live-selling" lang="en" />} />
-              <Route path="/maya-th" element={<Moved to="/live-selling" lang="th" />} />
-              <Route path="/ai-live-host" element={<Moved to="/live-selling" />} />
+              <Route path="/maya-en" element={<Moved to="/live" lang="en" />} />
+              <Route path="/maya-th" element={<Moved to="/live" lang="th" />} />
+              <Route path="/ai-live-host" element={<Moved to="/live" />} />
               <Route path="/ai-avatar-business" element={<Moved to="/ai-avatar" />} />
               <Route path="/ai-brand-character" element={<Moved to="/brand-character" />} />
               <Route path="/privacy" element={<Moved to="/legal/privacy" />} />
-              <Route path="/noa" element={<Moved to="/customer-service" />} />
-              <Route path="/live-agent" element={<Moved to="/customer-service" />} />
+              <Route path="/noa" element={<Moved to="/services" />} />
+              <Route path="/live-agent" element={<Moved to="/services" />} />
 
               <Route path="*" element={<NotFound />} />
             </Routes>

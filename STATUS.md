@@ -3,6 +3,17 @@
 _Last update: 2026-11-12 (/customer-service v2: video-first, new ₪99 to ₪790 price ladder)._
 Live: https://refael-ai-flow.lovable.app · Repo is the source of truth; Lovable builds `main` when you hit Publish.
 
+## Dec 1 2026 restructure (current)
+
+`/` hub (one promise, three doors) · `/stores` flagship (English only for now; $69 / ₪249 a month after a free 14-day pilot) ·
+`/services` (was /clinics; 10 days free then ₪390) · `/live` (merged /live-selling + /maya.html: AI host alone + AI co-host).
+Redirects: /clinics, /customer-service, /noa, /live-agent -> /services; /live-selling, /ai-live-host, maya*.html -> /live.
+Pages: `src/pages/{Index,Stores,Services,Live}.tsx`. Shared: `site/AdVideo.tsx` (lazy ad clip + sound), `site/WaButton.tsx`.
+Videos: `public/videos/` (store ads from maya-lt lane/widget-gateway release/reels/store-ads-2026-12-01, end cards and the
+"8 seconds" hook trimmed; co-host clips from lane/motion-transfer). The clips still show and say the character's name in the
+widget header and audio; the page copy never does. AgentPage/LiveSelling files are now unrouted (kept for reference).
+The table below is the older map.
+
 ## Pages (site map)
 
 | URL | What | File |

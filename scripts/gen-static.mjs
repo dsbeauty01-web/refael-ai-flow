@@ -50,17 +50,17 @@ const OG = `${SITE}/og/site-he.jpg`;
 const LS = l => `${SITE}/og/live-selling-${l}.jpg`;
 const STUBS = [
   // maya.html is special: /maya (clean URL, old flagship nav link) -> /live-avatar,
-  // /maya.html (funnel link in posts and DMs) -> /live-selling.
-  { file: 'maya.html', to: '/live-selling', cleanTo: '/live-avatar', lang: 'he', dir: 'rtl', image: LS('he'),
+  // /maya.html (funnel link in posts and DMs) -> /live (Dec 2026).
+  { file: 'maya.html', to: '/live', cleanTo: '/live-avatar', lang: 'he', dir: 'rtl', image: LS('he'),
     title: 'מיה | דמות AI שמוכרת בשידור חי', ogt: 'הבוט שלך ישן. מיה מוכרת.',
     ogd: 'דמות AI בשידור חי שעונה לכל צופה בשם, בקול. שלחו תמונה של מוצר וראו אותה מציגה אותו.', go: 'להמשך' },
-  { file: 'maya-en.html', to: '/live-selling', addLang: 'en', lang: 'en', dir: 'ltr', image: LS('en'),
+  { file: 'maya-en.html', to: '/live', addLang: 'en', lang: 'en', dir: 'ltr', image: LS('en'),
     title: 'Maya | the AI character that sells on live', ogt: 'Your bot is asleep. Maya sells.',
     ogd: 'A live AI character that answers every viewer by name, out loud. Send a product photo and watch her present it.', go: 'Continue' },
-  { file: 'maya-th.html', to: '/live-selling', addLang: 'th', lang: 'th', dir: 'ltr',
+  { file: 'maya-th.html', to: '/live', addLang: 'th', lang: 'th', dir: 'ltr',
     title: 'พิธีกร AI | ตัวละคร AI ที่ขายของสดบนไลฟ์', ogt: 'บอทของคุณกำลังหลับ พิธีกร AI ขายของแทนคุณ',
     ogd: 'ตัวละคร AI สดที่ตอบผู้ชมทุกคนด้วยชื่อ ด้วยเสียง ส่งรูปสินค้ามาแล้วดูเธอนำเสนอ', go: 'ไปต่อ', image: LS('th') },
-  { file: 'ai-live-host.html', to: '/live-selling', lang: 'he', dir: 'rtl', image: LS('he'),
+  { file: 'ai-live-host.html', to: '/live', lang: 'he', dir: 'rtl', image: LS('he'),
     title: 'מנחה AI ללייב מכירות בפייסבוק | עונה לכל צופה בשם | Refael.ai',
     ogt: 'מנחה AI ללייב מכירות בפייסבוק | עונה לכל צופה בשם | Refael.ai',
     ogd: 'מנחה דיגיטלית שעולה ללייב, מציגה מוצרים ועונה לכל תגובה בצ׳אט בשם, בקול, תוך כ-5 שניות. 15 שידורים אמיתיים בפייסבוק.', go: 'להמשך' },

@@ -55,8 +55,8 @@ export default function SiteHeader({ sections: allSections = [] }: { sections?: 
     document.getElementById(href.slice(1))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
-  // Prices are shown on the website-agent page only; this link is in the header on every page.
-  const PRICING_PATH = '/customer-service';
+  // Prices live on /stores (FAQ + hero); this link is in the header on every page.
+  const PRICING_PATH = '/stores';
   const pricingLabel = pick('מחירים', 'Pricing', 'ราคา');
   const pricingTo = ownPricing ? `${pathname}#pricing` : `${PRICING_PATH}#pricing`;
   const onPricing = () => {

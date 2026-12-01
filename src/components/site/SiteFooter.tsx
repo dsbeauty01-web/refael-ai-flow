@@ -19,9 +19,7 @@ export default function SiteFooter() {
   const explore = [
     { to: '/', label: pick('עמוד הבית', 'Home', 'หน้าแรก') },
     { to: '/#how', label: pick('איך זה עובד', 'How it works', 'ทำงานอย่างไร') },
-    { to: '/#uses', label: pick('איפה זה עובד', 'Where it works', 'ใช้งานที่ไหน') },
-    { to: '/#faq', label: pick('שאלות נפוצות', 'FAQ', 'คำถามที่พบบ่อย') },
-    { to: '/#contact', label: pick('צרו קשר', 'Contact', 'ติดต่อเรา') },
+    { to: '/voices', label: pick('סוכני קול', 'Voice agents', 'เอเจนต์เสียง') },
   ];
 
   return (

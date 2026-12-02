@@ -1,4 +1,4 @@
-import { Link2, MessageSquareText, Mic, UserPlus, Hand, Languages } from 'lucide-react';
+import { Link2, Dices, Gift, Tag as TagIcon, CircleDot, MessageSquareText, Mic, UserPlus, Hand, Languages } from 'lucide-react';
 import SiteLayout from '@/components/site/SiteLayout';
 import AdVideo from '@/components/site/AdVideo';
 import WaButton from '@/components/site/WaButton';
@@ -18,6 +18,7 @@ const LIVE_SECTIONS = [
   { href: '#voices', he: 'עברית ואנגלית', en: 'English & Hebrew', th: 'English & Hebrew' },
   { href: '#clips', he: 'קליפים', en: 'Clips', th: 'Clips' },
   { href: '#cohost', he: 'מנחה שותפה', en: 'Co-host', th: 'Co-host' },
+  { href: '#games', he: 'משחקים בלייב', en: 'Live Games', th: 'Live Games' },
 ];
 
 const WA_TEXT = {
@@ -78,6 +79,18 @@ const TAG_LABEL: Record<Tag, { he: string; en: string }> = {
   test: { he: 'לייב בדיקה', en: 'Live test' },
   prerec: { he: 'קליפ מוכן מראש', en: 'Pre-recorded clip' },
 };
+
+const GAME_CARDS = [
+  { icon: Dices, he: { t: 'גלגל פרסים', d: 'כותבים מילה בתגובות, ספירה לאחור, הגלגל מסתובב והיא קוראת את שם הזוכה.' }, en: { t: 'Lottery wheel', d: 'Viewers comment a word, the countdown runs, the wheel spins and she calls the winner by name.' } },
+  { icon: CircleDot, he: { t: 'הגרלה בכדור זכוכית', d: 'השמות מהתגובות נופלים לכדור, היא מושיטה יד ומקריאה את הזוכה.' }, en: { t: 'Glass ball draw', d: 'Names from the comments drop into a glass ball. She reaches in and reads the winner.' } },
+  { icon: Gift, he: { t: 'מתנה למי שנשאר', d: 'כותבים ונשארים עד הסוף. זוכה אחד מקבל מוצר במתנה.' }, en: { t: 'Giveaway', d: 'Comment and stay to the end. One winner gets a free product.' } },
+  { icon: TagIcon, he: { t: 'מבצע בזק', d: 'התגובות ממלאות את הסרגל, המחיר יורד, והקונים נקראים בשמם עד שאזל המלאי.' }, en: { t: 'Flash deal', d: 'Comments fill the bar, the price drops, and buyers are called by name until it sells out.' } },
+];
+const GAME_POINTS = [
+  { he: 'הגרלה הוגנת ומתועדת', en: 'Fair draw, logged' },
+  { he: 'כל זוכה הוא ליד', en: 'Every winner is a lead' },
+  { he: 'המותג שלכם, הפרסים שלכם, בעברית או באנגלית', en: 'Your brand, your prizes, English or Hebrew' },
+];
 
 const Live = () => {
   const { isHebrew, pick } = useT();
@@ -251,6 +264,60 @@ const Live = () => {
               'This is what it looks like when you talk to her like a partner: a viewer asks about a vitamin C serum, and she answers by name and brings up a product card with the price from your catalog.'
             )}
           </p>
+        </div>
+      </section>
+
+      {/* live games add-on */}
+      <section id="games" className="mx-auto max-w-[1120px] scroll-mt-24 px-5 py-16">
+        <Eyebrow>{pick('תוסף למנחה AI או למנחה שותפה', 'Add-on for your AI host or co-host', 'Add-on for your AI host or co-host')}</Eyebrow>
+        <H2>{pick('Live Games: הופכים את הלייב לתוכנית משחקים', 'Live Games: turn your live into a game show')}</H2>
+        <Lead>
+          {pick(
+            'היא מסובבת, מגרילה ומורידה את המחיר, וקוראת לכל זוכה בשמו.',
+            'She spins, draws and drops the price, and calls every winner by name.'
+          )}
+        </Lead>
+        <div className="mt-10 grid items-start gap-10 md:grid-cols-[0.8fr_1.2fr]">
+          <div>
+            <AdVideo
+              src="/site/live-games-reel.mp4"
+              poster="/site/live-games-reel.jpg"
+              tag={pick('לייב בדיקה פרטי', 'Private live test', 'Private live test')}
+              label={pick('לייב בדיקה פרטי: גלגל, כדור זכוכית ומבצע בזק עד שאזל המלאי', 'Private live test: wheel, glass ball and flash deal until sold out', 'Private live test')}
+            />
+            <p className="mt-3 text-sm text-ink/55">{pick('לייב בדיקה פרטי. שמות הצופים הם שמות בדיקה.', 'Private live test. Viewer names are test names.', 'Private live test')}</p>
+          </div>
+          <div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {GAME_CARDS.map(({ icon: Icon, ...c }) => (
+                <div key={c.en.t} className="rounded-2xl border border-ink/12 p-5">
+                  <Icon className="h-5 w-5 text-ink/60" aria-hidden />
+                  <h3 className="mt-3 font-bold">{c[L].t}</h3>
+                  <p className="mt-1 text-sm leading-relaxed text-ink/65">{c[L].d}</p>
+                </div>
+              ))}
+            </div>
+            <p className="mt-4 text-sm text-ink/55">{pick('מכירה פומבית בלייב: בקרוב', 'Live auction: coming soon', 'Live auction: coming soon')}</p>
+            <ul className="mt-6 space-y-2">
+              {GAME_POINTS.map(p => (
+                <li key={p.en} className="text-[1.05rem]">{p[L]}</li>
+              ))}
+            </ul>
+            <div className="mt-6">
+              <p className="text-sm font-semibold text-ink/55">{pick('משדרת לערוצים שלכם', 'Streams to your channels', 'Streams to your channels')}</p>
+              <div className="mt-2 flex flex-wrap gap-2" dir="ltr">
+                {['Facebook', 'YouTube', 'TikTok*'].map(n => (
+                  <span key={n} className="rounded-full border border-ink/15 px-4 py-1.5 text-sm font-medium">{n}</span>
+                ))}
+              </div>
+              <p className="mt-2 text-xs text-ink/45">{pick('*לייב בטיקטוק דורש חשבון זכאי', '*TikTok LIVE needs an eligible account', '*TikTok LIVE needs an eligible account')}</p>
+            </div>
+            <p className="mt-6 text-sm text-ink/70">
+              {pick('מחיר התוסף: ', 'Add-on price: ', 'Add-on price: ')}
+              <span className="font-semibold">{pick('דברו איתנו', 'Ask us', 'Ask us')}</span>
+            </p>
+            <div className="mt-5">{cta('live_games')}</div>
+          </div>
         </div>
       </section>
 

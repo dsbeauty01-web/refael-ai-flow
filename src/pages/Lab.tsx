@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, Camera, Languages, Gamepad2, Ear, GitBranch, HeartHandshake, Building2, School, Smartphone, Mic } from 'lucide-react';
+import { ArrowRight, Camera, Languages, Gamepad2, Building2, School, Smartphone, Mic } from 'lucide-react';
 import SiteLayout from '@/components/site/SiteLayout';
 import AdVideo from '@/components/site/AdVideo';
 import WaButton from '@/components/site/WaButton';
@@ -24,11 +24,6 @@ const NOVA_POINTS = [
   { icon: Languages, he: 'מדברת עברית ואנגלית, בקול', en: 'Talks out loud, in Hebrew and English' },
 ];
 
-const STORY_POINTS = [
-  { icon: Ear, he: 'הילד מדבר, והדמויות מקשיבות ועונות', en: 'The child talks, and the characters listen and answer' },
-  { icon: GitBranch, he: 'הסיפור משתנה לפי הבחירות של הילד', en: 'The story changes with the child’s choices' },
-  { icon: HeartHandshake, he: 'ההורה מקבל סיכום קצר של מה שקרה', en: 'The parent gets a short recap of what happened' },
-];
 
 const FOR = [
   { icon: Building2, he: { t: 'עסקים', d: 'דמות חיה שמדברת עם הלקוחות שלכם, במראה ובקול של המותג.' }, en: { t: 'Businesses', d: 'A live character that talks to your customers, with your brand’s look and voice.' } },
@@ -96,19 +91,37 @@ const Lab = () => {
         </div>
       </Section>
 
-      {/* Stories that listen */}
+      {/* Stories that listen (concept video, not a working app) */}
       <Section id="stories">
-        <div className="grid items-center gap-10 md:grid-cols-[1fr_0.6fr]">
+        <div className="grid items-start gap-10 md:grid-cols-[1fr_0.6fr]">
           <div>
             <Eyebrow>{pick('סיפורים שמקשיבים', 'Stories that listen', 'Stories that listen')}</Eyebrow>
-            <H2>{pick('סיפור לילה שהילד משתתף בו', 'A bedtime story the child takes part in')}</H2>
+            <H2>{pick('סיפור שמשתנה לפי מה שהילד אומר', 'A story that changes with what the child says')}</H2>
             <Lead>
               {pick(
-                'סיפורים אינטראקטיביים לילדים עם דמויות AI. הילד עונה, סופר ובוחר דרך, והדמויות ממשיכות מתוך מה שאמר. בפיתוח.',
-                'Interactive kids stories with AI characters. The child answers, counts and picks a path, and the characters carry on from what the child said. In development.'
+                'הילד אומר מה יקרה עכשיו, והסיפור משתנה בזמן אמת. גם כשהתשובה לא הייתה ברשימה: הינשוף שואל ״אדום או כחול?״, הילדה עונה ״סגול!״, והיער נצבע בסגול. בסוף, ההורה מקבל כרטיס קצר עם מה שהילד עשה בסיפור.',
+                'The child says what happens next, and the story changes live. Even when the answer was not on the list: the owl offers red or blue, she says "Purple!", and the forest turns purple. At the end, the parent gets a short card of what the child did.'
               )}
             </Lead>
-            {points(STORY_POINTS)}
+            <p className="mt-5 max-w-[60ch] leading-relaxed text-ink/70">
+              {pick(
+                'יש סרטונים אינטראקטיביים שבהם לוחצים על א׳ או ב׳. כאן הסיפור מקשיב לקול של הילד, ויכול להגיד כן גם לתשובה שאף אחד לא תכנן.',
+                'Click A-or-B interactive videos already exist. This one listens to the child’s voice, and can say yes to an answer nobody planned.'
+              )}
+            </p>
+            <p className="mt-5 max-w-[60ch] leading-relaxed text-ink/70">
+              {pick(
+                'להורים, למורים, לסופרי ילדים ולהוצאות לאור, ולמותגי חינוך וצעצועים. אנחנו בונים לכם סיפור בהתאמה אישית, עם הדמות שלכם והשיעור שלכם: ספירה, צבעים, מילים באנגלית או סיפור לפני השינה.',
+                'For parents, teachers, kids’ authors and publishers, and education and toy brands. We build a custom story for you, with your own character and your own lesson: counting, colours, English words or bedtime.'
+              )}
+            </p>
+            <div className="mt-7">
+              <WaButton
+                text={pick('היי רפאל, אני רוצה סיפור שמקשיב. בשביל: ', 'Hi Refael, I want a story that listens. It is for: ')}
+                label={pick('רוצים סיפור כזה לילדים, לכיתה או למותג? דברו איתנו', 'Want a story like this for your kids, class or brand? Talk to us')}
+                source="lab_stories"
+              />
+            </div>
           </div>
           <AdVideo
             src="/videos/lab-stories.mp4"

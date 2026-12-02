@@ -4,6 +4,7 @@ import AdVideo from '@/components/site/AdVideo';
 import WaButton from '@/components/site/WaButton';
 import { useSeo } from '@/components/site/Seo';
 import { useT } from '@/components/refael/i18n';
+import { Eyebrow, H2, Lead } from '@/components/site/kit';
 
 /**
  * /live — AI live selling, merged from /live-selling and /maya.html (Dec 2026).
@@ -11,6 +12,13 @@ import { useT } from '@/components/refael/i18n';
  * Offer: a free pilot live. Copy rules: no character names, say "live test" (not "viewers"),
  * no alerts by phone/WhatsApp, no result numbers.
  */
+
+const LIVE_SECTIONS = [
+  { href: '#host', he: 'מנחה לבד', en: 'AI host', th: 'AI host' },
+  { href: '#voices', he: 'עברית ואנגלית', en: 'English & Hebrew', th: 'English & Hebrew' },
+  { href: '#clips', he: 'קליפים', en: 'Clips', th: 'Clips' },
+  { href: '#cohost', he: 'מנחה שותפה', en: 'Co-host', th: 'Co-host' },
+];
 
 const WA_TEXT = {
   he: 'היי רפאל, אני רוצה לייב פיילוט חינם עם מנחה AI. מה אני מוכר/ת: ',
@@ -30,6 +38,47 @@ const COHOST_POINTS = [
   { icon: Languages, he: 'בעברית ובאנגלית', en: 'In English and Hebrew' },
 ];
 
+
+/** Restored from /live-selling (Nov 2026). Every clip keeps its true tag: real live, live test or pre-recorded. */
+type Tag = 'real' | 'test' | 'prerec';
+const GALLERY: { src: string; poster: string; tag: Tag; he: { t: string; d: string }; en: { t: string; d: string } }[] = [
+  {
+    src: '/site/maya-live-test.mp4', poster: '/site/maya-live-test.jpg', tag: 'test',
+    he: { t: 'פותחת את התיק', d: 'מבקשים לראות את התיק מקרוב. היא עונה בשם, בקול, ופותחת אותו.' },
+    en: { t: 'Opens the bag', d: 'Someone asks to see the bag up close. She answers by name, out loud, and opens it.' },
+  },
+  {
+    src: '/site/daniel-live-test.mp4', poster: '/site/daniel-live-test.jpg', tag: 'test',
+    he: { t: 'אוזניות', d: 'צופה כותב ״תשים אחת באוזן״, והוא עונה בשם ומראה.' },
+    en: { t: 'Earbuds', d: 'A viewer types "put one in your ear". He answers by name and shows it.' },
+  },
+  {
+    src: '/site/nova-live-test.mp4', poster: '/site/nova-live-test.jpg', tag: 'test',
+    he: { t: 'ערכת מדע לילדים', d: 'דמות מונפשת מציגה ערכה ומקרבת אותה למצלמה כשמבקשים.' },
+    en: { t: 'Kids science kit', d: 'An animated host presents a kit and holds it up close when asked.' },
+  },
+  {
+    src: '/site/zara-skinread.mp4', poster: '/site/zara-skinread.jpg', tag: 'prerec',
+    he: { t: 'קוראת את העור', d: 'צופה שולחת תמונה, והמנחה מסמנת אזור T שמנוני ולחיים יבשות.' },
+    en: { t: 'Reads your skin', d: 'A viewer sends a photo and the host points out an oily T-zone and dry cheeks.' },
+  },
+  {
+    src: '/site/maya-gallery.mp4', poster: '/site/maya-gallery.jpg', tag: 'prerec',
+    he: { t: 'סיור בגלריה', d: 'המנחה מציגה ציור ועונה לצופים שמברכים אותה.' },
+    en: { t: 'Gallery tour', d: 'The host presents a painting and answers viewers who greet her.' },
+  },
+  {
+    src: '/site/thai-host-live.mp4', poster: '/site/thai-host-live.jpg', tag: 'prerec',
+    he: { t: 'לייב בתאית', d: 'מנחה תאית מציגה בדים במסך של אפליקציית לייב.' },
+    en: { t: 'Thai live', d: 'A Thai host shows fabrics on a live-app screen.' },
+  },
+];
+const TAG_LABEL: Record<Tag, { he: string; en: string }> = {
+  real: { he: 'שידור חי אמיתי', en: 'Real live' },
+  test: { he: 'לייב בדיקה', en: 'Live test' },
+  prerec: { he: 'קליפ מוכן מראש', en: 'Pre-recorded clip' },
+};
+
 const Live = () => {
   const { isHebrew, pick } = useT();
   const L = isHebrew ? 'he' : 'en';
@@ -41,7 +90,7 @@ const Live = () => {
   const realLive = pick('שידור חי אמיתי', 'Real live', 'Real live');
 
   return (
-    <SiteLayout whatsappMessage={WA_TEXT[L]}>
+    <SiteLayout sections={LIVE_SECTIONS} whatsappMessage={WA_TEXT[L]}>
       {/* hero */}
       <section className="mx-auto max-w-[1120px] px-5 pt-28 pb-14 md:pt-36">
         <div className="mx-auto max-w-[820px] text-center">
@@ -109,6 +158,60 @@ const Live = () => {
         </div>
       </section>
 
+
+      {/* restored: the AI host in Hebrew and English */}
+      <section id="voices" className="mx-auto max-w-[1120px] scroll-mt-24 px-5 py-16">
+        <Eyebrow>{pick('שמעו אותה', 'Hear her', 'Hear her')}</Eyebrow>
+        <H2>{pick('אותה מנחה, בעברית ובאנגלית', 'The same host, in English and Hebrew')}</H2>
+        <Lead>
+          {pick(
+            'מכירה בלייב עם קול טבעי ושפתיים מסונכרנות. לחצו על הרמקול כדי לשמוע.',
+            'Live selling with a natural voice and lips in sync. Tap the speaker to hear her.'
+          )}
+        </Lead>
+        <div className="mt-10 grid grid-cols-2 gap-5 md:grid-cols-4">
+          <figure>
+            <AdVideo src="/maya/nova-he.mp4" poster="/maya/nova-he.jpg" tag={pick('קליפ מוכן מראש', 'Pre-recorded clip')} label="מנחה מונפשת מוכרת ערכת מדע, בעברית" />
+            <figcaption className="mt-3 text-sm text-ink/60">{pick('מוצרי ילדים, בעברית', 'Kids products, in Hebrew')}</figcaption>
+          </figure>
+          <figure>
+            <AdVideo src="/maya/nova-en.mp4" poster="/maya/nova-en.jpg" tag={pick('קליפ מוכן מראש', 'Pre-recorded clip')} label="An animated host sells a science kit, in English" />
+            <figcaption className="mt-3 text-sm text-ink/60">{pick('מוצרי ילדים, באנגלית', 'Kids products, in English')}</figcaption>
+          </figure>
+          <figure>
+            <AdVideo src="/agent/talk-he.mp4" poster="/agent/talk.jpg" ratio="4/5" label="המנחה מדברת בעברית" />
+            <figcaption className="mt-3 text-sm text-ink/60">{pick('מנחה מציאותית, בעברית', 'Realistic host, in Hebrew')}</figcaption>
+          </figure>
+          <figure>
+            <AdVideo src="/agent/talk-en.mp4" poster="/agent/talk.jpg" ratio="4/5" label="The host speaks English" />
+            <figcaption className="mt-3 text-sm text-ink/60">{pick('מנחה מציאותית, באנגלית', 'Realistic host, in English')}</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      {/* restored: more hosts, more products */}
+      <section id="clips" className="mx-auto max-w-[1120px] scroll-mt-24 px-5 py-16">
+        <Eyebrow>{pick('עוד קליפים', 'More clips', 'More clips')}</Eyebrow>
+        <H2>{pick('עוד מנחים, עוד מוצרים', 'More hosts, more products')}</H2>
+        <Lead>
+          {pick(
+            'כל קליפ מסומן: שידור חי אמיתי, לייב בדיקה או קליפ מוכן מראש. לחצו על הרמקול כדי לשמוע.',
+            'Every clip is labeled: real live, live test or pre-recorded clip. Tap the speaker to hear it.'
+          )}
+        </Lead>
+        <div className="mt-10 grid grid-cols-2 gap-5 md:grid-cols-3 lg:grid-cols-6">
+          {GALLERY.map(c => (
+            <figure key={c.src}>
+              <AdVideo src={c.src} poster={c.poster} tag={TAG_LABEL[c.tag][L]} label={c[L].t} />
+              <figcaption className="mt-3">
+                <span className="block font-bold">{c[L].t}</span>
+                <span className="mt-1 block text-sm leading-relaxed text-ink/60">{c[L].d}</span>
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+      </section>
+
       {/* part 2: co-host */}
       <section id="cohost" className="mx-auto max-w-[1120px] px-5 py-16">
         <p className="text-sm font-semibold text-ink/55">{pick('חלק 2', 'Part 2', 'Part 2')}</p>
@@ -139,6 +242,15 @@ const Live = () => {
             <AdVideo src="/videos/live-cohost-he.mp4" poster="/videos/live-cohost-he.jpg" ratio="16/9" tag={liveTest} label="לייב בדיקה בעברית: המנחה השותפה עונה ליד המנחה" />
             <p className="mt-3 text-sm text-ink/55">{pick('בעברית', 'In Hebrew', 'In Hebrew')}</p>
           </div>
+        </div>
+        <div className="mt-10 grid items-center gap-8 md:grid-cols-[1.2fr_0.8fr]">
+          <AdVideo src="/live/cohost-test.mp4" poster="/live/cohost-test.jpg" ratio="16/9" tag={liveTest} label={pick('מנחה אנושי ומנחה שותפה AI על אותו מסך: היא עונה על סרום ומציגה את המחיר', 'A human host and the AI co-host on one screen: she answers about a serum and shows the price')} />
+          <p className="leading-relaxed text-ink/70">
+            {pick(
+              'ככה זה נראה כשאתם מדברים איתה כמו עם שותפה: צופה שואל על סרום ויטמין C, והיא עונה בשמו ומעלה כרטיס מוצר עם המחיר מהקטלוג.',
+              'This is what it looks like when you talk to her like a partner: a viewer asks about a vitamin C serum, and she answers by name and brings up a product card with the price from your catalog.'
+            )}
+          </p>
         </div>
       </section>
 

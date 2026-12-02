@@ -68,6 +68,51 @@
       }
     },
     {
+      "path": "/content",
+      "priority": 0.85,
+      "changefreq": "weekly",
+      "title": {
+        "he": "תוכן וידאו AI למותגים: מגיש AI בעברית ובאנגלית, מוכן לפרסום | Refael.ai",
+        "en": "AI video content for brands: an AI presenter in English and Hebrew, done for you | Refael.ai",
+        "th": "AI video content for brands: an AI presenter in English and Hebrew, done for you | Refael.ai"
+      },
+      "description": {
+        "he": "שעה או שעתיים של סרטוני מגיש AI עם קול משובט וסנכרון שפתיים, בעברית ובאנגלית. אנחנו כותבים, מפיקים ושולחים קבצי MP4 מוכנים. תשלום חד־פעמי.",
+        "en": "One or two hours of AI presenter videos with a cloned voice and lip-sync, in English and Hebrew. We write, generate and deliver finished MP4 files. One payment.",
+        "th": "One or two hours of AI presenter videos with a cloned voice and lip-sync, in English and Hebrew. We write, generate and deliver finished MP4 files. One payment."
+      }
+    },
+    {
+      "path": "/lab",
+      "priority": 0.75,
+      "changefreq": "monthly",
+      "title": {
+        "he": "המעבדה: אווטארים חיים ואפליקציות AI אינטראקטיביות | Refael.ai",
+        "en": "The lab: live talking avatars and interactive AI apps | Refael.ai",
+        "th": "The lab: live talking avatars and interactive AI apps | Refael.ai"
+      },
+      "description": {
+        "he": "מורת ריקוד AI לילדים שרואה דרך המצלמה, וסיפורים שמקשיבים. פיתוח בהתאמה לעסקים, לבתי ספר ולמפתחי אפליקציות.",
+        "en": "A live AI dance teacher for kids that sees through the camera, and stories that listen. Custom builds for businesses, schools and app makers.",
+        "th": "A live AI dance teacher for kids that sees through the camera, and stories that listen. Custom builds for businesses, schools and app makers."
+      }
+    },
+    {
+      "path": "/about",
+      "priority": 0.5,
+      "changefreq": "yearly",
+      "title": {
+        "he": "אודות: רפאל סלע, מפתח AI עצמאי | Refael.ai",
+        "en": "About: Refael Sela, solo AI developer | Refael.ai",
+        "th": "About: Refael Sela, solo AI developer | Refael.ai"
+      },
+      "description": {
+        "he": "רפאל בונה אווטארים חיים שמדברים, מנחות AI ואפליקציות AI אינטראקטיביות. עובד מישראל ומתאילנד, בעברית ובאנגלית.",
+        "en": "Refael builds live talking avatars, AI hosts and interactive AI apps. He works from Israel and Thailand, in Hebrew and English.",
+        "th": "Refael builds live talking avatars, AI hosts and interactive AI apps. He works from Israel and Thailand, in Hebrew and English."
+      }
+    },
+    {
       "path": "/live-avatar",
       "priority": 0.8,
       "changefreq": "monthly",

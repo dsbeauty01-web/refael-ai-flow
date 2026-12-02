@@ -3,7 +3,17 @@
 _Last update: 2026-11-12 (/customer-service v2: video-first, new ₪99 to ₪790 price ladder)._
 Live: https://refael-ai-flow.lovable.app · Repo is the source of truth; Lovable builds `main` when you hit Publish.
 
-## Dec 1 2026 restructure (current)
+## Dec 2 2026 restore + new pages (current)
+
+Restored from the pre-restructure site (7f8f906^) into the new structure: on `/` the AI host clips (he + en talk, animated
+close-up, realistic presenter), "she acts" tool cards, proof videos (agent-ad, tools-showcase), the real YouTube/Facebook
+live proof, and the short reels (Hebrew cuts for he, English cuts for en/th). On `/live`: hear-her section (kids-product
+host he + en, realistic host he + en), the 6-clip gallery with true tags (from /live-selling) and the human + AI co-host test.
+New: `/content` (done-for-you AI presenter video, HeyGen comparison from heygen.com/pricing checked 2.12.2026, price marked
+QUESTION), `/lab` (Nova live camera test + "Stories that listen" concept video, link to /voices), `/about`. New strip on `/`.
+Shared bits: `src/components/site/kit.tsx`. New videos: `public/videos/lab-*.mp4|jpg`.
+
+## Dec 1 2026 restructure
 
 `/` hub (one promise, three doors) · `/stores` flagship (English only for now; $69 / ₪249 a month after a free 14-day pilot) ·
 `/services` (was /clinics; 10 days free then ₪390) · `/live` (merged /live-selling + /maya.html: AI host alone + AI co-host).

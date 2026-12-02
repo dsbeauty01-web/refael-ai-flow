@@ -89,6 +89,17 @@ export const PRODUCTS: Product[] = [
     alt: { he: 'מנחה שותפה AI בלייב בדיקה', en: 'An AI co-host on a live test', th: 'An AI co-host on a live test' },
   },
   {
+    path: '/content',
+    name: { he: 'תוכן וידאו AI למותגים', en: 'AI video content for brands', th: 'AI video content for brands' },
+    blurb: {
+      he: 'סרטוני מגיש AI בעברית ובאנגלית. אנחנו עושים הכל, אתם מקבלים MP4.',
+      en: 'AI presenter videos in English and Hebrew. We do the work, you get MP4 files.',
+      th: 'AI presenter videos in English and Hebrew. We do the work, you get MP4 files.',
+    },
+    image: { he: '/maya/nova-en.jpg', en: '/maya/nova-en.jpg', th: '/maya/nova-en.jpg' },
+    alt: { he: 'מגישה AI בסרטון מוצר', en: 'An AI presenter in a product video', th: 'An AI presenter in a product video' },
+  },
+  {
     path: '/voices',
     name: { he: 'סוכני קול', en: 'Voice agents', th: 'เอเจนต์เสียง' },
     blurb: {

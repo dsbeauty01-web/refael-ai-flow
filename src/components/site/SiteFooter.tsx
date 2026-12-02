@@ -19,7 +19,9 @@ export default function SiteFooter() {
   const explore = [
     { to: '/', label: pick('עמוד הבית', 'Home', 'หน้าแรก') },
     { to: '/#how', label: pick('איך זה עובד', 'How it works', 'ทำงานอย่างไร') },
-    { to: '/voices', label: pick('סוכני קול', 'Voice agents', 'เอเจนต์เสียง') },
+    { to: '/content', label: pick('תוכן וידאו AI', 'AI video content', 'AI video content') },
+    { to: '/lab', label: pick('המעבדה', 'Our lab', 'Our lab') },
+    { to: '/about', label: pick('אודות', 'About', 'About') },
   ];
 
   return (

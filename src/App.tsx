@@ -16,6 +16,9 @@ const Voices = lazy(() => import("./pages/Voices"));
 const Stores = lazy(() => import("./pages/Stores"));
 const Services = lazy(() => import("./pages/Services"));
 const Live = lazy(() => import("./pages/Live"));
+const Content = lazy(() => import("./pages/Content"));
+const Lab = lazy(() => import("./pages/Lab"));
+const About = lazy(() => import("./pages/About"));
 const Legal = lazy(() => import("./pages/Legal"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
@@ -50,6 +53,9 @@ const App = () => {
               <Route path="/stores" element={<Stores />} />
               <Route path="/services" element={<Services />} />
               <Route path="/live" element={<Live />} />
+              <Route path="/content" element={<Content />} />
+              <Route path="/lab" element={<Lab />} />
+              <Route path="/about" element={<About />} />
               <Route path="/live-avatar" element={<Maya />} />
               <Route path="/ai-avatar" element={<Landing />} />
               <Route path="/brand-character" element={<Landing />} />

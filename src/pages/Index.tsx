@@ -240,12 +240,12 @@ const Index = () => {
             <figcaption className="mt-3 text-sm text-ink/60">{pick('בעברית', 'In Hebrew')}</figcaption>
           </figure>
           <figure>
-            <AdVideo src="/agent/talk-en.mp4" poster="/agent/talk.jpg" ratio="4/5" label="The host speaks English" />
-            <figcaption className="mt-3 text-sm text-ink/60">{pick('באנגלית', 'In English')}</figcaption>
+            <AdVideo src="/maya/nova-en.mp4" poster="/maya/nova-en.jpg" ratio="4/5" label="An animated host speaks English" />
+            <figcaption className="mt-3 text-sm text-ink/60">{pick('באנגלית, דמות מונפשת', 'In English, animated character')}</figcaption>
           </figure>
           <figure>
-            <AdVideo src="/media/nova_close.mp4" poster="/media/nova_close_poster.jpg" ratio="4/5" label={pick('דמות מונפשת מקרוב', 'An animated character, up close')} />
-            <figcaption className="mt-3 text-sm text-ink/60">{pick('דמות מונפשת, מקרוב', 'Animated character, close-up')}</figcaption>
+            <AdVideo src="/site/thai-host-live.mp4" poster="/site/thai-host-live.jpg" ratio="4/5" label={pick('מנחה בשידור חי', 'A host in a live stream')} />
+            <figcaption className="mt-3 text-sm text-ink/60">{pick('מנחה בשידור חי', 'A host in a live stream')}</figcaption>
           </figure>
           <figure>
             <AdVideo src="/agent/style-real.mp4" poster="/agent/style-real.jpg" ratio="4/5" label={pick('מגיש מציאותי בבדיקה חיה', 'Realistic presenter, live test')} />

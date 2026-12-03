@@ -5,8 +5,16 @@ import { WHATSAPP_URL, BUSINESS } from '@/config/avatars';
 import { LEGAL, type LegalSlug } from '@/content/legal';
 import { trackWhatsAppClick } from '@/lib/analytics';
 import { WhatsAppGlyph } from './icons';
+import { siFacebook, siInstagram, siYoutube } from 'simple-icons';
 
 const LEGAL_SLUGS: LegalSlug[] = ['privacy', 'terms', 'accessibility'];
+
+/** Refael.ai's own channels. TikTok is added once its handle is confirmed. */
+const SOCIALS = [
+  { icon: siFacebook, url: 'https://www.facebook.com/1526328720558603' },
+  { icon: siInstagram, url: 'https://www.instagram.com/refael.ai.avatars/' },
+  { icon: siYoutube, url: 'https://www.youtube.com/channel/UCP6vE9sQs9B1aEiWzja1Uxw' },
+];
 
 /** The footer is the site map: every page, every language, every way to reach Refael. */
 export default function SiteFooter() {
@@ -49,6 +57,26 @@ export default function SiteFooter() {
               <WhatsAppGlyph className="w-4 h-4 text-[#25D366]" />
               WhatsApp
             </a>
+            <p className="mt-6 text-[0.82rem] font-semibold text-ink/90">
+              {pick('עקבו אחרינו', 'Follow us', 'ติดตามเรา')}
+            </p>
+            <ul className="mt-3 flex items-center gap-2.5" dir="ltr">
+              {SOCIALS.map(s => (
+                <li key={s.icon.slug}>
+                  <a
+                    href={s.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={s.icon.title}
+                    className="flex h-9 w-9 items-center justify-center rounded-xl bg-white p-2 hover:opacity-85 transition-opacity"
+                  >
+                    <svg viewBox="0 0 24 24" role="img" aria-hidden="true" className="h-full w-full">
+                      <path fill={`#${s.icon.hex}`} d={s.icon.path} />
+                    </svg>
+                  </a>
+                </li>
+              ))}
+            </ul>
           </div>
 
           <nav aria-label={pick('מוצרים', 'Products', 'ผลิตภัณฑ์')}>

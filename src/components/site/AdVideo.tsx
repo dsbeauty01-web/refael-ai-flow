@@ -3,7 +3,7 @@ import { useAutoplay, useSound, SoundButton } from './autoplay';
 
 /** One media frame: captions stay below footage, only Sound is overlaid. */
 export default function AdVideo({
-  src, poster, label, ratio = '9/16', prio = 0, tag, className = '',
+  src, poster, label, ratio = '9/16', prio = 0, tag, className = '', silent = false,
 }: {
   src: string;
   poster: string;
@@ -12,6 +12,8 @@ export default function AdVideo({
   prio?: number;
   tag?: string;
   className?: string;
+  /** The clip has no audio track: show no Sound button. */
+  silent?: boolean;
 }) {
   const ref = useRef<HTMLVideoElement>(null);
   useAutoplay(ref, { prio, threshold: 0.3 });
@@ -30,7 +32,7 @@ export default function AdVideo({
           aria-label={label}
           className="absolute inset-0 h-full w-full object-cover"
         />
-        <SoundButton muted={muted} onClick={toggle} className="absolute bottom-3 right-3" />
+        {!silent && <SoundButton muted={muted} onClick={toggle} className="absolute bottom-3 right-3" />}
       </div>
       {tag && <p className="video-caption">{tag}</p>}
     </div>

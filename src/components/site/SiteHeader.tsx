@@ -195,7 +195,9 @@ export default function SiteHeader({ sections: allSections = [] }: { sections?: 
             </ul>
           </nav>
 
-          <p className="text-[0.8rem] text-muted-foreground mt-6 mb-2">{pick('בעמוד הזה', 'On this page', 'ในหน้านี้')}</p>
+          {sections.length > 0 && (
+            <>
+              <p className="text-[0.8rem] text-muted-foreground mt-6 mb-2">{pick('בעמוד הזה', 'On this page', 'ในหน้านี้')}</p>
               <ul className="space-y-0.5">
                 {sections.map(s => (
                   <li key={s.href}>

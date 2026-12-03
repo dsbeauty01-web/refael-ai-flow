@@ -121,19 +121,13 @@ function Portrait({
   const [, b, c] = colors;
   return (
     <div className="relative mx-auto w-40 h-40 md:w-44 md:h-44">
-      <div
-        className="absolute -inset-3 rounded-full blur-2xl opacity-45 motion-safe:animate-pulse"
-        style={{ background: `radial-gradient(circle at 50% 50%, ${b}, transparent 70%)` }}
-        aria-hidden
-      />
       <img
         src={src}
         alt={alt}
         loading="lazy"
         width={640}
         height={640}
-        className="relative w-full h-full rounded-full object-cover border-2"
-        style={{ borderColor: `${b}88`, boxShadow: `0 8px 40px ${c}88` }}
+        className="relative w-full h-full rounded-full object-cover border border-border"
       />
       <span
         className="absolute bottom-1 end-1 grid place-items-center w-9 h-9 rounded-full bg-paper/85 border border-ink/15 backdrop-blur"

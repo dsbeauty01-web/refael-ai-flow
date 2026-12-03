@@ -64,7 +64,7 @@ export default function FlagshipHero() {
         </div>
 
         <div className="lg:self-center">
-          <MayaStage clip="/media/maya_welcome.mp4" />
+          <MayaStage hero clip="/media/maya_welcome.mp4" />
         </div>
       </div>
     </section>

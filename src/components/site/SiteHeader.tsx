@@ -6,6 +6,8 @@ import { PRODUCTS, LANGUAGE_NAMES, type L10n } from '@/config/site';
 import { WHATSAPP_URL } from '@/config/avatars';
 import { trackWhatsAppClick } from '@/lib/analytics';
 import { WhatsAppGlyph } from './icons';
+import { PHONE_NAV } from '@/config/siteRules';
+import { Button } from '@/components/ui/button';
 
 export type SectionLink = { href: string } & L10n;
 
@@ -52,7 +54,7 @@ export default function SiteHeader({ sections: allSections = [] }: { sections?: 
 
   const jump = (href: string) => {
     setMenu(false);
-    document.getElementById(href.slice(1))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    document.getElementById(href.slice(1))?.scrollIntoView({ behavior: 'auto', block: 'start' });
   };
 
   // Prices live on /stores (FAQ + hero); this link is in the header on every page.
@@ -62,7 +64,7 @@ export default function SiteHeader({ sections: allSections = [] }: { sections?: 
   const onPricing = () => {
     setMenu(false);
     setProducts(false);
-    if (ownPricing || pathname === PRICING_PATH) document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (ownPricing || pathname === PRICING_PATH) document.getElementById('pricing')?.scrollIntoView({ behavior: 'auto', block: 'start' });
   };
 
   const solid = scrolled || menu;
@@ -80,7 +82,7 @@ export default function SiteHeader({ sections: allSections = [] }: { sections?: 
 
         <nav className="hidden lg:flex items-center gap-6 flex-1" aria-label={pick('ניווט ראשי', 'Main', 'เมนูหลัก')}>
           <div className="relative" ref={panelRef}>
-            <button
+            <Button variant="ghost"
               type="button"
               onClick={() => setProducts(v => !v)}
               aria-expanded={products}
@@ -89,11 +91,11 @@ export default function SiteHeader({ sections: allSections = [] }: { sections?: 
             >
               {pick('מוצרים', 'Products', 'ผลิตภัณฑ์')}
               <ChevronDown className={`w-4 h-4 transition-transform ${products ? 'rotate-180' : ''}`} />
-            </button>
+            </Button>
             {products && (
               <div
                 id="products-panel"
-                className="absolute top-[calc(100%+14px)] start-[-12px] w-[640px] rounded-2xl border border-ink/15 bg-[#0d1320]/95 backdrop-blur-xl p-3 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.9)] grid grid-cols-2 gap-1"
+                className="absolute top-[calc(100%+14px)] start-[-12px] w-[640px] rounded-2xl border border-ink/15 bg-popover backdrop-blur-xl p-3 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.9)] grid grid-cols-2 gap-1"
               >
                 {PRODUCTS.map(p => (
                   <Link
@@ -116,14 +118,14 @@ export default function SiteHeader({ sections: allSections = [] }: { sections?: 
             )}
           </div>
           {sections.map(s => (
-            <button
+            <Button variant="ghost"
               key={s.href}
               type="button"
               onClick={() => jump(s.href)}
               className="text-[0.9rem] text-muted-foreground hover:text-ink transition-colors"
             >
               {tr(s)}
-            </button>
+            </Button>
           ))}
           <Link
             to={pricingTo}
@@ -137,7 +139,7 @@ export default function SiteHeader({ sections: allSections = [] }: { sections?: 
         <div className="flex items-center gap-2 ms-auto">
           <div className="hidden sm:flex items-center gap-0.5 border border-ink/15 rounded-full p-0.5" role="group" aria-label={pick('שפה', 'Language', 'ภาษา')}>
             {LANGUAGES.map(lng => (
-              <button
+              <Button variant="ghost"
                 key={lng}
                 type="button"
                 onClick={() => setLanguage(lng)}
@@ -149,7 +151,7 @@ export default function SiteHeader({ sections: allSections = [] }: { sections?: 
                 }`}
               >
                 {LANGUAGE_LABELS[lng]}
-              </button>
+              </Button>
             ))}
           </div>
           <a
@@ -157,12 +159,12 @@ export default function SiteHeader({ sections: allSections = [] }: { sections?: 
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => trackWhatsAppClick('header')}
-            className="hidden sm:inline-flex items-center gap-2 bg-live-gradient text-white text-[0.85rem] font-semibold px-4 py-2 rounded-full hover:brightness-110 transition"
+            className="hidden sm:inline-flex items-center gap-2 primary-cta bg-primary text-primary-foreground text-[0.85rem] font-semibold px-4 py-2 rounded-full hover:brightness-110 transition"
           >
             <WhatsAppGlyph className="w-4 h-4" />
             {pick('דברו איתנו', 'Talk to us', 'คุยกับเรา')}
           </a>
-          <button
+          <Button variant="ghost"
             type="button"
             className="lg:hidden p-2 -me-2 text-ink"
             onClick={() => setMenu(v => !v)}
@@ -171,45 +173,39 @@ export default function SiteHeader({ sections: allSections = [] }: { sections?: 
             aria-label={menu ? pick('סגירת תפריט', 'Close menu', 'ปิดเมนู') : pick('פתיחת תפריט', 'Open menu', 'เปิดเมนู')}
           >
             {menu ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-          </button>
+          </Button>
         </div>
       </div>
 
       {menu && (
         <div id="mobile-menu" className="lg:hidden h-[calc(100dvh-4rem)] overflow-y-auto bg-paper border-t border-ink/10 px-5 pt-4 pb-10">
-          <p className="text-[0.8rem] text-muted-foreground mb-2">{pick('מוצרים', 'Products', 'ผลิตภัณฑ์')}</p>
-          <ul className="space-y-1">
-            {PRODUCTS.map(p => (
-              <li key={p.path}>
-                <Link to={p.path} onClick={closeAll} className="flex items-center gap-3 rounded-xl p-2.5 hover:bg-ink/[0.05]">
-                  <img src={tr(p.image)} alt="" loading="lazy" className="w-11 h-11 rounded-lg object-cover object-top bg-ink/10 shrink-0" />
-                  <span className="text-[1rem] font-semibold text-ink">{tr(p.name)}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <nav aria-label={pick('ניווט ראשי', 'Main navigation')}>
+            <ul className="space-y-1">
+              {PHONE_NAV.map(item => (
+                <li key={item.path}>
+                  <Link
+                    to={item.en === 'Pricing' ? pricingTo : item.path}
+                    onClick={item.en === 'Pricing' ? onPricing : closeAll}
+                    className="flex items-center rounded-lg px-2.5 py-3 text-[17px] font-medium text-foreground hover:bg-secondary"
+                  >
+                    {isHebrew ? item.he : item.en}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
 
-          <Link
-            to={pricingTo}
-            onClick={onPricing}
-            className="mt-5 flex items-center rounded-xl px-2.5 py-2.5 text-[1rem] font-semibold text-ink hover:bg-ink/[0.05]"
-          >
-            {pricingLabel}
-          </Link>
-
-          {sections.length > 0 && (
-            <>
-              <p className="text-[0.8rem] text-muted-foreground mt-6 mb-2">{pick('בעמוד הזה', 'On this page', 'ในหน้านี้')}</p>
+          <p className="text-[0.8rem] text-muted-foreground mt-6 mb-2">{pick('בעמוד הזה', 'On this page', 'ในหน้านี้')}</p>
               <ul className="space-y-0.5">
                 {sections.map(s => (
                   <li key={s.href}>
-                    <button
+                    <Button variant="ghost"
                       type="button"
                       onClick={() => jump(s.href)}
                       className={`w-full py-2.5 text-[0.98rem] text-ink/85 hover:text-ink ${isHebrew ? 'text-right' : 'text-left'}`}
                     >
                       {tr(s)}
-                    </button>
+                    </Button>
                   </li>
                 ))}
               </ul>
@@ -219,7 +215,7 @@ export default function SiteHeader({ sections: allSections = [] }: { sections?: 
           <p className="text-[0.8rem] text-muted-foreground mt-6 mb-2">{pick('שפה', 'Language', 'ภาษา')}</p>
           <div className="flex gap-2" role="group">
             {LANGUAGES.map(lng => (
-              <button
+              <Button variant="ghost"
                 key={lng}
                 type="button"
                 onClick={() => setLanguage(lng)}
@@ -230,7 +226,7 @@ export default function SiteHeader({ sections: allSections = [] }: { sections?: 
                 }`}
               >
                 {LANGUAGE_NAMES[lng]}
-              </button>
+              </Button>
             ))}
           </div>
 
@@ -239,7 +235,7 @@ export default function SiteHeader({ sections: allSections = [] }: { sections?: 
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => trackWhatsAppClick('mobile_menu')}
-            className="mt-7 flex items-center justify-center gap-2 bg-live-gradient text-white text-[1rem] font-semibold py-3.5 rounded-full"
+            className="mt-7 flex items-center justify-center gap-2 primary-cta bg-primary text-primary-foreground text-[1rem] font-semibold py-3.5 rounded-full"
           >
             <WhatsAppGlyph className="w-5 h-5" />
             {pick('דברו איתנו בוואטסאפ', 'Talk to us on WhatsApp', 'คุยกับเราทาง WhatsApp')}

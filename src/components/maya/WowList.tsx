@@ -5,11 +5,13 @@ import {
 } from 'lucide-react';
 import { useT } from '@/components/refael/i18n';
 import FadeUp from '@/components/refael/FadeUp';
+import { SoundButton, useSound } from '@/components/site/autoplay';
 
 /** A muted looping clip in a lit panel — real production footage, no sound. */
 function Clip({ src, overlay }: { src: string; overlay?: ReactNode }) {
   const ref = useRef<HTMLVideoElement>(null);
   const [seen, setSeen] = useState(false);
+  const { muted, toggle } = useSound(ref);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -23,17 +25,17 @@ function Clip({ src, overlay }: { src: string; overlay?: ReactNode }) {
   return (
     <div className="relative mx-auto w-[min(78vw,320px)]">
       <div className="absolute -inset-8 stage-glow pointer-events-none" aria-hidden />
-      <div className="relative stage px-4 pt-4 overflow-hidden">
+      <div className="video-frame" data-ratio="9/16">
         <video
           ref={ref}
           src={seen ? src : undefined}
           poster="/media/maya_poster.jpg"
-          autoPlay muted playsInline loop
+          autoPlay muted playsInline loop preload="none"
           className="relative w-full h-auto blend-white"
         />
-        {overlay}
-        <div className="absolute inset-x-10 bottom-3 h-6 avatar-floor pointer-events-none" aria-hidden />
+        <SoundButton muted={muted} onClick={toggle} className="absolute bottom-3 right-3" />
       </div>
+      {overlay && <div className="mt-2">{overlay}</div>}
     </div>
   );
 }
@@ -42,7 +44,7 @@ function Clip({ src, overlay }: { src: string; overlay?: ReactNode }) {
 function LiveSignOverlay() {
   const { pick } = useT();
   return (
-    <div className="absolute left-1/2 top-[42%] -translate-x-1/2 -translate-y-1/2 pointer-events-none">
+    <div className="flex justify-center">
       <div className="bg-white/95 rounded-lg shadow-[0_10px_30px_-8px_rgba(0,0,0,0.45)] px-3.5 py-3 flex items-center gap-3 border border-live-a/30">
         <div className="text-right leading-tight">
           <div className="text-[0.62rem] font-semibold text-[#0e1320]/55 tracking-wide">{pick('התור שלך', 'Your number', 'คิวของคุณ')}</div>

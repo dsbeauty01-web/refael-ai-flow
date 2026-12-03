@@ -14,14 +14,14 @@ export default {
     },
     extend: {
       fontFamily: {
-        sans: ['Assistant', 'Inter', 'sans-serif'],
-        hebrew: ['Assistant', 'sans-serif'],
+        sans: ['Inter', 'Heebo', 'sans-serif'],
+        hebrew: ['Heebo', 'sans-serif'],
         english: ['Inter', 'sans-serif'],
         mono: ['IBM Plex Mono', 'ui-monospace', 'monospace'],
-        'display-he': ['Suez One', 'serif'],
-        'display-en': ['Space Grotesk', 'sans-serif'],
-        'display-th': ['Kanit', 'Noto Sans Thai', 'sans-serif'],
-        'body-th': ['Noto Sans Thai', 'Assistant', 'sans-serif'],
+        'display-he': ['Heebo', 'sans-serif'],
+        'display-en': ['Inter Tight', 'sans-serif'],
+        'display-th': ['Inter Tight', 'sans-serif'],
+        'body-th': ['Inter', 'sans-serif'],
       },
       colors: {
         border: "hsl(var(--border))",
@@ -30,19 +30,20 @@ export default {
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
         live: {
-          a: "#00B8D9",
-          b: "#7C5CF0",
+          a: "hsl(var(--primary))",
+          b: "hsl(var(--primary))",
         },
-        offline: "#7A8699",
+        offline: "hsl(var(--muted-foreground))",
         /* Dark premium palette. `paper` is the page, `ink` is the type on it —
            the names stay so every existing component inverts with the theme. */
-        ink: "#E8EEF7",
-        mist: "#141B29",
-        paper: "#080B12",
-        surface: "#101725",
-        midnight: "#080B12",
+        ink: "hsl(var(--foreground))",
+        mist: "hsl(var(--secondary))",
+        paper: "hsl(var(--background))",
+        surface: "hsl(var(--card))",
+        midnight: "hsl(var(--background))",
         primary: {
           DEFAULT: "hsl(var(--primary))",
+          hover: "hsl(var(--primary-hover))",
           foreground: "hsl(var(--primary-foreground))",
         },
         secondary: {

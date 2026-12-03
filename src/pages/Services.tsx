@@ -1,5 +1,6 @@
 import { CalendarCheck, MessageCircle, ShieldCheck } from 'lucide-react';
 import SiteLayout from '@/components/site/SiteLayout';
+import AdVideo from '@/components/site/AdVideo';
 import WaButton from '@/components/site/WaButton';
 import { useSeo } from '@/components/site/Seo';
 import { useT } from '@/components/refael/i18n';
@@ -90,14 +91,12 @@ const Services = () => {
           </div>
 
           <div className="mx-auto w-full max-w-[320px]">
-            <video
-              className="w-full rounded-[28px] shadow-2xl"
+            <AdVideo
+              className="w-full"
               src="/m/clinic_demo_he.mp4"
               poster="/m/clinic_demo_poster.jpg"
-              controls
-              playsInline
-              preload="none"
-              aria-label={isHebrew ? 'הדגמה של 12 שניות: מבקרת שואלת על מחיר טיפול, העוזרת עונה ושומרת את הפרטים' : '12 second demo: a visitor asks about a treatment price, the assistant answers and saves the details'}
+              prio={3}
+              label={isHebrew ? 'הדגמה של 12 שניות: מבקרת שואלת על מחיר טיפול, העוזרת עונה ושומרת את הפרטים' : '12 second demo: a visitor asks about a treatment price, the assistant answers and saves the details'}
             />
             <p className="mt-2 text-center text-xs text-ink/50">{isHebrew ? 'הדגמה. 12 שניות.' : 'Demo, in Hebrew. 12 seconds.'}</p>
           </div>

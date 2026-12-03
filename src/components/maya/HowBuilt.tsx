@@ -1,3 +1,5 @@
+import { WhatsAppGlyph } from '@/components/site/icons';
+import { Button } from '@/components/ui/button';
 import { useT } from '@/components/refael/i18n';
 import Price from '@/components/site/Price';
 import FadeUp from '@/components/refael/FadeUp';
@@ -70,6 +72,7 @@ export default function HowBuilt() {
                 <p className="text-[0.85rem] text-muted-foreground mt-1">{pick('תשתית GPU ייעודית, תחזוקה, עדכוני ידע', 'Dedicated GPU infra, maintenance, knowledge updates', 'โครงสร้าง GPU เฉพาะ การดูแลระบบ และอัปเดตข้อมูลความรู้')}</p>
               </div>
               <a href="#contact" className="mt-6 block text-center bg-live-gradient text-white font-semibold py-3 rounded-full text-[0.95rem] shadow-[0_10px_28px_-10px_rgba(0,184,217,0.55)] hover:brightness-110 transition">
+                <WhatsAppGlyph className="inline-block w-5 h-5 me-2" />
                 {pick('רוצים מאיה משלכם?', 'Want your own Maya?', 'อยากมีมายาเป็นของตัวเองไหม?')}
               </a>
             </div>

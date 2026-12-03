@@ -2,8 +2,8 @@ import { useLanguage, LANGUAGES, type Language } from '@/contexts/LanguageContex
 
 /** Display label + html lang for the language switcher. */
 export const LANGUAGE_LABELS: Record<Language, string> = {
-  he: 'עב',
-  en: 'EN',
+  he: 'עברית',
+  en: 'English',
   th: 'ไทย',
 };
 

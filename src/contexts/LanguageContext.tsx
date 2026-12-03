@@ -1,8 +1,9 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { AVAILABLE_LANGUAGES, normalizeLanguage } from '@/config/siteRules';
 
 export type Language = 'he' | 'en' | 'th';
 
-export const LANGUAGES: Language[] = ['he', 'en', 'th'];
+export const LANGUAGES: Language[] = [...AVAILABLE_LANGUAGES];
 
 /** Hebrew is the only RTL language we ship; Thai reads left-to-right. */
 const RTL_LANGUAGES: Language[] = ['he'];
@@ -43,18 +44,20 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [language, setLanguageState] = useState<Language>(() => {
     if (typeof window === 'undefined') return 'he';
     const fromUrl = new URLSearchParams(window.location.search).get('lang') as Language | null;
-    if (fromUrl && LANGUAGES.includes(fromUrl)) {
+    if (fromUrl) {
+      const chosen = normalizeLanguage(fromUrl);
       // remember it, so a reload or an internal link without ?lang keeps the language
-      try { window.localStorage.setItem('refael_lang', fromUrl); } catch {}
-      return fromUrl;
+      try { window.localStorage.setItem('refael_lang', chosen); } catch {}
+      return chosen;
     }
     let stored: Language | null = null;
     try { stored = window.localStorage.getItem('refael_lang') as Language | null; } catch {}
-    return stored && LANGUAGES.includes(stored) ? stored : 'he';
+    return stored ? normalizeLanguage(stored) : 'he';
   });
   const setLanguage = (lang: Language) => {
-    setLanguageState(lang);
-    try { window.localStorage.setItem('refael_lang', lang); } catch {}
+    const chosen = normalizeLanguage(lang);
+    setLanguageState(chosen);
+    try { window.localStorage.setItem('refael_lang', chosen); } catch {}
   };
 
   const dir = RTL_LANGUAGES.includes(language) ? 'rtl' : 'ltr';

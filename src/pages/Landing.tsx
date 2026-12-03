@@ -66,7 +66,7 @@ export default function Landing() {
                 href={wa}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2.5 rounded-full bg-[#25D366] text-[#06210f] font-bold px-7 py-3.5 text-[1rem] shadow-[0_14px_34px_-12px_rgba(37,211,102,0.75)] hover:brightness-105 transition"
+                className="inline-flex items-center gap-2.5 rounded-full primary-cta bg-primary text-primary-foreground font-bold px-7 py-3.5 text-[1rem] shadow-[0_14px_34px_-12px_rgba(37,211,102,0.75)] hover:brightness-105 transition"
               >
                 <WhatsAppGlyph className="w-5 h-5" />
                 {tr(offer.cta)}
@@ -191,7 +191,7 @@ export default function Landing() {
             href={wa}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-9 inline-flex items-center gap-3 rounded-full bg-[#25D366] text-[#06210f] font-bold px-9 py-4 text-[1.1rem] shadow-[0_18px_44px_-14px_rgba(37,211,102,0.8)] hover:brightness-105 transition"
+            className="mt-9 inline-flex items-center gap-3 rounded-full primary-cta bg-primary text-primary-foreground font-bold px-9 py-4 text-[1.1rem] shadow-[0_18px_44px_-14px_rgba(37,211,102,0.8)] hover:brightness-105 transition"
           >
             <WhatsAppGlyph className="w-6 h-6" />
             {tr(offer.button)}

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Plus, Minus } from 'lucide-react';
 import { useT } from '@/components/refael/i18n';
 import { PRODUCTS, type L10n } from '@/config/site';
-import { SpeakerGlyph } from './icons';
+import { SoundButton } from './autoplay';
 
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -15,7 +15,7 @@ export function playWithSound(id: string) {
   v.muted = false;
   v.currentTime = 0;
   v.play().catch(() => {});
-  v.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  v.scrollIntoView({ behavior: 'auto', block: 'center' });
 }
 
 /**
@@ -65,11 +65,7 @@ export function SpeakingVideo({
 
   return (
     <div className={`relative ${className}`}>
-      <div className="absolute -inset-6 rounded-[36px] stage-glow pointer-events-none" aria-hidden />
-      <div
-        className="relative overflow-hidden rounded-[26px] border border-ink/15 bg-black shadow-[0_40px_90px_-40px_rgba(0,0,0,0.95)]"
-        style={{ aspectRatio: ratio }}
-      >
+      <div className={`video-frame ${id === 'landing-video' ? 'hero-video' : ''}`} data-ratio={ratio} style={{ aspectRatio: ratio }}>
         <video
           id={id}
           ref={ref}
@@ -78,25 +74,12 @@ export function SpeakingVideo({
           muted
           loop
           playsInline
-          preload="metadata"
+          preload={id === 'landing-video' ? 'metadata' : 'none'}
           className="absolute inset-0 w-full h-full object-cover"
         />
-        {live && (
-          <span className="absolute top-3.5 start-3.5 inline-flex items-center gap-1.5 rounded-md bg-[#e5173f] px-2 py-1 text-[0.7rem] font-bold text-white leading-none">
-            <span className="w-1.5 h-1.5 rounded-full bg-white animate-live-pulse" />
-            {pick('שידור חי', 'LIVE', 'ไลฟ์สด')}
-          </span>
-        )}
-        <button
-          type="button"
-          onClick={toggle}
-          aria-pressed={!muted}
-          className="absolute bottom-3.5 inset-x-3.5 flex items-center justify-center gap-2 rounded-full bg-black/65 backdrop-blur-md text-white text-[0.88rem] font-semibold py-2.5 hover:bg-black/80 transition-colors"
-        >
-          <SpeakerGlyph className="w-4 h-4" />
-          {muted ? pick('הפעילו קול', 'Turn the sound on', 'เปิดเสียง') : pick('השתיקו', 'Mute', 'ปิดเสียง')}
-        </button>
+        <SoundButton muted={muted} onClick={toggle} className="absolute bottom-3 right-3" />
       </div>
+      {live && <p className="video-caption">{pick('שידור חי', 'LIVE', 'ไลฟ์สด')}</p>}
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useLanguage, LANGUAGES, type Language } from '@/contexts/LanguageContext';
 import { DEFAULT_LANGUAGE } from '@/config/site';
+import { normalizeLanguage } from '@/config/siteRules';
 
 /**
  * Router-level housekeeping, mounted once inside <BrowserRouter>:
@@ -27,7 +28,7 @@ export default function RouteEffects() {
       const el = document.getElementById(decodeURIComponent(hash.slice(1)));
       if (el || ++tries > 30) {
         window.clearInterval(id);
-        el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        el?.scrollIntoView({ behavior: 'auto', block: 'start' });
       }
     }, 50);
     return () => window.clearInterval(id);
@@ -49,7 +50,7 @@ export default function RouteEffects() {
   // URL -> language (links such as /live-selling?lang=th)
   useEffect(() => {
     const q = new URLSearchParams(search).get('lang') as Language | null;
-    if (q && LANGUAGES.includes(q) && q !== language) setLanguage(q);
+    if (q && normalizeLanguage(q) !== language) setLanguage(normalizeLanguage(q));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search]);
 

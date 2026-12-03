@@ -1,3 +1,5 @@
+import { WhatsAppGlyph } from '@/components/site/icons';
+import { Button } from '@/components/ui/button';
 import { useT } from '@/components/refael/i18n';
 import Price, { SHOW_PRICES } from '@/components/site/Price';
 import FadeUp from '@/components/refael/FadeUp';
@@ -163,7 +165,8 @@ export default function TheStar() {
                 </div></Price>
                 <p className="text-[0.85rem] text-muted-foreground mt-1">{pick('תשתית ותחזוקה', 'Infrastructure and maintenance', 'โครงสร้างระบบและการดูแลรักษา')}</p>
               </div>
-              <a href="#contact" className="mt-6 block text-center text-white font-semibold py-3 rounded-full text-[0.95rem] transition hover:brightness-110" style={{ background: 'linear-gradient(90deg, #e0a83c, #7c5cf0)', boxShadow: '0 10px 28px -10px rgba(224,168,60,0.55)' }}>
+              <a href="#contact" className="primary-cta mt-6 block text-center text-primary-foreground font-semibold py-3 rounded-full text-[0.95rem] transition hover:brightness-110" >
+                <WhatsAppGlyph className="inline-block w-5 h-5 me-2" />
                 {pick('לדבר על הכוכבת', 'Talk about The Star', 'คุยเรื่องเดอะสตาร์')}
               </a>
             </div>

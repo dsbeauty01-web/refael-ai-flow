@@ -21,8 +21,8 @@ function FloatingCTA({ message }: { message?: string }) {
     ? LINE_URL
     : message ? `${WHATSAPP_URL}?text=${encodeURIComponent(message)}` : WHATSAPP_URL;
   const Icon = isThai ? LineGlyph : WhatsAppGlyph;
-  const bg = isThai ? 'bg-[#06C755]' : 'bg-[#25D366]';
-  const shadow = isThai ? 'shadow-[0_14px_34px_-10px_rgba(6,199,85,0.7)]' : 'shadow-[0_14px_34px_-10px_rgba(37,211,102,0.7)]';
+  const bg = 'primary-cta';
+  const shadow = '';
   const label = isThai ? 'LINE' : 'WhatsApp';
   return (
     <a
@@ -31,8 +31,8 @@ function FloatingCTA({ message }: { message?: string }) {
       rel="noopener noreferrer"
       onClick={() => isThai ? trackLineClick('floating_cta') : trackWhatsAppClick('floating_cta')}
       aria-label={pick('דברו איתנו בוואטסאפ', 'Talk to us on WhatsApp', 'คุยกับเราทาง LINE')}
-      className={`fixed bottom-5 end-5 z-40 inline-flex items-center gap-2 rounded-full ${bg} text-[#06210f] font-bold ${shadow} px-4 py-3 sm:px-5 transition-all duration-300 ${
-        show ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none'
+      className={`fixed bottom-5 end-5 z-40 inline-flex items-center gap-2 rounded-full ${bg} text-[#06210f] font-bold ${shadow} px-4 py-3 sm:px-5  ${
+        show ? 'opacity-100' : 'hidden'
       }`}
     >
       <Icon className="w-6 h-6" />

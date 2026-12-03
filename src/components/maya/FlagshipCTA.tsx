@@ -1,3 +1,5 @@
+import { WhatsAppGlyph } from '@/components/site/icons';
+import { Button } from '@/components/ui/button';
 import { useState } from 'react';
 import { useT } from '@/components/refael/i18n';
 import FadeUp from '@/components/refael/FadeUp';
@@ -57,7 +59,7 @@ export default function FlagshipCTA() {
   }
 
   const inputCls =
-    'w-full bg-paper/70 border border-ink/15 rounded-xl px-4 py-3 text-[0.95rem] text-ink placeholder:text-muted-foreground/60 focus:border-live-a focus:outline-none transition-colors [color-scheme:dark]';
+    'w-full bg-paper/70 border border-ink/15 rounded-xl px-4 py-3 text-[0.95rem] text-ink placeholder:text-muted-foreground/60 focus:border-live-a focus:outline-none transition-colors [color-scheme:light]';
 
   return (
     <section id="contact" className="relative hero-bg py-24 sm:py-32 px-5">
@@ -110,13 +112,14 @@ export default function FlagshipCTA() {
               />
             </div>
 
-            <button
+            <Button
               type="submit"
               disabled={state === 'submitting'}
               className="w-full bg-live-gradient text-white font-semibold py-3.5 rounded-full text-[0.95rem] shadow-[0_10px_28px_-10px_rgba(0,184,217,0.55)] hover:brightness-110 transition disabled:opacity-60"
             >
+              <WhatsAppGlyph className="w-5 h-5" />
               {state === 'submitting' ? pick('שולח…', 'Sending…', 'กำลังส่ง…') : pick('היא תחזור אליכם', 'She\'ll call you back', 'ให้มายาโทรกลับ')}
-            </button>
+            </Button>
 
             {state === 'success' && (
               <p className="text-[0.9rem] font-semibold text-live-gradient">{pick('קיבלנו! נחזור אליכם עוד היום.', 'Got it! We\'ll get back to you today.', 'ได้รับข้อมูลแล้ว! เราจะติดต่อกลับภายในวันนี้')}</p>

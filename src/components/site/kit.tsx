@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 /** Small shared building blocks for the Dec 2026 pages (/, /live, /content, /lab, /about). */
 
 export function Eyebrow({ children }: { children: ReactNode }) {
-  return <p className="text-sm font-semibold uppercase tracking-[0.14em] text-live-a">{children}</p>;
+  return <p className="text-sm font-semibold text-muted-foreground">{children}</p>;
 }
 
 export function H2({ children, center = false }: { children: ReactNode; center?: boolean }) {

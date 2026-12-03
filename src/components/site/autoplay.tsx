@@ -1,6 +1,7 @@
 import { useEffect, useState, type RefObject } from 'react';
 import { useT } from '@/components/refael/i18n';
 import { SpeakerGlyph } from './icons';
+import { Button } from '@/components/ui/button';
 
 /**
  * Shared autoplay budget for video-first pages (/customer-service, /live-selling).
@@ -71,14 +72,16 @@ export function useSound(ref: RefObject<HTMLVideoElement>) {
 export function SoundButton({ muted, onClick, className = '' }: { muted: boolean; onClick: () => void; className?: string }) {
   const { pick } = useT();
   return (
-    <button
+    <Button
+      variant="outline"
       type="button"
       onClick={onClick}
       aria-pressed={!muted}
-      className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-black/70 backdrop-blur-md text-white text-[0.9rem] font-semibold px-5 hover:bg-black/85 transition-colors ${className}`}
+      aria-label={muted ? pick('הפעלת קול', 'Turn sound on') : pick('השתקה', 'Mute sound')}
+      className={`sound-button h-auto gap-1.5 ${className}`}
     >
-      <SpeakerGlyph className="w-4 h-4" />
-      {muted ? pick('הפעילו קול', 'Turn sound on', 'เปิดเสียง') : pick('השתיקו', 'Mute', 'ปิดเสียง')}
-    </button>
+      <SpeakerGlyph className="w-3.5 h-3.5" />
+      {pick('קול', 'Sound')}
+    </Button>
   );
 }

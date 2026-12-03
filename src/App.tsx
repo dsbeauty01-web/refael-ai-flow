@@ -8,6 +8,7 @@ import { LanguageProvider } from "@/contexts/LanguageContext";
 import RouteEffects from "@/components/site/RouteEffects";
 import { captureUtm } from "@/lib/analytics";
 import Index from "./pages/Index";
+import { LEGACY_DESTINATIONS } from "@/config/siteRules";
 
 // Home loads with the bundle; every other page is its own chunk.
 const Landing = lazy(() => import("./pages/Landing"));
@@ -64,9 +65,9 @@ const App = () => {
               <Route path="/legal/:slug" element={<Legal />} />
 
               {/* moved pages (Dec 2026 restructure: stores / services / live) */}
-              <Route path="/clinics" element={<Moved to="/services" />} />
-              <Route path="/customer-service" element={<Moved to="/services" />} />
-              <Route path="/live-selling" element={<Moved to="/live" />} />
+              {Object.entries(LEGACY_DESTINATIONS).map(([path, to]) => (
+                <Route key={path} path={path} element={<Moved to={to} />} />
+              ))}
               <Route path="/maya" element={<Moved to="/live-avatar" />} />
               <Route path="/maya-en" element={<Moved to="/live" lang="en" />} />
               <Route path="/maya-th" element={<Moved to="/live" lang="th" />} />

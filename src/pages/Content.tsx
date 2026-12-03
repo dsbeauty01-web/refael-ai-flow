@@ -150,20 +150,20 @@ const Content = () => {
         <Lead>{pick('לחצו על הרמקול כדי לשמוע. כל הדמויות והקולות כאן נוצרו ב־AI.', 'Tap the speaker to hear it. Every character and voice here is made with AI.')}</Lead>
         <div className="mt-10 grid grid-cols-2 gap-5 md:grid-cols-4">
           <figure>
-            <AdVideo src="/maya/nova-he.mp4" poster="/maya/nova-he.jpg" label="סרטון מוצר בעברית" />
-            <figcaption className="mt-3 text-sm text-ink/60">{pick('סרטון מוצר, בעברית', 'Product video, in Hebrew')}</figcaption>
+            <AdVideo src="/chars/lia.mp4" poster="/chars/lia.jpg" ratio="4/5" label="Animated presenter, Hebrew" />
+            <figcaption className="mt-3 text-sm text-ink/60">{pick('מגישה מונפשת, בעברית', 'Animated presenter, in Hebrew')}</figcaption>
           </figure>
           <figure>
-            <AdVideo src="/maya/nova-en.mp4" poster="/maya/nova-en.jpg" label="Product video in English" />
-            <figcaption className="mt-3 text-sm text-ink/60">{pick('סרטון מוצר, באנגלית', 'Product video, in English')}</figcaption>
+            <AdVideo src="/chars/momo.mp4" poster="/chars/momo.jpg" ratio="4/5" label="A creature mascot speaking Hebrew" />
+            <figcaption className="mt-3 text-sm text-ink/60">{pick('דמות מותג, בעברית', 'Mascot character, in Hebrew')}</figcaption>
           </figure>
           <figure>
             <AdVideo src="/ads/reel-4-any-business-he.mp4" poster="/ads/reel-4-any-business-he.jpg" label="סרטון שירות בעברית" />
             <figcaption className="mt-3 text-sm text-ink/60">{pick('סרטון שירות, בעברית', 'Service video, in Hebrew')}</figcaption>
           </figure>
           <figure>
-            <AdVideo src="/ads/reel-4-any-business-en.mp4" poster="/ads/reel-4-any-business-en.jpg" label="Service video in English" />
-            <figcaption className="mt-3 text-sm text-ink/60">{pick('סרטון שירות, באנגלית', 'Service video, in English')}</figcaption>
+            <AdVideo src="/chars/bolt.mp4" poster="/chars/bolt.jpg" ratio="4/5" label="A robot presenter speaking Hebrew" />
+            <figcaption className="mt-3 text-sm text-ink/60">{pick('מגיש רובוט, בעברית', 'Robot presenter, in Hebrew')}</figcaption>
           </figure>
         </div>
       </Section>

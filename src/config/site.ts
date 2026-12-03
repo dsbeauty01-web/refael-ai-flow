@@ -85,7 +85,7 @@ export const PRODUCTS: Product[] = [
       en: 'An AI host that runs your live, or stands next to you as a co-host.',
       th: 'An AI host that runs your live, or stands next to you as a co-host.',
     },
-    image: { he: '/videos/live-cohost-moves.jpg', en: '/videos/live-cohost-moves.jpg', th: '/videos/live-cohost-moves.jpg' },
+    image: { he: '/chars/avi.jpg', en: '/chars/avi.jpg', th: '/chars/avi.jpg' },
     alt: { he: 'מנחה שותפה AI בלייב בדיקה', en: 'An AI co-host on a live test', th: 'An AI co-host on a live test' },
   },
   {

@@ -229,8 +229,8 @@ const Index = () => {
 
       {/* the AI hosts, he + en */}
       <Section id="hosts">
-        <Eyebrow>{pick('שמעו אותה', 'Hear her', 'Hear her')}</Eyebrow>
-        <H2>{pick('מנחה AI שמדברת עברית ואנגלית', 'An AI host who speaks English and Hebrew')}</H2>
+        <Eyebrow>{pick('שמעו אותם', 'Hear them', 'Hear them')}</Eyebrow>
+        <H2>{pick('בחרו מנחה: מציאותי או מונפש', 'Pick your host: realistic or animated')}</H2>
         <Lead>
           {pick(
             'קול טבעי ושפתיים מסונכרנות. לחצו על הרמקול כדי לשמוע. אפשר לבחור מראה, קול ושם שמתאימים לעסק שלכם.',
@@ -243,12 +243,12 @@ const Index = () => {
             <figcaption className="mt-3 text-sm text-ink/60">{pick('בעברית', 'In Hebrew')}</figcaption>
           </figure>
           <figure>
-            <AdVideo src="/maya/nova-en.mp4" poster="/maya/nova-en.jpg" ratio="4/5" label="An animated host speaks English" />
-            <figcaption className="mt-3 text-sm text-ink/60">{pick('באנגלית, דמות מונפשת', 'In English, animated character')}</figcaption>
+            <AdVideo src="/chars/avi.mp4" poster="/chars/avi.jpg" ratio="4/5" label="A 3D character host speaking Hebrew" />
+            <figcaption className="mt-3 text-sm text-ink/60">{pick('דמות תלת ממדית, בעברית', '3D character, in Hebrew')}</figcaption>
           </figure>
           <figure>
-            <AdVideo src="/site/thai-host-live.mp4" poster="/site/thai-host-live.jpg" ratio="4/5" label={pick('מנחה בשידור חי', 'A host in a live stream')} />
-            <figcaption className="mt-3 text-sm text-ink/60">{pick('מנחה בשידור חי', 'A host in a live stream')}</figcaption>
+            <AdVideo src="/chars/pip.mp4" poster="/chars/pip.jpg" ratio="4/5" label={pick('גור כלבים מדבר', 'A puppy mascot speaking')} />
+            <figcaption className="mt-3 text-sm text-ink/60">{pick('גור כלבים, בעברית', 'Puppy mascot, in Hebrew')}</figcaption>
           </figure>
           <figure>
             <AdVideo src="/agent/style-real.mp4" poster="/agent/style-real.jpg" ratio="4/5" label={pick('מגיש מציאותי בבדיקה חיה', 'Realistic presenter, live test')} />

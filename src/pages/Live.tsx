@@ -1,4 +1,4 @@
-import { Link2, Dices, Gift, Tag as TagIcon, CircleDot, MessageSquareText, Mic, UserPlus, Hand, Languages, Users, Gavel } from 'lucide-react';
+import { Link2, Dices, Gift, Tag as TagIcon, CircleDot, MessageSquareText, Mic, UserPlus, Hand, Languages, Users, Gavel, User, ShoppingBag, Sparkles } from 'lucide-react';
 import SiteLayout from '@/components/site/SiteLayout';
 import AdVideo from '@/components/site/AdVideo';
 import WaButton from '@/components/site/WaButton';
@@ -15,8 +15,8 @@ import { Eyebrow, H2, Lead } from '@/components/site/kit';
  */
 
 const LIVE_SECTIONS = [
-  { href: '#host', he: 'מנחה לבד', en: 'AI host', th: 'AI host' },
-  { href: '#voices', he: 'עברית ואנגלית', en: 'English & Hebrew', th: 'English & Hebrew' },
+  { href: '#host', he: 'מנחה AI', en: 'AI host', th: 'AI host' },
+  { href: '#voices', he: 'בחרו מנחה', en: 'Pick your host', th: 'Pick your host' },
   { href: '#clips', he: 'קליפים', en: 'Clips', th: 'Clips' },
   { href: '#cohost', he: 'מנחה שותפה', en: 'Co-host', th: 'Co-host' },
   { href: '#games', he: 'משחקים בלייב', en: 'Live Games', th: 'Live Games' },
@@ -28,18 +28,16 @@ const WA_TEXT = {
 };
 
 const HOST_POINTS = [
-  { icon: Mic, he: 'מריץ את הלייב לבד', en: 'Runs the live on her own' },
-  { icon: MessageSquareText, he: 'עונה לתגובות בשם, בקול', en: 'Answers comments by name, out loud' },
-  { icon: Link2, he: 'זורק את קישור הקנייה בצ׳אט', en: 'Drops the buy link in the chat' },
-  { icon: UserPlus, he: 'אוסף לידים בזמן הלייב', en: 'Takes leads during the live' },
+  { icon: MessageSquareText, he: 'מדברת עם הצופים בשמם', en: 'Talks with viewers by name' },
+  { icon: TagIcon, he: 'מציגה כרטיסי מוצר עם מחירים מהקטלוג שלכם', en: 'Shows product cards with prices from your catalog' },
+  { icon: Dices, he: 'מריצה משחקים בלייב', en: 'Runs live games' },
 ];
 
 const COHOST_POINTS = [
-  { icon: Hand, he: 'נכנסת לפריים, מחווה ומצביעה', en: 'Walks in, gestures and points' },
-  { icon: MessageSquareText, he: 'עונה לצ׳אט לידכם בזמן שאתם מדברים', en: 'Answers the chat next to you while you talk' },
-  { icon: Languages, he: 'בעברית ובאנגלית', en: 'In English and Hebrew' },
+  { icon: MessageSquareText, he: 'עונה לצ׳אט בזמן שאתם מציגים', en: 'Answers the chat while you present' },
+  { icon: TagIcon, he: 'מעלה כרטיסי מוצר בזמן שאתם מבקשים', en: 'Brings up product cards on cue' },
+  { icon: Dices, he: 'מריצה את המשחקים בזמן שאתם מוכרים', en: 'Runs the games while you sell' },
 ];
-
 
 /** Restored from /live-selling (Nov 2026). Every clip keeps its true tag: real live, live test or pre-recorded. */
 type Tag = 'real' | 'test' | 'prerec';
@@ -53,16 +51,6 @@ const GALLERY: { src: string; poster: string; tag: Tag; he: { t: string; d: stri
     src: '/site/daniel-live-test.mp4', poster: '/site/daniel-live-test.jpg', tag: 'test',
     he: { t: 'אוזניות', d: 'צופה כותב ״תשים אחת באוזן״, והוא עונה בשם ומראה.' },
     en: { t: 'Earbuds', d: 'A viewer types "put one in your ear". He answers by name and shows it.' },
-  },
-  {
-    src: '/site/nova-live-test.mp4', poster: '/site/nova-live-test.jpg', tag: 'test',
-    he: { t: 'ערכת מדע לילדים', d: 'דמות מונפשת מציגה ערכה ומקרבת אותה למצלמה כשמבקשים.' },
-    en: { t: 'Kids science kit', d: 'An animated host presents a kit and holds it up close when asked.' },
-  },
-  {
-    src: '/site/zara-skinread.mp4', poster: '/site/zara-skinread.jpg', tag: 'prerec',
-    he: { t: 'קוראת את העור', d: 'צופה שולחת תמונה, והמנחה מסמנת אזור T שמנוני ולחיים יבשות.' },
-    en: { t: 'Reads your skin', d: 'A viewer sends a photo and the host points out an oily T-zone and dry cheeks.' },
   },
   {
     src: '/site/maya-gallery.mp4', poster: '/site/maya-gallery.jpg', tag: 'prerec',
@@ -128,32 +116,30 @@ const Live = () => {
           <div className="mt-8">{cta('live_hero')}</div>
         </div>
         <AdVideo
-          src="/videos/live-cohost-moves.mp4"
-          poster="/videos/live-cohost-moves.jpg"
-          ratio="16/9"
+          src="/chars/avi.mp4"
+          poster="/chars/avi.jpg"
+          ratio="1/1"
           prio={3}
-          tag={liveTest}
-          label={pick('לייב בדיקה בבית קפה: המנחה השותפה נכנסת, מנופפת ועונה', 'Live test in a cafe: your AI co-host walks in, waves and answers', 'Live test in a cafe')}
-          className="mx-auto mt-12 w-full max-w-[880px]"
+          tag={pick('דמות תלת ממדית', '3D character', '3D character')}
+          label={pick('מנחה AI תלת ממדי מדבר בעברית', 'A 3D AI host speaking Hebrew', 'A 3D AI host')}
+          className="mx-auto mt-12 w-full max-w-[360px]"
         />
         <div className="mx-auto mt-12 max-w-[880px]">
           <ChannelLogos />
         </div>
       </section>
 
-      {/* part 1: host alone */}
+      {/* product 1: AI host */}
       <section id="host" className="mx-auto max-w-[1120px] px-5 py-16">
         <div className="grid items-center gap-12 md:grid-cols-[1fr_1fr]">
           <div>
-            <p className="text-sm font-semibold text-ink/55">{pick('חלק 1', 'Part 1', 'Part 1')}</p>
-            <h2 className="mt-2 text-3xl font-extrabold md:text-4xl">
-              {pick('מנחה AI לבד בלייב', 'The AI host, on her own', 'The AI host, on her own')}
-            </h2>
+            <p className="text-sm font-semibold text-ink/55">{pick('מוצר 1', 'Product 1', 'Product 1')}</p>
+            <h2 className="mt-2 text-3xl font-extrabold md:text-4xl">{pick('מנחה AI', 'AI host', 'AI host')}</h2>
             <p className="mt-4 max-w-[48ch] text-lg leading-relaxed text-ink/75">
               {pick(
-                'אתם לא צריכים להיות מול המצלמה. היא עולה לשידור ביוטיוב או בפייסבוק, מציגה את המוצר, קוראת את הצ׳אט ועונה.',
-                'You do not need to be on camera. She goes live on YouTube or Facebook, presents the product, reads the chat and answers.',
-                'You do not need to be on camera. She goes live on YouTube or Facebook, presents the product, reads the chat and answers.'
+                'היא מריצה את הלייב לבד. אתם לא צריכים להיות מול המצלמה.',
+                'She runs the live on her own. You do not need to be on camera.',
+                'She runs the live on her own. You do not need to be on camera.'
               )}
             </p>
             <ul className="mt-6 space-y-3">
@@ -164,51 +150,48 @@ const Live = () => {
                 </li>
               ))}
             </ul>
+            <div className="mt-8">{cta('live_host')}</div>
           </div>
-          <div className="grid grid-cols-2 gap-5">
-            <AdVideo
-              src={pick('/site/live-proof-he.mp4', '/site/live-proof-en.mp4', '/site/live-proof-th.mp4')}
-              poster={pick('/site/live-proof-he.jpg', '/site/live-proof-en.jpg', '/site/live-proof-th.jpg')}
-              tag={realLive}
-              label={pick('יוטיוב ופייסבוק לייב, 30.10.2026: הצ׳אט בוחר את הסוף', 'YouTube and Facebook live, 30.10.2026: the chat picks the ending', 'YouTube and Facebook live')}
-            />
-            <AdVideo
-              src="/site/prof-red-live.mp4"
-              poster="/site/prof-red-live.jpg"
-              tag={liveTest}
-              label={pick('אדום ניצח, הוא מוזג, וכרטיס המוצר עולה עם המחיר', 'Red wins, he pours, and the product card comes up with the price', 'Red wins')}
-            />
-          </div>
+          <AdVideo
+            src={pick('/site/live-proof-he.mp4', '/site/live-proof-en.mp4', '/site/live-proof-th.mp4')}
+            poster={pick('/site/live-proof-he.jpg', '/site/live-proof-en.jpg', '/site/live-proof-th.jpg')}
+            tag={realLive}
+            label={pick('יוטיוב ופייסבוק לייב, 30.10.2026: הצ׳אט בוחר את הסוף', 'YouTube and Facebook live, 30.10.2026: the chat picks the ending', 'YouTube and Facebook live')}
+            className="mx-auto w-full max-w-[300px]"
+          />
         </div>
       </section>
 
-
-      {/* restored: the AI host in Hebrew and English */}
+      {/* one engine, any character */}
       <section id="voices" className="mx-auto max-w-[1120px] scroll-mt-24 px-5 py-16">
-        <Eyebrow>{pick('שמעו אותה', 'Hear her', 'Hear her')}</Eyebrow>
-        <H2>{pick('אותה מנחה, בעברית ובאנגלית', 'The same host, in English and Hebrew')}</H2>
+        <Eyebrow>{pick('בחרו מנחה', 'Pick your host', 'Pick your host')}</Eyebrow>
+        <H2>{pick('מנוע אחד, כל דמות', 'One engine, any character')}</H2>
         <Lead>
           {pick(
-            'מכירה בלייב עם קול טבעי ושפתיים מסונכרנות. לחצו על הרמקול כדי לשמוע.',
-            'Live selling with a natural voice and lips in sync. Tap the speaker to hear her.'
+            'מציאותית או מונפשת, בעברית או באנגלית. לחצו על הרמקול כדי לשמוע.',
+            'Realistic or animated, Hebrew or English. Tap the speaker to hear them.'
           )}
         </Lead>
-        <div className="mt-10 grid grid-cols-2 gap-5 md:grid-cols-4">
+        <div className="mt-10 grid grid-cols-2 gap-5 md:grid-cols-5">
           <figure>
-            <AdVideo src="/maya/nova-he.mp4" poster="/maya/nova-he.jpg" tag={pick('קליפ מוכן מראש', 'Pre-recorded clip')} label="מנחה מונפשת מוכרת ערכת מדע, בעברית" />
-            <figcaption className="mt-3 text-sm text-ink/60">{pick('מוצרי ילדים, בעברית', 'Kids products, in Hebrew')}</figcaption>
+            <AdVideo src="/agent/talk-he.mp4" poster="/agent/talk.jpg" ratio="4/5" label={pick('המנחה מדברת בעברית', 'The host speaks Hebrew')} />
+            <figcaption className="mt-3 text-sm text-ink/60">{pick('מנחה מציאותית, בעברית', 'Realistic woman host, Hebrew')}</figcaption>
           </figure>
           <figure>
-            <AdVideo src="/maya/nova-en.mp4" poster="/maya/nova-en.jpg" tag={pick('קליפ מוכן מראש', 'Pre-recorded clip')} label="An animated host sells a science kit, in English" />
-            <figcaption className="mt-3 text-sm text-ink/60">{pick('מוצרי ילדים, באנגלית', 'Kids products, in English')}</figcaption>
+            <AdVideo src="/agent/style-real.mp4" poster="/agent/style-real.jpg" ratio="4/5" label={pick('מגיש מציאותי בבדיקה חיה', 'A realistic presenter in a live test')} />
+            <figcaption className="mt-3 text-sm text-ink/60">{pick('מגיש מציאותי, הדגמה חיה', 'Realistic man presenter, Live demo')}</figcaption>
           </figure>
           <figure>
-            <AdVideo src="/agent/talk-he.mp4" poster="/agent/talk.jpg" ratio="4/5" label="המנחה מדברת בעברית" />
-            <figcaption className="mt-3 text-sm text-ink/60">{pick('מנחה מציאותית, בעברית', 'Realistic host, in Hebrew')}</figcaption>
+            <AdVideo src="/chars/avi.mp4" poster="/chars/avi.jpg" ratio="4/5" label={pick('דמות תלת ממדית מדברת עברית', 'A 3D character speaking Hebrew')} />
+            <figcaption className="mt-3 text-sm text-ink/60">{pick('דמות תלת ממדית, בעברית', '3D character, Hebrew')}</figcaption>
           </figure>
           <figure>
-            <AdVideo src="/agent/talk-en.mp4" poster="/agent/talk.jpg" ratio="4/5" label="The host speaks English" />
-            <figcaption className="mt-3 text-sm text-ink/60">{pick('מנחה מציאותית, באנגלית', 'Realistic host, in English')}</figcaption>
+            <AdVideo src="/chars/bolt.mp4" poster="/chars/bolt.jpg" ratio="4/5" label={pick('רובוט מדבר עברית', 'A robot speaking Hebrew')} />
+            <figcaption className="mt-3 text-sm text-ink/60">{pick('רובוט, בעברית', 'Robot, Hebrew')}</figcaption>
+          </figure>
+          <figure>
+            <AdVideo src="/chars/pip.mp4" poster="/chars/pip.jpg" ratio="4/5" label={pick('גור כלבים מדבר עברית', 'A puppy mascot speaking Hebrew')} />
+            <figcaption className="mt-3 text-sm text-ink/60">{pick('גור כלבים, בעברית', 'Puppy mascot, Hebrew')}</figcaption>
           </figure>
         </div>
       </section>
@@ -223,7 +206,7 @@ const Live = () => {
             'Every clip is labeled: real live, live test or pre-recorded clip. Tap the speaker to hear it.'
           )}
         </Lead>
-        <div className="mt-10 grid grid-cols-2 gap-5 md:grid-cols-3 lg:grid-cols-6">
+        <div className="mt-10 grid grid-cols-2 gap-5 md:grid-cols-4">
           {GALLERY.map(c => (
             <figure key={c.src}>
               <AdVideo src={c.src} poster={c.poster} tag={TAG_LABEL[c.tag][L]} label={c[L].t} />
@@ -236,45 +219,51 @@ const Live = () => {
         </div>
       </section>
 
-      {/* part 2: co-host */}
+      {/* product 2: AI co-host */}
       <section id="cohost" className="mx-auto max-w-[1120px] px-5 py-16">
-        <p className="text-sm font-semibold text-ink/55">{pick('חלק 2', 'Part 2', 'Part 2')}</p>
-        <h2 className="mt-2 text-3xl font-extrabold md:text-4xl">
-          {pick('מנחה שותפה AI, לידכם', 'Your AI co-host, next to you', 'Your AI co-host, next to you')}
-        </h2>
-        <p className="mt-4 max-w-[60ch] text-lg leading-relaxed text-ink/75">
-          {pick(
-            'אתם במצלמה. היא עומדת לידכם על המסך, עונה לצ׳אט, ונותנת לכם להתמקד במכירה.',
-            'You are on camera. She stands next to you on screen, answers the chat, and lets you focus on selling.',
-            'You are on camera. She stands next to you on screen, answers the chat, and lets you focus on selling.'
-          )}
-        </p>
-        <ul className="mt-6 flex flex-wrap gap-3">
-          {COHOST_POINTS.map(({ icon: Icon, ...p }) => (
-            <li key={p.en} className="inline-flex items-center gap-2 rounded-full border border-ink/12 px-4 py-2 text-[0.98rem]">
-              <Icon className="h-4 w-4 text-ink/60" aria-hidden />
-              {p[L]}
-            </li>
-          ))}
-        </ul>
-        <div className="mt-10 grid gap-8 md:grid-cols-2">
+        <div className="grid items-center gap-12 md:grid-cols-[1fr_1fr]">
           <div>
-            <AdVideo src="/videos/live-cohost-en.mp4" poster="/videos/live-cohost-en.jpg" ratio="16/9" tag={liveTest} label="Live test in English: your AI co-host answers next to the host" />
-            <p className="mt-3 text-sm text-ink/55">{pick('באנגלית', 'In English', 'In English')}</p>
+            <p className="text-sm font-semibold text-ink/55">{pick('מוצר 2', 'Product 2', 'Product 2')}</p>
+            <h2 className="mt-2 text-3xl font-extrabold md:text-4xl">{pick('מנחה שותפה AI', 'AI co-host', 'AI co-host')}</h2>
+            <p className="mt-4 max-w-[48ch] text-lg leading-relaxed text-ink/75">
+              {pick(
+                'היא עומדת לידכם בלייב שלכם. אתם מציגים, היא מטפלת בצ׳אט.',
+                'She stands next to you on your live. You present, she handles the chat.',
+                'She stands next to you on your live. You present, she handles the chat.'
+              )}
+            </p>
+            <ul className="mt-6 space-y-3">
+              {COHOST_POINTS.map(({ icon: Icon, ...p }) => (
+                <li key={p.en} className="flex items-center gap-3 text-[1.05rem]">
+                  <Icon className="h-5 w-5 shrink-0 text-ink/60" aria-hidden />
+                  {p[L]}
+                </li>
+              ))}
+            </ul>
+            <div className="mt-8">{cta('live_cohost')}</div>
           </div>
-          <div>
-            <AdVideo src="/videos/live-cohost-he.mp4" poster="/videos/live-cohost-he.jpg" ratio="16/9" tag={liveTest} label="לייב בדיקה בעברית: המנחה השותפה עונה ליד המנחה" />
-            <p className="mt-3 text-sm text-ink/55">{pick('בעברית', 'In Hebrew', 'In Hebrew')}</p>
+          <div className="relative mx-auto w-full max-w-[520px] rounded-[24px] border border-ink/15 bg-black p-3 shadow-[0_40px_90px_-40px_rgba(0,0,0,0.95)]" aria-hidden>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="flex aspect-[4/5] flex-col items-center justify-center gap-3 rounded-2xl bg-white/[0.06]">
+                <User className="h-14 w-14 text-white/70" />
+                <span className="text-sm font-semibold text-white/80">{pick('אתם, מציגים', 'You, presenting', 'You, presenting')}</span>
+              </div>
+              <div className="relative aspect-[4/5] overflow-hidden rounded-2xl">
+                <img src="/agent/talk.jpg" alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+                <span className="absolute bottom-2 start-2 inline-flex items-center gap-1 rounded-md bg-black/70 px-2 py-1 text-[0.72rem] font-bold text-white">
+                  <Sparkles className="h-3 w-3" />{pick('מנחה שותפה AI', 'AI co-host', 'AI co-host')}
+                </span>
+              </div>
+            </div>
+            <div className="mt-3 grid grid-cols-2 gap-3 text-[0.82rem]">
+              <div className="flex items-center gap-2 rounded-xl bg-white/[0.08] px-3 py-2 text-white/85">
+                <MessageSquareText className="h-4 w-4 shrink-0" />{pick('צ׳אט: ״כמה זה עולה?״', 'Chat: "How much is it?"', 'Chat: "How much is it?"')}
+              </div>
+              <div className="flex items-center gap-2 rounded-xl bg-white/[0.08] px-3 py-2 text-white/85">
+                <ShoppingBag className="h-4 w-4 shrink-0" />{pick('כרטיס מוצר + מחיר', 'Product card + price', 'Product card + price')}
+              </div>
+            </div>
           </div>
-        </div>
-        <div className="mt-10 grid items-center gap-8 md:grid-cols-[1.2fr_0.8fr]">
-          <AdVideo src="/live/cohost-test.mp4" poster="/live/cohost-test.jpg" ratio="16/9" tag={liveTest} label={pick('מנחה אנושי ומנחה שותפה AI על אותו מסך: היא עונה על סרום ומציגה את המחיר', 'A human host and the AI co-host on one screen: she answers about a serum and shows the price')} />
-          <p className="leading-relaxed text-ink/70">
-            {pick(
-              'ככה זה נראה כשאתם מדברים איתה כמו עם שותפה: צופה שואל על סרום ויטמין C, והיא עונה בשמו ומעלה כרטיס מוצר עם המחיר מהקטלוג.',
-              'This is what it looks like when you talk to her like a partner: a viewer asks about a vitamin C serum, and she answers by name and brings up a product card with the price from your catalog.'
-            )}
-          </p>
         </div>
       </section>
 
@@ -333,7 +322,7 @@ const Live = () => {
           </figure>
         </div>
 
-        <div className="mt-14 grid grid-cols-2 gap-5 md:grid-cols-3 lg:grid-cols-6">
+        <div className="mt-14 grid grid-cols-2 gap-5 md:grid-cols-4">
           {GAME_CARDS.map(({ icon: Icon, key, ...c }) => (
             <article key={key} className="flex flex-col lg:col-span-2 [&:nth-child(n+4)]:lg:col-span-2">
               <AdVideo

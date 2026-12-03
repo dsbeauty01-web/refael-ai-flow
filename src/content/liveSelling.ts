@@ -198,8 +198,8 @@ export const COHOST = {
       th: 'พิธีกรร่วมยังอยู่ระหว่างการทดสอบแบบส่วนตัว',
     },
   ] as L10n[],
-  video: '/live/cohost-test.mp4',
-  poster: '/live/cohost-test.jpg',
+  video: '/chars/lia.mp4',
+  poster: '/chars/lia.jpg',
   tag: 'test' as Tag,
   videoLabel: {
     he: 'רפאל ומנחת ה־AI, בדיקה פרטית: היא עונה על סרום ויטמין C ומציגה את המחיר',

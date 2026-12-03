@@ -9,6 +9,7 @@ import WaButton from '@/components/site/WaButton';
 import { Eyebrow, H2, Lead, Section, Disclosure } from '@/components/site/kit';
 import { useSeo } from '@/components/site/Seo';
 import { useT } from '@/components/refael/i18n';
+import ChannelLogos from '@/components/site/ChannelLogos';
 
 /**
  * / — the hub. Dec 2026 restructure (stores / services / live) plus the Dec 2 restore:
@@ -212,6 +213,7 @@ const Index = () => {
               {pick('מנחה AI שמריצה את הלייב, או עומדת לידכם כמנחה שותפה.', 'An AI host that runs your live, or stands next to you as your co-host.', 'An AI host that runs your live, or stands next to you as your co-host.')}
             </p>
             <span className="mt-4 inline-flex items-center gap-2 font-semibold text-ink/85">{pick('לפרטים', 'Learn more', 'Learn more')} <Arrow /></span>
+            <div className="mt-5 border-t border-ink/10 pt-4"><ChannelLogos size="sm" /></div>
           </Link>
           <Link to="/content" className={card}>
             <Clapperboard className="h-7 w-7 text-ink/70" aria-hidden />

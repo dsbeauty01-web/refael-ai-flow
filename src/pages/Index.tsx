@@ -10,6 +10,7 @@ import { Eyebrow, H2, Lead, Section, Disclosure } from '@/components/site/kit';
 import { useSeo } from '@/components/site/Seo';
 import { useT } from '@/components/refael/i18n';
 import ChannelLogos from '@/components/site/ChannelLogos';
+import SocialLinks from '@/components/site/SocialLinks';
 
 /**
  * / — the hub. Dec 2026 restructure (stores / services / live) plus the Dec 2 restore:
@@ -366,6 +367,28 @@ const Index = () => {
             'The assistants and hosts on this site are artificial intelligence, and they tell every visitor so. Every video is labeled: demo store, recorded test or real live.'
           )}
         </Disclosure>
+      </section>
+      {/* contact + follow */}
+      <section id="contact" className="mx-auto max-w-[1120px] scroll-mt-24 px-5 pb-24">
+        <div className="rounded-[28px] border border-ink/10 bg-white/[0.03] p-8 text-center md:p-12">
+          <h2 className="text-3xl font-extrabold md:text-4xl">{pick('בואו נדבר', "Let's talk", "Let's talk")}</h2>
+          <p className="mx-auto mt-4 max-w-[48ch] text-lg leading-relaxed text-ink/70">
+            {pick(
+              'ספרו לנו על העסק שלכם ונראה לכם איך זה ייראה אצלכם. ועקבו אחרינו לדמו חדשים כל שבוע.',
+              'Tell us about your business and we will show you how it would look for you. And follow us for new demos every week.',
+              'Tell us about your business and we will show you how it would look for you. And follow us for new demos every week.'
+            )}
+          </p>
+          <div className="mt-8 flex justify-center">
+            <WaButton
+              text={pick('היי רפאל, ראיתי את האתר ואשמח לשמוע עוד. העסק שלי: ', 'Hi Refael, I saw the site and want to hear more. My business: ', 'Hi Refael, I saw the site and want to hear more. My business: ')}
+              label={pick('דברו איתנו בוואטסאפ', 'Talk to us on WhatsApp', 'Talk to us on WhatsApp')}
+              source="home_contact"
+            />
+          </div>
+          <p className="mt-8 text-sm font-semibold text-ink/60">{pick('עקבו אחרינו', 'Follow us', 'Follow us')}</p>
+          <div className="mt-3 flex justify-center"><SocialLinks size="md" /></div>
+        </div>
       </section>
     </SiteLayout>
   );

@@ -166,7 +166,7 @@ export default function SiteHeader({ sections: allSections = [] }: { sections?: 
           </a>
           <Button variant="ghost"
             type="button"
-            className="lg:hidden p-2 -me-2 text-ink"
+            className="lg:hidden flex h-11 w-11 items-center justify-center -me-3 text-ink"
             onClick={() => setMenu(v => !v)}
             aria-expanded={menu}
             aria-controls="mobile-menu"

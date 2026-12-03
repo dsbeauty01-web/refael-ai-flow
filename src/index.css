@@ -101,6 +101,7 @@ main > section:nth-of-type(even), main > div > section:nth-of-type(even) { backg
 .hero-video { box-shadow: var(--hero-video-shadow) !important; }
 .video-caption { margin-top: 8px; font-size: 13px; line-height: 1.55; font-weight: 400; color: hsl(var(--muted-foreground)); }
 .sound-button { background: hsl(var(--background) / .94); color: hsl(var(--foreground)); border: 1px solid hsl(var(--border)); border-radius: 8px; min-height: 32px; padding: 6px 9px; font-size: 13px; }
+@media (pointer: coarse), (hover: none), (max-width: 767px) { .sound-button { min-height: 44px; padding: 10px 14px; } }
 video { border-radius: 12px; }
 .video-frame video { border-radius: 0; }
 @media (max-width: 639px) {

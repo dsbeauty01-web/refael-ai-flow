@@ -32,7 +32,7 @@ const FEATURES: { icon: typeof Mic; t: L2; d: L2 }[] = [
   { icon: MessageSquareText, t: { he: 'קוראת את הצ׳אט', en: 'Reads the chat' }, d: { he: 'כל תגובה, ברגע שהיא נכנסת.', en: 'Every comment, the moment it lands.' } },
   { icon: Mic, t: { he: 'עונה בשם, בקול', en: 'Answers by name, out loud' }, d: { he: '״דנה, יש את זה במידה שלך.״', en: '"Dana, it comes in your size."' } },
   { icon: Link2, t: { he: 'שמה את לינק הקנייה', en: 'Drops the buy link' }, d: { he: 'בצ׳אט, ברגע הנכון.', en: 'In the chat, at the right moment.' } },
-  { icon: UserPlus, t: { he: 'שומרת כל ליד', en: 'Keeps every lead' }, d: { he: 'שם וטלפון, ישר לגיליון שלכם.', en: 'Name and phone, straight to your sheet.' } },
+  { icon: UserPlus, t: { he: 'שומרת כל ליד', en: 'Keeps every lead' }, d: { he: 'שם וטלפון, ישר לגיליון שלכם.', en: 'Name and phone, into your sheet.' } },
   { icon: Dices, t: { he: 'מריצה משחקי לייב', en: 'Runs Live Games' }, d: { he: 'גלגל, הגרלה, מבצע בזק, מתנה.', en: 'Wheel, draw, flash deal, giveaway.' } },
   { icon: Languages, t: { he: 'עברית ואנגלית', en: 'Hebrew and English' }, d: { he: 'עוברת שפה באמצע הלייב אם הצ׳אט עובר.', en: 'Switches mid-live if the chat does.' } },
 ];
@@ -50,11 +50,11 @@ const TRUST: L2[] = [
   { he: 'המותג שלכם, הפרסים שלכם. עברית או אנגלית.', en: 'Your brand, your prizes. Hebrew or English.' },
 ];
 
-const HOSTS: { src: string; name: string; d: L2 }[] = [
+const HOSTS: { src: string; name: string; role?: L2; d: L2 }[] = [
   { src: '/hosts/zara.jpg', name: 'Zara', d: { he: 'מציאותית. אופנה, יופי, בוטיקים.', en: 'Realistic. Fashion, beauty, boutiques.' } },
   { src: '/hosts/maya.jpg', name: 'Maya', d: { he: 'מציאותית. בית, תכשיטים, אולמות תצוגה.', en: 'Realistic. Home, jewellery, showrooms.' } },
   { src: '/hosts/nova.jpg', name: 'Nova', d: { he: 'מונפשת. ילדים, משחק, מותגים למשפחה.', en: 'Animated. Kids, play, family brands.' } },
-  { src: '/hosts/smser.jpg', name: '', d: { he: 'מונפשת. צעירה, טכנולוגיה, שירות.', en: 'Animated. Young, tech, service.' } },
+  { src: '/hosts/smser.jpg', name: '', role: { he: 'מנחת שירות', en: 'Service host' }, d: { he: 'מונפשת. צעירה, טכנולוגיה, שירות.', en: 'Animated. Young, tech, service.' } },
 ];
 
 const STEPS: { t: L2; d: L2 }[] = [
@@ -63,7 +63,7 @@ const STEPS: { t: L2; d: L2 }[] = [
   { t: { he: 'לייב אחד ביחד, חינם', en: 'One live together, free' }, d: { he: 'אחר כך מדברים על מחיר.', en: 'Then we talk about price.' } },
 ];
 
-const h2 = 'text-[1.9rem] leading-[1.15] md:text-[2.5rem]';
+const h2 = 'text-balance text-[1.9rem] leading-[1.15] md:text-[2.5rem]';
 
 const Live = () => {
   const { isHebrew, pick } = useT();
@@ -79,7 +79,7 @@ const Live = () => {
       <section className="mx-auto max-w-[1120px] px-5 pt-16 pb-12 md:pt-28 md:pb-24">
         <div className="grid items-center gap-10 md:grid-cols-[1.1fr_0.9fr] md:gap-16">
           <div>
-            <h1 className="text-[2.3rem] leading-[1.06] md:text-[3.6rem]">
+            <h1 className="text-balance text-[2.3rem] leading-[1.06] md:text-[3.6rem]">
               {pick('מנחת AI שמריצה את הלייב שלכם. או עומדת לידכם.', 'An AI host who runs your live. Or stands next to you.')}
             </h1>
             <p className="mt-5 max-w-[44ch] text-lg leading-relaxed text-ink/75 md:text-xl">
@@ -144,7 +144,7 @@ const Live = () => {
               ratio="9/16"
               tag={pick('לייב אמיתי ביוטיוב, אוקטובר 2026. התגובה היחידה הייתה שלנו.', 'Real live on YouTube, Oct 2026. The one comment was ours.')}
               label={pick('מנחה AI מריץ לייב אמיתי ביוטיוב לבד', 'An AI host running a real YouTube live on his own')}
-              className="mx-auto mt-7 w-full max-w-[240px] md:ms-0 md:max-w-[280px]"
+              className="mx-auto mt-7 w-full max-w-[240px] md:ms-0 md:max-w-[280px] [&_.video-caption]:text-center md:[&_.video-caption]:text-start"
               silent
             />
           </article>
@@ -172,20 +172,13 @@ const Live = () => {
       {/* 4. Live Games */}
       <section id="games" className="scroll-mt-20 bg-mist">
         <div className="mx-auto max-w-[1120px] px-5 py-12 md:py-24">
-          <div className="md:flex md:items-end md:justify-between md:gap-16">
-            <div>
-              <h2 className={h2}>{pick('משחקי לייב', 'Live Games')}</h2>
-              <p className="mt-3 max-w-[44ch] text-lg leading-relaxed text-ink/70">
-                {pick(
-                  'הופכים את הלייב לתוכנית. היא מסובבת, מגרילה, מורידה מחיר וקוראת לכל זוכה בשם.',
-                  'Turn your live into a show. She spins, draws, drops the price and calls every winner by name.'
-                )}
-              </p>
-            </div>
-            <ul className="mt-6 max-w-[40ch] space-y-1.5 text-[0.95rem] leading-relaxed text-ink/65 md:mt-0">
-              {TRUST.map(t => <li key={t.en}>{t[L]}</li>)}
-            </ul>
-          </div>
+          <h2 className={h2}>{pick('משחקי לייב', 'Live Games')}</h2>
+          <p className="mt-3 max-w-[44ch] text-lg leading-relaxed text-ink/70">
+            {pick(
+              'הופכים את הלייב לתוכנית. היא מסובבת, מגרילה, מורידה מחיר וקוראת לכל זוכה בשם.',
+              'Turn your live into a show. She spins, draws, drops the price and calls every winner by name.'
+            )}
+          </p>
           <div className="mt-10 grid grid-cols-2 gap-x-5 gap-y-8 md:grid-cols-4 md:gap-x-6">
             {GAMES.map(g => (
               <figure key={g.key}>
@@ -197,6 +190,9 @@ const Live = () => {
               </figure>
             ))}
           </div>
+          <ul className="mt-10 grid gap-3 border-t border-border pt-6 text-[0.95rem] leading-relaxed text-ink/65 md:grid-cols-3 md:gap-8">
+            {TRUST.map(t => <li key={t.en}>{t[L]}</li>)}
+          </ul>
           <p className="mt-6 text-[13px] text-ink/55">
             {pick('הסטילס מהסרט. מכירה פומבית בלייב: בקרוב.', 'Stills from the concept film. Live auction: coming soon.')}
           </p>
@@ -212,9 +208,9 @@ const Live = () => {
         <ul className="mt-10 grid grid-cols-2 gap-x-5 gap-y-8 md:grid-cols-4">
           {HOSTS.map(h => (
             <li key={h.src}>
-              <img src={h.src} alt={h.name || pick('מנחה מונפשת', 'Animated host')} loading="lazy" width={640} height={640} className="aspect-square w-full rounded-2xl object-cover" />
-              {h.name && <span className="mt-3 block font-medium">{h.name}</span>}
-              <span className={`block text-sm leading-relaxed text-ink/65 ${h.name ? 'mt-0.5' : 'mt-3'}`}>{h.d[L]}</span>
+              <img src={h.src} alt={h.name || h.role?.[L] || ''} loading="lazy" width={640} height={640} className="aspect-square w-full rounded-2xl object-cover" />
+              <span className="mt-3 block font-medium">{h.name || h.role?.[L]}</span>
+              <span className="mt-0.5 block text-sm leading-relaxed text-ink/65">{h.d[L]}</span>
             </li>
           ))}
         </ul>
@@ -245,7 +241,7 @@ const Live = () => {
       </section>
 
       {/* 8. Final CTA */}
-      <section className="mx-auto max-w-[760px] px-5 pb-20 pt-0 text-center md:pt-8">
+      <section className="mx-auto max-w-[760px] px-5 pb-20 pt-10 text-center md:pt-8">
         <h2 className={h2}>{pick('הלייב הראשון שלכם איתה חינם.', 'Your first live with her is free.')}</h2>
         <p className="mx-auto mt-3 max-w-[40ch] text-lg text-ink/70">
           {pick('ספרו לנו מה אתם מוכרים. השאר עלינו.', 'Tell us what you sell. The rest is on us.')}

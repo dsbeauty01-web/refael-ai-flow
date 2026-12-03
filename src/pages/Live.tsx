@@ -134,16 +134,16 @@ const Live = () => {
             <h3 className="text-2xl">{pick('לבד', 'On her own')}</h3>
             <p className="mt-2 max-w-[44ch] text-[1.02rem] leading-relaxed text-ink/70">
               {pick(
-                'אתם לא מול המצלמה. היא עולה לשידור, מציגה, קוראת את הצ׳אט ועונה. הלייב כולו עליה.',
-                'You stay off camera. She goes live, presents, reads the chat and answers. The whole live is hers.'
+                'אתם לא מול המצלמה. המנחה עולה לשידור, מציג, קורא את הצ׳אט ועונה. הלייב כולו עליו.',
+                'You stay off camera. The host goes live, presents, reads the chat and answers. The whole live is theirs.'
               )}
             </p>
             <AdVideo
               src="/live/host-live-test.mp4"
               poster="/live/host-live-test.jpg"
               ratio="9/16"
-              tag={pick('לייב בדיקה פרטי, נובמבר 2026. הקול שלה; השמות בצ׳אט היו שלנו.', 'Private live test, Nov 2026. Her real voice; the names in the chat were ours.')}
-              label={pick('מנחת ה-AI מריצה לייב לבד', 'The AI host running a live alone')}
+              tag={pick('לייב אמיתי ביוטיוב, אוקטובר 2026. התגובה הייתה שלנו.', 'Real live on YouTube, Oct 2026. The comment was ours.')}
+              label={pick('מנחה AI מריץ לייב אמיתי ביוטיוב לבד', 'An AI host running a real YouTube live alone')}
               className="mx-auto mt-7 w-full max-w-[300px] md:ms-0"
             />
           </article>
@@ -151,17 +151,17 @@ const Live = () => {
             <h3 className="text-2xl">{pick('כמנחה שותפה', 'As your co-host')}</h3>
             <p className="mt-2 max-w-[44ch] text-[1.02rem] leading-relaxed text-ink/70">
               {pick(
-                'אתם מול המצלמה. היא עומדת לידכם, נכנסת, מחווה, לוקחת את הצ׳אט ונותנת לכם למכור.',
-                'You are on camera. She stands next to you, walks in, gestures, takes the chat and lets you sell.'
+                'אתם מול המצלמה. היא עומדת לידכם על המסך, לוקחת את הצ׳אט ונותנת לכם למכור.',
+                'You are on camera. She stands next to you on screen, takes the chat and lets you sell.'
               )}
             </p>
             <AdVideo
               src="/live/cohost-live-test.mp4"
               poster="/live/cohost-live-test.jpg"
-              ratio="1/1"
-              tag={pick('לייב בדיקה פרטי עם רפאל, נובמבר 2026. כתוביות באנגלית.', 'Private live test with Refael, Nov 2026. English subtitles.')}
+              ratio="16/9"
+              tag={pick('לייב בדיקה פרטי עם רפאל, נובמבר 2026.', 'Private live test with Refael, Nov 2026.')}
               label={pick('רפאל ומנחת ה-AI זה לצד זו בלייב בדיקה', 'Refael and the AI host side by side in a live test')}
-              className="mx-auto mt-7 w-full max-w-[300px] md:ms-0 md:max-w-[340px]"
+              className="mx-auto mt-7 w-full max-w-[400px] md:ms-0 md:max-w-[460px]"
             />
           </article>
         </div>
@@ -257,8 +257,8 @@ const Live = () => {
         <div className="mt-8">{cta('live_bottom')}</div>
         <p className="mx-auto mt-10 max-w-[64ch] text-xs leading-relaxed text-ink/45">
           {pick(
-            'היא AI ואומרת את זה בשידור. כל קליפ בעמוד אומר מה הוא: קליפ מוקלט, בדיקה פרטית או סרט קונספט.',
-            'She is AI and says so on air. Every clip on this page says what it is: recorded clip, private live test or concept film.'
+            'היא AI ואומרת את זה בשידור. כל קליפ בעמוד אומר מה הוא: קליפ מוקלט, לייב אמיתי, בדיקה פרטית או סרט קונספט.',
+            'She is AI and says so on air. Every clip on this page says what it is: recorded clip, real live, private live test or concept film.'
           )}
         </p>
       </section>

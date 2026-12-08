@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Camera,
   Captions,
@@ -96,7 +97,7 @@ const COMPARISON_ROWS: { label: Localized; values: Localized[] }[] = [
   {
     label: { he: 'מחיר', en: 'Price' },
     values: [
-      { he: '10 סרטונים ב-$99, או החל מ-$30 לשעת וידאו', en: '10 videos $99, or from $30 per hour of video' },
+      { he: 'עד שעתיים של סרטונים מוכנים ב-$99, או החל מ-$30 לשעה בכמויות', en: 'Up to 2 hours of finished video for $99, or from $30 per hour for bulk' },
       { he: 'מסלול של $29 עד $149 לחודש, הקרדיטים נגמרים', en: '$29 to $149 per month plan, credits run out' },
       { he: 'החל מכ-$89 לשעת וידאו (מסלול Pro)', en: 'from about $89 per hour of video (Pro plan)' },
       { he: '$50 עד $800 לסרטון', en: '$50 to $800 per video' },
@@ -105,7 +106,7 @@ const COMPARISON_ROWS: { label: Localized; values: Localized[] }[] = [
   {
     label: { he: 'עלות משוערת לשעת וידאו', en: 'Approx. cost per hour of video' },
     values: [
-      { he: 'החל מ-$30', en: 'from $30' },
+      { he: 'כ-$50 בחבילת ההתחלה, או החל מ-$30 בכמויות', en: 'about $50 for Starter, or from $30 for bulk' },
       { he: 'כ-$58 (Avatar 6 Turbo) עד $120 (Avatar 6 Pro)', en: 'about $58 (Avatar 6 Turbo) to $120 (Avatar 6 Pro)' },
       { he: 'כ-$89', en: 'about $89' },
       { he: '$6,000+ (120 סרטונים)', en: '$6,000+ (120 videos)' },
@@ -213,7 +214,7 @@ const Content = () => {
           <span className="text-live-gradient">{pick('הכפיל הדיגיטלי שלכם מציג.', 'Your AI twin presents it.')}</span>
         </h1>
         <p className="mx-auto mt-6 max-w-[34ch] text-xl font-semibold leading-relaxed text-ink md:text-2xl">
-          {pick('10 סרטונים מוכנים ב-$99. אנחנו עושים הכול.', '10 finished videos for $99. Done for you.')}
+          {pick('עד שעתיים של סרטונים מוכנים ב-$99. אנחנו עושים הכול.', 'Up to 2 hours of finished video for $99. Done for you.')}
         </p>
         <div className="mx-auto mt-8 flex max-w-[560px] flex-col items-stretch justify-center gap-3 sm:max-w-none sm:flex-row sm:items-center">
           <Cta label={ctaLabel} source="content_hero" />
@@ -299,11 +300,11 @@ const Content = () => {
               <h3 className="text-xl font-bold">{pick('חבילת התחלה', 'Starter pack')}</h3>
               <ul className="mt-5 space-y-3 text-muted-foreground">
                 {[
-                  { he: '10 סרטונים מוכנים', en: '10 finished videos' },
-                  { he: 'עד 60 שניות כל אחד', en: 'Up to 60 seconds each' },
-                  { he: 'מגיש אחד', en: '1 presenter' },
+                  { he: 'עד שעתיים של וידאו מוכן', en: 'Up to 2 hours of finished video' },
+                  { he: 'מחולק לכמה סרטונים שתרצו', en: 'Split into as many videos as you want' },
+                  { he: 'עד 120 דקות בסך הכול', en: 'Up to 120 minutes in total' },
                   { he: 'עברית או אנגלית', en: 'Hebrew or English' },
-                  { he: 'כולל כתוביות', en: 'Captions included' },
+                  { he: 'קובץ כתוביות וסבב תיקונים אחד', en: 'Subtitles file and 1 round of fixes' },
                 ].map(item => (
                   <li key={item.en} className="flex items-start gap-2.5">
                     <Check className="mt-1 h-4 w-4 shrink-0 text-primary" aria-hidden />
@@ -313,7 +314,7 @@ const Content = () => {
               </ul>
               <div className="mt-7">
                 <p className="text-4xl font-extrabold">$99</p>
-                <p className="mt-1 text-sm text-muted-foreground">{pick('$9.90 לסרטון', '$9.90 per video')}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{pick('כ-$50 לשעת וידאו מוכן', 'About $50 per hour of finished video')}</p>
               </div>
               <div className="mt-auto pt-8">
                 <Cta label={ctaLabel} source="content_pricing_starter" />
@@ -331,6 +332,11 @@ const Content = () => {
                 <Cta label={pick('דברו איתנו על כמויות', 'Talk about bulk')} source="content_pricing_bulk" message="BULK" secondary />
               </div>
             </article>
+          </div>
+          <div className="mt-8 flex justify-center">
+            <Button asChild variant="outline" className="h-auto min-h-[52px] w-full border-primary/30 bg-background px-7 py-3.5 text-primary hover:bg-primary/5 hover:text-primary sm:w-auto">
+              <Link to="/ai-presenters">{pick('ראו את ההשוואה המלאה', 'See the full comparison')}</Link>
+            </Button>
           </div>
           <p className="mt-6 text-center text-[13px] text-muted-foreground">
             {pick('המחירים בדולרים. הצעה סופית בוואטסאפ.', 'Prices in USD. Final quote on WhatsApp.')}

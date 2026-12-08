@@ -27,10 +27,10 @@ import { useT } from '@/components/refael/i18n';
 
 const DIR = '/videos/presenters';
 export const PRESENTER_WA_HREF = 'https://wa.me/972533217125?text=AVATAR';
-export const PRESENTER_OFFER = { priceUsd: 99, maxMinutes: 120, firstDeliveryHours: 48 } as const;
+export const PRESENTER_OFFER = { fromUsd: 10, fromMinutes: 10, firstDeliveryHours: 48 } as const;
 
-const SEO_TITLE = 'AI Presenter Videos, Done for You | 2 Hours for $99 | Refael.ai';
-const SEO_DESCRIPTION = 'Send a script, get finished AI presenter videos with real gestures in English or Hebrew. A done-for-you alternative to HeyGen. 2 hours of video for $99.';
+const SEO_TITLE = 'AI Presenter Videos, Done for You | Videos from $10 | Refael.ai';
+const SEO_DESCRIPTION = 'Send a script, get finished AI presenter videos with real gestures in English or Hebrew. A done-for-you alternative to HeyGen. Videos from $10.';
 
 type Language = 'he' | 'en';
 type Localized = Record<Language, string>;
@@ -133,11 +133,11 @@ const MAIN_COLUMNS: ComparisonColumn[] = [
 const MAIN_ROWS: ComparisonRow[] = [
   {
     label: text('מחיר לשעתיים', 'Price for 2 h'), price: true,
-    values: [text('$99', '$99'), text('~$116', '~$116'), text('~$178 *', '~$178 *'), text('~$240', '~$240'), text('~$404', '~$404'), text('~$1,152', '~$1,152')],
+    values: [text('$98', '$98'), text('~$116', '~$116'), text('~$178 *', '~$178 *'), text('~$240', '~$240'), text('~$404', '~$404'), text('~$1,152', '~$1,152')],
   },
   {
     label: text('לשעה', 'Per hour'), price: true,
-    values: [text('~$50', '~$50'), text('~$58', '~$58'), text('~$89 *', '~$89 *'), text('~$120', '~$120'), text('~$202', '~$202'), text('~$576', '~$576')],
+    values: [text('$30 עד $49', '$30 to $49'), text('~$58', '~$58'), text('~$89 *', '~$89 *'), text('~$120', '~$120'), text('~$202', '~$202'), text('~$576', '~$576')],
   },
   {
     label: text('עושים בשבילכם', 'Done for you'),
@@ -167,7 +167,7 @@ const PEOPLE_COLUMNS: ComparisonColumn[] = [
 const PEOPLE_ROWS: ComparisonRow[] = [
   {
     label: text('שעתיים של סרטונים קצרים', '2 hours of short videos'), price: true,
-    values: [text('$99', '$99'), text('לרוב $50 ומעלה לכל סרטון קצר', 'often $50+ per short video'), text('$6,000 ומעלה', '$6,000+'), text('חינם, אבל ימים של עבודה', 'free, but days of work')],
+    values: [text('$98', '$98'), text('לרוב $50 ומעלה לכל סרטון קצר', 'often $50+ per short video'), text('$6,000 ומעלה', '$6,000+'), text('חינם, אבל ימים של עבודה', 'free, but days of work')],
   },
   {
     label: text('הזמן שלכם', 'Your time'),
@@ -214,11 +214,11 @@ const WHY_CARDS = [
 const SHORT_COMPARISONS = [
   {
     title: text('מול HeyGen', 'vs HeyGen'),
-    line: text('HeyGen הוא כלי מצוין שאתם מפעילים. אנחנו שירות: אתם שולחים תסריט, אנחנו שולחים סרטונים מוכנים. שעתיים ב-$99 לעומת כ-$116 ב-Avatar 6 Turbo, ואתם לא עושים כלום.', 'HeyGen is a great tool you operate. We are a service: you send a script, we send finished videos. 2 hours for $99 vs about $116 on Avatar 6 Turbo, and you do nothing.'),
+    line: text('HeyGen הוא כלי מצוין שאתם מפעילים. אנחנו שירות: אתם שולחים תסריט, אנחנו שולחים סרטונים מוכנים. שעה ב-$49 לעומת כ-$58 ב-Avatar 6 Turbo, ואתם לא עושים כלום.', 'HeyGen is a great tool you operate. We are a service: you send a script, we send finished videos. 1 hour for $49 vs about $58 on Avatar 6 Turbo, and you do nothing.'),
   },
   {
     title: text('מול Synthesia', 'vs Synthesia'),
-    line: text('נבנה להדרכות בחברות בתוך מסלול חודשי. אנחנו מוכרים סרטוני מגיש מוכנים ליוצרים ולמותגים קטנים, בלי מסלול, $99 לשעתיים.', 'Built for company training inside a monthly plan. We sell finished presenter videos for creators and small brands, no plan, $99 for 2 hours.'),
+    line: text('נבנה להדרכות בחברות בתוך מסלול חודשי. אנחנו מוכרים סרטוני מגיש מוכנים ליוצרים ולמותגים קטנים, בלי מסלול, סרטונים החל מ-$10.', 'Built for company training inside a monthly plan. We sell finished presenter videos for creators and small brands, no plan, videos from $10.'),
   },
   {
     title: text('מול Kling ו-OmniHuman APIs', 'vs Kling / OmniHuman APIs'),
@@ -232,8 +232,8 @@ const SHORT_COMPARISONS = [
 
 const FAQS = [
   {
-    q: text('זה באמת $99 לשעתיים?', 'Is it really $99 for 2 hours?'),
-    a: text('כן. עד 120 דקות של וידאו מוכן בסך הכול, מחולק לכמה סרטונים שתרצו. למשל 10 סרטונים של 12 דקות, 40 של 3 דקות, או 120 של דקה.', 'Yes. Up to 120 minutes of finished video in total, split into as many videos as you want (for example 10 videos of 12 min, 40 of 3 min, or 120 of 1 min).'),
+    q: text('$10 זה אמיתי?', 'Is $10 real?'),
+    a: text('כן. $10 ל-10 דקות של וידאו מוכן, למשל 10 סרטונים של דקה. שעה עולה $49, ו-4 שעות (שנה של תוכן) $149.', 'Yes. $10 for 10 minutes of finished video, for example 10 shorts of 1 min. 1 hour is $49, and 4 hours (a year of content) is $149.'),
   },
   {
     q: text('המגיש יכול להיות אני?', 'Can it be me?'),
@@ -416,7 +416,7 @@ const AiPresenters = () => {
     <SiteLayout whatsappMessage="AVATAR">
       <section className="mx-auto max-w-[1120px] px-5 pb-16 pt-28 text-center md:pt-36">
         <h1 className="mx-auto max-w-[24ch] text-[2.3rem] font-semibold leading-[1.1] md:text-[3.3rem]">
-          {pick('מגיש AI משלכם. שעתיים של סרטונים מוכנים ב-$99.', 'Your AI presenter. 2 hours of finished video for $99.')}
+          {pick('מגיש AI משלכם. סרטונים החל מ-$10.', 'Your AI presenter. Videos from $10.')}
         </h1>
         <p className="mx-auto mt-6 max-w-[62ch] text-lg leading-relaxed text-muted-foreground">
           {pick('שלחו תסריט, קבלו סרטונים מוכנים עם מגיש שמדבר ומזיז ידיים בהתאם למילים. בלי מצלמה, בלי עריכה, בלי ללמוד תוכנה.', 'Send a script. We deliver ready-to-post presenter videos with real gestures, in English or Hebrew. No camera, no editing, no software to learn.')}

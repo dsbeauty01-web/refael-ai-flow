@@ -184,7 +184,7 @@ const Index = () => {
         <Link to="/ai-presenters" className="flex items-center gap-4 rounded-[20px] border border-border bg-card p-5 transition hover:border-primary/40">
           <Clapperboard className="h-6 w-6 shrink-0 text-primary" aria-hidden />
           <span className="min-w-0 flex-1">
-            <span className="block font-bold">{pick('מגיש AI משלכם: שעתיים של סרטונים מוכנים ב-$99', 'Your AI presenter: 2 hours of finished video for $99')}</span>
+            <span className="block font-bold">{pick('מגיש AI משלכם: סרטונים החל מ-$10', 'Your AI presenter: videos from $10')}</span>
             <span className="mt-1 block text-sm text-muted-foreground">{pick('ראו את ההשוואה המלאה', 'See the full comparison')}</span>
           </span>
           <Arrow />

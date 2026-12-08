@@ -109,3 +109,49 @@ video { border-radius: 12px; }
   main .video-caption, main figcaption { font-size: 13px; line-height: 1.55; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* /content: dark cinematic theme, gold as the only accent. Scoped to the page's layout wrapper. */
+.theme-cinema {
+  --paper-raw: 228 40% 5%;
+  --mist-raw: 228 30% 9%;
+  --ink-raw: 40 33% 96%;
+  --muted-raw: 225 12% 70%;
+  --background: var(--paper-raw);
+  --foreground: var(--ink-raw);
+  --card: 228 30% 8.5%;
+  --card-foreground: var(--ink-raw);
+  --popover: 228 30% 8.5%;
+  --popover-foreground: var(--ink-raw);
+  --primary: 40 90% 60%;
+  --primary-hover: 40 92% 54%;
+  --primary-foreground: 228 45% 6%;
+  --secondary: 228 32% 8%;
+  --secondary-foreground: var(--ink-raw);
+  --muted: 228 30% 11%;
+  --muted-foreground: var(--muted-raw);
+  --accent: var(--primary);
+  --accent-foreground: var(--primary-foreground);
+  --border: 228 20% 17%;
+  --input: var(--border);
+  --ring: var(--primary);
+  --hero-video-shadow: none;
+  color-scheme: dark;
+  overflow-x: clip;
+}
+.theme-cinema .cin-hero {
+  background:
+    radial-gradient(60% 55% at 78% 30%, hsl(40 90% 60% / .13), transparent 70%),
+    radial-gradient(50% 60% at 10% 0%, hsl(225 60% 30% / .35), transparent 70%),
+    hsl(228 45% 4%);
+}
+.theme-cinema .cin-band {
+  background: radial-gradient(50% 80% at 50% 100%, hsl(40 90% 60% / .14), transparent 70%), hsl(228 45% 4%);
+}
+.cin-reveal { opacity: 0; transform: translateY(18px); transition: opacity .3s ease-out, transform .3s ease-out; }
+.cin-reveal.is-in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .cin-reveal { opacity: 1; transform: none; } }
+.cin-range { appearance: none; -webkit-appearance: none; height: 6px; border-radius: 999px; background: hsl(var(--border)); accent-color: hsl(var(--primary)); }
+.cin-range::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; border-radius: 50%; background: hsl(var(--primary)); border: 4px solid hsl(var(--background)); cursor: pointer; }
+.cin-range::-moz-range-thumb { width: 28px; height: 28px; border-radius: 50%; background: hsl(var(--primary)); border: 4px solid hsl(var(--background)); cursor: pointer; }
+.theme-cinema main > section:nth-of-type(even), .theme-cinema main > div > section:nth-of-type(even) { background-color: transparent; }
+.cin-shade { background-image: linear-gradient(to top, rgb(0 0 0 / .45), transparent); }

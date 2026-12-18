@@ -266,10 +266,12 @@ button,a{-webkit-tap-highlight-color:transparent}
         case 'ping': w.send(JSON.stringify({ type: 'pong', event_id: m.ping_event.event_id })); break;
         case 'audio': gotReply(); if (m.audio_event && m.audio_event.audio_base_64) playChunk(m.audio_event.audio_base_64); break;      // her voice plays the moment each piece arrives; the lips only follow
         case 'interruption': stopAudio(); break;
-        case 'agent_response': { gotReply(); const t = (m.agent_response_event.agent_response || '').trim(); if (t){ S.turns.push(['h', t]); add('h', t); refreshWa(); } S.waitUntil = 0; if (S.mic) setState(T.listening); else setState(''); touch(); break; }
+        case 'agent_response': { gotReply(); const t = (m.agent_response_event.agent_response || '').trim().replace(/^(Lia|ליה)\s*:\s*/i, ''); if (t){ S.turns.push(['h', t]); add('h', t); refreshWa(); } S.waitUntil = 0; if (S.mic) setState(T.listening); else setState(''); touch(); break; }
         case 'user_transcript': { const t = (m.user_transcription_event.user_transcript || '').trim(); if (t){ S.turns.push(['u', t]); add('u', t); refreshWa(); typing(true); setState(T.think); S.waitUntil = Date.now() + CFG.replyMs; touch(); } break; }
         case 'client_tool_call': { const c = m.client_tool_call; S.waitUntil = Date.now() + CFG.replyMs; touch();
-          if (c.tool_name === 'save_lead'){ const p = c.parameters || {}; postLead(p); leadCard(p);      // never waits for the log: the chat goes on at once
+          if (c.tool_name === 'save_lead'){ const p = c.parameters || {};
+            if (!String(p.contact || '').trim() && !String(p.business || '').trim()){ w.send(JSON.stringify({ type: 'client_tool_result', tool_call_id: c.tool_call_id, result: 'Nothing saved: the visitor gave no contact detail or business yet. Do not mention saving. Just answer their question.', is_error: false })); break; }
+            postLead(p); leadCard(p);      // never waits for the log: the chat goes on at once
             w.send(JSON.stringify({ type: 'client_tool_result', tool_call_id: c.tool_call_id, result: 'Noted. A green WhatsApp button with their details already written is now on the screen. In ONE short sentence: say you noted it, and that one tap on that WhatsApp button sends it to Refael right now.', is_error: false }));
           } else w.send(JSON.stringify({ type: 'client_tool_result', tool_call_id: c.tool_call_id, result: 'unknown tool', is_error: true })); break; }
       } };

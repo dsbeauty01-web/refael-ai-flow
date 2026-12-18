@@ -283,7 +283,10 @@ button{-webkit-tap-highlight-color:transparent}
   window.addEventListener('pagehide', hangup);
   function greet(){ let seen = false; try { seen = sessionStorage.getItem('rf-hi') === '1'; sessionStorage.setItem('rf-hi', '1'); } catch (e) {}
     if (seen || S.open) return; applyLook(); bubble.textContent = T.hi(nm()); bubble.classList.add('on'); setTimeout(() => bubble.classList.remove('on'), 6500); }
-  const boot = () => { document.body.appendChild(host); HE = langNow(); applyLook(); loadFace().then(() => setTimeout(greet, 2000)); };
+  const boot = () => { document.body.appendChild(host); HE = langNow(); applyLook(); loadFace().then(() => setTimeout(greet, 2000));
+    try { const s = document.createElement('style'); s.id = 'rf-hide-wa';   // Lia sits where the floating WhatsApp/LINE pill was (Refael 2026-12-18)
+      s.textContent = 'a[aria-label="Talk to us on WhatsApp"],a[aria-label="\u05d3\u05d1\u05e8\u05d5 \u05d0\u05d9\u05ea\u05e0\u05d5 \u05d1\u05d5\u05d5\u05d0\u05d8\u05e1\u05d0\u05e4"],a[aria-label="\u0e04\u0e38\u0e22\u0e01\u0e31\u0e1a\u0e40\u0e23\u0e32\u0e17\u0e32\u0e07 LINE"]{display:none!important}';
+      document.head.appendChild(s); } catch (e) {} };
   if (document.body) boot(); else document.addEventListener('DOMContentLoaded', boot);
   window.RefaelFace = { open: openPanel, close: closePanel, state: S };
 })();

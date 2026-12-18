@@ -3,7 +3,8 @@
    Brain + voice: a hosted voice agent over one WebSocket (chat works with no microphone; voice mode adds the mic).
    Face pack contract (drop-in): face/poster.webp, face/v0..vN.webp, face/blink.webp, face/shapes.json {name, boost, shapes:[{id,open,width}]}.
    One file, no build step, no dependencies. Usage: <script src="/w/refael-face.js" defer></script>            (2026-12-17) */
-/* Refael.ai site assistant "Lia" - a 96 px talking face that greets once, then stays quiet until tapped.
+/* Refael.ai site assistant "Lia" v3 - a small talking face (92 px laptop, 76 px phone) that greets once, then stays quiet until tapped.
+   Order of things: her voice first, the words second, the lips last (the lips only follow the sound and can never hold it back).
    Lips: a small in-browser face engine (dh/, loaded only when the visitor opens the panel) fed with her live voice.
          If it cannot run or is slow (>40 ms a picture) the mouth-pictures player below takes over by itself.
    Brain + voice: a hosted voice agent over one WebSocket (chat works with no microphone; voice mode adds the mic).
@@ -18,30 +19,30 @@
     wa: D.wa || '972533217125',
     hook: D.hook || 'https://rafa5555.app.n8n.cloud/webhook/lead-email',
     face: D.face || BASE + 'face/', dh: BASE + 'dh/frame.html',
-    idleChatMs: 75000, idleVoiceMs: 240000, totalMs: 600000,       // quiet chat line closes after 75 s (reopens by itself); voice 4 min idle; 10 min per visit
-    HOLD: 110, FADE: 110, MAXHZ: 8, DH_LEAD: 0.3, DH_SLOW: 40,
+    idleChatMs: 8000, idleVoiceMs: 45000, totalMs: 600000, hookMs: 3000, replyMs: 14000,       // the line closes 8 s after she finishes (reopens by itself in ~0.2 s); voice 45 s quiet; 10 min per visit
+    HOLD: 110, FADE: 110, MAXHZ: 8, DH_LEAD: 0.14, DH_SLOW: 40,
   };
   const langNow = () => /^he/i.test(D.lang || QS.get('lang') || document.documentElement.lang || 'en');
   const darkNow = () => { const t = D.theme || QS.get('rf-theme'); if (t) return t === 'dark'; const h = document.documentElement, b = document.body;
     return h.classList.contains('dark') || (b && b.classList.contains('dark')) || h.dataset.theme === 'dark'; };
   const L = { he: {
-    nm: 'ליה', hi: n => `היי, אני ${n}, עוזרת ה-AI של Refael.ai. אפשר לשאול אותי כל דבר`, ai: 'עוזרת AI', open: n => `לדבר עם ${n}`, close: 'סגירה', mute: 'השתקה', unmute: 'הפעלת קול',
-    p: [['store', 'לחנות אונליין'], ['services', 'לקליניקה / עסק שירות'], ['videos', 'סרטוני מגיש AI'], ['live', 'מכירה בלייב']],
+    nm: 'ליה', hi: n => `היי, אני ${n}, עוזרת AI. אפשר לשאול אותי כל דבר, אם בא לכם.`, ai: 'עוזרת AI', open: n => `לדבר עם ${n}`, close: 'סגירה', mute: 'השתקה', unmute: 'הפעלת קול',
+    p: [['store', 'חנות אונליין'], ['services', 'קליניקה / עסק שירות']],
     ps: { store: 'יש לי חנות אונליין. מה זה נותן וכמה זה עולה?', services: 'יש לי קליניקה או עסק שירות. מה זה נותן וכמה זה עולה?', videos: 'מעניין אותי סרטונים עם מגיש AI. כמה זה עולה?', live: 'יש לי מכירות בלייב. איך עובדת מנחת AI?' },
-    ph: 'אפשר לכתוב כאן שאלה…', send: 'שליחה', mic: 'דיבור בקול', micOff: 'סיום שיחה קולית', wa: 'וואטסאפ ל-Refael', lead: 'נשמר. Refael יחזור אליכם.', leadWa: 'לשלוח ל-Refael בוואטסאפ', leadFail: 'עוד לחיצה אחת כדי ש-Refael יקבל את הפרטים:',
+    ph: 'אפשר לשאול כל דבר…', send: 'שליחה', mic: 'דיבור בקול', micOff: 'סיום הקלטה', tapStop: '(לחיצה לסיום)', slow: 'זה לקח יותר מדי זמן. אפשר לנסות שוב, או לכתוב ל-Refael בוואטסאפ.', wa: 'וואטסאפ ל-Refael', lead: 'רשמתי. לחיצה אחת, וזה אצל Refael בוואטסאפ:', leadWa: 'לשלוח ל-Refael בוואטסאפ',
     think: 'כותבת…', listening: 'מקשיבה…', talking: 'מדברת…', down: 'לא מצליחה להתחבר כרגע. אפשר להשאיר הודעה ו-Refael יחזור אליכם.', note: 'ההודעה שלכם + טלפון או מייל', noteSend: 'שליחה', noteOk: 'נשלח. תודה!',
-    micNo: 'אין גישה למיקרופון. אפשר לכתוב כאן.', intro: n => `אני ${n}, עוזרת AI. אפשר לשאול כל דבר, או לבחור:`, waText: 'היי Refael, דיברתי עם העוזרת באתר.', asked: 'מה שכתבתי:', cap: 'דיברנו הרבה :) להמשך אפשר לכתוב ל-Refael בוואטסאפ.',
+    micNo: 'אין גישה למיקרופון. אפשר לכתוב כאן.', intro: n => `אני ${n}, עוזרת AI. איזה עסק יש לכם?`, waText: 'היי Refael, דיברתי עם העוזרת באתר.', asked: 'מה שכתבתי:', cap: 'דיברנו הרבה :) להמשך אפשר לכתוב ל-Refael בוואטסאפ.',
   }, en: {
-    hi: n => `Hi, I'm ${n}, Refael.ai's AI assistant. I'm here if you need me.`, ai: 'AI assistant', open: n => `Talk to ${n}`, close: 'Close', mute: 'Mute her voice', unmute: 'Turn her voice on',
-    p: [['store', 'My online store'], ['services', 'My clinic or service business'], ['videos', 'AI presenter videos'], ['live', 'Live selling']],
+    hi: n => `Hi, I'm ${n}, an AI assistant. Ask me anything if you'd like.`, ai: 'AI assistant', open: n => `Talk to ${n}`, close: 'Close', mute: 'Mute her voice', unmute: 'Turn her voice on',
+    p: [['store', 'Online store'], ['services', 'Clinic / service business']],
     ps: { store: 'I have an online store. What does it do and what does it cost?', services: 'I run a clinic or service business. What does it do and what does it cost?', videos: 'I want AI presenter videos. What does it cost?', live: 'I sell on live video. How does the AI host work?' },
-    ph: 'Type a question…', send: 'Send', mic: 'Talk by voice', micOff: 'End voice chat', wa: 'WhatsApp Refael', lead: 'Saved. Refael will get back to you.', leadWa: 'Send it to Refael on WhatsApp', leadFail: 'One more tap so Refael gets your details:',
+    ph: 'Ask anything…', send: 'Send', mic: 'Talk by voice', micOff: 'Stop listening', tapStop: '(tap to stop)', slow: 'That took too long. Please try again, or message Refael on WhatsApp.', wa: 'WhatsApp Refael', lead: 'Got it. One tap sends it to Refael on WhatsApp:', leadWa: 'Send to Refael on WhatsApp',
     think: 'Typing…', listening: 'Listening…', talking: 'Speaking…', down: "I can't connect right now. Leave a note and Refael will get back to you.", note: 'Your message + a phone or email', noteSend: 'Send', noteOk: 'Sent. Thank you!',
-    micNo: 'No microphone access. You can type here instead.', intro: n => `I'm ${n}, an AI assistant. Ask me anything, or pick one:`, waText: 'Hi Refael, I was chatting with your site assistant.', asked: 'What I asked:', cap: 'We have talked a lot :) To keep going, message Refael on WhatsApp.',
+    micNo: 'No microphone access. You can type here instead.', intro: n => `I'm ${n}, an AI assistant. What kind of business do you have?`, waText: 'Hi Refael, I was chatting with your site assistant.', asked: 'What I asked:', cap: 'We have talked a lot :) To keep going, message Refael on WhatsApp.',
   } };
   let HE = langNow(), T = L[HE ? 'he' : 'en'];
   const S = { name: 'Lia', shapes: [], imgs: {}, boost: 1.2, cur: 'v0', since: 0, lastSwap: 0, open: false, muted: false, ws: null, ready: false, voice: false, mic: null,
-    turns: [], interest: '', lead: null, t0: 0, lastAct: 0, idleT: 0, pendingText: [], down: false, capped: false, track: [], talkUntil: 0, dh: 'idle', dhMs: 0, dhWhy: '' };
+    turns: [], interest: '', lead: null, t0: 0, lastAct: 0, idleT: 0, pendingText: [], waitUntil: 0, replyT: 0, cid: '', leadEl: null, down: false, capped: false, track: [], talkUntil: 0, dh: 'idle', dhMs: 0, dhWhy: '' };
   const nm = () => T.nm || S.name;
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -50,79 +51,91 @@
   const root = host.attachShadow({ mode: 'open' });
   root.innerHTML = `<style>
 :host{all:initial}*{box-sizing:border-box;font-family:Inter,"Inter Tight",Heebo,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
-.wrap{--bg:#fff;--soft:hsl(220 20% 97%);--ink:hsl(214 17% 8%);--mut:hsl(215 12% 38%);--line:hsl(220 13.6% 91.4%);--pri:hsl(174.32 76% 24.51%);--pri-ink:#fff;--glow:hsl(174 76% 30% / .45);--shadow:0 18px 60px rgba(15,23,42,.22),0 2px 8px rgba(15,23,42,.08);
+.wrap{--bg:#fff;--soft:hsl(220 20% 97%);--ink:hsl(214 17% 8%);--mut:hsl(215 12% 38%);--line:hsl(220 13.6% 91.4%);--pri:hsl(174.32 76% 24.51%);--pri-ink:#fff;--glow:hsl(174 76% 30% / .45);--shadow:0 16px 48px rgba(15,23,42,.2),0 2px 8px rgba(15,23,42,.08);
   position:fixed;bottom:max(16px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;color:var(--ink)}
-.wrap.dark{--bg:hsl(228 32% 10%);--soft:hsl(228 40% 6%);--ink:hsl(220 20% 96%);--mut:hsl(220 12% 70%);--line:hsl(228 20% 20%);--pri:hsl(40 90% 60%);--pri-ink:hsl(228 40% 6%);--glow:hsl(40 90% 60% / .5);--shadow:0 18px 60px rgba(0,0,0,.6),0 0 0 1px hsl(228 20% 20%)}
+.wrap.dark{--bg:hsl(228 32% 10%);--soft:hsl(228 40% 6%);--ink:hsl(220 20% 96%);--mut:hsl(220 12% 70%);--line:hsl(228 20% 20%);--pri:hsl(40 90% 60%);--pri-ink:hsl(228 40% 6%);--glow:hsl(40 90% 60% / .5);--shadow:0 16px 48px rgba(0,0,0,.6),0 0 0 1px hsl(228 20% 20%)}
 .wrap.ltr{right:max(16px,env(safe-area-inset-right));align-items:flex-end;direction:ltr}.wrap.rtl{left:max(16px,env(safe-area-inset-left));align-items:flex-end;direction:rtl}
 .wrap.rtl *{font-family:Heebo,Inter,system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
-button{-webkit-tap-highlight-color:transparent}
-.fab{width:96px;height:96px;border-radius:50%;border:0;padding:0;cursor:pointer;background:var(--soft);box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--pri),0 10px 30px rgba(15,23,42,.28);position:relative;transition:transform .2s}
-.fab:hover{transform:scale(1.04)}.fab:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--pri);outline-offset:3px}input:focus-visible,textarea:focus-visible{outline:2px solid var(--pri);outline-offset:0;border-color:var(--pri)}
+button,a{-webkit-tap-highlight-color:transparent}
+.fab{width:92px;height:92px;border-radius:50%;border:0;padding:0;cursor:pointer;background:var(--soft);box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--pri),0 10px 28px rgba(15,23,42,.26);position:relative;transition:transform .2s}
+.fab:hover{transform:scale(1.04)}.fab:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
 .face{position:absolute;inset:0;border-radius:50%;overflow:hidden;background:var(--soft)}
 .face img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .face .a{z-index:1}.face .b{z-index:2;opacity:0}.face .bl{z-index:3;opacity:0}
 .breath{animation:br 4.6s ease-in-out infinite}@keyframes br{0%,100%{transform:scale(1)}50%{transform:scale(1.018) translateY(-.6%)}}
-.dot{position:absolute;bottom:4px;inset-inline-end:6px;width:16px;height:16px;border-radius:50%;background:#16a34a;border:3px solid var(--bg);z-index:5}
-.bubble{max-width:250px;background:var(--bg);color:var(--ink);font-size:14.5px;line-height:1.45;padding:11px 14px;border-radius:16px;box-shadow:var(--shadow);opacity:0;transform:translateY(6px);transition:opacity .35s,transform .35s;pointer-events:none}
+.dot{position:absolute;bottom:3px;inset-inline-end:5px;width:15px;height:15px;border-radius:50%;background:#16a34a;border:3px solid var(--bg);z-index:5}
+.bubble{max-width:236px;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.45;padding:10px 13px;border-radius:16px;border-end-end-radius:6px;box-shadow:var(--shadow);opacity:0;transform:translateY(6px);transition:opacity .35s,transform .35s;pointer-events:none}
 .bubble.on{opacity:1;transform:none}.sheet .bubble{display:none}
-.panel{width:min(384px,calc(100vw - 24px));max-height:min(640px,calc(100vh - 32px));max-height:min(640px,calc(100dvh - 32px));background:var(--bg);color:var(--ink);border-radius:20px;box-shadow:var(--shadow);display:none;flex-direction:column;overflow:hidden}
-.panel.on{display:flex;animation:in .22s ease-out}@keyframes in{from{opacity:0;transform:translateY(10px)}}
-.head{display:flex;align-items:center;gap:14px;padding:16px 12px 14px 16px;border-bottom:1px solid var(--line)}.rtl .head{padding:16px 16px 14px 12px}
-.pic{width:96px;height:96px;flex:none;position:relative;border-radius:50%;box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--line);transition:box-shadow .3s}
-.pic.talk{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--pri),0 0 22px 7px var(--glow);animation:gl 1.5s ease-in-out infinite}@keyframes gl{50%{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--pri),0 0 30px 11px var(--glow)}}
+.panel{width:min(340px,calc(100vw - 24px));max-height:min(560px,70vh);max-height:min(560px,70dvh);background:var(--bg);color:var(--ink);border-radius:18px;box-shadow:var(--shadow);display:none;flex-direction:column;overflow:hidden}
+.panel.on{display:flex;animation:in .2s ease-out}@keyframes in{from{opacity:0;transform:translateY(10px)}}
+.head{display:flex;align-items:center;gap:2px;padding:10px 6px 10px 12px;border-bottom:1px solid var(--line);flex:none}.rtl .head{padding:10px 12px 10px 6px}
+.pic{width:64px;height:64px;flex:none;position:relative;border-radius:50%;box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--line);transition:box-shadow .3s;margin-inline-end:10px}
+.pic.talk{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--pri),0 0 16px 5px var(--glow);animation:gl 1.5s ease-in-out infinite}@keyframes gl{50%{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--pri),0 0 22px 8px var(--glow)}}
 .pic iframe{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:50%;z-index:4;opacity:0;transition:opacity .35s;pointer-events:none;background:transparent}.pic iframe.on{opacity:1}
-.who{flex:1;min-width:0}.who b{display:block;font-size:19px;font-weight:700;letter-spacing:-.01em;line-height:1.2}
-.tag{display:inline-flex;align-items:center;gap:6px;margin-top:5px;font-size:12.5px;color:var(--mut);font-weight:500}.tag i{width:8px;height:8px;border-radius:50%;background:#16a34a;box-shadow:0 0 0 3px rgba(22,163,74,.18)}
-.state{display:block;margin-top:5px;font-size:12.5px;color:var(--pri);min-height:17px;font-weight:500}
-.ibs{display:flex;flex-direction:column;gap:2px;align-self:flex-start}
-.ib{width:44px;height:44px;border-radius:50%;border:0;background:transparent;color:var(--mut);cursor:pointer;display:grid;place-items:center;flex:none}.ib:hover{background:var(--soft);color:var(--ink)}.ib svg{width:20px;height:20px}
-.log{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px;background:var(--soft);min-height:150px;overscroll-behavior:contain}
-.m{max-width:86%;padding:10px 13px;border-radius:16px;font-size:15px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
-.m.h{align-self:flex-start;background:var(--bg);border:1px solid var(--line);border-start-start-radius:6px}.m.u{align-self:flex-end;background:var(--pri);color:var(--pri-ink);border-end-end-radius:6px}.m.s{align-self:center;background:transparent;color:var(--mut);font-size:13px;padding:2px;text-align:center}
-.presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:2px}.presets button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:10px 14px;font-size:14px;font-weight:500;cursor:pointer;min-height:44px;transition:border-color .15s,color .15s}.presets button:hover{border-color:var(--pri);color:var(--pri)}
-.lead{align-self:stretch;background:var(--bg);border:1px solid var(--pri);border-radius:14px;padding:12px;font-size:14px;display:flex;flex-direction:column;gap:10px}
-.wa{display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;font-weight:600;font-size:14.5px;border-radius:999px;padding:10px 14px;min-height:44px;cursor:pointer}
-.lead .wa{background:#0e7c5a;color:#fff}.foot .wa{color:var(--ink);border:1px solid var(--line);background:var(--bg)}.foot .wa svg{color:#16a34a}.foot .wa:hover{border-color:#16a34a}
-.foot{padding:12px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px;background:var(--bg);padding-bottom:max(12px,env(safe-area-inset-bottom))}
-.row{display:flex;gap:8px;align-items:center}
-.row input,.note textarea{flex:1;min-width:0;font-size:16px;padding:11px 14px;border:1px solid var(--line);border-radius:14px;color:var(--ink);background:var(--soft);min-height:44px}
-.row input::placeholder,.note textarea::placeholder{color:var(--mut)}
-.sb{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:var(--pri);color:var(--pri-ink);cursor:pointer;display:grid;place-items:center}.sb svg{width:20px;height:20px}.rtl .sb[type=submit] svg{transform:scaleX(-1)}
-.sb.mic{background:var(--soft);color:var(--ink);border:1px solid var(--line)}.sb.mic.on{background:#dc2626;color:#fff;border-color:#dc2626;animation:pl 1.4s infinite}@keyframes pl{50%{box-shadow:0 0 0 8px #dc262633}}
-.note{display:none;flex-direction:column;gap:8px}.note.on{display:flex}.note textarea{min-height:74px;resize:vertical}
+.who{flex:1;min-width:0}.who b{display:block;font-size:16.5px;font-weight:700;letter-spacing:-.01em;line-height:1.2}
+.tag{display:flex;align-items:center;gap:6px;margin-top:3px;font-size:12px;color:var(--mut);font-weight:500;white-space:nowrap;overflow:hidden}.tag i{flex:none;width:7px;height:7px;border-radius:50%;background:#16a34a;box-shadow:0 0 0 3px rgba(22,163,74,.18)}
+.state{color:var(--pri);overflow:hidden;text-overflow:ellipsis}.state:not(:empty)::before{content:"· ";color:var(--mut)}
+.ib{width:40px;height:44px;border-radius:12px;border:0;background:transparent;color:var(--mut);cursor:pointer;display:grid;place-items:center;flex:none;text-decoration:none}.ib:hover{background:var(--soft);color:var(--ink)}.ib svg{width:20px;height:20px}
+.ib.waI{color:#16a34a}.ib.waI:hover{color:#15803d}.ib.waI svg{width:22px;height:22px}
+.log{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;background:var(--soft);min-height:132px;overscroll-behavior:contain}
+.m{max-width:86%;padding:9px 12px;border-radius:16px;font-size:14.5px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.m.h{align-self:flex-start;background:var(--bg);border:1px solid var(--line);border-start-start-radius:6px}.m.u{align-self:flex-end;background:var(--pri);color:var(--pri-ink);border-end-end-radius:6px}.m.s{align-self:center;background:transparent;color:var(--mut);font-size:12.5px;padding:2px;text-align:center}
+.typing{align-self:flex-start;background:var(--bg);border:1px solid var(--line);border-radius:16px;border-start-start-radius:6px;padding:13px 14px;display:flex;gap:4px}
+.typing i{width:6px;height:6px;border-radius:50%;background:var(--mut);animation:ty 1.1s infinite}.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}@keyframes ty{0%,60%,100%{opacity:.3;transform:none}30%{opacity:1;transform:translateY(-3px)}}
+.presets{display:flex;flex-wrap:wrap;gap:8px}.presets button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:9px 14px;font-size:14px;font-weight:500;cursor:pointer;min-height:44px;transition:border-color .15s,color .15s}.presets button:hover{border-color:var(--pri);color:var(--pri)}
+.lead{align-self:stretch;background:var(--bg);border:1px solid var(--pri);border-radius:14px;padding:11px;font-size:13.5px;line-height:1.45;display:flex;flex-direction:column;gap:9px}
+.wa{display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;font-weight:600;font-size:14.5px;border-radius:999px;padding:10px 14px;min-height:44px;cursor:pointer;background:#0e7c5a;color:#fff}.wa svg{width:18px;height:18px;flex:none}
+.foot{padding:10px 12px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px;background:var(--bg);padding-bottom:max(10px,env(safe-area-inset-bottom));flex:none}
+.row{display:block;margin:0}
+.field{display:flex;align-items:center;gap:4px;background:var(--soft);border:1px solid var(--line);border-radius:24px;padding:3px;padding-inline-start:14px;min-height:48px;transition:border-color .15s,box-shadow .15s}
+.field:focus-within{border-color:var(--pri);box-shadow:0 0 0 3px var(--glow)}.field.rec{border-color:#dc2626;box-shadow:0 0 0 3px #dc262626}
+.field input{flex:1;min-width:0;font-size:16px;border:0;background:transparent;color:var(--ink);outline:0;padding:0;height:40px}.field input::placeholder{color:var(--mut)}
+.note textarea{font-size:16px;padding:11px 14px;border:1px solid var(--line);border-radius:14px;color:var(--ink);background:var(--soft);min-height:70px;resize:vertical;outline:0}.note textarea:focus-visible{border-color:var(--pri)}.note textarea::placeholder{color:var(--mut)}
+.wave{flex:1;min-width:0;display:none;align-items:center;gap:10px;height:40px;font-size:14px;color:var(--mut);--lv:0}.field.rec .wave{display:flex}.field.rec input{display:none}
+.bars{display:flex;align-items:center;gap:3px;height:24px;flex:none}.bars i{width:3px;border-radius:3px;background:#dc2626;height:calc(5px + var(--lv) * var(--k) * 19px);transition:height .09s linear}
+.bars i:nth-child(1){--k:.5}.bars i:nth-child(2){--k:.85}.bars i:nth-child(3){--k:1}.bars i:nth-child(4){--k:.7}.bars i:nth-child(5){--k:.45}
+.wl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.act{flex:none;width:42px;height:42px;border-radius:50%;border:0;background:transparent;color:var(--ink);cursor:pointer;display:grid;place-items:center;position:relative;transition:background .15s,color .15s}
+.act::after{content:"";position:absolute;inset:-3px}.act svg{width:21px;height:21px;grid-area:1/1;transition:opacity .12s,transform .12s}
+.act .i-send,.act .i-stop{opacity:0;transform:scale(.6)}.act:hover{background:var(--line)}
+.act.send{background:var(--pri);color:var(--pri-ink)}.act.send .i-send{opacity:1;transform:none}.act.send .i-mic{opacity:0;transform:scale(.6)}.rtl .act.send .i-send{transform:scaleX(-1)}
+.act.on{background:#dc2626;color:#fff;animation:pl 1.4s infinite}.act.on .i-stop{opacity:1;transform:none}.act.on .i-mic,.act.on .i-send{opacity:0}@keyframes pl{50%{box-shadow:0 0 0 7px #dc262633}}
+.note{display:none;flex-direction:column;gap:8px}.note.on{display:flex}
 .note button{align-self:flex-start;border:0;background:var(--pri);color:var(--pri-ink);border-radius:999px;padding:10px 20px;font-size:14.5px;font-weight:600;cursor:pointer;min-height:44px}
-@media(max-width:479px){.wrap.sheet{left:0;right:0;bottom:0;align-items:stretch}.panel{width:100%;border-radius:20px 20px 0 0;max-height:88vh;max-height:88dvh}
-  .panel::before{content:"";width:40px;height:4px;border-radius:4px;background:var(--line);align-self:center;margin-top:8px;flex:none}.head{padding-top:10px}}
-@media(prefers-reduced-motion:reduce){.breath,.pic.talk,.panel.on,.sb.mic.on{animation:none}.fab,.bubble,.pic,.pic iframe{transition:none}}
+@media(max-width:479px){.fab{width:76px;height:76px}.dot{width:14px;height:14px;bottom:2px;inset-inline-end:3px}
+  .wrap.sheet{left:0;right:0;bottom:0;align-items:stretch}.panel{width:100%;border-radius:18px 18px 0 0;max-height:70vh;max-height:70dvh}
+  .panel::before{content:"";width:36px;height:4px;border-radius:4px;background:var(--line);align-self:center;margin-top:7px;flex:none}.head{padding-top:7px}.rtl .head{padding-top:7px}}
+@media(prefers-reduced-motion:reduce){.breath,.pic.talk,.panel.on,.act.on,.typing i{animation:none}.fab,.bubble,.pic,.pic iframe,.bars i{transition:none}}
 [hidden]{display:none!important}
 </style>
 <div class="wrap">
   <div class="panel" role="dialog">
     <div class="head"><div class="pic"><div class="face breath" data-f="p"></div></div>
-      <div class="who"><b class="nm"></b><span class="tag"><i aria-hidden="true"></i><span class="ai"></span></span><span class="state" aria-live="polite"></span></div>
-      <div class="ibs"><button class="ib x"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button class="ib mute" aria-pressed="false"></button></div></div>
+      <div class="who"><b class="nm"></b><span class="tag"><i aria-hidden="true"></i><span class="ai"></span><span class="state" aria-live="polite"></span></span></div>
+      <a class="ib waI" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg></a>
+      <button class="ib mute" aria-pressed="false"></button>
+      <button class="ib x"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="log" aria-live="polite"></div>
     <div class="foot">
       <div class="note"><textarea></textarea><button type="button"></button></div>
-      <form class="row"><input type="text" autocomplete="off" maxlength="500" id="rf-in">
-        <button class="sb mic" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button>
-        <button class="sb" type="submit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
-      <a class="wa" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 01-12.6 7.4L3 20.5l1.7-5A8.5 8.5 0 1121 11.5z"/></svg><span class="wal"></span></a>
+      <form class="row"><div class="field"><input type="text" autocomplete="off" enterkeyhint="send" maxlength="500" id="rf-in">
+        <div class="wave" aria-hidden="true"><span class="bars"><i></i><i></i><i></i><i></i><i></i></span><span class="wl"></span></div>
+        <button class="act" type="button" aria-pressed="false"><svg class="i-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg><svg class="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg><svg class="i-stop" viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="7" width="10" height="10" rx="2"/></svg></button></div></form>
     </div>
   </div>
   <div class="bubble" role="status"></div>
   <button class="fab" aria-haspopup="dialog" aria-expanded="false"><div class="face breath" data-f="f"></div><span class="dot" aria-hidden="true"></span></button>
 </div>`;
   const $ = s => root.querySelector(s);
-  const wrap = $('.wrap'), panel = $('.panel'), fab = $('.fab'), bubble = $('.bubble'), log = $('.log'), input = $('#rf-in'), micB = $('.mic'), muteB = $('.mute'), stateEl = $('.state'), waA = $('.foot .wa'), noteBox = $('.note'), pic = $('.pic');
+  const wrap = $('.wrap'), panel = $('.panel'), fab = $('.fab'), bubble = $('.bubble'), log = $('.log'), input = $('#rf-in'), micB = $('.act'), field = $('.field'), waveEl = $('.wave'), muteB = $('.mute'), stateEl = $('.state'), waA = $('.waI'), noteBox = $('.note'), pic = $('.pic');
   const SPK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 010 7"/></svg>';
   const SPKX = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>';
   muteB.innerHTML = SPK;
   /* words + side + colours follow the page (Hebrew = right-to-left, widget on the left) */
   function applyLook(){ T = L[HE ? 'he' : 'en']; wrap.className = 'wrap ' + (HE ? 'rtl' : 'ltr') + (darkNow() ? ' dark' : '') + (S.open ? ' sheet' : ''); wrap.lang = HE ? 'he' : 'en';
     host.style.right = HE ? 'auto' : '0'; host.style.left = HE ? '0' : 'auto';
-    panel.setAttribute('aria-label', nm() + ' - ' + T.ai); $('.ai').textContent = T.ai; $('.nm').textContent = nm(); $('.wal').textContent = T.wa; $('.x').setAttribute('aria-label', T.close);
-    muteB.setAttribute('aria-label', S.muted ? T.unmute : T.mute); micB.setAttribute('aria-label', S.mic ? T.micOff : T.mic); $('.sb[type=submit]').setAttribute('aria-label', T.send);
+    panel.setAttribute('aria-label', nm() + ' - ' + T.ai); $('.ai').textContent = T.ai; $('.nm').textContent = nm(); waA.setAttribute('aria-label', T.wa); waA.title = T.wa; $('.x').setAttribute('aria-label', T.close);
+    muteB.setAttribute('aria-label', S.muted ? T.unmute : T.mute); muteB.title = S.muted ? T.unmute : T.mute; syncAct();
     input.placeholder = T.ph; input.setAttribute('aria-label', T.ph); const ta = noteBox.querySelector('textarea'); ta.placeholder = T.note; ta.setAttribute('aria-label', T.note); noteBox.querySelector('button').textContent = T.noteSend;
     fab.setAttribute('aria-label', T.open(nm())); }
   new MutationObserver(() => { const h = langNow(); if (h !== HE && !S.turns.length){ HE = h; log.textContent = ''; if (S.open) intro(); } applyLook(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang', 'class', 'data-theme'] });
@@ -199,7 +212,7 @@ button{-webkit-tap-highlight-color:transparent}
   function stopAudio(){ for (const s of srcs){ try { s.stop(); } catch (e) {} } srcs = []; playAt = 0; S.track = []; S.talkUntil = 0; so = 0; dhClear(); }
   let talkOn = false;
   (function lips(){ requestAnimationFrame(lips); const pn = performance.now(), talk = S.open && !S.muted && !!AC && playAt - AC.currentTime > 0 && pn < S.talkUntil + 80;
-    if (talk !== talkOn){ talkOn = talk; pic.classList.toggle('talk', talk); if (!S.mic) setState(talk ? T.talking : ''); }
+    if (talk !== talkOn){ talkOn = talk; pic.classList.toggle('talk', talk); setState(talk ? T.talking : S.mic ? T.listening : Date.now() < S.waitUntil ? T.think : ''); }
     if (!AC || !S.shapes.length) return; const now = AC.currentTime; let cur = null;
     while (S.track.length && S.track[0][0] <= now) cur = S.track.shift();
     if (!cur){ if (!S.track.length && S.cur !== 'v0' && pn - S.since > CFG.HOLD) setMouth('v0'); return; }
@@ -208,81 +221,111 @@ button{-webkit-tap-highlight-color:transparent}
 
   /* ── the conversation ── */
   const setState = t => { stateEl.textContent = t; };
-  function add(cls, text){ const d = document.createElement('div'); d.className = 'm ' + cls; d.textContent = text; log.appendChild(d); log.scrollTop = log.scrollHeight; return d; }
+  function add(cls, text){ const d = document.createElement('div'); d.className = 'm ' + cls; d.textContent = text; d.dir = 'auto'; log.appendChild(d); log.scrollTop = log.scrollHeight; return d; }
   function waLink(extra){ const said = S.turns.filter(t => t[0] === 'u').slice(-4).map(t => '- ' + t[1]).join('\n');
     const txt = [T.waText, extra || (S.lead && S.lead.summary) || '', said ? T.asked + '\n' + said : ''].filter(Boolean).join('\n').slice(0, 900);
     return 'https://wa.me/' + CFG.wa + '?text=' + encodeURIComponent(txt); }
   const refreshWa = () => { waA.href = waLink(); };
-  async function postLead(p){ const body = { name: p.name || 'Site visitor (no name given)', phone: p.contact || '', company: p.business || '', place: 'site assistant chat', source: 'site-assistant', language: p.language || (HE ? 'he' : 'en'),
-      interest: p.interest || S.interest || 'unsure', summary: p.summary || '', page: location.href, conversation: S.turns.slice(-12).map(t => (t[0] === 'u' ? 'Visitor: ' : S.name + ': ') + t[1]).join('\n') };
-    try { const r = await fetch(CFG.hook, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); return r.ok; } catch (e) { return false; } }
-  function leadCard(p, ok){ S.lead = p; refreshWa(); const c = document.createElement('div'); c.className = 'lead';
-    const s = document.createElement('span'); s.textContent = ok ? T.lead : T.leadFail; const a = document.createElement('a'); a.className = 'wa'; a.target = '_blank'; a.rel = 'noopener noreferrer';
-    a.href = waLink([p.name, p.contact, p.business, p.summary].filter(Boolean).join(' | ')); a.textContent = T.leadWa; c.append(s, a); log.appendChild(c); log.scrollTop = log.scrollHeight; }
-  function touch(){ S.lastAct = Date.now(); clearTimeout(S.idleT); S.idleT = setTimeout(checkIdle, 5000); }
-  function checkIdle(){ if (!S.ws) return; const idle = Date.now() - S.lastAct, lim = S.voice ? CFG.idleVoiceMs : CFG.idleChatMs;
-    if (Date.now() - S.t0 > CFG.totalMs){ hangup(); stopAudio(); if (!S.capped){ S.capped = true; add('s', T.cap); } return; }
-    if (idle > lim){ hangup(); return; } S.idleT = setTimeout(checkIdle, 5000); }
+  /* a lead reaches Refael two ways: the one-tap WhatsApp card (always shown), and the log webhook (best effort, 3 s cap, never waited for) */
+  function postLead(p){ const body = { time: new Date().toISOString(), name: p.name || 'Site visitor (no name given)', phone: p.contact || '', contact: p.contact || '', company: p.business || '', business: p.business || '', place: 'site assistant chat', source: 'site-assistant', language: p.language || (sessHe() ? 'he' : 'en'),
+      interest: p.interest || S.interest || 'unsure', summary: p.summary || '', page: location.href, conversation_id: S.cid || '', conversation: S.turns.slice(-12).map(t => (t[0] === 'u' ? 'Visitor: ' : S.name + ': ') + t[1]).join('\n') };
+    let ctl = null, t = 0; try { ctl = new AbortController(); t = setTimeout(() => ctl.abort(), CFG.hookMs); } catch (e) {}
+    try { return fetch(CFG.hook, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: true, signal: ctl ? ctl.signal : undefined }).then(r => r.ok, () => false).then(ok => { clearTimeout(t); S.hookOk = ok; return ok; }); } catch (e) { return Promise.resolve(false); } }
+  const WA_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 01-12.6 7.4L3 20.5l1.7-5A8.5 8.5 0 1121 11.5z"/></svg>';
+  function leadCard(p){ S.lead = Object.assign({}, S.lead || {}, p); refreshWa(); let c = S.leadEl;
+    if (!c){ c = S.leadEl = document.createElement('div'); c.className = 'lead'; const s = document.createElement('span'); s.textContent = T.lead; const a = document.createElement('a'); a.className = 'wa'; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.innerHTML = WA_SVG; a.appendChild(document.createTextNode(T.leadWa)); c.append(s, a); }
+    const L0 = S.lead; c.querySelector('a').href = waLink([L0.name, L0.contact, L0.business, L0.summary].filter(Boolean).join(' | ')); log.appendChild(c); log.scrollTop = log.scrollHeight; }
+  /* "she is writing" dots: on screen the instant a message is sent */
+  let typEl = null;
+  function typing(on){ if (on){ if (!typEl){ typEl = document.createElement('div'); typEl.className = 'typing'; typEl.innerHTML = '<i></i><i></i><i></i>'; } typEl.setAttribute('aria-label', T.think); log.appendChild(typEl); log.scrollTop = log.scrollHeight; } else if (typEl && typEl.parentNode) typEl.remove(); }
+  function gotReply(){ clearTimeout(S.replyT); typing(false); }
+  function slow(){ typing(false); S.waitUntil = 0; hangup(); add('s', T.slow); }
+  /* the line is billed by the second, so it stays open only while it is needed: it closes a few seconds after she stops talking and reopens by itself (about 0.2 s) on the next message */
+  function touch(){ S.lastAct = Date.now(); clearTimeout(S.idleT); S.idleT = setTimeout(checkIdle, 1000); }
+  function checkIdle(){ if (!S.ws) return; const now = Date.now();
+    if (now - S.t0 > CFG.totalMs){ hangup(); stopAudio(); typing(false); if (!S.capped){ S.capped = true; add('s', T.cap); } return; }
+    if (now < S.waitUntil || performance.now() < S.talkUntil) S.lastAct = now;
+    if (now - S.lastAct > (S.mic ? CFG.idleVoiceMs : CFG.idleChatMs)){ hangup(); return; } S.idleT = setTimeout(checkIdle, 1000); }
   function hangup(){ stopMic(); const w = S.ws; S.ws = null; S.ready = false; if (w){ try { w.onclose = null; w.close(); } catch (e) {} } setState(''); }
-  function fail(){ hangup(); if (S.down) return; S.down = true; add('h', T.down); noteBox.classList.add('on'); }
-  function connect(){ if (S.ws) return; let got = false; S.t0 = S.t0 || Date.now();
+  function fail(){ hangup(); typing(false); clearTimeout(S.replyT); if (S.down) return; S.down = true; add('h', T.down); noteBox.classList.add('on'); }
+  const sessHe = () => HE || S.turns.some(t => t[0] === 'u' && /[\u0590-\u05FF]/.test(t[1]));
+  function connect(){ if (S.ws) return; let got = false; S.t0 = S.t0 || Date.now(); const he = sessHe(), txt = S.muted && !S.mic; S.wsHe = he; S.wsTxt = txt;
     let w; try { w = new WebSocket('wss://api.elevenlabs.io/v1/convai/conversation?agent_id=' + encodeURIComponent(CFG.agent)); } catch (e) { fail(); return; }
-    S.ws = w; const guard = setTimeout(() => { if (!got && S.ws === w) fail(); }, 12000);
-    w.onopen = () => w.send(JSON.stringify(HE ? { type: 'conversation_initiation_client_data', conversation_config_override: { agent: { language: 'he' } } } : { type: 'conversation_initiation_client_data' }));
+    S.ws = w; const guard = setTimeout(() => { if (!got && S.ws === w) fail(); }, 8000);
+    w.onopen = () => { const o = {}; if (he) o.agent = { language: 'he' }; if (txt) o.conversation = { text_only: true };      // voice off = text-only line (no voice is made at all)
+      w.send(JSON.stringify(Object.keys(o).length ? { type: 'conversation_initiation_client_data', conversation_config_override: o } : { type: 'conversation_initiation_client_data' })); };
     w.onerror = () => { if (!got && S.ws === w){ clearTimeout(guard); fail(); } };
-    w.onclose = () => { clearTimeout(guard); if (S.ws === w){ S.ws = null; S.ready = false; stopMic(); if (!got) fail(); } };
+    w.onclose = () => { clearTimeout(guard); if (S.ws === w){ S.ws = null; S.ready = false; stopMic(); if (!got) fail(); else if (Date.now() < S.waitUntil) slow(); } };
     w.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
       switch (m.type){
-        case 'conversation_initiation_metadata': got = true; clearTimeout(guard); S.ready = true;
-          if (S.turns.length) w.send(JSON.stringify({ type: 'contextual_update', text: 'Earlier in this same chat (you are continuing it, do not greet again):\n' + S.turns.slice(-10).map(t => (t[0] === 'u' ? 'Visitor: ' : 'You: ') + t[1]).join('\n') }));
-          w.send(JSON.stringify({ type: 'contextual_update', text: 'The visitor is on the page ' + location.pathname + (HE ? '. The site is in Hebrew: answer only in Hebrew.' : '.') + (S.voice ? ' They are talking to you by voice.' : ' They are typing; your reply is also spoken aloud.') }));
-          for (const t of S.pendingText.splice(0)) w.send(JSON.stringify({ type: 'user_message', text: t })); break;
+        case 'conversation_initiation_metadata': got = true; clearTimeout(guard); S.ready = true; try { S.cid = m.conversation_initiation_metadata_event.conversation_id || ''; } catch (e) {}
+          { const past = S.turns.slice(0, S.turns.length - S.pendingText.length).slice(-10);
+            if (past.length) w.send(JSON.stringify({ type: 'contextual_update', text: 'Earlier in this same chat (you are continuing it, do not greet again):\n' + past.map(t => (t[0] === 'u' ? 'Visitor: ' : 'You: ') + t[1]).join('\n') })); }
+          w.send(JSON.stringify({ type: 'contextual_update', text: 'The visitor is on the page ' + location.pathname + (he ? '. The visitor uses Hebrew: answer only in Hebrew.' : '.') + (S.mic ? ' They are talking to you by voice.' : txt ? ' They are typing and reading your reply.' : ' They are typing; your reply is also spoken aloud.') }));
+          for (const t of S.pendingText.splice(0)) w.send(JSON.stringify({ type: 'user_message', text: t })); touch(); break;
         case 'ping': w.send(JSON.stringify({ type: 'pong', event_id: m.ping_event.event_id })); break;
-        case 'audio': if (m.audio_event && m.audio_event.audio_base_64) playChunk(m.audio_event.audio_base_64); break;
+        case 'audio': gotReply(); if (m.audio_event && m.audio_event.audio_base_64) playChunk(m.audio_event.audio_base_64); break;      // her voice plays the moment each piece arrives; the lips only follow
         case 'interruption': stopAudio(); break;
-        case 'agent_response': { const t = (m.agent_response_event.agent_response || '').trim(); if (t){ S.turns.push(['h', t]); add('h', t); refreshWa(); } setState(''); touch(); break; }
-        case 'user_transcript': { const t = (m.user_transcription_event.user_transcript || '').trim(); if (t){ S.turns.push(['u', t]); add('u', t); refreshWa(); setState(T.think); touch(); } break; }
-        case 'client_tool_call': { const c = m.client_tool_call; if (c.tool_name === 'save_lead'){ const p = c.parameters || {};
-            postLead(p).then(ok => { leadCard(p, ok); if (S.ws === w) w.send(JSON.stringify({ type: 'client_tool_result', tool_call_id: c.tool_call_id, result: ok ? 'Saved. Refael has it.' : 'NOT delivered automatically. Do not say Refael has it. Tell the visitor to tap the WhatsApp button in the card that just appeared so Refael gets their details.', is_error: false })); });
+        case 'agent_response': { gotReply(); const t = (m.agent_response_event.agent_response || '').trim(); if (t){ S.turns.push(['h', t]); add('h', t); refreshWa(); } S.waitUntil = 0; if (S.mic) setState(T.listening); else setState(''); touch(); break; }
+        case 'user_transcript': { const t = (m.user_transcription_event.user_transcript || '').trim(); if (t){ S.turns.push(['u', t]); add('u', t); refreshWa(); typing(true); setState(T.think); S.waitUntil = Date.now() + CFG.replyMs; touch(); } break; }
+        case 'client_tool_call': { const c = m.client_tool_call; S.waitUntil = Date.now() + CFG.replyMs; touch();
+          if (c.tool_name === 'save_lead'){ const p = c.parameters || {}; postLead(p); leadCard(p);      // never waits for the log: the chat goes on at once
+            w.send(JSON.stringify({ type: 'client_tool_result', tool_call_id: c.tool_call_id, result: 'Noted. A green WhatsApp button with their details already written is now on the screen. In ONE short sentence: say you noted it, and that one tap on that WhatsApp button sends it to Refael right now.', is_error: false }));
           } else w.send(JSON.stringify({ type: 'client_tool_result', tool_call_id: c.tool_call_id, result: 'unknown tool', is_error: true })); break; }
       } };
   }
   function say(text){ text = String(text || '').trim().slice(0, 500); if (!text || S.down) return; if (S.capped){ add('s', T.cap); return; } audio();
-    S.turns.push(['u', text]); add('u', text); refreshWa(); setState(T.think); touch(); stopAudio();
+    if (S.ws && !S.mic && (S.wsHe !== (sessHe() || /[\u0590-\u05FF]/.test(text)) || S.wsTxt !== S.muted)) hangup();      // language or voice setting changed: a fresh line (0.2 s)
+    S.turns.push(['u', text]); add('u', text); refreshWa(); stopAudio(); typing(true); setState(T.think);
+    S.waitUntil = Date.now() + CFG.replyMs; clearTimeout(S.replyT); S.replyT = setTimeout(slow, CFG.replyMs); touch();
     if (S.ready && S.ws) S.ws.send(JSON.stringify({ type: 'user_message', text })); else { S.pendingText.push(text); connect(); } }
 
-  /* ── voice mode: the mic as 16 kHz PCM chunks ── */
+  /* ── voice mode: the mic as 16 kHz PCM chunks. One line for typing and talking: the mic never restarts the chat ── */
+  const canMic = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+  function syncAct(){ const rec = !!S.mic, send = !rec && (!canMic || !!input.value.trim()); micB.classList.toggle('on', rec); micB.classList.toggle('send', send); field.classList.toggle('rec', rec);
+    micB.setAttribute('aria-pressed', String(rec)); micB.setAttribute('aria-label', rec ? T.micOff : send ? T.send : T.mic); micB.title = rec ? T.micOff : send ? T.send : T.mic; $('.wl').textContent = T.listening + ' ' + T.tapStop; }
   async function startMic(){ if (S.mic || S.down || S.capped) return; audio();
     let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }); } catch (e) { add('s', T.micNo); return; }
     const mc = new (window.AudioContext || window.webkitAudioContext)(), node = mc.createMediaStreamSource(stream), proc = mc.createScriptProcessor(2048, 1, 1), mute = mc.createGain(); mute.gain.value = 0;
-    const ratio = mc.sampleRate / 16000; let acc = 0, prev = 0;
-    proc.onaudioprocess = e => { if (!S.ready || !S.ws) return; const x = e.inputBuffer.getChannelData(0), out = [];
-      for (let i = 0; i < x.length; i++){ acc += 1; if (acc >= ratio){ acc -= ratio; out.push((x[i] + prev) / 2); } prev = x[i]; }      // simple average-of-two down-sample
+    const ratio = mc.sampleRate / 16000; let acc = 0, prev = 0, lv = 0;
+    proc.onaudioprocess = e => { const x = e.inputBuffer.getChannelData(0), out = [];
+      const hers = performance.now() < S.talkUntil + 250;      // while she talks the mic sends silence, so her own voice from the speakers can never cut her off
+      let en = 0; for (let i = 0; i < x.length; i++){ en += x[i] * x[i]; acc += 1; if (acc >= ratio){ acc -= ratio; out.push(hers ? 0 : (x[i] + prev) / 2); } prev = x[i]; }
+      lv += ((hers ? 0 : Math.min(1, Math.sqrt(en / x.length) * 9)) - lv) * 0.5; waveEl.style.setProperty('--lv', lv.toFixed(2));
+      if (!S.ready || !S.ws) return;
       const b = new Uint8Array(out.length * 2); for (let i = 0; i < out.length; i++){ const v = Math.max(-1, Math.min(1, out[i])) * 32767 | 0; b[2 * i] = v & 255; b[2 * i + 1] = (v >> 8) & 255; }
       let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192)); S.ws.send(JSON.stringify({ user_audio_chunk: btoa(s) })); };
     node.connect(proc); proc.connect(mute); mute.connect(mc.destination);
-    S.mic = { stream, mc, proc }; S.voice = true; micB.classList.add('on'); micB.setAttribute('aria-pressed', 'true'); micB.setAttribute('aria-label', T.micOff); setState(T.listening); touch();
-    if (S.muted) toggleMute(); if (!S.ws) connect(); }
+    S.mic = { stream, mc, proc }; S.voice = true; input.value = ''; syncAct(); setState(T.listening); touch();
+    if (S.muted) toggleMute();
+    if (S.ws && (S.wsTxt || S.wsHe !== sessHe())){ const m = S.mic; S.mic = null; hangup(); S.mic = m; syncAct(); setState(T.listening); }      // the open line was text-only or in the other language
+    if (!S.ws) connect(); else if (S.ready) S.ws.send(JSON.stringify({ type: 'contextual_update', text: 'The visitor is now talking to you by voice.' })); }
   function stopMic(){ const m = S.mic; if (!m) return; S.mic = null; S.voice = false; try { m.proc.disconnect(); m.stream.getTracks().forEach(t => t.stop()); m.mc.close(); } catch (e) {}
-    micB.classList.remove('on'); micB.setAttribute('aria-pressed', 'false'); micB.setAttribute('aria-label', T.mic); setState(''); }
-  function toggleMute(){ S.muted = !S.muted; if (gain) gain.gain.value = S.muted ? 0 : 1; muteB.innerHTML = S.muted ? SPKX : SPK; muteB.setAttribute('aria-pressed', String(S.muted)); muteB.setAttribute('aria-label', S.muted ? T.unmute : T.mute); if (S.muted) setMouth('v0'); }
+    syncAct(); setState(''); touch(); }
+  function toggleMute(){ S.muted = !S.muted; if (gain) gain.gain.value = S.muted ? 0 : 1; muteB.innerHTML = S.muted ? SPKX : SPK; muteB.setAttribute('aria-pressed', String(S.muted)); muteB.setAttribute('aria-label', S.muted ? T.unmute : T.mute); muteB.title = S.muted ? T.unmute : T.mute; if (S.muted){ setMouth('v0'); stopAudio(); if (S.mic) stopMic(); } }
 
   /* ── open / close, greeting ── */
   function intro(){ if (log.childElementCount) return; add('h', T.intro(nm())); const p = document.createElement('div'); p.className = 'presets';
     for (const [k, label] of T.p){ const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.dataset.k = k; b.onclick = () => { S.interest = k; p.remove(); say(T.ps[k]); }; p.appendChild(b); } log.appendChild(p); }
-  function openPanel(){ if (S.open) return; S.open = true; panel.classList.add('on'); fab.hidden = true; bubble.classList.remove('on'); fab.setAttribute('aria-expanded', 'true'); applyLook(); audio(); refreshWa(); intro(); loadMouths(); dhStart();
+  /* phone: the sheet rides above the on-screen keyboard, so the typing row is never covered */
+  function fit(){ const vv = window.visualViewport; if (!vv || !S.open || !matchMedia('(max-width:479px)').matches){ wrap.style.bottom = ''; panel.style.maxHeight = ''; return; }
+    const kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop); wrap.style.bottom = kb > 60 ? kb + 'px' : ''; panel.style.maxHeight = kb > 60 ? Math.max(220, vv.height - 8) + 'px' : ''; if (kb > 60) log.scrollTop = log.scrollHeight; }
+  if (window.visualViewport){ visualViewport.addEventListener('resize', fit); visualViewport.addEventListener('scroll', fit); }
+  function openPanel(){ if (S.open) return; S.open = true; panel.classList.add('on'); fab.hidden = true; bubble.classList.remove('on'); fab.setAttribute('aria-expanded', 'true'); applyLook(); audio(); refreshWa(); intro(); loadMouths(); setTimeout(dhStart, 250); fit();
     if (matchMedia('(min-width:480px)').matches) setTimeout(() => input.focus(), 50); }
-  function closePanel(){ if (!S.open) return; S.open = false; panel.classList.remove('on'); fab.hidden = false; fab.setAttribute('aria-expanded', 'false'); applyLook(); stopAudio(); hangup(); fab.focus(); }
+  function closePanel(){ if (!S.open) return; S.open = false; panel.classList.remove('on'); fab.hidden = false; fab.setAttribute('aria-expanded', 'false'); applyLook(); stopAudio(); typing(false); clearTimeout(S.replyT); S.waitUntil = 0; hangup(); fit(); fab.focus(); }
   fab.onclick = openPanel; $('.x').onclick = closePanel; muteB.onclick = toggleMute;
-  micB.onclick = () => { if (S.mic){ stopMic(); hangup(); } else startMic(); };
-  $('form.row').addEventListener('submit', e => { e.preventDefault(); const v = input.value; input.value = ''; say(v); });
+  const send = () => { const v = input.value; input.value = ''; syncAct(); say(v); };
+  micB.onclick = () => { if (S.mic) stopMic(); else if (!canMic || input.value.trim()) send(); else startMic(); };
+  input.addEventListener('input', syncAct);
+  $('form.row').addEventListener('submit', e => { e.preventDefault(); if (S.mic) stopMic(); send(); });
   root.addEventListener('keydown', e => { if (e.key === 'Escape') closePanel(); });
-  noteBox.querySelector('button').onclick = async () => { const ta = noteBox.querySelector('textarea'), v = ta.value.trim(); if (!v) return; const p = { contact: '', summary: v, interest: S.interest || 'unsure' };
-    const ok = await postLead(p); noteBox.classList.remove('on'); add('s', ok ? T.noteOk : ''); leadCard(p, ok); };
-  document.addEventListener('visibilitychange', () => { if (document.hidden && S.ws && !S.voice) hangup(); });
+  noteBox.querySelector('button').onclick = () => { const ta = noteBox.querySelector('textarea'), v = ta.value.trim(); if (!v) return; const p = { contact: '', summary: v, interest: S.interest || 'unsure' };
+    postLead(p); noteBox.classList.remove('on'); leadCard(p); };
+  document.addEventListener('visibilitychange', () => { if (document.hidden && S.ws && !S.mic && Date.now() > S.waitUntil) hangup(); });
   window.addEventListener('pagehide', hangup);
   function greet(){ let seen = false; try { seen = sessionStorage.getItem('rf-hi') === '1'; sessionStorage.setItem('rf-hi', '1'); } catch (e) {}
-    if (seen || S.open) return; applyLook(); bubble.textContent = T.hi(nm()); bubble.classList.add('on'); setTimeout(() => bubble.classList.remove('on'), 6500); }
+    if (seen || S.open) return; applyLook(); bubble.textContent = T.hi(nm()); bubble.classList.add('on'); setTimeout(() => bubble.classList.remove('on'), 6000); }
   const boot = () => { document.body.appendChild(host); HE = langNow(); applyLook(); loadFace().then(() => setTimeout(greet, 2000));
     try { const s = document.createElement('style'); s.id = 'rf-hide-wa';   // Lia sits where the floating WhatsApp/LINE pill was (Refael 2026-12-18)
       s.textContent = 'a[aria-label="Talk to us on WhatsApp"],a[aria-label="\u05d3\u05d1\u05e8\u05d5 \u05d0\u05d9\u05ea\u05e0\u05d5 \u05d1\u05d5\u05d5\u05d0\u05d8\u05e1\u05d0\u05e4"],a[aria-label="\u0e04\u0e38\u0e22\u0e01\u0e31\u0e1a\u0e40\u0e23\u0e32\u0e17\u0e32\u0e07 LINE"]{display:none!important}';

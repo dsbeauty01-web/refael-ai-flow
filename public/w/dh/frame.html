@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Lia</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#8298ad}
+#canvas_video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+#canvas_gl,#canvasEl{position:absolute;left:-9999px;top:-9999px}#canvas_gl{width:184px;height:184px}
+#screen{position:absolute;left:-1000px;top:-1000px;width:1px;height:1px}
+#loadingSpinner,#startMessage,#background_video,#screen2,#characterDropdown{display:none!important}
+</style></head><body>
+<!-- DH_live mini 2.0 web runtime (github.com/kleinlee/DH_live), used as shipped; the mark it draws is left as it is.
+     This frame only adds a small bridge: the parent page sends WAV pieces of the assistant's voice and the runtime moves the mouth. -->
+<figure id="loadingSpinner"></figure><canvas id="canvasEl"></canvas><video id="background_video" muted playsinline></video>
+<canvas id="canvas_video"></canvas><canvas id="canvas_gl" width="184" height="184"></canvas><div id="screen"></div>
+<div id="screen2"></div><div id="startMessage"></div><select id="characterDropdown"></select>
+<script>
+/* bridge: tell the parent when the face draws and how long a picture takes; accept audio from the parent */
+(() => {
+  const up = m => { try { parent.postMessage(Object.assign({ rf: 'dh' }, m), location.origin); } catch (e) {} };
+  window.addEventListener('error', e => up({ t: 'error', msg: String(e.message || e).slice(0, 160) }));
+  window.addEventListener('unhandledrejection', e => up({ t: 'error', msg: String((e.reason && e.reason.message) || e.reason).slice(0, 160) }));
+  let ready = false, n = 0, sum = 0, max = 0, frames = 0;
+  /* the runtime's exports replace themselves on first use, so the timer is (re)installed whenever it is missing */
+  setInterval(() => { const M = window.Module; if (!M || !M._processImage || M._processImage.__rf) return;
+    const orig = M._processImage;
+    const w = function(){ const t0 = performance.now(); const r = orig.apply(this, arguments); const d = performance.now() - t0; n++; sum += d; if (d > max) max = d; frames++;
+      if (M._processImage !== w && !M._processImage.__rf) return r;                 // it just replaced itself: next tick wraps the real one
+      if (!ready && frames >= 3){ ready = true; up({ t: 'ready' }); } return r; };
+    w.__rf = 1; M._processImage = w; }, 60);
+  setInterval(() => { if (n){ up({ t: 'perf', ms: sum / n, max, fps: n / 2 }); n = 0; sum = 0; max = 0; } }, 2000);
+  window.addEventListener('message', e => { if (e.origin !== location.origin || !e.data || e.data.rf !== 'dh') return; const M = window.Module; if (!M || !M._setAudioBuffer) return;
+    if (e.data.t === 'wav'){ const v = new Uint8Array(e.data.buf), p = M._malloc(v.byteLength); M.HEAPU8.set(v, p); M._setAudioBuffer(p, v.byteLength); M._free(p); }
+    else if (e.data.t === 'clear'){ try { M._clearAudio(); } catch (x) {} } });
+  setTimeout(() => { if (!ready) up({ t: 'slow' }); }, 15000);
+})();
+</script>
+<script src="js/pako.min.js"></script><script src="js/DHLiveMini.js"></script><script src="js/MiniMateLoader.js"></script><script src="js/MiniLive2.js"></script>
+</body></html>

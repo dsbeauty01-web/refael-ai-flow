@@ -166,7 +166,7 @@
 import { TalkingHead } from "talkinghead";
 
 const AGENT_ID = "agent_9201ma6vqpmcfv2vz107b8h4hs1d";
-const AVATARS = [ "nova-test.glb" ];
+const AVATARS = [ "nova.glb", "nova-test.glb" ]; /* Nova first; the old sample only if her file fails */
 
 const $ = id => document.getElementById(id);
 const boot=$("boot"), bootbar=$("bootbar"), booterr=$("booterr");
@@ -184,16 +184,16 @@ const say=t=>{ cap.textContent=t||""; cap.classList.toggle("show", !!t); };
 async function loadAvatar(){
   head = new TalkingHead($("avatar"), {
     ttsEndpoint: "unused", // we stream our own voice; nothing is loaded from here
-    cameraView: "upper",
-    cameraDistance: 0.25,
-    cameraY: 0.05,
+    cameraView: "mid",
+    cameraDistance: 0.1,
+    cameraY: 0.02,
     avatarMood: "happy",
     modelFPS: 30,
     /* phones report 3x pixels; drawing all of them is what made her slow. Cap at 1.5x. */
     modelPixelRatio: Math.min(1.5, window.devicePixelRatio||1) / (window.devicePixelRatio||1),
-    lightAmbientColor: 0xfff1e0, lightAmbientIntensity: 1.7,
-    lightDirectColor: 0xffe2c4, lightDirectIntensity: 16, lightDirectPhi: 1, lightDirectTheta: 2,
-    lightSpotColor: 0xff7ad9, lightSpotIntensity: 22, lightSpotPhi: 0.6, lightSpotTheta: 4.2, lightSpotDispersion: 1.2,
+    lightAmbientColor: 0xfff1e6, lightAmbientIntensity: 0.7,
+    lightDirectColor: 0xffe6cc, lightDirectIntensity: 3.2, lightDirectPhi: 0.9, lightDirectTheta: 2,
+    lightSpotColor: 0xc9b6ff, lightSpotIntensity: 9, lightSpotPhi: 0.5, lightSpotTheta: 4.2, lightSpotDispersion: 1.2,
     statsNode: null,
     cameraRotateEnable: false,
     cameraPanEnable: false,

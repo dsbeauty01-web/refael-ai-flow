@@ -11,8 +11,8 @@
      [CLI-FILL] name: the Freeze pages on beta are freeze.html → freeze2/ → freeze3.html → freeze-nova.html, so "v4" = freeze4.html.
      beta/freeze-nova.html and beta/freeze.html are NOT touched. -->
 <link rel="stylesheet" href="play.css">
-<!-- QA 2026-12-20: start fetching her 8 MB model + lipsync while the Play screen shows (was fetched only after the camera gate) -->
-<link rel="preload" href="https://cdn.jsdelivr.net/gh/dsbeauty01-web/dance-project@17f418c/3d/nova.glb" as="fetch" crossorigin="anonymous"><link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@met4citizen/talkinghead@1.7.0/modules/lipsync-en.mjs">
+<!-- QA 2026-12-20: Play stays greyed with "…" until the game is wired; her 8 MB model starts downloading the moment Play is ready (not after the camera gate), without slowing the first load -->
+<style>#go:disabled{opacity:.45;filter:grayscale(1)}#go:disabled::after{content:" …"}</style><link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@met4citizen/talkinghead@1.7.0/modules/lipsync-en.mjs">
 <!-- FREEZE-3D (2026-12-20): no pod, no LiveKit. 3D Nova + ElevenLabs voice via shared/nova-bridge-3d.js (same API as nova-bridge.js). -->
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/", "talkinghead": "https://cdn.jsdelivr.net/npm/@met4citizen/talkinghead@1.7.0/modules/talkinghead.mjs" } }</script>
 <script src="freeze-3d-flags.js"></script><!-- NOVA-AUDIT build flags (all off in the repo; the pod turns this build's on) -->
@@ -877,7 +877,7 @@ async function begin(){
   game.start(performance.now() / 1000);
   setInterval(() => { if (!ended) game.tick(performance.now() / 1000); }, 100);     // the game always ends, frames or not
 }
-$('go').textContent = '▶ ' + L.start; $('go').onclick = begin; $('go').disabled = false;
+$('go').textContent = '▶ ' + L.start; $('go').onclick = begin; $('go').disabled = false; try { fetch('https://cdn.jsdelivr.net/gh/dsbeauty01-web/dance-project@17f418c/3d/nova.glb', { mode: 'cors', credentials: 'same-origin' }).then(r => r.arrayBuffer()).catch(() => {}); } catch (_){ }
 if (Q.get('autostart') === '1') begin();
 </script>
 </body></html>

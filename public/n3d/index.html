@@ -182,7 +182,7 @@ const say=t=>{ cap.textContent=t||""; cap.classList.toggle("show", !!t); };
 
 /* ---------------- avatar ---------------- */
 async function loadAvatar(){
-  head = new TalkingHead($("avatar"), {
+  head = window.__head = new TalkingHead($("avatar"), {
     ttsEndpoint: "unused", // we stream our own voice; nothing is loaded from here
     cameraView: "mid",
     cameraDistance: 0.1,

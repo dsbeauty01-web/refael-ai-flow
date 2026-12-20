@@ -166,7 +166,10 @@
 import { TalkingHead } from "talkinghead";
 
 const AGENT_ID = "agent_9201ma6vqpmcfv2vz107b8h4hs1d";
-const AVATARS = [ "nova.glb", "nova-test.glb" ]; /* Nova first; the old sample only if her file fails */
+/* ?char=shino picks the free anime girl (CC0 VRoid sample, recolored to Nova's pink hair + purple top);
+   default stays Nova. The old sample loads only if the chosen file fails. */
+const CHAR = new URLSearchParams(location.search).get("char");
+const AVATARS = CHAR === "shino" ? [ "shino.glb", "nova.glb" ] : [ "nova.glb", "nova-test.glb" ];
 
 const $ = id => document.getElementById(id);
 const boot=$("boot"), bootbar=$("bootbar"), booterr=$("booterr");
@@ -227,7 +230,7 @@ function fixMouthShapes(){
     ];
     /* only for Nova's model; the fallback sample already has correct shapes */
     const dict = head.morphs[0]?.morphTargetDictionary || {};
-    if (!("viseme_ih" in dict) && !("jawOpen" in dict)) return;
+    if (!("viseme_ih" in dict)) return; /* only MetaPerson Nova names vowels ih/oh/ou; Shino and the sample are already correct */
     for (const [name, mix] of mixes) head.addMixedMorphTarget(head.morphs, name, mix, true);
     const p = head.mtAvatar["viseme_aa"] || head.mtAvatar["viseme_PP"];
     for (const [name] of mixes){

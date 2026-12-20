@@ -22,12 +22,26 @@
     idleChatMs: 8000, idleVoiceMs: 45000, totalMs: 600000, hookMs: 3000, replyMs: 14000,       // the line closes 8 s after she finishes (reopens by itself in ~0.2 s); voice 45 s quiet; 10 min per visit
     HOLD: 110, FADE: 110, MAXHZ: 8, DH_LEAD: 0.14, DH_SLOW: 40,
   };
-  const langNow = () => /^he/i.test(D.lang || QS.get('lang') || document.documentElement.lang || 'en');
+  /* Language (2026-12-20): an explicit choice wins (data-lang, ?lang=, or the site's own language toggle, which it keeps in
+     localStorage 'refael_lang'); with no choice, visitors in Israel get Hebrew and everyone else English. Israel = the device's
+     time zone is Asia/Jerusalem, or the browser's language is Hebrew. No network call, works offline, nothing leaves the browser. */
+  const IN_IL = (() => { try { if (/^Asia\/(Jerusalem|Tel_Aviv)$/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || '')) return true; } catch (e) {}
+    try { return [].concat(navigator.languages || [], navigator.language || []).some(l => /^(he|iw)\b/i.test(l)); } catch (e) { return false; } })();
+  const pickedLang = () => { const q = D.lang || QS.get('lang'); if (q) return q; try { return localStorage.getItem('refael_lang') || ''; } catch (e) { return ''; } };
+  const langNow = () => { const p = pickedLang(); return p ? /^he/i.test(p) : IN_IL; };
+  /* Where the visitor came from (2026-12-20): ?src=, utm_campaign, utm_content or utm_source, kept for the whole visit.
+     heygen = a post with an AI presenter video; avatar = a post about talking avatars for businesses; anything else = default. */
+  const SEG = (() => { let s = ''; const raw = ['src', 'utm_campaign', 'utm_content', 'utm_source'].map(k => QS.get(k) || '').join(' ').toLowerCase();
+    if (/heygen|presenter|video/.test(raw)) s = 'heygen'; else if (/avatar|face/.test(raw)) s = 'avatar';
+    try { if (s) sessionStorage.setItem('rf-seg', s); else s = sessionStorage.getItem('rf-seg') || ''; } catch (e) {}
+    return s || 'default'; })();
   const darkNow = () => { const t = D.theme || QS.get('rf-theme'); if (t) return t === 'dark'; const h = document.documentElement, b = document.body;
     return h.classList.contains('dark') || (b && b.classList.contains('dark')) || h.dataset.theme === 'dark'; };
   const L = { he: {
     nm: 'ליה', hi: n => `היי, אני ${n}, עוזרת AI. אפשר לשאול אותי כל דבר, אם בא לכם.`, ai: 'עוזרת AI', open: n => `לדבר עם ${n}`, close: 'סגירה', mute: 'השתקה', unmute: 'הפעלת קול',
     p: [['store', 'חנות אונליין'], ['services', 'קליניקה / עסק שירות']],
+    seg: { heygen: { hi: n => `ראיתם את הסרטון? אני ${n}, ואפשר להכין לכם סרטון כזה. שאלו אותי איך.`, intro: n => `אני ${n}, עוזרת AI. סרטון עם מגיש AI, בשביל מה הוא?`, p: [['videos', 'סרטון עם מגיש AI'], ['store', 'חנות אונליין']] },
+      avatar: { hi: n => `היי, אני ${n}. רוצים אווטאר מדבר לעסק שלכם? אפשר לשאול אותי הכול.`, intro: n => `אני ${n}, אווטאר AI כמו זה שתקבלו. איזה עסק יש לכם?` } },
     ps: { store: 'יש לי חנות אונליין. מה זה נותן וכמה זה עולה?', services: 'יש לי קליניקה או עסק שירות. מה זה נותן וכמה זה עולה?', videos: 'מעניין אותי סרטונים עם מגיש AI. כמה זה עולה?', live: 'יש לי מכירות בלייב. איך עובדת מנחת AI?' },
     ph: 'אפשר לשאול כל דבר…', send: 'שליחה', mic: 'דיבור בקול', micOff: 'סיום הקלטה', tapStop: '(לחיצה לסיום)', slow: 'זה לקח יותר מדי זמן. אפשר לנסות שוב, או לכתוב ל-Refael בוואטסאפ.', wa: 'וואטסאפ ל-Refael', lead: 'רשמתי. לחיצה אחת, וזה אצל Refael בוואטסאפ:', leadWa: 'לשלוח ל-Refael בוואטסאפ',
     think: 'כותבת…', listening: 'מקשיבה…', talking: 'מדברת…', down: 'לא מצליחה להתחבר כרגע. אפשר להשאיר הודעה ו-Refael יחזור אליכם.', note: 'ההודעה שלכם + טלפון או מייל', noteSend: 'שליחה', noteOk: 'נשלח. תודה!',
@@ -35,6 +49,8 @@
   }, en: {
     hi: n => `Hi, I'm ${n}, an AI assistant. Ask me anything if you'd like.`, ai: 'AI assistant', open: n => `Talk to ${n}`, close: 'Close', mute: 'Mute her voice', unmute: 'Turn her voice on',
     p: [['store', 'Online store'], ['services', 'Clinic / service business']],
+    seg: { heygen: { hi: n => `Saw the video? I'm ${n}, and I can get you one like it. Ask me how.`, intro: n => `I'm ${n}, an AI assistant. An AI presenter video: what is it for?`, p: [['videos', 'AI presenter video'], ['store', 'Online store']] },
+      avatar: { hi: n => `Hi, I'm ${n}. Want a talking avatar for your business? Ask me anything.`, intro: n => `I'm ${n}, an AI avatar like the one you'd get. What kind of business do you have?` } },
     ps: { store: 'I have an online store. What does it do and what does it cost?', services: 'I run a clinic or service business. What does it do and what does it cost?', videos: 'I want AI presenter videos. What does it cost?', live: 'I sell on live video. How does the AI host work?' },
     ph: 'Ask anything…', send: 'Send', mic: 'Talk by voice', micOff: 'Stop listening', tapStop: '(tap to stop)', slow: 'That took too long. Please try again, or message Refael on WhatsApp.', wa: 'WhatsApp Refael', lead: 'Got it. One tap sends it to Refael on WhatsApp:', leadWa: 'Send to Refael on WhatsApp',
     think: 'Typing…', listening: 'Listening…', talking: 'Speaking…', down: "I can't connect right now. Leave a note and Refael will get back to you.", note: 'Your message + a phone or email', noteSend: 'Send', noteOk: 'Sent. Thank you!',
@@ -249,6 +265,12 @@ button,a{-webkit-tap-highlight-color:transparent}
   function hangup(){ stopMic(); const w = S.ws; S.ws = null; S.ready = false; if (w){ try { w.onclose = null; w.close(); } catch (e) {} } setState(''); }
   function fail(){ hangup(); typing(false); clearTimeout(S.replyT); if (S.down) return; S.down = true; add('h', T.down); noteBox.classList.add('on'); }
   const sessHe = () => HE || S.turns.some(t => t[0] === 'u' && /[\u0590-\u05FF]/.test(t[1]));
+  /* the first note she gets on every line: page, language, voice or text, and (2026-12-20) the visitor's country and the post they came from */
+  const SEG_NOTE = { heygen: ' The visitor came from a post that showed an AI presenter video (HeyGen-style). Lead with the AI presenter video service and its price; mention the other products only if they ask.',
+    avatar: ' The visitor came from a post about talking AI avatars for businesses. Lead with the talking avatar assistant for their site, store or lobby, and ask what business they have.' };
+  function ctxText(he, txt){ return 'The visitor is on the page ' + location.pathname + (he ? '. The visitor uses Hebrew: answer only in Hebrew.' : '. The visitor uses English: answer in English unless they write in another language.')
+    + (IN_IL ? ' They seem to be in Israel.' : ' They seem to be outside Israel.') + (SEG_NOTE[SEG] || '')
+    + (S.mic ? ' They are talking to you by voice.' : txt ? ' They are typing and reading your reply.' : ' They are typing; your reply is also spoken aloud.'); }
   function connect(){ if (S.ws) return; let got = false; S.t0 = S.t0 || Date.now(); const he = sessHe(), txt = S.muted && !S.mic; S.wsHe = he; S.wsTxt = txt;
     let w; try { w = new WebSocket('wss://api.elevenlabs.io/v1/convai/conversation?agent_id=' + encodeURIComponent(CFG.agent)); } catch (e) { fail(); return; }
     S.ws = w; const guard = setTimeout(() => { if (!got && S.ws === w) fail(); }, 8000);
@@ -261,7 +283,7 @@ button,a{-webkit-tap-highlight-color:transparent}
         case 'conversation_initiation_metadata': got = true; clearTimeout(guard); S.ready = true; try { S.cid = m.conversation_initiation_metadata_event.conversation_id || ''; } catch (e) {}
           { const past = S.turns.slice(0, S.turns.length - S.pendingText.length).slice(-10);
             if (past.length) w.send(JSON.stringify({ type: 'contextual_update', text: 'Earlier in this same chat (you are continuing it, do not greet again):\n' + past.map(t => (t[0] === 'u' ? 'Visitor: ' : 'You: ') + t[1]).join('\n') })); }
-          w.send(JSON.stringify({ type: 'contextual_update', text: 'The visitor is on the page ' + location.pathname + (he ? '. The visitor uses Hebrew: answer only in Hebrew.' : '.') + (S.mic ? ' They are talking to you by voice.' : txt ? ' They are typing and reading your reply.' : ' They are typing; your reply is also spoken aloud.') }));
+          w.send(JSON.stringify({ type: 'contextual_update', text: ctxText(he, txt) }));
           for (const t of S.pendingText.splice(0)) w.send(JSON.stringify({ type: 'user_message', text: t })); touch(); break;
         case 'ping': w.send(JSON.stringify({ type: 'pong', event_id: m.ping_event.event_id })); break;
         case 'audio': gotReply(); if (m.audio_event && m.audio_event.audio_base_64) playChunk(m.audio_event.audio_base_64); break;      // her voice plays the moment each piece arrives; the lips only follow
@@ -307,8 +329,9 @@ button,a{-webkit-tap-highlight-color:transparent}
   function toggleMute(){ S.muted = !S.muted; if (gain) gain.gain.value = S.muted ? 0 : 1; muteB.innerHTML = S.muted ? SPKX : SPK; muteB.setAttribute('aria-pressed', String(S.muted)); muteB.setAttribute('aria-label', S.muted ? T.unmute : T.mute); muteB.title = S.muted ? T.unmute : T.mute; if (S.muted){ setMouth('v0'); stopAudio(); if (S.mic) stopMic(); } }
 
   /* ── open / close, greeting ── */
-  function intro(){ if (log.childElementCount) return; add('h', T.intro(nm())); const p = document.createElement('div'); p.className = 'presets';
-    for (const [k, label] of T.p){ const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.dataset.k = k; b.onclick = () => { S.interest = k; p.remove(); say(T.ps[k]); }; p.appendChild(b); } log.appendChild(p); }
+  const sg = () => (T.seg && T.seg[SEG]) || {};
+  function intro(){ if (log.childElementCount) return; add('h', (sg().intro || T.intro)(nm())); const p = document.createElement('div'); p.className = 'presets';
+    for (const [k, label] of (sg().p || T.p)){ const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.dataset.k = k; b.onclick = () => { S.interest = k; p.remove(); say(T.ps[k]); }; p.appendChild(b); } log.appendChild(p); }
   /* phone: the sheet rides above the on-screen keyboard, so the typing row is never covered */
   function fit(){ const vv = window.visualViewport; if (!vv || !S.open || !matchMedia('(max-width:479px)').matches){ wrap.style.bottom = ''; panel.style.maxHeight = ''; return; }
     const kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop); wrap.style.bottom = kb > 60 ? kb + 'px' : ''; panel.style.maxHeight = kb > 60 ? Math.max(220, vv.height - 8) + 'px' : ''; if (kb > 60) log.scrollTop = log.scrollHeight; }
@@ -326,12 +349,14 @@ button,a{-webkit-tap-highlight-color:transparent}
     postLead(p); noteBox.classList.remove('on'); leadCard(p); };
   document.addEventListener('visibilitychange', () => { if (document.hidden && S.ws && !S.mic && Date.now() > S.waitUntil) hangup(); });
   window.addEventListener('pagehide', hangup);
+  /* once per visit (tab session); ?hi=1 forces it for testing; 10 s on screen */
   function greet(){ let seen = false; try { seen = sessionStorage.getItem('rf-hi') === '1'; sessionStorage.setItem('rf-hi', '1'); } catch (e) {}
-    if (seen || S.open) return; applyLook(); bubble.textContent = T.hi(nm()); bubble.classList.add('on'); setTimeout(() => bubble.classList.remove('on'), 6000); }
+    if (QS.get('hi') === '1') seen = false;
+    if (seen || S.open) return; applyLook(); bubble.textContent = (sg().hi || T.hi)(nm()); bubble.classList.add('on'); setTimeout(() => bubble.classList.remove('on'), 10000); }
   const boot = () => { document.body.appendChild(host); HE = langNow(); applyLook(); loadFace().then(() => setTimeout(greet, 2000));
     try { const s = document.createElement('style'); s.id = 'rf-hide-wa';   // Lia sits where the floating WhatsApp/LINE pill was (Refael 2026-12-18)
       s.textContent = 'a[aria-label="Talk to us on WhatsApp"],a[aria-label="\u05d3\u05d1\u05e8\u05d5 \u05d0\u05d9\u05ea\u05e0\u05d5 \u05d1\u05d5\u05d5\u05d0\u05d8\u05e1\u05d0\u05e4"],a[aria-label="\u0e04\u0e38\u0e22\u0e01\u0e31\u0e1a\u0e40\u0e23\u0e32\u0e17\u0e32\u0e07 LINE"]{display:none!important}';
       document.head.appendChild(s); } catch (e) {} };
   if (document.body) boot(); else document.addEventListener('DOMContentLoaded', boot);
-  window.RefaelFace = { open: openPanel, close: closePanel, state: S };
+  window.RefaelFace = { open: openPanel, close: closePanel, state: S, segment: SEG, inIsrael: IN_IL, context: () => ctxText(sessHe(), S.muted && !S.mic) };
 })();

@@ -164,6 +164,7 @@
 
 <script type="module">
 import { TalkingHead } from "talkinghead";
+import { fixLook } from "./nova-look.js";
 
 const AGENT_ID = "agent_9201ma6vqpmcfv2vz107b8h4hs1d";
 /* ?char=shino picks the free anime girl (CC0 VRoid sample, recolored to Nova's pink hair + purple top);
@@ -210,6 +211,7 @@ async function loadAvatar(){
         ev => { if (ev.lengthComputable) bootbar.style.width = Math.round(ev.loaded/ev.total*100)+"%"; });
       restyle();
       fixMouthShapes();
+      fixLook(head);
       return url;
     }catch(e){ lastErr=e; }
   }

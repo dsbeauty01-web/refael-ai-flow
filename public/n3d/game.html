@@ -131,6 +131,7 @@
 
 <script type="module">
 import { TalkingHead } from "talkinghead";
+import { fixLook } from "./nova-look.js";
 
 /* ============ setup ============ */
 const AGENT_ID = "agent_9201ma6vqpmcfv2vz107b8h4hs1d";            // "Nova 3D test" agent (game prompt)
@@ -181,7 +182,7 @@ async function loadAvatar(){
     try{
       await head.showAvatar({ url, body:"F", avatarMood:"happy", lipsyncLang:"en" },
         ev=>{ if(ev.lengthComputable) $("bar").style.width=Math.round(ev.loaded/ev.total*100)+"%"; });
-      fixMouthShapes(); window.__avatarUrl=url; return url;
+      fixMouthShapes(); fixLook(head); window.__avatarUrl=url; return url;
     }catch(e){ last=e; }
   }
   throw last||new Error("no avatar");

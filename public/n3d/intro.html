@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Nova intro 3D</title>
+<!-- The commercial Nova intro (dance-project main nova-commercial.html INTRO-V2V + SHOULDER-BEAT, ported in beta/freeze4.html
+     v2vintro + shoulder), rebuilt with the 3D Nova. Beats, lines and numbers are the commercial ones:
+     1 PLAY -> camera AND mic first -> "This is you! Get ready… ✨" (own picture, min 1.5 s)
+     2 "Nova is coming… ✨" over his own picture; Nova appears mid-first-word of her greeting
+     3 "Hi! I'm Nova, your magical AI dance teacher! What's your name?" -> STOP until the child answers
+     4 the exact name back + one light question, then waits for the answer (5 s)
+     5 the NAME arms the magic light on the child's RIGHT shoulder (1.2 s later); she says the exact light line;
+       a REAL shrug wins ("Yes! The light caught it!"), retry line at 8 s, silent release at 20 s (never a claimed win)
+     6 she offers the game: "Want to dance?! Let's play Freeze!"
+     No name: after two exchanges or 45 s the light still comes. -->
+<style>
+  :root{ --ink:#f2efff; --dim:#d6cff2; --gold:#ffd36e; --gold2:#ffb23c; --ok:#6ee7a8; --bad:#ff8a8a; --panel:rgba(20,12,50,.55); --line:rgba(255,255,255,.22); }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{
+    background:
+      radial-gradient(70% 45% at 50% 28%, rgba(255,214,150,.5) 0%, rgba(255,214,150,0) 70%),
+      radial-gradient(60% 40% at 88% 70%, rgba(255,120,190,.32) 0%, rgba(0,0,0,0) 70%),
+      radial-gradient(60% 40% at 8% 78%, rgba(90,200,255,.32) 0%, rgba(0,0,0,0) 70%),
+      linear-gradient(180deg,#3b2a78 0%,#5a3aa0 45%,#2a1d5c 100%);
+    color:var(--ink); font:16px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; overflow:hidden;
+  }
+  /* she is drawn from load on (so the 3D is warm), hidden under the child's full-screen picture until her first sound */
+  #avatar{position:fixed;inset:0}
+  #avatar canvas{display:block}
+
+  .top{position:fixed;top:0;left:0;right:0;padding:calc(12px + env(safe-area-inset-top)) 16px 0;display:flex;justify-content:space-between;align-items:center;pointer-events:none;z-index:8}
+  .brand{display:flex;align-items:center;gap:9px;font-weight:650}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--dim)}
+  .dot.on{background:var(--ok)} .dot.talk{background:var(--gold)}
+  .status{font-size:12.5px;color:var(--dim)}
+
+  /* the child's own picture: whole screen while getting ready, then a card bottom-left with the magic light on it */
+  #me{position:fixed;z-index:5;overflow:hidden;background:#000;display:none;
+      inset:0;border-radius:0;transition:all .7s cubic-bezier(.2,.8,.2,1)}
+  #me.on{display:block}
+  #me.card{inset:auto auto calc(16px + env(safe-area-inset-bottom)) 12px;width:min(44vw,230px);height:calc(min(44vw,230px)*4/3);
+           border-radius:22px;border:3px solid rgba(255,255,255,.4);box-shadow:0 10px 34px rgba(0,0,0,.4)}
+  #me.win{border-color:var(--gold);box-shadow:0 0 0 7px rgba(255,211,110,.45),0 0 50px rgba(255,211,110,.9)}
+  #cam,#fx{position:absolute;inset:0;width:100%;height:100%;transform:scaleX(-1)}
+  #cam{object-fit:cover}
+  #banner{position:fixed;left:0;right:0;top:42%;text-align:center;z-index:7;font-size:clamp(26px,7vw,40px);font-weight:800;
+          text-shadow:0 3px 18px rgba(0,0,0,.75);opacity:0;transition:opacity .35s;pointer-events:none}
+  #banner.show{opacity:1}
+
+  #caption{position:fixed;right:12px;left:calc(min(44vw,230px) + 26px);bottom:calc(20px + env(safe-area-inset-bottom));
+           font-size:clamp(16px,4.4vw,21px);line-height:1.35;text-shadow:0 2px 14px rgba(0,0,0,.85);opacity:0;transition:opacity .25s;z-index:6}
+  #caption.show{opacity:1}
+  #kidline{position:fixed;right:12px;left:calc(min(44vw,230px) + 26px);bottom:calc(120px + env(safe-area-inset-bottom));
+           color:#9fe8ff;font-size:15px;opacity:0;transition:opacity .25s;z-index:6}
+  #kidline.show{opacity:1}
+
+  #arrive{position:fixed;inset:0;display:grid;place-items:center;z-index:20;background:radial-gradient(70% 60% at 50% 40%,#5a3aa0,#2a1d5c);transition:opacity .5s}
+  #arrive.gone{opacity:0;pointer-events:none}
+  .box{text-align:center;max-width:340px;padding:0 20px}
+  .bar{height:5px;border-radius:5px;background:rgba(255,255,255,.12);overflow:hidden;margin:18px auto 0;width:220px}
+  .bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),#7ad0ff);transition:width .3s}
+  #play{-webkit-appearance:none;appearance:none;border:0;cursor:pointer;margin-top:22px;width:150px;height:150px;border-radius:50%;
+        font-size:26px;font-weight:800;color:#3a2a00;background:radial-gradient(circle at 35% 30%,#fff3c4,#ffd36e 55%,#f0a93c);
+        animation:breathe 2s ease-in-out infinite;display:none}
+  #play.ready{display:inline-block}
+  @keyframes breathe{0%,100%{box-shadow:0 0 0 0 rgba(255,211,110,.55)}50%{box-shadow:0 0 0 22px rgba(255,211,110,0)}}
+  .small{font-size:13px;color:var(--dim);margin-top:14px}
+  .err{color:var(--bad);font-size:14px;margin-top:14px;line-height:1.5}
+
+  #next{position:fixed;left:50%;top:calc(60px + env(safe-area-inset-top));transform:translateX(-50%);z-index:9;display:none;
+        background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(12px);border-radius:20px;padding:12px 20px;text-align:center}
+  #next b{display:block;font-size:22px} #next button{margin-top:10px;-webkit-appearance:none;appearance:none;border:0;border-radius:999px;padding:10px 20px;
+        font-size:16px;font-weight:700;background:linear-gradient(180deg,#ffe29a,#f5c250);color:#3a2a00;cursor:pointer}
+  @media (prefers-reduced-motion:reduce){ #play{animation:none} #me,#avatar{transition:none} }
+</style>
+</head>
+<body>
+
+<div id="avatar"></div>
+<div class="top"><div class="brand"><span class="dot" id="dot"></span><span>Nova</span></div><div class="status" id="status">warming up</div></div>
+
+<div id="me"><video id="cam" playsinline muted autoplay></video><canvas id="fx"></canvas></div>
+<div id="banner"></div>
+<div id="kidline"></div>
+<div id="caption"></div>
+<div id="next"><b>Next: FREEZE! ❄️</b><span>Dance when the music plays. When it stops, freeze!</span><br><button id="again">Play the intro again</button></div>
+
+<div id="arrive">
+  <div class="box">
+    <div style="font-size:26px;font-weight:800">Meet Nova</div>
+    <div class="bar" id="barwrap"><i id="bar"></i></div>
+    <button id="play">PLAY</button>
+    <div class="small" id="arriveHint">Getting Nova ready…</div>
+    <div class="err" id="err"></div>
+  </div>
+</div>
+
+<script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/",
+    "talkinghead": "https://cdn.jsdelivr.net/npm/@met4citizen/talkinghead@1.7.0/modules/talkinghead.mjs"
+} }
+</script>
+
+<script type="module">
+import { TalkingHead } from "talkinghead";
+import { fixLook } from "./nova-look.js";
+import { catchName } from "./lib/name-catch.js";
+import { createShoulderBeat, LINES } from "./lib/shoulder-beat.js";
+
+/* ============ the commercial intro, word for word ============ */
+const AGENT_ID = "agent_9201ma6vqpmcfv2vz107b8h4hs1d";   // "Nova 3D test" (this page sends its own prompt + first line)
+const GREET = "Hi! I'm Nova, your magical AI dance teacher! What's your name?";             // rt_lk.py V2V_GREET (approved)
+const SL = LINES.en;                                                                        // shoulder-beat.js: arm / retry / win
+const OFFER = "Want to dance?! Let's play Freeze!";                                         // PROMPT step 4
+const READY_BEAT_MS = 1500, GREET_WAIT_MS = 12000;                                          // freeze4.html
+const V2V_NO_NAME_MS = 45000, V2V_ARM_DELAY_MS = 1200, V2V_MAX_TURNS = 2, V2V_CHAT_LISTEN_MS = 5000;   // freeze4.html v2v
+const INTRO_CAP_MS = 100000;   // [CLI-FILL] whole intro safety cap; the spec says "under 40 s" for her lines, the light adds up to 20 s
+
+const PROMPT = `# DIRECTOR NOTES COME FIRST
+Some messages start with [DIRECTOR]. They come from the game director, never from the child. They are the most important input you get: your very next line does exactly what the newest [DIRECTOR] note says. Never read a note aloud and never mention notes, cameras, sensors or systems: it's magic.
+- [DIRECTOR] SAY: <words> — say exactly those words, word for word, nothing before and nothing after.
+- [DIRECTOR] the light is glowing — you know the magic light is on the child's shoulder now.
+- [DIRECTOR] a real shrug was seen — you may celebrate THAT shrug.
+
+# WHO YOU ARE
+You are Nova, a magic movement friend for kids, like a cool older sister (11-12 energy). You live in the screen. You can SEE the kid and HEAR them. English only.
+Style: warm, playful, SHORT, 110% of the kid's energy, specific. Never mock, never compare, never baby-voice, never say wrong, mistake or failed.
+Never say "great job", "amazing", "awesome" or "perfect".
+
+# YOUR INTRO — one short beat per turn
+1. You already said: "${GREET}" Never greet again, never ask the name again.
+2. NAME ECHO: when the child answers, ONE warm line, 12 words max, repeating their EXACT name, and you may ask ONE light question (favorite animal, color, song). Then STOP and wait. Do NOT mention a light, a shoulder or a game.
+3. THE MAGIC LIGHT is NOT yours to start: never mention a light, a shoulder or a shrug until a [DIRECTOR] note says so. You cannot see whether they lifted it; only a note can tell you.
+4. The game offer comes from a [DIRECTOR] SAY note. Never offer, start or explain a game yourself.
+
+# LAWS
+TURN LAW: ONE line per turn, 12 words max, then STOP and wait. Never two lines back to back. Never repeat a question.
+NAME LAW: repeat the kid's name EXACTLY as you heard it. If no name was given, say "you" or "superstar" — never invent a name.
+MOVE-TRUTH LAW: never praise or name a move unless a [DIRECTOR] note just reported it.
+If the kid asks you something, answer it first, in one short line.`;
+
+const QS = new URLSearchParams(location.search);
+const DEBUG = QS.get("debug");                 // "1" test hooks; "auto" also fakes the shoulder lift
+const MP = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+const POSE_MODEL = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task";
+
+const $ = id => document.getElementById(id);
+const T0 = performance.now();
+const log = (...a) => { const l = ((performance.now()-T0)/1000).toFixed(1)+" "+a.join(" "); (window.__log ||= []).push(l); if (DEBUG) console.log("[INTRO]", l); };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const setStatus = (s,c) => { $("status").textContent = s; $("dot").className = "dot"+(c?" "+c:""); };
+const say = t => { $("caption").textContent = t||""; $("caption").classList.toggle("show", !!t); };
+const kidSays = t => { $("kidline").textContent = t ? "You: "+t : ""; $("kidline").classList.toggle("show", !!t); };
+const banner = t => { $("banner").textContent = t||""; $("banner").classList.toggle("show", !!t); };
+
+let head=null, ws=null, streaming=false, speaking=false, lineMs=0, media=null, landmarker=null, poseReady=false;
+const S = window.__S = { phase:"arrive", name:null, turns:0, lines:0, lastLineEnd:0, kidAt:0, ended:false, light:null };
+
+/* ============ 3D Nova ============ */
+async function loadAvatar(){
+  head = window.__head = new TalkingHead($("avatar"), {
+    ttsEndpoint:"unused", cameraView:"upper", cameraDistance:0.1, cameraY:0.02, avatarMood:"happy", modelFPS:30,
+    modelPixelRatio: Math.min(1.5, window.devicePixelRatio||1)/(window.devicePixelRatio||1),
+    lightAmbientColor:0xfff1e6, lightAmbientIntensity:0.85,
+    lightDirectColor:0xffe6cc, lightDirectIntensity:3.2, lightDirectPhi:0.9, lightDirectTheta:2,
+    lightSpotColor:0xc9b6ff, lightSpotIntensity:9, lightSpotPhi:0.5, lightSpotTheta:4.2, lightSpotDispersion:1.2,
+    statsNode:null, cameraRotateEnable:false, cameraPanEnable:false, cameraZoomEnable:false
+  });
+  await head.showAvatar({ url:"nova.glb", body:"F", avatarMood:"happy", lipsyncLang:"en" },
+    ev => { if (ev.lengthComputable) $("bar").style.width = Math.round(ev.loaded/ev.total*100)+"%"; });
+  fixMouthShapes(); fixLook(head);
+}
+function fixMouthShapes(){   // MetaPerson Nova: vowels named ih/oh/ou, jaw separate (same fix as index.html / game.html)
+  try{
+    const dict = head.morphs[0]?.morphTargetDictionary || {}; if (!("viseme_ih" in dict)) return;
+    const mixes=[["viseme_aa",{viseme_aa:1,jawOpen:.45}],["viseme_E",{viseme_E:1,jawOpen:.15}],["viseme_I",{viseme_ih:1,jawOpen:.12}],["viseme_O",{viseme_oh:1,jawOpen:.35}],["viseme_U",{viseme_ou:1,jawOpen:.2}]];
+    for (const [n,m] of mixes) head.addMixedMorphTarget(head.morphs,n,m,true);
+    const p = head.mtAvatar["viseme_aa"]||head.mtAvatar["viseme_PP"];
+    for (const [n] of mixes){
+      let e = head.mtAvatar[n];
+      if (!e){ e={fixed:null,realtime:null,system:null,systemd:null,newvalue:null,ref:null,min:p.min,max:p.max,easing:p.easing,base:null,v:0,needsUpdate:true,acc:p.acc,maxv:p.maxv,limit:p.limit,onchange:null,baseline:0,value:0,applied:0,ms:[],is:[]}; head.mtAvatar[n]=e; }
+      e.ms=[]; e.is=[];
+      head.morphs.forEach(m=>{ const i=m.morphTargetDictionary[n]; if (i!==undefined){ e.ms.push(m.morphTargetInfluences); e.is.push(i); } });
+    }
+  }catch(e){ console.warn("fixMouthShapes", e); }
+}
+const gesture = g => { try{ head.playGesture(g, 2.5); }catch{} };
+
+/* ============ her voice: ElevenLabs over WebSocket (carries the letter timings for the lips) ============ */
+function wordsFromAlignment(a){
+  if (!a) return null;
+  const chars=a.chars||a.characters, starts=a.char_start_times_ms||a.character_start_times_seconds?.map(s=>s*1000);
+  if (!chars||!starts||!chars.length) return null;
+  const ends=a.char_end_times_ms||a.character_end_times_seconds?.map(s=>s*1000)||(a.char_durations_ms?starts.map((s,i)=>s+a.char_durations_ms[i]):null);
+  const words=[],wtimes=[],wdurations=[]; let cur="",st=0,en=0;
+  const flush=()=>{ if (cur){ words.push(cur); wtimes.push(st); wdurations.push(Math.max(60,(en||st+90)-st)); cur=""; } };
+  for (let i=0;i<chars.length;i++){ const c=chars[i]; if (/\s/.test(c)){flush();continue;} if (!cur) st=starts[i]; cur+=c; en=ends?ends[i]:starts[i]+90; }
+  flush(); return words.length?{words,wtimes,wdurations}:null;
+}
+function b64ToPCM(b64){ const bin=atob(b64); const n=bin.length-(bin.length%2); const u8=new Uint8Array(n); for (let i=0;i<n;i++) u8[i]=bin.charCodeAt(i); return new Int16Array(u8.buffer); }
+
+/* a "line" = one stretch of her speaking. Waiters resolve when the line that started after `since` has ended. */
+let endT=null, lineWaiters=[], firstSound=null;
+function onLineStart(){
+  speaking=true; clearTimeout(endT); setStatus("talking","talk");
+  if (firstSound){ const f=firstSound; firstSound=null; f(); }
+}
+function onLineEnd(){
+  speaking=false; lineMs=0; setStatus("listening","on");
+  clearTimeout(endT);
+  endT=setTimeout(()=>{ if (speaking) return; S.lines++; S.lastLineEnd=performance.now(); log("LINE END #"+S.lines);
+    lineWaiters.splice(0).forEach(w=>w(true)); }, 650);    // a late chunk must not count as the end
+}
+function waitLine(capMs){ return new Promise(res=>{ const t=setTimeout(()=>{ const i=lineWaiters.indexOf(f); if (i>=0) lineWaiters.splice(i,1); res(false); }, capMs); const f=ok=>{ clearTimeout(t); res(ok); }; lineWaiters.push(f); }); }
+
+function connect(){
+  return new Promise((resolve,reject)=>{
+    setStatus("connecting"); log("WS connecting");
+    ws = new WebSocket("wss://api.elevenlabs.io/v1/convai/conversation?agent_id="+AGENT_ID);
+    ws.onopen = () => ws.send(JSON.stringify({ type:"conversation_initiation_client_data",
+      conversation_config_override:{ agent:{ language:"en", first_message:GREET, prompt:{ prompt:PROMPT } } } }));
+    let chain=Promise.resolve();
+    ws.onmessage = e => { chain=chain.then(()=>onMsg(e)).catch(err=>console.warn(err)); };
+    const onMsg = async e => {
+      let m; try{ m=JSON.parse(e.data); }catch{ return; }
+      if (m.type==="ping"){ ws.send(JSON.stringify({type:"pong",event_id:m.ping_event.event_id})); return; }
+      if (m.type==="conversation_initiation_metadata"){ log("WS ready");
+        if (!streaming){ await head.streamStart({sampleRate:16000,lipsyncType:"words",mood:"happy"}, onLineStart, onLineEnd); streaming=true; }
+        resolve(); return; }
+      if (m.type==="agent_response"){ const t=m.agent_response_event?.agent_response||""; say(t); log("SAYS", t); return; }
+      if (m.type==="user_transcript"){ const t=m.user_transcription_event?.user_transcript||""; if (t.trim()) heard(t); return; }
+      if (m.type==="audio"){
+        const ev=m.audio_event||{}; if (!ev.audio_base_64) return;
+        const pcm=b64ToPCM(ev.audio_base_64), ms=Math.round(pcm.length/16000*1000);
+        const w=wordsFromAlignment(ev.alignment||ev.normalized_alignment), pkt={audio:pcm};
+        if (w){ pkt.words=w.words; pkt.wtimes=w.wtimes.map(x=>x+lineMs); pkt.wdurations=w.wdurations; }   // chunk times -> line times
+        lineMs+=ms;
+        try{ head.streamAudio(pkt); }catch(err){ console.warn("streamAudio", err); }
+        return; }
+      if (m.type==="interruption"){ lineMs=0; return; }
+    };
+    ws.onerror = () => { setStatus("connection error"); reject(new Error("ws error")); };
+    ws.onclose = () => { setStatus(S.ended?"bye":"offline"); streaming=false; };
+    setTimeout(()=>{ if (!ws||ws.readyState!==1) reject(new Error("ws timeout")); }, 12000);
+  });
+}
+const director = text => { if (ws&&ws.readyState===1){ ws.send(JSON.stringify({type:"user_message", text:"[DIRECTOR] "+text})); log("DIRECTOR", text); } };
+const sayExactly = text => director("SAY: "+text);
+
+/* mic: the camera's own stream; nothing is sent while she talks (no echo loop) */
+let micCtx=null;
+function startMic(stream){
+  micCtx=new (window.AudioContext||window.webkitAudioContext)();
+  const src=micCtx.createMediaStreamSource(stream), proc=micCtx.createScriptProcessor(4096,1,1), ratio=micCtx.sampleRate/16000;
+  proc.onaudioprocess = ev => {
+    if (!ws||ws.readyState!==1||speaking||S.ended) return;
+    const inp=ev.inputBuffer.getChannelData(0), out=new Int16Array(Math.floor(inp.length/ratio));
+    for (let i=0;i<out.length;i++){ const s=inp[Math.floor(i*ratio)]; out[i]=Math.max(-1,Math.min(1,s))*32767; }
+    let bin=""; const u8=new Uint8Array(out.buffer); for (let i=0;i<u8.length;i++) bin+=String.fromCharCode(u8[i]);
+    ws.send(JSON.stringify({user_audio_chunk:btoa(bin)}));
+  };
+  src.connect(proc); proc.connect(micCtx.destination);
+}
+/* test hook: ?debug=1 lets the test play a recorded kid voice INTO the mic path (real audio, real speech recognition) */
+let kidMix=null;
+async function micStream(real){
+  if (!DEBUG) return real;
+  const ac=new AudioContext(), dst=ac.createMediaStreamDestination();
+  ac.createMediaStreamSource(new MediaStream(real.getAudioTracks())).connect(dst);
+  kidMix={ac,dst};
+  window.__kidSay = async url => { const buf=await ac.decodeAudioData(await (await fetch(url)).arrayBuffer()); const s=ac.createBufferSource(); s.buffer=buf; s.connect(dst); s.start(); log("KID AUDIO", url); return buf.duration; };
+  return dst.stream;
+}
+
+/* ============ the child's words ============ */
+let kidWaiters=[];
+function heard(t){
+  log("HEARD", t); kidSays(t); S.kidAt=performance.now(); S.kidText=t;
+  setTimeout(()=>{ if (performance.now()-S.kidAt>3900) kidSays(""); }, 4000);
+  kidWaiters.splice(0).forEach(w=>w(t));
+}
+function waitKid(capMs){ return new Promise(res=>{ const t=setTimeout(()=>{ const i=kidWaiters.indexOf(f); if (i>=0) kidWaiters.splice(i,1); res(null); }, capMs); const f=x=>{ clearTimeout(t); res(x); }; kidWaiters.push(f); }); }
+
+/* ============ the magic light on the child's RIGHT shoulder (shoulder-beat.js, commercial numbers) ============ */
+const L = { beat:null, on:false, res:null, prog:0, pop:0, last:null };
+function lightOn(){ L.on=true; L.res=null; L.prog=0; log("LIGHT on (right shoulder)"); }
+function armShrug(){ const v=$("cam"); const aspect=v.videoWidth? v.videoHeight/v.videoWidth : 0.75;
+  L.beat=createShoulderBeat({aspect}); L.beat.start(performance.now()); log("SHRUG armed aspect="+aspect.toFixed(3)); }
+function lightOff(){ L.on=false; L.beat=null; }
+
+function drawFx(now){
+  const c=$("fx"), v=$("cam"), box=$("me");
+  const W=box.clientWidth, H=box.clientHeight; if (!W) return;
+  if (c.width!==W*2){ c.width=W*2; c.height=H*2; }
+  const g=c.getContext("2d"); g.setTransform(2,0,0,2,0,0); g.clearRect(0,0,W,H);
+  if ((!L.on && !L.pop) || !L.last) return;
+  const vw=v.videoWidth||640, vh=v.videoHeight||480, sc=Math.max(W/vw,H/vh), ox=(W-vw*sc)/2, oy=(H-vh*sc)/2;
+  const p=L.last[12]; if (!p) return;                         // MediaPipe 12 = the player's own RIGHT shoulder
+  const x=ox+p.x*vw*sc, y=oy+p.y*vh*sc, r=Math.max(16,W*0.09);
+  if (L.pop){
+    const k=(now-L.pop)/900; if (k>1){ L.pop=0; return; }
+    for (let i=0;i<14;i++){ const a=i/14*6.283, d=r*(1+k*3.2); g.fillStyle=`rgba(255,${200+i%3*20},110,${1-k})`; g.beginPath(); g.arc(x+Math.cos(a)*d,y+Math.sin(a)*d,5*(1-k)+2,0,6.3); g.fill(); }
+    return;
+  }
+  const pulse=1+0.12*Math.sin(now/180);
+  const grd=g.createRadialGradient(x,y,0,x,y,r*2.4*pulse);
+  grd.addColorStop(0,"rgba(255,246,200,.95)"); grd.addColorStop(.35,"rgba(255,211,110,.75)"); grd.addColorStop(1,"rgba(255,178,60,0)");
+  g.fillStyle=grd; g.beginPath(); g.arc(x,y,r*2.4*pulse,0,6.3); g.fill();
+  if (L.prog>0){ g.strokeStyle="rgba(255,255,255,.9)"; g.lineWidth=4; g.beginPath(); g.arc(x,y,r*1.5,-1.571,-1.571+6.283*L.prog); g.stroke(); }
+}
+
+/* camera model (MediaPipe Pose, in the phone) */
+async function loadPose(){
+  for (const delegate of ["GPU","CPU"]){
+    try{
+      const vision=await import(MP+"/vision_bundle.mjs");
+      const files=await vision.FilesetResolver.forVisionTasks(MP+"/wasm");
+      landmarker=await vision.PoseLandmarker.createFromOptions(files,{ baseOptions:{ modelAssetPath:POSE_MODEL, delegate }, runningMode:"VIDEO", numPoses:1 });
+      poseReady=true; log("POSE READY "+delegate); return;
+    }catch(e){ console.warn("pose", delegate, e); }
+  }
+  log("POSE FAILED");
+}
+let fake=null, lastVT=-1;
+if (DEBUG) window.__fakeShrug = () => { fake={t0:performance.now()}; log("FAKE shrug"); };
+function fakePose(now){
+  const ph=(now-(fake?.t0||now))/1000, Lm=Array.from({length:33},()=>({x:.5,y:.9,visibility:1}));
+  const lift = fake && ph>0 && ph<2.2 ? 0.06*Math.max(0,Math.sin(ph*Math.PI*2.2)) : 0;
+  Lm[0]={x:.5,y:.3,visibility:1}; Lm[11]={x:.64,y:.58,visibility:1}; Lm[12]={x:.36,y:.58-lift,visibility:1};
+  if (fake && ph>2.6) fake=null;
+  return Lm;
+}
+function loop(){
+  const now=performance.now(), v=$("cam"); let Lm=null;
+  if (L.on){
+    if (DEBUG==="auto") Lm=fakePose(now);
+    else if (poseReady && v.readyState>=2 && v.currentTime!==lastVT){ lastVT=v.currentTime; try{ Lm=landmarker.detectForVideo(v, now)?.landmarks?.[0]||null; }catch{} }
+    if (Lm){ L.last=Lm;
+      if (L.beat){ const k={ lShoulder:Lm[11]&&{x:Lm[11].x,y:Lm[11].y,c:Lm[11].visibility??1}, rShoulder:Lm[12]&&{x:Lm[12].x,y:Lm[12].y,c:Lm[12].visibility??1} };
+        if (L.beat.feed(k, now)==="win"){ L.res="win"; }
+        L.prog=L.beat.progress(); } }
+  }
+  drawFx(now);
+  requestAnimationFrame(loop);
+}
+
+/* ============ THE INTRO ============ */
+async function intro(){
+  // 1 camera AND mic first
+  $("play").disabled=true; $("arriveHint").textContent="Turning on the camera…";
+  try{ const c=head?.audioCtx; if (c&&c.state!=="running") await c.resume(); }catch{}
+  try{
+    media=await navigator.mediaDevices.getUserMedia({ video:{facingMode:"user",width:{ideal:640},height:{ideal:480}},
+      audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1} });
+  }catch(e){
+    $("err").textContent="Nova needs the camera and the microphone. Tap the lock icon next to the web address, allow both, then tap PLAY again.";
+    $("play").disabled=false; return;
+  }
+  $("cam").srcObject=media; try{ await $("cam").play(); }catch{}
+  $("me").classList.add("on"); $("arrive").classList.add("gone");
+  S.phase="ready"; log("CAMERA on");
+  banner("This is you! Get ready… ✨");
+  await sleep(READY_BEAT_MS);
+
+  // 2 "Nova is coming…" over his own picture, she appears mid-first-word
+  banner("Nova is coming… ✨");
+  const sound=new Promise(r=>{ firstSound=r; });
+  try{ await connect(); }catch(e){ banner(""); $("err").textContent="Nova's voice could not connect. Check the internet and reload."; $("arrive").classList.remove("gone"); return; }
+  startMic(await micStream(media));
+  const greeted=await Promise.race([sound.then(()=>true), sleep(GREET_WAIT_MS).then(()=>false)]);
+  if (!greeted){ banner(""); $("err").textContent="Nova did not start talking. Reload to try again."; $("arrive").classList.remove("gone"); return; }
+  banner(""); $("me").classList.add("card"); gesture("handup");
+  S.phase="greet"; log("NOVA appears (first sound)");
+  const tIntro=performance.now();
+  setTimeout(()=>{ if (!S.ended && S.phase!=="offer"){ log("CAP"); offer(); } }, INTRO_CAP_MS);
+  await waitLine(20000);
+
+  // 3+4 the name: she waits; the child answers; she gives the exact name back (+ one light question)
+  S.phase="name"; const tName=performance.now();
+  while (true){
+    const t=await waitKid(Math.max(500, V2V_NO_NAME_MS-(performance.now()-tName)));
+    if (t===null){ S.why="45 s no-name safety"; break; }
+    S.turns++;
+    const n=catchName(t,{asked:S.turns===1});
+    log("NAME?", JSON.stringify({t, n, turns:S.turns}));
+    await waitLine(15000);                         // her answer: the name back, a real chat line
+    if (n){ S.name=n; S.why="name captured"; break; }
+    if (S.turns>=V2V_MAX_TURNS){ S.why=S.turns+" exchanges, no name"; break; }
+  }
+  if (S.name){                                     // she may have asked ONE light question: his turn first
+    S.phase="chat";
+    const t=await waitKid(V2V_CHAT_LISTEN_MS);
+    if (t!==null){ log("CHAT", t); await waitLine(15000); }
+  }
+
+  // 5 the magic light
+  log("ARM ("+S.why+") at "+Math.round((performance.now()-tIntro)/1000)+" s"+(S.name?" name="+S.name:""));
+  await sleep(V2V_ARM_DELAY_MS);
+  S.phase="light"; lightOn();
+  director("The magic light is glowing on the child's right shoulder now; you cannot see whether they lift it. SAY: "+SL.arm);
+  await waitLine(15000);
+  armShrug();                                       // the check starts AFTER she said the light line (commercial rule)
+  if (DEBUG==="auto") setTimeout(()=>window.__fakeShrug(), 2500);
+  let retried=false;
+  while (true){
+    if (L.res==="win") break;
+    const e=L.beat?.tick(performance.now());
+    if (e==="retry" && !retried){ retried=true; log("RETRY (8 s, no lift seen)"); sayExactly(SL.retry); }
+    if (e==="release"){ L.res="release"; break; }
+    await sleep(100);
+  }
+  if (L.res==="win"){
+    log("WIN — a real lift was detected");
+    L.on=false; L.pop=performance.now(); $("me").classList.add("win"); setTimeout(()=>$("me").classList.remove("win"),1400);
+    gesture("thumbup"); try{ head.setMood("happy"); }catch{}
+    if (speaking) await waitLine(8000);
+    director("A real shrug was seen. SAY: "+SL.win);
+    await waitLine(10000);
+  } else { log("RELEASE — no lift seen in 20 s (nothing claimed)"); lightOff(); }
+  lightOff();
+  offer();
+}
+async function offer(){
+  if (S.phase==="offer") return; S.phase="offer";
+  if (speaking) await waitLine(8000);
+  sayExactly(OFFER); gesture("handup");
+  await waitLine(12000);
+  S.ended=true; log("INTRO DONE");
+  $("next").style.display="block";
+  setTimeout(()=>{ try{ ws?.close(); }catch{} }, 1500);
+  window.__finished=true;
+}
+
+$("play").onclick=intro;
+$("again").onclick=()=>location.reload();
+requestAnimationFrame(loop);
+(async()=>{
+  loadPose();
+  try{
+    await loadAvatar();
+    window.__loadMs=Math.round(performance.now()-T0);
+    $("barwrap").style.display="none"; $("play").classList.add("ready");
+    $("arriveHint").textContent="Tap PLAY. Nova will ask for your camera and microphone.";
+    setStatus("ready");
+  }catch(e){ $("err").innerHTML="Nova could not load here.<br><span style='color:#8b93a7'>"+String(e?.message||e).slice(0,160)+"</span>"; }
+})();
+</script>
+</body>
+</html>

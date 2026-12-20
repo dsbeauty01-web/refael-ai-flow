@@ -11,6 +11,8 @@
      [CLI-FILL] name: the Freeze pages on beta are freeze.html → freeze2/ → freeze3.html → freeze-nova.html, so "v4" = freeze4.html.
      beta/freeze-nova.html and beta/freeze.html are NOT touched. -->
 <link rel="stylesheet" href="play.css">
+<!-- QA 2026-12-20: start fetching her 8 MB model + lipsync while the Play screen shows (was fetched only after the camera gate) -->
+<link rel="preload" href="https://cdn.jsdelivr.net/gh/dsbeauty01-web/dance-project@17f418c/3d/nova.glb" as="fetch" crossorigin="anonymous"><link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@met4citizen/talkinghead@1.7.0/modules/lipsync-en.mjs">
 <!-- FREEZE-3D (2026-12-20): no pod, no LiveKit. 3D Nova + ElevenLabs voice via shared/nova-bridge-3d.js (same API as nova-bridge.js). -->
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/", "talkinghead": "https://cdn.jsdelivr.net/npm/@met4citizen/talkinghead@1.7.0/modules/talkinghead.mjs" } }</script>
 <script src="freeze-3d-flags.js"></script><!-- NOVA-AUDIT build flags (all off in the repo; the pod turns this build's on) -->
@@ -133,7 +135,7 @@ body.f-split[data-gate] #novaCurtain{display:flex;position:absolute;inset:0;z-in
 <div id="topbar"><button class="back" id="back">←</button><div id="stars"></div><div id="dots"></div></div>
 <div id="doctor"><div class="outline"></div><div class="msg"></div><div class="bar"><i></i></div><button class="big go"></button></div>
 <div id="ring"></div><div id="card"></div><div id="cap"></div>
-<div class="screen on" id="startScr"><h1 id="title">Freeze!</h1><p id="howto"></p><button class="big" id="go">▶</button></div>
+<div class="screen on" id="startScr"><h1 id="title">Freeze!</h1><p id="howto"></p><button class="big" id="go" disabled>▶</button></div>
 <div class="screen" id="end"><div id="medal"></div><div id="medalStars"></div><p id="endLine"></p>
   <div class="row"><button class="big" id="again"></button><button class="big alt" id="back2"></button></div><button class="save" id="save"></button><a class="save" id="recDl"></a></div>
 <div id="banner" class="hidden"></div><div id="recDot"><i></i><b></b></div>
@@ -875,7 +877,7 @@ async function begin(){
   game.start(performance.now() / 1000);
   setInterval(() => { if (!ended) game.tick(performance.now() / 1000); }, 100);     // the game always ends, frames or not
 }
-$('go').textContent = '▶ ' + L.start; $('go').onclick = begin;
+$('go').textContent = '▶ ' + L.start; $('go').onclick = begin; $('go').disabled = false;
 if (Q.get('autostart') === '1') begin();
 </script>
 </body></html>

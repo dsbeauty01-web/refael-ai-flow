@@ -184,14 +184,14 @@ const say=t=>{ cap.textContent=t||""; cap.classList.toggle("show", !!t); };
 async function loadAvatar(){
   head = window.__head = new TalkingHead($("avatar"), {
     ttsEndpoint: "unused", // we stream our own voice; nothing is loaded from here
-    cameraView: "mid",
+    cameraView: "upper", /* waist-up: her face is the show, hands still visible for the wave */
     cameraDistance: 0.1,
     cameraY: 0.02,
     avatarMood: "happy",
     modelFPS: 30,
     /* phones report 3x pixels; drawing all of them is what made her slow. Cap at 1.5x. */
     modelPixelRatio: Math.min(1.5, window.devicePixelRatio||1) / (window.devicePixelRatio||1),
-    lightAmbientColor: 0xfff1e6, lightAmbientIntensity: 0.7,
+    lightAmbientColor: 0xfff1e6, lightAmbientIntensity: 0.85,
     lightDirectColor: 0xffe6cc, lightDirectIntensity: 3.2, lightDirectPhi: 0.9, lightDirectTheta: 2,
     lightSpotColor: 0xc9b6ff, lightSpotIntensity: 9, lightSpotPhi: 0.5, lightSpotTheta: 4.2, lightSpotDispersion: 1.2,
     statsNode: null,
@@ -206,10 +206,46 @@ async function loadAvatar(){
       await head.showAvatar({ url, body:"F", avatarMood:"happy", lipsyncLang:"en" },
         ev => { if (ev.lengthComputable) bootbar.style.width = Math.round(ev.loaded/ev.total*100)+"%"; });
       restyle();
+      fixMouthShapes();
       return url;
     }catch(e){ lastErr=e; }
   }
   throw lastErr || new Error("no avatar loaded");
+}
+
+/* Nova's MetaPerson export names three vowels its own way (ih/oh/ou) and keeps the jaw
+   in a separate shape, so her mouth barely opened. Blend the jaw into each vowel and
+   register the missing names, using the library's own mixer. Runs once after load. */
+function fixMouthShapes(){
+  try{
+    const mixes = [
+      ["viseme_aa", { viseme_aa:1.0, jawOpen:0.45 }],
+      ["viseme_E",  { viseme_E:1.0,  jawOpen:0.15 }],
+      ["viseme_I",  { viseme_ih:1.0, jawOpen:0.12 }],
+      ["viseme_O",  { viseme_oh:1.0, jawOpen:0.35 }],
+      ["viseme_U",  { viseme_ou:1.0, jawOpen:0.20 }]
+    ];
+    /* only for Nova's model; the fallback sample already has correct shapes */
+    const dict = head.morphs[0]?.morphTargetDictionary || {};
+    if (!("viseme_ih" in dict) && !("jawOpen" in dict)) return;
+    for (const [name, mix] of mixes) head.addMixedMorphTarget(head.morphs, name, mix, true);
+    const p = head.mtAvatar["viseme_aa"] || head.mtAvatar["viseme_PP"];
+    for (const [name] of mixes){
+      let e = head.mtAvatar[name];
+      if (!e){
+        e = { fixed:null, realtime:null, system:null, systemd:null, newvalue:null, ref:null,
+              min:p.min, max:p.max, easing:p.easing, base:null, v:0, needsUpdate:true,
+              acc:p.acc, maxv:p.maxv, limit:p.limit, onchange:null, baseline:0,
+              value:0, applied:0, ms:[], is:[] };
+        head.mtAvatar[name] = e;
+      }
+      e.ms = []; e.is = [];
+      head.morphs.forEach(m=>{
+        const ndx = m.morphTargetDictionary[name];
+        if (ndx !== undefined){ e.ms.push(m.morphTargetInfluences); e.is.push(ndx); }
+      });
+    }
+  }catch(e){ console.warn("fixMouthShapes", e); }
 }
 
 /* make the borrowed sample look younger and friendlier: no glasses, bigger head, bright top */

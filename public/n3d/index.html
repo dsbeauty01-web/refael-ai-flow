@@ -170,7 +170,9 @@ const AGENT_ID = "agent_9201ma6vqpmcfv2vz107b8h4hs1d";
 /* ?char=shino picks the free anime girl (CC0 VRoid sample, recolored to Nova's pink hair + purple top);
    default stays Nova. The old sample loads only if the chosen file fails. */
 const CHAR = new URLSearchParams(location.search).get("char");
-const AVATARS = CHAR === "shino" ? [ "shino.glb", "nova.glb" ] : [ "nova.glb", "nova-test.glb" ];
+/* ?char=vgirl: pixiv's free sample VRoid girl (three-vrm-girl; VRoid Hub license: company commercial use, edits and
+   redistribution allowed, no credit needed), hair recolored to Nova pink, purple top. */
+const AVATARS = CHAR === "shino" ? [ "shino.glb", "nova.glb" ] : CHAR === "vgirl" ? [ "vgirl.glb", "nova.glb" ] : [ "nova.glb", "nova-test.glb" ];
 
 const $ = id => document.getElementById(id);
 const boot=$("boot"), bootbar=$("bootbar"), booterr=$("booterr");

@@ -192,7 +192,10 @@ for m in j['meshes']:
                 if rec:
                     acc = np.zeros((cnt, 3), np.float32)
                     for k, w in rec.items():
-                        acc += w * acc_read(j, b, pr['targets'][names.index(k)][attr])
+                        if k not in names: continue  # VRM 1.0 exports carry fewer named shapes
+                        src_t = pr['targets'][names.index(k)]
+                        if attr not in src_t: continue
+                        acc += w * acc_read(j, b, src_t[attr])
                     if np.abs(acc).max() > 0:
                         t[attr] = add_f32(acc); continue
                 if attr == 'POSITION':
@@ -214,6 +217,8 @@ for mat in j.get('materials', []):
     pbr['metallicFactor'] = 0.0; pbr['roughnessFactor'] = 0.9
 if len(sys.argv) > 4 and sys.argv[4] == 'pink':  # Nova look: pink hair, soft brows
     for mat in j['materials']:
+        if 'Tops' in mat['name'] and len(sys.argv) > 5 and sys.argv[5] == 'purple':  # Nova's purple top
+            mat['pbrMetallicRoughness']['baseColorFactor'] = [0.62, 0.42, 0.95, 1]
         if mat['name'].endswith('_HAIR') or mat['name'].endswith('_HAIR_01'):
             mat['pbrMetallicRoughness']['baseColorFactor'] = [1.0, 0.52, 0.74, 1]
         if 'FaceBrow' in mat['name']:

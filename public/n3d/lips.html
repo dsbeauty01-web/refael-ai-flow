@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Nova lips test</title>
+<style>
+  :root{ --ink:#f3f0ff; --dim:#cfc6ee; --panel:rgba(22,14,52,.6); --line:rgba(255,255,255,.22); }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;background:#1d1440;color:var(--ink);
+    font:15px/1.4 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden}
+  #split{position:fixed;inset:0;display:grid;grid-template-columns:1fr 1fr}
+  @media (orientation:portrait){ #split{grid-template-columns:1fr;grid-template-rows:1fr 1fr} }
+  #room{position:relative;overflow:hidden;background:radial-gradient(120% 90% at 50% 40%,#f3dcef 0%,#dcb3dc 55%,#b98bc4 100%)}
+  #stage{position:absolute;inset:0;width:100%;height:100%;display:block}
+  #panel{display:grid;place-items:center;align-content:center;gap:14px;padding:16px;background:#120c2c}
+  .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  button{-webkit-appearance:none;appearance:none;border:1px solid var(--line);border-radius:999px;padding:10px 16px;
+    font:700 15px ui-rounded,system-ui;background:rgba(255,255,255,.08);color:var(--ink);cursor:pointer}
+  button.on{background:linear-gradient(180deg,#ffe29a,#f5c250);color:#3a2a00;border-color:transparent}
+  #play{font-size:18px;padding:14px 28px;background:linear-gradient(180deg,#ffe29a,#f5c250);color:#3a2a00;border:0}
+  #play:disabled{opacity:.45}
+  #caption{max-width:min(560px,92vw);text-align:center;font-size:17px;min-height:2.8em;color:var(--ink)}
+  #tag{position:fixed;left:8px;top:calc(8px + env(safe-area-inset-top));z-index:5;font:700 13px ui-sans-serif,system-ui;
+    background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 12px;color:#fff}
+  #stats{position:fixed;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:5;font:12px ui-monospace,monospace;
+    background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 9px;color:var(--dim)}
+</style>
+</head>
+<body>
+<div id="split">
+  <div id="room"><canvas id="stage"></canvas></div>
+  <div id="panel">
+    <div class="row" id="methods">
+      <button data-m="1">1 · drawn mouth</button><button data-m="2">2 · mouth chart</button><button data-m="3">3 · face warp</button>
+    </div>
+    <button id="play" disabled>loading…</button>
+    <div id="caption"></div>
+  </div>
+</div>
+<div id="tag"></div>
+<div id="stats">loading…</div>
+<video id="v-body" src="vb/body.mp4" muted playsinline loop preload="auto" hidden></video>
+
+<script>
+/* Nova lips test: the same recorded voice take played through three free, phone-side lip methods.
+   1 = drawn vector mouth (B2, tuned for her small size), 2 = a Pixar mouth-chart sprite per sound,
+   3 = her own painted lips warped by a small mesh, with the inner mouth revealed behind them. */
+const $=id=>document.getElementById(id), Q=new URLSearchParams(location.search);
+let MODE=+(Q.get("m")||1); if(![1,2,3].includes(MODE)) MODE=1;
+const NAMES={1:"1 · drawn mouth (tuned)",2:"2 · mouth chart (sprites)",3:"3 · face warp (mesh)"};
+const ST=window.__lips={state:"boot",loadMs:0,fps:0,mode:MODE};
+const T0=performance.now();
+let PACK,SKIN,LIPS,BLINK,LIPSRC,UP,LO,SPR={},SPM,TAKE,AL;
+
+function loadImg(s){return new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error(s));i.src=s;});}
+function videoReady(v){return new Promise((ok,no)=>{if(v.readyState>=2)return ok();v.addEventListener("loadeddata",ok,{once:true});v.addEventListener("error",()=>no(new Error(v.src)),{once:true});v.load();});}
+async function load(){
+  PACK=await (await fetch("vb/pack.json")).json();
+  LIPS=await (await fetch("vb2/lips.json")).json();
+  [SKIN,BLINK,LIPSRC]=await Promise.all([loadImg("vb2/skin.webp"),loadImg("vb/blink.webp"),loadImg("lips3/lipsrc.png")]);
+  SPM=await (await fetch("lips3/spr/meta.json")).json();
+  await Promise.all(Object.keys(SPM.shapes).map(async n=>{SPR[n]=await loadImg(`lips3/spr/${n}.webp`);}));
+  AL=await (await fetch("lips3/take_al.json")).json();
+  TAKE=await (await fetch("lips3/take.wav")).arrayBuffer();
+  await videoReady($("v-body")); await tint(); splitLips();
+  ST.loadMs=Math.round(performance.now()-T0); ST.state="ready";
+  $("play").disabled=false; $("play").textContent="▶ Hear Nova";
+  $("v-body").play().catch(()=>{}); requestAnimationFrame(draw);
+}
+
+/* colour-match every patch to the decoded body video, so no patch edge shows */
+function pixels(src,w,h){const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d",{willReadFrequently:true});x.drawImage(src,0,0,w,h);return{c,x,d:x.getImageData(0,0,w,h)};}
+function gainsTo(img, ref){ /* channel gains making img's feathered edge match ref's mean skin */
+  const p=pixels(img,img.width,img.height), d=p.d.data; let B=[0,0,0],n=0;
+  for(let i=0;i<d.length;i+=4){ const a=d[i+3]; if(a<20||a>140) continue; for(let k=0;k<3;k++) B[k]+=d[i+k]; n++; }
+  if(!n) return {p,g:[1,1,1]}; return {p,g:[0,1,2].map(k=>Math.max(.65,Math.min(1.5,(ref[k]+1)/(B[k]/n+1))))};
+}
+function apply(p,g){ const d=p.d.data; for(let i=0;i<d.length;i+=4) for(let k=0;k<3;k++) d[i+k]=Math.min(255,d[i+k]*g[k]); p.x.putImageData(p.d,0,0); return p.c; }
+async function tint(){
+  const v=$("v-body"); try{v.currentTime=0;}catch{} await new Promise(r=>setTimeout(r,150));
+  const W=v.videoWidth,H=v.videoHeight, base=pixels(v,W,H).d.data;
+  const boxFix=(img,box)=>{const [bx,by,bw,bh]=box,p=pixels(img,bw,bh),d=p.d.data;let A=[0,0,0],B=[0,0,0],n=0;
+    for(let y=0;y<bh;y++)for(let x=0;x<bw;x++){const i=(y*bw+x)*4,a=d[i+3];if(a<20||a>140)continue;const j=((by+y)*W+(bx+x))*4;for(let k=0;k<3;k++){A[k]+=base[j+k];B[k]+=d[i+k];}n++;}
+    if(!n)return img;return apply(p,[0,1,2].map(k=>Math.max(.7,Math.min(1.4,(A[k]+1)/(B[k]+1)))));};
+  SKIN=boxFix(SKIN,PACK.mouth_box); BLINK=boxFix(BLINK,PACK.blink_box); LIPSRC=boxFix(LIPSRC,PACK.mouth_box);
+  /* reference skin colour = the skin patch around her mouth */
+  const s=pixels(SKIN,SKIN.width,SKIN.height).d.data; let R=[0,0,0],n=0;
+  for(let i=0;i<s.length;i+=4){ if(s[i+3]<230) continue; for(let k=0;k<3;k++) R[k]+=s[i+k]; n++; }
+  const ref=R.map(x=>x/Math.max(1,n));
+  for(const k in SPR){ const {p,g}=gainsTo(SPR[k],ref); SPR[k]=apply(p,g); }
+}
+
+/* ---------------- shared geometry and timing ---------------- */
+function geo(){ if(geo.g) return geo.g; const L=LIPS.outer[0],R=LIPS.outer[10];
+  geo.g={cx:(L[0]+R[0])/2, cy:(L[1]+R[1])/2+1.2, hw:Math.hypot(R[0]-L[0],R[1]-L[1])/2, th:Math.atan2(R[1]-L[1],R[0]-L[0]),
+         top:Math.min(...LIPS.outer.slice(0,11).map(p=>p[1]))}; return geo.g; }
+const MOUTH={ /* o open, w width, r round, p press, t upper teeth, lt lower teeth, tg tongue, tu tongue up, bite, sm smile */
+  X:{o:0,  w:.72,r:0,  p:.15,t:0, lt:0, tg:0, tu:0,bite:0,sm:.85},
+  A:{o:0,  w:.6, r:.1, p:1,  t:0, lt:0, tg:0, tu:0,bite:0,sm:.2},
+  B:{o:.42,w:.92,r:0,  p:0,  t:1, lt:.95,tg:0, tu:0,bite:0,sm:.45},
+  C:{o:.72,w:.84,r:0,  p:0,  t:.95,lt:.45,tg:.4,tu:0,bite:0,sm:.3},
+  D:{o:1,  w:.74,r:.1, p:0,  t:.85,lt:.25,tg:.6,tu:0,bite:0,sm:.2},
+  E:{o:.78,w:.5, r:.65,p:0,  t:.4,lt:0, tg:.3,tu:0,bite:0,sm:0},
+  F:{o:.38,w:.24,r:1,  p:0,  t:0, lt:0, tg:0, tu:0,bite:0,sm:0},
+  G:{o:.14,w:.74,r:0,  p:0,  t:1, lt:0, tg:0, tu:0,bite:1,sm:.2},
+  H:{o:.66,w:.72,r:.05,p:0,  t:.9,lt:.3,tg:.5,tu:1,bite:0,sm:.25} };
+const KEYS=Object.keys(MOUTH.X);
+function letterShape(ch,nx){const c=ch.toLowerCase(),n=(nx||"").toLowerCase();
+  if("mbp".includes(c))return"A";if("fv".includes(c))return"G";if(c==="l")return"H";
+  if(c==="o"&&n==="o")return"F";if(c==="e"&&n==="e")return"B";
+  if(c==="a")return"D";if(c==="e")return"C";if("iy".includes(c))return"B";
+  if(c==="o"||c==="r")return"E";if("uw".includes(c))return"F";if(c==="h")return"C";
+  if(/[a-z]/.test(c))return"B";return null;}
+const LP=window.__LP={...MOUTH.X}; let lastT=performance.now(), shutUntil=0, VIS=[], LOUD=[], actx=null, audioEnd=0;
+let SHOWN={k:"X",since:0};   /* method 2: the sprite on screen, held >= 2 video frames */
+window.__force=k=>{ window.__lpLock=k; if(k){ Object.assign(LP,MOUTH[k]); SHOWN={k,since:0}; } };
+function pickMouth(){
+  const n=performance.now(), dt=Math.min(0.05,(n-lastT)/1000); lastT=n;
+  if(window.__lpLock) return;
+  let tgt=MOUTH.X, key="X", gain=1, snap=false;
+  if(actx){
+    const now=actx.currentTime+0.05;                        /* lips lead the sound ~50 ms */
+    while(VIS.length>1&&VIS[1].t<=now) VIS.shift(); while(LOUD.length>1&&LOUD[1].t<=now) LOUD.shift();
+    const l=LOUD.length&&LOUD[0].t<=now&&now-LOUD[0].t<0.03?LOUD[0].rms:0;
+    const e=VIS.length&&VIS[0].t<=now&&now<VIS[0].end?VIS[0]:null;
+    if(e&&(l>0.008||e.v==="A")){ tgt=MOUTH[e.v]; key=e.v; gain=Math.max(.75,Math.min(1.2,.6+l*9)); snap=e.v==="A"; shutUntil=n+90; }
+    else if(n<shutUntil){ tgt=MOUTH.X; key="X"; gain=.5; }
+    else if(actx.currentTime<audioEnd){ tgt={...MOUTH.X,sm:.4,o:.08}; key="X"; }
+  }
+  for(const k of KEYS){ const want=k==="o"?tgt.o*gain:tgt[k];
+    const tau=snap&&(k==="o"||k==="p")?0.018:(k==="sm"?0.12:0.045);
+    LP[k]+=(want-LP[k])*(1-Math.exp(-dt/tau)); }
+  /* sprite: switch only after the current one has held 2 video frames (80 ms), M/B/P may cut in */
+  if(key!==SHOWN.k && (n-SHOWN.since>80 || key==="A")) SHOWN={k:key,since:n};
+  ST.shape=SHOWN.k;
+}
+
+/* ---------------- drawing ---------------- */
+const cv=$("stage"), cx=cv.getContext("2d");
+function fit(){const r=$("room").getBoundingClientRect(),d=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);}
+addEventListener("resize",fit); fit();
+const SIZE=0.5;   /* half her old on-screen size, as in versionB2 */
+function coverOf(v){const vw=v.videoWidth||720,vh=v.videoHeight||720,s=Math.max(cv.width/vw,cv.height/vh)*SIZE*(vh>vw?0.72:1);return{s,x:(cv.width-vw*s)/2,y:(cv.height-vh*s)/2};}
+function card(c,vw,vh){const r=Math.round(18*Math.min(2,window.devicePixelRatio||1));cx.beginPath();if(cx.roundRect)cx.roundRect(c.x,c.y,vw*c.s,vh*c.s,r);else cx.rect(c.x,c.y,vw*c.s,vh*c.s);}
+function bodyFrame(){const n=PACK.video.frames,k=Math.round($("v-body").currentTime*25)%(2*n);return k<n?k:2*n-1-k;}
+let blinkAt=performance.now()+2500, blinkUntil=0, fc=0, ft=performance.now();
+function draw(){
+  pickMouth();
+  const v=$("v-body"); cx.setTransform(1,0,0,1,0,0); cx.clearRect(0,0,cv.width,cv.height);
+  if(v.readyState>=2){
+    const c=coverOf(v);
+    cx.save(); cx.shadowColor="rgba(60,20,90,.35)"; cx.shadowBlur=cv.width*0.04; cx.shadowOffsetY=cv.width*0.012;
+    card(c,v.videoWidth,v.videoHeight); cx.fillStyle="#e7c3e2"; cx.fill(); cx.restore();
+    cx.save(); card(c,v.videoWidth,v.videoHeight); cx.clip(); cx.imageSmoothingQuality="high";
+    cx.drawImage(v,c.x,c.y,v.videoWidth*c.s,v.videoHeight*c.s);
+    const M=PACK.track[bodyFrame()];
+    cx.setTransform(c.s,0,0,c.s,c.x,c.y); cx.transform(M[0],M[3],M[1],M[4],M[2],M[5]);
+    const [x0,y0]=PACK.mouth_box; cx.translate(x0,y0);
+    const G=geo(); const T=cx.getTransform(); const sp=T.transformPoint(new DOMPoint(G.cx,G.cy));
+    ST.mouthPx=[sp.x/(cv.width)*cv.clientWidth, sp.y/(cv.height)*cv.clientHeight, G.hw*2*T.a/(cv.width/cv.clientWidth)];
+    if(MODE===1) drawDrawn(LP); else if(MODE===2) drawSprite(); else drawWarp(LP);
+    cx.translate(-x0,-y0);
+    const now=performance.now(); if(now>blinkAt&&!blinkUntil) blinkUntil=now+130;
+    if(blinkUntil){ if(now<blinkUntil){const [bx,by]=PACK.blink_box;cx.drawImage(BLINK,bx,by);} else {blinkUntil=0;blinkAt=now+2200+Math.random()*3200;} }
+    cx.restore();
+  }
+  fc++; const now=performance.now(); if(now-ft>=1000){ST.fps=Math.round(fc*1000/(now-ft));fc=0;ft=now;
+    $("stats").textContent=`m${MODE}  load ${(ST.loadMs/1000).toFixed(1)} s  ${ST.fps} fps`;}
+  requestAnimationFrame(draw);
+}
+/* her face with the lips painted out; the jaw drops with the mouth */
+function drawSkin(open){ const G=geo(), drop=open*5.5, sy=G.cy+2, sh=SKIN.height-sy;
+  cx.drawImage(SKIN,0,0,SKIN.width,sy,0,0,SKIN.width,sy); cx.drawImage(SKIN,0,sy,SKIN.width,sh,0,sy,SKIN.width,sh+drop); }
+
+/* ---- method 1: drawn mouth, tuned for her small on-screen size ---- */
+function drawDrawn(P){
+  const G=geo(), c=cx; drawSkin(P.o);
+  c.save(); c.translate(G.cx,G.cy); c.rotate(G.th);
+  const hw=G.hw*(0.8+0.26*P.w)*(1-0.36*P.r), H=P.o*34*(1+0.15*P.r), N=28;
+  const bend=3.2*P.sm-0.6*P.r, cornerUp=1.6*P.sm;
+  const line=u=>{const q=u/hw;return bend*(1-q*q)-cornerUp*q*q;};
+  const fr=u=>{const q=Math.min(1,Math.abs(u/hw));return Math.pow(Math.max(0,1-q*q),0.5+0.3*(1-P.r));};
+  const top=u=>line(u)-H*0.3*fr(u), bot=u=>line(u)+H*0.7*fr(u)-P.bite*2.2;
+  const tu=3.8*(1-0.5*P.p)+2.4*P.r, tl=9.6*(1-0.4*P.p)+2.6*P.r-2.4*P.bite;   /* thicker lips; a lip ring on O/U */
+  const bell=u=>{const q=Math.min(1,Math.abs(u/hw));return Math.pow(1-q*q,0.6-0.35*P.r);};
+  const bow=u=>0.9*Math.exp(-(u*u)/9)-0.6*Math.exp(-((Math.abs(u)-5)**2)/6);
+  const U=i=>-hw+2*hw*i/N;
+  const path=(f1,f2)=>{c.beginPath();for(let i=0;i<=N;i++){const u=U(i);i?c.lineTo(u,f1(u)):c.moveTo(u,f1(u));}for(let i=N;i>=0;i--){const u=U(i);c.lineTo(u,f2(u));}c.closePath();};
+  if(H>0.35){
+    path(top,bot); const gr=c.createLinearGradient(0,-H*.4,0,H*.7); gr.addColorStop(0,"#3b0d1c"); gr.addColorStop(1,"#5c1b2b");
+    c.fillStyle=gr; c.fill(); c.save(); c.clip();
+    if(P.tg>0.02){c.fillStyle="#d4626f";c.beginPath();
+      if(P.tu>0.5) c.ellipse(0,line(0)-H*0.02,hw*0.44,H*0.3,0,0,Math.PI*2); else c.ellipse(0,bot(0)-H*0.1,hw*0.64,H*0.4*P.tg+1,0,0,Math.PI*2); c.fill();}
+    if(P.t>0.02){const th=Math.min(H*0.5,3+3.6*P.t)*P.t; c.fillStyle="#fbf7f1";
+      c.beginPath();for(let i=0;i<=N;i++){const u=U(i)*0.88;i?c.lineTo(u,top(u)):c.moveTo(u,top(u));}
+      for(let i=N;i>=0;i--){const u=U(i)*0.88;c.lineTo(u,top(u)+th*Math.pow(fr(u),0.35));}c.closePath();c.fill();
+      c.strokeStyle="rgba(140,100,100,.45)";c.lineWidth=0.45;for(let k=-2;k<=2;k++){const u=k*hw*0.17;c.beginPath();c.moveTo(u,top(u));c.lineTo(u,top(u)+th*0.85);c.stroke();}}
+    if(P.lt>0.05&&H>3){const th=Math.min(H*0.3,3)*P.lt; c.fillStyle="#f1ebe3";
+      c.beginPath();for(let i=0;i<=N;i++){const u=U(i)*0.72;i?c.lineTo(u,bot(u)-th):c.moveTo(u,bot(u)-th);}
+      for(let i=N;i>=0;i--){const u=U(i)*0.72;c.lineTo(u,bot(u)+1);}c.closePath();c.fill();}
+    c.restore();
+  }
+  c.shadowColor="rgba(120,50,50,.35)"; c.shadowBlur=0.8;
+  path(u=>top(u)-tu*bell(u)+bow(u),top);
+  const g1=c.createLinearGradient(0,-tu-2,0,2); g1.addColorStop(0,LIPS.upper); g1.addColorStop(1,"#8f3f3c"); c.fillStyle=g1; c.fill();
+  path(bot,u=>bot(u)+tl*bell(u));
+  const g2=c.createLinearGradient(0,0,0,tl+H*0.7); g2.addColorStop(0,"#b65a55"); g2.addColorStop(.45,LIPS.lower); g2.addColorStop(1,"#bf6a60"); c.fillStyle=g2; c.fill();
+  /* O / U: close the lip ring at the corners so the mouth reads as round lips, not a dark hole */
+  if(P.r>0.25&&H>1){ c.lineWidth=2.2*P.r+0.6; c.strokeStyle=LIPS.lower; c.lineJoin="round"; path(top,bot); c.stroke(); }
+  c.shadowBlur=0;
+  c.fillStyle="rgba(255,228,218,.32)"; c.beginPath(); c.ellipse(1,bot(0)+tl*0.42,hw*0.32*(1-0.3*P.r),tl*0.16+0.3,0,0,Math.PI*2); c.fill();
+  if(P.bite>0.05){const a=Math.min(1,P.bite),w2=hw*0.58;c.fillStyle=`rgba(251,247,241,${a})`;c.beginPath();
+    for(let i=0;i<=N;i++){const u=-w2+2*w2*i/N;i?c.lineTo(u,line(u)-0.4):c.moveTo(u,line(u)-0.4);}
+    for(let i=N;i>=0;i--){const u=-w2+2*w2*i/N;c.lineTo(u,line(u)+3.2*a*Math.pow(1-(u/w2)**2,0.3));}c.closePath();c.fill();}
+  if(H<1.2){c.strokeStyle=`rgba(110,40,45,${0.55+0.35*P.p})`;c.lineWidth=0.7+0.5*P.p;c.lineCap="round";
+    c.beginPath();for(let i=0;i<=N;i++){const u=U(i)*0.97;i?c.lineTo(u,line(u)):c.moveTo(u,line(u));}c.stroke();}
+  c.fillStyle="rgba(120,55,55,.45)";for(const s of [-1,1]){c.beginPath();c.arc(s*hw,line(s*hw),0.9,0,Math.PI*2);c.fill();}
+  c.restore();
+}
+
+/* ---- method 2: one Pixar mouth chart, a sprite per sound ---- */
+function drawSprite(){
+  const G=geo(), k=SHOWN.k, img=SPR[k], m=SPM.shapes[k], X=SPM.shapes.X;
+  drawSkin(Math.min(1,(m.h-X.h)/(SPM.shapes.D.h-X.h)));        /* jaw follows how tall the sprite's mouth is */
+  const s=(G.hw*2*1.04)/X.w*({D:.8,H:.88,C:.92}[k]||1);      /* her rest width = the chart's rest width; big vowels a bit smaller */
+  cx.save(); cx.translate(G.cx,G.top+1); cx.rotate(G.th); cx.scale(s,s);
+  cx.drawImage(img,-m.cx,-m.y);                                 /* top of the upper lip stays put, the mouth opens down */
+  cx.restore();
+}
+
+/* ---- method 3: her own lips warped by a mesh, the inside of the mouth revealed ---- */
+function splitLips(){ /* cut her lip patch into upper and lower halves along the line where the lips meet */
+  const w=LIPSRC.width,h=LIPSRC.height, inn=LIPS.inner;
+  const mk=(upper)=>{ const c=document.createElement("canvas"); c.width=w; c.height=h; const x=c.getContext("2d");
+    x.beginPath(); if(upper){ x.moveTo(0,0); x.lineTo(w,0); x.lineTo(w,inn[10][1]); for(let i=10;i>=0;i--) x.lineTo(inn[i][0],seam(inn[i][0])); x.lineTo(0,inn[0][1]); }
+    else { x.moveTo(0,h); x.lineTo(w,h); x.lineTo(w,inn[10][1]); for(let i=10;i>=0;i--) x.lineTo(inn[i][0],seam(inn[i][0])); x.lineTo(0,inn[0][1]); }
+    x.closePath(); x.clip(); x.drawImage(LIPSRC,0,0); return c; };
+  UP=mk(true); LO=mk(false);
+}
+function seam(x){ const inn=LIPS.inner; /* mid line between the inner upper (0..10) and inner lower (10..19,0) edges */
+  const lerp=(arr)=>{ for(let i=0;i<arr.length-1;i++){ const a=arr[i],b=arr[i+1]; if((x-a[0])*(x-b[0])<=0){ const t=(x-a[0])/((b[0]-a[0])||1); return a[1]+t*(b[1]-a[1]); } } return arr[x<arr[0][0]?0:arr.length-1][1]; };
+  const up=inn.slice(0,11).slice().sort((a,b)=>a[0]-b[0]), lo=inn.slice(10).concat([inn[0]]).slice().sort((a,b)=>a[0]-b[0]);
+  return (lerp(up)+lerp(lo))/2; }
+function tri(img,s,d){ /* draw triangle s of img onto triangle d (affine) */
+  const [x0,y0,x1,y1,x2,y2]=s, [u0,v0,u1,v1,u2,v2]=d;
+  const den=(x1-x0)*(y2-y0)-(x2-x0)*(y1-y0); if(Math.abs(den)<1e-6) return;
+  const a=((u1-u0)*(y2-y0)-(u2-u0)*(y1-y0))/den, b=((v1-v0)*(y2-y0)-(v2-v0)*(y1-y0))/den,
+        c=((u2-u0)*(x1-x0)-(u1-u0)*(x2-x0))/den, e=((v2-v0)*(x1-x0)-(v1-v0)*(x2-x0))/den;
+  const f=u0-a*x0-c*y0, g=v0-b*x0-e*y0;
+  cx.save(); cx.beginPath(); /* grow the clip a hair so no seams between triangles */
+  const mx=(u0+u1+u2)/3,my=(v0+v1+v2)/3, gr=(p,q)=>[p+(p-mx)*0.04,q+(q-my)*0.04];
+  const A=gr(u0,v0),B=gr(u1,v1),C=gr(u2,v2); cx.moveTo(A[0],A[1]); cx.lineTo(B[0],B[1]); cx.lineTo(C[0],C[1]); cx.closePath(); cx.clip();
+  cx.transform(a,b,c,e,f,g); cx.drawImage(img,0,0); cx.restore();
+}
+function drawWarp(P){
+  const G=geo(), w=LIPSRC.width, h=LIPSRC.height;
+  drawSkin(P.o);
+  const Hpx=P.o*28, hx=G.hw*1.12, wf=(0.86+0.22*P.w)*(1-0.42*P.r);
+  const fx=x=>{const q=(x-G.cx)/hx; return Math.pow(Math.max(0,1-q*q),0.6);};
+  const disp=(x,y,isUp)=>{ const s=seam(x), f=fx(x), band=Math.exp(-(((y-s)/15)**2));
+    let dx=(x-G.cx)*(wf-1)*band, dy;
+    if(isUp){ const above=s-y; dy=-Hpx*0.24*f*(above<12?1:Math.max(0,1-(above-12)/14)) + P.p*0.6*f; }
+    else { const below=y-s; dy=Hpx*0.76*f*(below<22?1:Math.max(0,1-(below-22)/30)) - P.p*1.2*f; }
+    return [x+dx,y+dy]; };
+  /* inner mouth: dark cavity, tongue and teeth between the two lip edges */
+  if(Hpx>0.6){
+    const N=24, L=G.cx-hx, R=G.cx+hx, xs=[...Array(N+1)].map((_,i)=>L+(R-L)*i/N);
+    const topE=xs.map(x=>disp(x,seam(x),true)), botE=xs.map(x=>disp(x,seam(x),false));
+    cx.save(); cx.beginPath(); topE.forEach((p,i)=>i?cx.lineTo(p[0],p[1]):cx.moveTo(p[0],p[1])); for(let i=N;i>=0;i--) cx.lineTo(botE[i][0],botE[i][1]); cx.closePath();
+    const gr=cx.createLinearGradient(0,G.cy-4,0,G.cy+Hpx); gr.addColorStop(0,"#3b0d1c"); gr.addColorStop(1,"#5c1b2b"); cx.fillStyle=gr; cx.fill(); cx.clip();
+    if(P.tg>0.02){ cx.fillStyle="#d4626f"; cx.beginPath(); cx.ellipse(G.cx, P.tu>0.5? G.cy+Hpx*0.2 : G.cy+Hpx*0.62, hx*0.55, Hpx*0.32*Math.max(P.tg,.4)+1,0,0,Math.PI*2); cx.fill(); }
+    if(P.t>0.02){ const th=Math.min(Hpx*0.45,2.6+3*P.t)*P.t; cx.fillStyle="#fbf7f1"; cx.beginPath();
+      topE.forEach((p,i)=>i?cx.lineTo(p[0],p[1]-1):cx.moveTo(p[0],p[1]-1)); for(let i=N;i>=0;i--) cx.lineTo(topE[i][0],topE[i][1]+th*fx(xs[i])); cx.closePath(); cx.fill(); }
+    if(P.lt>0.05&&Hpx>3){ const th=Math.min(Hpx*0.25,2.6)*P.lt; cx.fillStyle="#f1ebe3"; cx.beginPath();
+      botE.forEach((p,i)=>i?cx.lineTo(p[0],p[1]+1):cx.moveTo(p[0],p[1]+1)); for(let i=N;i>=0;i--) cx.lineTo(botE[i][0],botE[i][1]-th*fx(xs[i])); cx.closePath(); cx.fill(); }
+    cx.restore();
+  }
+  /* the two halves of her real lips, each warped on a mesh */
+  const GX=14, GY=12;
+  for(const isUp of [true,false]){ const img=isUp?UP:LO;
+    for(let j=0;j<GY;j++) for(let i=0;i<GX;i++){
+      const x0=w*i/GX, x1=w*(i+1)/GX, y0=h*j/GY, y1=h*(j+1)/GY;
+      const p00=disp(x0,y0,isUp), p10=disp(x1,y0,isUp), p01=disp(x0,y1,isUp), p11=disp(x1,y1,isUp);
+      tri(img,[x0,y0,x1,y0,x0,y1],[...p00,...p10,...p01]);
+      tri(img,[x1,y0,x1,y1,x0,y1],[...p10,...p11,...p01]);
+    } }
+}
+
+/* ---------------- the voice take ---------------- */
+async function play(){
+  if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)();
+  await actx.resume();
+  const buf=await actx.decodeAudioData(TAKE.slice(0));
+  const src=actx.createBufferSource(); src.buffer=buf; src.connect(actx.destination);
+  const t0=actx.currentTime+0.25; src.start(t0); audioEnd=t0+buf.duration;
+  ST.audioStartPerf=performance.now()+250; ST.audioDur=buf.duration; ST.state="talking";
+  const ch=buf.getChannelData(0), sr=buf.sampleRate; LOUD=[]; VIS=[];
+  for(let i=0;i<ch.length;i+=Math.round(sr/100)){ let s=0; const e=Math.min(ch.length,i+Math.round(sr/100)); for(let k=i;k<e;k++) s+=ch[k]*ch[k]; LOUD.push({t:t0+i/sr,rms:Math.sqrt(s/(e-i))}); }
+  for(let i=0;i<AL.chars.length;i++){ const v=letterShape(AL.chars[i],AL.chars[i+1]); if(!v) continue;
+    const s0=t0+AL.start_ms[i]/1000, e0=s0+(AL.dur_ms[i]||90)/1000; VIS.push({t:s0,end:Math.max(e0,s0+0.06),v}); }
+  $("caption").textContent=AL.chars.join("");
+  src.onended=()=>{ ST.state="done"; };
+}
+$("play").onclick=()=>play();
+document.querySelectorAll("#methods button").forEach(b=>{ if(+b.dataset.m===MODE) b.classList.add("on");
+  b.onclick=()=>{ MODE=+b.dataset.m; ST.mode=MODE; document.querySelectorAll("#methods button").forEach(x=>x.classList.toggle("on",x===b)); $("tag").textContent=NAMES[MODE]; }; });
+$("tag").textContent=NAMES[MODE];
+load().catch(e=>{ $("play").textContent="Couldn't load: "+e.message; $("play").style.background="#ff8a8a"; });
+</script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+const { chromium } = require('playwright'); const fs=require('fs');
+const [m, out] = process.argv.slice(2);
+(async()=>{
+ const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});
+ fs.mkdirSync(out,{recursive:true});
+ const ctx=await b.newContext({viewport:{width:780,height:1688},deviceScaleFactor:1,recordVideo:{dir:out,size:{width:780,height:1688}}});
+ const t0=Date.now(); const p=await ctx.newPage(); const errs=[]; p.on('pageerror',e=>errs.push(e.message));
+ await p.goto(`http://localhost:8811/n3d/lips.html?m=${m}`);
+ await p.waitForFunction(()=>window.__lips&&window.__lips.state==='ready',null,{timeout:60000});
+ await p.waitForTimeout(800);
+ await p.evaluate(()=>{ window.__samp=[]; const MO={X:0,A:0,B:.42,C:.72,D:1,E:.78,F:.38,G:.14,H:.66};
+   setInterval(()=>{ const L=window.__lips; window.__samp.push([performance.now(), window.__LP.o, MO[L.shape]||0]); },40); });
+ await p.click('#play');
+ await p.waitForFunction(()=>window.__lips.state==='done',null,{timeout:40000});
+ await p.waitForTimeout(900);
+ const r=await p.evaluate(()=>({samp:window.__samp, audioStartPerf:window.__lips.audioStartPerf, timeOrigin:performance.timeOrigin, fps:window.__lips.fps, load:window.__lips.loadMs}));
+ r.ctxStart=t0; r.errs=errs; fs.writeFileSync(out+'/run.json',JSON.stringify(r));
+ const v=p.video(); await ctx.close(); fs.renameSync(await v.path(), out+'/raw.webm'); await b.close();
+ console.log(JSON.stringify({m,fps:r.fps,load:r.load,errs}));
+})();

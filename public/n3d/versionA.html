@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Nova version A</title>
+<style>
+  :root{ --ink:#f3f0ff; --dim:#cfc6ee; --accent:#ffd36e; --ok:#6ee7a8; --bad:#ff8a8a;
+         --panel:rgba(22,14,52,.55); --line:rgba(255,255,255,.22); }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;background:#1d1440;color:var(--ink);
+    font:15px/1.4 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden}
+  /* half screen like the game intro: her room on top, the kid's mirrored camera below */
+  #split{position:fixed;inset:0;display:grid;grid-template-columns:1fr 1fr}
+  @media (orientation:portrait){ #split{grid-template-columns:1fr;grid-template-rows:1fr 1fr} }
+  #room{position:relative;overflow:hidden;
+    background:
+      radial-gradient(60% 40% at 50% 35%, rgba(255,214,235,.55), rgba(255,214,235,0) 70%),
+      linear-gradient(180deg,#e9c8f0 0%,#d9b6ea 62%,#b98a6a 62.2%,#9c6f52 100%);}
+  #avatar{position:absolute;inset:0}
+  #avatar canvas{display:block}
+  #cam{position:relative;overflow:hidden;background:#120c2c;display:grid;place-items:center}
+  #cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+  #skel{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  #camhint{position:absolute;color:var(--dim);font-size:14px;text-align:center;padding:0 20px}
+  #badge{position:absolute;left:10px;top:10px;z-index:4;font-size:12px;padding:4px 10px;border-radius:999px;
+    background:var(--panel);border:1px solid var(--line);color:var(--dim)}
+  #freeze{position:absolute;left:50%;top:86%;transform:translate(-50%,-50%) scale(.6);opacity:0;z-index:6;
+    font-weight:800;font-size:44px;letter-spacing:.04em;color:#3a2a00;padding:10px 26px;border-radius:999px;
+    background:linear-gradient(180deg,#ffe29a,#f5c250);box-shadow:0 10px 40px #0008;transition:all .18s ease-out}
+  #freeze.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  #beat{position:absolute;right:12px;top:12px;width:14px;height:14px;border-radius:50%;background:#fff3;z-index:4}
+  #beat.hit{background:var(--accent);box-shadow:0 0 14px var(--accent)}
+  #caption{position:fixed;left:50%;transform:translateX(-50%);z-index:5;max-width:min(640px,92vw);text-align:center;
+    font-size:17px;text-shadow:0 2px 14px #000c;min-height:1.4em}
+  @media (orientation:portrait){ #caption{top:calc(50% + 12px)} }
+  @media (orientation:landscape){ #caption{bottom:calc(14px + env(safe-area-inset-bottom))} }
+  #stats{position:fixed;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:5;font:12px ui-monospace,monospace;
+    background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 9px;color:var(--dim)}
+  #credit{position:fixed;left:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:5;font-size:11px;color:#fffa;text-shadow:0 1px 4px #000}
+  #start{position:fixed;inset:0;display:grid;place-items:center;z-index:20;background:#2a1d5c;transition:opacity .4s}
+  #start.gone{opacity:0;pointer-events:none}
+  #play{-webkit-appearance:none;appearance:none;border:0;border-radius:999px;padding:16px 42px;font-size:20px;font-weight:700;
+    background:linear-gradient(180deg,#ffe29a,#f5c250);color:#3a2a00;cursor:pointer;box-shadow:0 10px 30px #0006}
+  #play:disabled{opacity:.45}
+  .err{color:var(--bad);font-size:13px;margin-top:10px;max-width:320px}
+</style>
+</head>
+<body>
+<div id="split">
+  <div id="room"><div id="avatar"></div><div id="beat"></div><div id="freeze">FREEZE!</div></div>
+  <div id="cam"><video id="video" playsinline muted></video><canvas id="skel"></canvas>
+    <div id="camhint">Camera starts when you tap Play</div><div id="badge">Version A · 3D</div></div>
+</div>
+<div id="caption"></div>
+<div id="credit">Ellie by Blender Studio (CC-BY 4.0)</div>
+<div id="stats">loading…</div>
+<div id="start"><div style="text-align:center">
+  <div style="font-weight:700;font-size:22px;margin-bottom:14px">Nova · version A</div>
+  <button id="play" disabled>…</button>
+  <div id="pct" style="color:var(--dim);margin-top:10px;font-size:13px">loading 0%</div>
+  <div class="err" id="err"></div></div></div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/",
+  "talkinghead": "https://cdn.jsdelivr.net/npm/@met4citizen/talkinghead@1.7.0/modules/talkinghead.mjs" } }
+</script>
+<script type="module">
+import * as THREE from "three";
+import { TalkingHead } from "talkinghead";
+import { fixLook } from "./nova-look.js";
+
+/* VERSION A: 3D Nova (Ellie, Blender Studio, CC-BY 4.0) doing what a 2D picture cannot:
+   live beat dance, mirroring the kid's arms from the camera, looking at the kid, body reactions. */
+const AGENT_ID = "agent_9201ma6vqpmcfv2vz107b8h4hs1d";
+const Q = new URLSearchParams(location.search);
+const DEBUG = Q.get("debug")==="1";
+const $ = id => document.getElementById(id);
+const say = t => { $("caption").textContent = t||""; };
+const LOG = window.__log = [];
+const log = (k,v) => { LOG.push({t:Date.now(),k,v}); if(DEBUG) console.log("[A]",k,v??""); };
+
+/* ---------- state ---------- */
+const S = window.__A = { phase:"boot", kidName:"", kidTurns:0, speaking:false, dpr:1, fps:0, loadMs:0,
+  mirrorW:0, danceW:0, react:null, reactT:0, freezeHold:false, judge:null };
+let head=null, ws=null, streaming=false, lineMs=0;
+
+/* ---------- 1. load her, sharper ---------- */
+async function load(){
+  head = window.__head = new TalkingHead($("avatar"), {
+    ttsEndpoint:"unused", cameraView:"mid", cameraDistance:0.05, cameraY:0.0, avatarMood:"happy", modelFPS:60,
+    modelPixelRatio: 1,
+    dracoEnabled:true, dracoDecoderPath:"https://www.gstatic.com/draco/versioned/decoders/1.5.7/",
+    lightAmbientColor:0xfff1e6, lightAmbientIntensity:0.5,
+    lightDirectColor:0xfff0de, lightDirectIntensity:1.25, lightDirectPhi:0.85, lightDirectTheta:2.1,   /* key */
+    lightSpotColor:0xd8ccff, lightSpotIntensity:0.6, lightSpotPhi:0.6, lightSpotTheta:4.3,            /* fill */
+    cameraRotateEnable:false, cameraPanEnable:false, cameraZoomEnable:false, statsNode:null,
+    update: onFrame
+  });
+  const r = head.renderer;
+  r.setClearColor(0x000000,0); head.scene.background=null;
+  r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = Number(Q.get("exp")||0.82);
+  r.outputColorSpace = THREE.SRGBColorSpace;
+  /* sharper: render at up to 2x the CSS pixels on phones; drop back if fps can't hold */
+  S.dpr = Math.min(2, window.devicePixelRatio||1); setDpr(S.dpr);
+  /* rim light from behind: separates her from the room */
+  const rim = new THREE.DirectionalLight(0xffc6ea, 1.1); rim.position.set(-1.2, 2.2, -2.5); head.scene.add(rim);
+  const rim2 = new THREE.DirectionalLight(0xbfd8ff, 0.55); rim2.position.set(1.4, 1.6, -2.2); head.scene.add(rim2);
+
+  const t0=performance.now(); let total=0;
+  await head.showAvatar({ url:"ellie.glb", body:"F", avatarMood:"happy", lipsyncLang:"en" },
+    ev=>{ if(ev.lengthComputable){ total=ev.total; $("pct").textContent="loading "+Math.round(ev.loaded/ev.total*100)+"%"; } });
+  S.loadMs=Math.round(performance.now()-t0);
+  try{ fixLook(head); }catch{}
+  /* crisp textures: max anisotropic filtering, mipmaps on */
+  const an = r.capabilities.getMaxAnisotropy();
+  head.armature.traverse(o=>{ if(o.isMesh){ (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{
+    for(const k of ["map","normalMap","roughnessMap","emissiveMap"]) if(m[k]){ m[k].anisotropy=an; m[k].needsUpdate=true; } }); } });
+  try{ head.setView("mid",{ cameraDistance:0.05, cameraY:0.0 }); }catch{}
+  bindBones();
+  fpsLoop();
+  $("play").disabled=false; $("play").textContent="▶ Play"; $("pct").textContent="ready";
+  log("loaded",S.loadMs);
+}
+
+/* keep TalkingHead's own resize from undoing the pixel ratio */
+function setDpr(d){ head.opt.modelPixelRatio = d/(window.devicePixelRatio||1); head.renderer.setPixelRatio(d); try{ head.onResize?.(); }catch{} }
+function fpsLoop(){
+  let n=0,t=performance.now(), lowRuns=0;
+  (function tick(){ n++; const now=performance.now();
+    if(now-t>=1000){ S.fps=Math.round(n*1000/(now-t)); n=0; t=now;
+      /* adaptive sharpness: keep 2x only while the phone holds ~45 fps */
+      if(S.fps<40 && S.dpr>1 && !Q.get("lockdpr")){ if(++lowRuns>=2){ S.dpr=Math.max(1,S.dpr-0.5); setDpr(S.dpr); lowRuns=0; log("dpr",S.dpr); } } else lowRuns=0;
+      $("stats").textContent=`Ellie ${(S.loadMs/1000).toFixed(1)}s · ${S.fps} fps · ${S.dpr}x`;
+      window.__fps=S.fps; }
+    requestAnimationFrame(tick); })();
+}
+
+/* ---------- 2. body control (runs every frame, after TalkingHead's own pose, before render) ---------- */
+const B={}; let side=new THREE.Vector3(1,0,0), fwd=new THREE.Vector3(0,0,1); const UP=new THREE.Vector3(0,1,0);
+function bindBones(){
+  head.armature.traverse(o=>{ if(o.isBone||o.type==="Bone"||o.type==="Object3D") B[o.name]=o; });
+  head.armature.updateMatrixWorld(true);
+  const l=new THREE.Vector3(), r=new THREE.Vector3();
+  B.LeftShoulder.getWorldPosition(l); B.RightShoulder.getWorldPosition(r);
+  side.subVectors(l,r).normalize();                 /* her left, in world space (screen right when she faces us) */
+  fwd.crossVectors(side,UP).normalize();
+  const hp=new THREE.Vector3(); B.Hips.getWorldPosition(hp);
+  if(head.camera && fwd.dot(new THREE.Vector3().subVectors(head.camera.position,hp))<0) fwd.negate();
+  log("axes",{side:side.toArray().map(v=>+v.toFixed(2)),fwd:fwd.toArray().map(v=>+v.toFixed(2))});
+}
+const _a=new THREE.Vector3(), _b=new THREE.Vector3(), _q=new THREE.Quaternion(), _q2=new THREE.Quaternion(), _q3=new THREE.Quaternion();
+/* turn a bone so it points along dir (world), blended by w */
+function aim(bone, child, dir, w){
+  if(!bone||!child||w<=0.001) return;
+  bone.updateWorldMatrix(true,false); child.updateWorldMatrix(false,false);
+  bone.getWorldPosition(_a); child.getWorldPosition(_b);
+  const cur=_b.sub(_a).normalize();
+  _q.setFromUnitVectors(cur, _a.copy(dir).normalize());
+  _q2.identity().slerp(_q, w);
+  bone.getWorldQuaternion(_q3); _q3.premultiply(_q2);
+  bone.parent.getWorldQuaternion(_q); bone.quaternion.copy(_q.invert().multiply(_q3));
+}
+/* rotate a bone around a world axis by angle */
+function turn(bone, axis, ang){
+  if(!bone||Math.abs(ang)<1e-4) return;
+  bone.updateWorldMatrix(true,false);
+  _q2.setFromAxisAngle(axis, ang);
+  bone.getWorldQuaternion(_q3); _q3.premultiply(_q2);
+  bone.parent.getWorldQuaternion(_q); bone.quaternion.copy(_q.invert().multiply(_q3));
+}
+const D=(x,y,z)=> new THREE.Vector3().addScaledVector(side,x).addScaledVector(UP,y).addScaledVector(fwd,z);
+const lerp=(a,b,t)=>a+(b-a)*t;
+
+/* mirrored kid pose (smoothed); look target */
+const K={ ok:false, lu:D(-.2,-1,.1), lf:D(-.1,-1,.2), ru:D(.2,-1,.1), rf:D(.1,-1,.2), lookX:0, lookY:0, seen:0 };
+function onFrame(dt){
+  if(!B.Hips) return;
+  const t=performance.now()/1000;
+  /* weights ease toward targets */
+  const tgtMirror = (K.ok && (S.phase==="intro"||S.phase==="mirror")) ? 0.9 : 0;
+  const tgtDance  = S.phase==="dance" ? 1 : 0;
+  S.mirrorW = lerp(S.mirrorW, tgtMirror, Math.min(1,dt/250));
+  S.danceW  = lerp(S.danceW,  tgtDance,  Math.min(1,dt/300));
+  head.armature.position.y = 0;
+
+  /* (a) live dance on the beat */
+  if(S.danceW>0.01 && !S.freezeHold){
+    const bt = beatNow(); const ph = bt%1, beat=Math.floor(bt); const move = Math.floor(beat/4)%3; const w=S.danceW;
+    const bounce = Math.pow(Math.sin(Math.PI*ph),2);                     /* down on every beat */
+    head.armature.position.y = -0.035*bounce*w;
+    const sway = Math.sin(Math.PI*bt);                                   /* one side per beat */
+    turn(B.Hips, fwd, 0.10*sway*w);
+    turn(B.Spine1, fwd, -0.14*sway*w);
+    if(move===0){        /* groove: arms swing, elbows bent */
+      aim(B.LeftArm,B.LeftForeArm, D(.55,-.6+.25*sway,.35), w); aim(B.LeftForeArm,B.LeftHand, D(.1,.4+.3*sway,.8), w);
+      aim(B.RightArm,B.RightForeArm, D(-.55,-.6-.25*sway,.35), w); aim(B.RightForeArm,B.RightHand, D(-.1,.4-.3*sway,.8), w);
+      turn(B.Head, fwd, 0.12*sway*w);
+    } else if(move===1){ /* arm pump: one arm punches up each beat */
+      const up = beat%2===0;
+      aim(B.LeftArm,B.LeftForeArm, up?D(.35,.95,.1):D(.6,-.5,.3), w); aim(B.LeftForeArm,B.LeftHand, up?D(.15,1,.1):D(.1,.6,.8), w);
+      aim(B.RightArm,B.RightForeArm, !up?D(-.35,.95,.1):D(-.6,-.5,.3), w); aim(B.RightForeArm,B.RightHand, !up?D(-.15,1,.1):D(-.1,.6,.8), w);
+      turn(B.Head, UP, (up?.18:-.18)*w);
+    } else {             /* twist: hips and shoulders turn opposite, arms wide */
+      turn(B.Hips, UP, 0.25*sway*w); turn(B.Spine2, UP, -0.35*sway*w);
+      aim(B.LeftArm,B.LeftForeArm, D(.9,.15,.2), w); aim(B.LeftForeArm,B.LeftHand, D(.7,.6,.3), w);
+      aim(B.RightArm,B.RightForeArm, D(-.9,.15,.2), w); aim(B.RightForeArm,B.RightHand, D(-.7,.6,.3), w);
+    }
+    $("beat").classList.toggle("hit", ph<0.18);
+  }
+  /* freeze: a statue pose, held still */
+  if(S.freezeHold){
+    aim(B.LeftArm,B.LeftForeArm, D(.7,.7,.1), 1); aim(B.LeftForeArm,B.LeftHand, D(.2,1,0), 1);
+    aim(B.RightArm,B.RightForeArm, D(-.75,-.15,.35), 1); aim(B.RightForeArm,B.RightHand, D(-.1,.9,.6), 1);
+    turn(B.Head, fwd, 0.12);
+  }
+  /* (b) mirror the kid's arms: her left follows the kid's right, like a mirror */
+  if(S.mirrorW>0.01){
+    const w=S.mirrorW;
+    aim(B.LeftArm,B.LeftForeArm,K.lu,w); aim(B.LeftForeArm,B.LeftHand,K.lf,w);
+    aim(B.RightArm,B.RightForeArm,K.ru,w); aim(B.RightForeArm,B.RightHand,K.rf,w);
+  }
+  /* (c) look at the kid: head follows the kid's face in the camera */
+  if(K.ok && !S.freezeHold){
+    turn(B.Neck, UP, 0.35*K.lookX); turn(B.Head, UP, 0.45*K.lookX);
+    turn(B.Head, side, -0.35*K.lookY);
+  }
+  /* (d) reactions */
+  if(S.react){
+    const a=(performance.now()-S.reactT)/1000;
+    if(S.react==="jump"){
+      if(a<0.55){ head.armature.position.y = 0.16*Math.sin(Math.PI*a/0.55);
+        aim(B.LeftArm,B.LeftForeArm,D(.45,1,.1),1); aim(B.LeftForeArm,B.LeftHand,D(.2,1,0),1);
+        aim(B.RightArm,B.RightForeArm,D(-.45,1,.1),1); aim(B.RightForeArm,B.RightHand,D(-.2,1,0),1);
+      } else { S.react="clap"; S.reactT=performance.now(); }
+    } else if(S.react==="clap"){
+      if(a<1.5){ const c=Math.abs(Math.sin(Math.PI*a/0.25*1));             /* 3 claps */
+        aim(B.LeftArm,B.LeftForeArm,D(.35,-.35,.85),1); aim(B.LeftForeArm,B.LeftHand,D(-.55*(1-c)-.05,.35,.8),1);
+        aim(B.RightArm,B.RightForeArm,D(-.35,-.35,.85),1); aim(B.RightForeArm,B.RightHand,D(.55*(1-c)+.05,.35,.8),1);
+      } else S.react=null;
+    }
+  }
+}
+
+/* ---------- camera + pose (MediaPipe) ---------- */
+let landmarker=null, video=null, fakePose=null;
+window.__fakePose = fn => { fakePose=fn; }; window.__poseLoop = () => poseLoop();
+async function startCamera(){
+  video=$("video");
+  try{
+    const st = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:"user", width:640, height:480 },
+      audio:{ echoCancellation:true, noiseSuppression:true, autoGainControl:true, channelCount:1 } });
+    video.srcObject=new MediaStream(st.getVideoTracks()); await video.play().catch(()=>{});
+    $("camhint").style.display="none";
+    return st;
+  }catch(e){ $("camhint").textContent="Camera or mic is blocked. Allow them and reload."; log("camerr",String(e)); return null; }
+}
+async function startPose(){
+  if(DEBUG && Q.get("fakepose")==="1") return;   /* test runs inject landmarks instead */
+  try{
+    const vis = await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs");
+    const fs = await vis.FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
+    landmarker = await vis.PoseLandmarker.createFromOptions(fs, { baseOptions:{
+      modelAssetPath:"https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task", delegate:"GPU" },
+      runningMode:"VIDEO", numPoses:1 });
+    log("pose","ready");
+  }catch(e){ log("poseerr",String(e)); }
+}
+let lastPoseT=-1, prevLm=null, prevLmT=0; S.speed=0;
+function poseLoop(){
+  let lm=null;
+  if(fakePose) lm=fakePose(performance.now()/1000);
+  else if(landmarker && video && video.readyState>=2 && video.currentTime!==lastPoseT){
+    lastPoseT=video.currentTime;
+    try{ const r=landmarker.detectForVideo(video, performance.now()); lm=r.landmarks?.[0]||null; }catch{}
+  }
+  if(lm){ applyPose(lm); }
+  else if(!fakePose && landmarker){ K.seen=Math.max(0,K.seen-1); if(K.seen===0) K.ok=false; }
+  requestAnimationFrame(poseLoop);
+}
+const asp = ()=> (video && video.videoWidth) ? video.videoWidth/video.videoHeight : 4/3;
+/* image vector (unmirrored camera) -> her world direction, mirror style */
+function dirOf(a,b){ const ar=asp(); return D(-(b.x-a.x)*ar, -(b.y-a.y), 0.18).normalize(); }
+function applyPose(lm){
+  const vis = i => (lm[i].visibility??1) > 0.4;
+  if(!(vis(11)&&vis(12))){ K.seen=Math.max(0,K.seen-1); if(!K.seen) K.ok=false; return; }
+  K.seen=Math.min(8,K.seen+1); K.ok=true;
+  const s=0.35;   /* smoothing */
+  const blend=(v,n)=>v.lerp(n,s).normalize();
+  /* the kid's RIGHT arm (12,14,16) drives her LEFT arm */
+  if(vis(14)) blend(K.lu, dirOf(lm[12],lm[14])); if(vis(14)&&vis(16)) blend(K.lf, dirOf(lm[14],lm[16]));
+  if(vis(13)) blend(K.ru, dirOf(lm[11],lm[13])); if(vis(13)&&vis(15)) blend(K.rf, dirOf(lm[13],lm[15]));
+  const nx = 0.5-lm[0].x, ny = 0.45-lm[0].y;                         /* mirrored screen offset of the kid's face */
+  K.lookX=lerp(K.lookX, Math.max(-.6,Math.min(.6,nx*1.6)), .2); K.lookY=lerp(K.lookY, Math.max(-.4,Math.min(.4,ny*1.2)), .2);
+  /* motion meter for the freeze judge */
+  /* body speed in screen-heights per second (frame-rate independent) */
+  const now=performance.now();
+  if(prevLm){ let m=0; for(const i of [0,11,12,13,14,15,16,23,24]) m+=Math.hypot(lm[i].x-prevLm[i].x, lm[i].y-prevLm[i].y);
+    const dts=Math.max(0.016,(now-prevLmT)/1000); S.speed=lerp(S.speed||0, m/dts, .5); }
+  prevLm=lm.map(p=>({x:p.x,y:p.y})); prevLmT=now;
+  drawSkel(lm);
+}
+function drawSkel(lm){
+  const c=$("skel"), w=c.clientWidth, h=c.clientHeight; if(c.width!==w){c.width=w;c.height=h;}
+  const g=c.getContext("2d"); g.clearRect(0,0,w,h); g.lineWidth=4; g.strokeStyle="rgba(255,211,110,.85)"; g.lineCap="round";
+  const P=i=>[(1-lm[i].x)*w, lm[i].y*h];
+  for(const [a,b] of [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24]]){ const [x1,y1]=P(a),[x2,y2]=P(b); g.beginPath(); g.moveTo(x1,y1); g.lineTo(x2,y2); g.stroke(); }
+}
+
+/* ---------- music: a simple beat made in the browser (no files) ---------- */
+const BPM=112; let mctx=null, mStart=0, mGain=null, mTimer=null;
+window.__beatNow = beatNow;
+function beatNow(){ return mctx ? Math.max(0,(mctx.currentTime-mStart)*BPM/60) : performance.now()/1000*BPM/60; }
+function startMusic(){
+  mctx = mctx || new (window.AudioContext||window.webkitAudioContext)();
+  mGain = mctx.createGain(); mGain.gain.value=0.5; mGain.connect(mctx.destination);
+  mStart = mctx.currentTime+0.1; let next=0; log("music",{bpm:BPM});
+  const spb=60/BPM;
+  const kick=t=>{ const o=mctx.createOscillator(), g=mctx.createGain(); o.frequency.setValueAtTime(140,t); o.frequency.exponentialRampToValueAtTime(45,t+.12);
+    g.gain.setValueAtTime(.9,t); g.gain.exponentialRampToValueAtTime(.001,t+.22); o.connect(g).connect(mGain); o.start(t); o.stop(t+.25); };
+  const hat=t=>{ const b=mctx.createBuffer(1,mctx.sampleRate*.05,mctx.sampleRate), d=b.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1)*(1-i/d.length);
+    const s=mctx.createBufferSource(), f=mctx.createBiquadFilter(), g=mctx.createGain(); f.type="highpass"; f.frequency.value=7000; g.gain.value=.25; s.buffer=b; s.connect(f).connect(g).connect(mGain); s.start(t); };
+  const bass=(t,n)=>{ const o=mctx.createOscillator(), g=mctx.createGain(); o.type="triangle"; o.frequency.value=n;
+    g.gain.setValueAtTime(.35,t); g.gain.exponentialRampToValueAtTime(.001,t+spb*.9); o.connect(g).connect(mGain); o.start(t); o.stop(t+spb); };
+  const notes=[55,55,65.4,73.4];
+  const sched=()=>{ while(mStart+next*spb < mctx.currentTime+0.4){ const t=mStart+next*spb; kick(t); hat(t+spb/2); bass(t, notes[next%4]); next++; } };
+  sched(); mTimer=setInterval(sched,100);
+}
+function stopMusic(){ clearInterval(mTimer); mTimer=null; try{ mGain.gain.setTargetAtTime(0,mctx.currentTime,.15); }catch{} }
+
+/* ---------- voice: ElevenLabs agent over WebSocket, words timing -> lips ---------- */
+const PROMPT = `You are Nova, a warm, playful dance friend for kids aged 6 to 10, shown as a 3D girl. Speak English.
+Every reply is ONE short sentence (at most 12 words), then you stop and wait. No lists, no emojis, no questions stacked.
+Messages that start with [GAME] come from the game, not from the kid: do exactly what they say, and never read the brackets or the word GAME aloud.
+Flow: you already greeted the kid and asked their name. When the kid tells you their name, say it back with joy and ask: "Freeze or Energy, which game do you like?" When the kid picks a game, answer in at most 4 words (like "Freeze it is!") and stop. Then wait for [GAME] messages.
+Never say "great job", "amazing", "awesome" or "perfect". Be specific and warm.`;
+const FIRST = "Hi! I'm Nova! What's your name?";
+function words(a){
+  if(!a) return null;
+  const ch=a.chars||a.characters, st=a.char_start_times_ms||a.character_start_times_seconds?.map(s=>s*1000);
+  if(!ch||!st||!ch.length) return null;
+  const en=a.char_end_times_ms||a.character_end_times_seconds?.map(s=>s*1000)||(a.char_durations_ms?st.map((s,i)=>s+a.char_durations_ms[i]):null);
+  const W=[],T=[],Dd=[]; let cur="",s0=0,e0=0;
+  const flush=()=>{ if(cur){ W.push(cur); T.push(s0); Dd.push(Math.max(60,(e0||s0+90)-s0)); cur=""; } };
+  for(let i=0;i<ch.length;i++){ const c=ch[i]; if(/\s/.test(c)){flush();continue;} if(!cur) s0=st[i]; cur+=c; e0=en?en[i]:st[i]+90; }
+  flush(); return W.length?{words:W,wtimes:T,wdurations:Dd}:null;
+}
+function pcm(b64){ const bin=atob(b64), n=bin.length-(bin.length%2), u8=new Uint8Array(n); for(let i=0;i<n;i++) u8[i]=bin.charCodeAt(i); return new Int16Array(u8.buffer); }
+let onLineEnd=null;
+function connect(){
+  return new Promise((resolve,reject)=>{
+    ws = new WebSocket("wss://api.elevenlabs.io/v1/convai/conversation?agent_id="+AGENT_ID);
+    ws.onopen = ()=> ws.send(JSON.stringify({ type:"conversation_initiation_client_data",
+      conversation_config_override:{ agent:{ language:"en", first_message:FIRST, prompt:{ prompt:PROMPT } } } }));
+    let chain=Promise.resolve();
+    ws.onmessage = e => { chain = chain.then(()=>onMsg(e)).catch(err=>console.warn(err)); };
+    const onMsg = async e => {
+      let m; try{ m=JSON.parse(e.data); }catch{ return; }
+      if(m.type==="ping"){ ws.send(JSON.stringify({type:"pong",event_id:m.ping_event.event_id})); return; }
+      if(m.type==="conversation_initiation_metadata"){
+        await head.streamStart({ sampleRate:16000, lipsyncType:"words", mood:"happy" },
+          ()=>{ S.speaking=true; if(mGain) mGain.gain.setTargetAtTime(.18,mctx.currentTime,.1); },
+          ()=>{ S.speaking=false; lineMs=0; if(mGain&&mTimer) mGain.gain.setTargetAtTime(.5,mctx.currentTime,.2); log("lineEnd"); const f=onLineEnd; onLineEnd=null; f&&f(); });
+        streaming=true; resolve(); return;
+      }
+      if(m.type==="agent_response"){ const t=m.agent_response_event?.agent_response||""; say(t); log("nova",t); return; }
+      if(m.type==="user_transcript"){ const t=m.user_transcription_event?.user_transcript||""; log("kid",t); onKid(t); return; }
+      if(m.type==="audio"){
+        const ev=m.audio_event||{}; if(!ev.audio_base_64) return;
+        const a=pcm(ev.audio_base_64), ms=Math.round(a.length/16000*1000);
+        const w=words(ev.alignment||ev.normalized_alignment), pkt={audio:a};
+        if(w){ pkt.words=w.words; pkt.wtimes=w.wtimes.map(t=>t+lineMs); pkt.wdurations=w.wdurations; }
+        lineMs+=ms; try{ head.streamAudio(pkt); }catch(err){ console.warn(err); } return;
+      }
+      if(m.type==="interruption"){ lineMs=0; try{ head.streamInterrupt?.(); }catch{} }
+    };
+    ws.onerror = ()=>reject(new Error("ws"));
+    ws.onclose = ()=>{ streaming=false; log("wsclose"); };
+    setTimeout(()=>{ if(!ws||ws.readyState!==1) reject(new Error("ws timeout")); }, 12000);
+  });
+}
+const game = text => { if(ws&&ws.readyState===1){ ws.send(JSON.stringify({ type:"user_message", text:"[GAME] "+text })); log("game",text); } };
+window.__kid = text => { if(ws&&ws.readyState===1){ ws.send(JSON.stringify({ type:"user_message", text })); log("kid",text); onKid(text); } };  /* test hook: typed kid line */
+
+/* mic from the audio thread, muted while she talks (no echo loop) */
+const WORKLET = `class P extends AudioWorkletProcessor{constructor(){super();this.r=sampleRate/16000;this.b=[];}
+process(i){const c=i[0]&&i[0][0];if(!c)return true;for(let k=0;k<c.length;k+=this.r)this.b.push(c[Math.floor(k)]);
+if(this.b.length>=1600){const o=new Int16Array(this.b.length);for(let k=0;k<o.length;k++)o[k]=Math.max(-1,Math.min(1,this.b[k]))*32767;this.port.postMessage(o.buffer,[o.buffer]);this.b=[];}return true;}}
+registerProcessor('p',P);`;
+async function startMic(stream){
+  if(!stream||!stream.getAudioTracks().length) return;
+  const ctx=new (window.AudioContext||window.webkitAudioContext)();
+  await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([WORKLET],{type:"application/javascript"})));
+  const src=ctx.createMediaStreamSource(new MediaStream(stream.getAudioTracks())), node=new AudioWorkletNode(ctx,"p");
+  node.port.onmessage=ev=>{ if(!ws||ws.readyState!==1||S.phase==="dance") return;
+    const u8=new Uint8Array(S.speaking? new Int16Array(ev.data.byteLength/2).buffer : ev.data);
+    let bin=""; for(let i=0;i<u8.length;i++) bin+=String.fromCharCode(u8[i]); ws.send(JSON.stringify({user_audio_chunk:btoa(bin)})); };
+  src.connect(node);
+}
+
+/* ---------- the intro flow (same order as the game: camera, greeting, name, Freeze or Energy, a short challenge) ---------- */
+function onKid(t){
+  if(!t.trim()) return;
+  S.kidTurns++;
+  if(S.kidTurns===2 && S.phase==="intro"){                    /* the kid picked a game: let her answer, then the challenge line, then dance */
+    S.phase="challenge-talk";
+    const challenge=()=>{ game(`Say exactly: "Freeze challenge! Dance with me, and when I say freeze, stop like a statue!" Nothing else.`);
+      waitLineEnd(startDance, 12000); };
+    waitLineEnd(challenge, 5000);
+  }
+}
+/* run fn when her current/next line ends; if she never starts one, run it after maxMs */
+function waitLineEnd(fn, maxMs=9000){ let fired=false; const go=()=>{ if(!fired){ fired=true; onLineEnd=null; fn(); } };
+  onLineEnd=()=>setTimeout(go,300); setTimeout(()=>{ if(!S.speaking) go(); }, maxMs); }
+function startDance(){
+  S.phase="dance"; log("dance");
+  startMusic();
+  setTimeout(freezeNow, 60/BPM*12*1000);                      /* 12 beats of dancing (all 3 moves) */
+}
+function freezeNow(){
+  log("freeze"); S.freezeHold=true; stopMusic(); $("freeze").classList.add("on");
+  game(`Say only: "Freeze!"`);
+  const samples=[]; const t0=performance.now();
+  const iv=setInterval(()=>{ if(performance.now()-t0>800) samples.push(S.speed); },100);
+  setTimeout(()=>{ clearInterval(iv);
+    const srt=samples.slice().sort((a,b)=>a-b); const avg=srt.length?srt[Math.floor(srt.length/2)]:0; const still = !K.ok || avg<0.35;
+    S.judge={avg:+avg.toFixed(4), still, seen:K.ok}; log("judge",S.judge);
+    $("freeze").classList.remove("on"); S.freezeHold=false; S.phase="mirror";
+    S.react="jump"; S.reactT=performance.now();
+    game(still ? "The kid froze like a statue! Cheer in one short sentence using their name, then say you'll see them in the game."
+               : "The kid wobbled a little. Encourage them warmly in one short sentence, then say you'll see them in the game.");
+    setTimeout(()=>{ S.phase="done"; log("done"); }, 9000);
+  }, 2600);
+}
+
+$("play").onclick = async ()=>{
+  $("play").disabled=true; log("play");
+  try{ await head.audioCtx?.resume(); }catch{}
+  const st = await startCamera();          /* camera first, before her intro */
+  startPose(); poseLoop();
+  $("start").classList.add("gone");
+  S.phase="intro";
+  try{ await connect(); }catch(e){ $("caption").textContent="Her voice could not connect."; log("wserr",String(e)); return; }
+  startMic(st);
+};
+
+load().catch(e=>{ $("err").textContent="Her 3D file did not load: "+String(e?.message||e).slice(0,160); log("loaderr",String(e)); });
+</script>
+</body>
+</html>

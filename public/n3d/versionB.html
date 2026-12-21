@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Nova version B</title>
+<style>
+  :root{ --ink:#f3f0ff; --dim:#cfc6ee; --accent:#ffd36e; --ok:#6ee7a8; --bad:#ff8a8a;
+         --panel:rgba(22,14,52,.55); --line:rgba(255,255,255,.22); }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;background:#1d1440;color:var(--ink);
+    font:15px/1.4 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden}
+  /* half screen, like the game intro: Nova in her room on one half, the kid's camera on the other */
+  #split{position:fixed;inset:0;display:grid;grid-template-columns:1fr 1fr}
+  @media (orientation:portrait){ #split{grid-template-columns:1fr;grid-template-rows:1fr 1fr} }
+  #room{position:relative;overflow:hidden;background:#e3c3ee}
+  #stage{position:absolute;inset:0;width:100%;height:100%;display:block}
+  #cam{position:relative;overflow:hidden;background:#120c2c;display:grid;place-items:center}
+  #cam video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+  #kid{position:absolute;top:10px;left:50%;transform:translateX(-50%);font-size:13px;color:#fff;background:#0007;border-radius:999px;padding:4px 10px;max-width:90%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #kid:empty{display:none}
+  #camhint{position:absolute;color:var(--dim);font-size:14px;text-align:center;padding:0 20px}
+  #banner{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.6);opacity:0;z-index:4;
+    font:900 clamp(34px,11vw,72px)/1 ui-rounded,system-ui,sans-serif;letter-spacing:.02em;color:#fff;
+    text-shadow:0 4px 0 #7b3fd6,0 10px 30px #0008;transition:transform .25s cubic-bezier(.2,1.6,.4,1),opacity .2s;pointer-events:none}
+  #banner.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  #caption{position:fixed;left:50%;transform:translateX(-50%);z-index:5;max-width:min(640px,92vw);text-align:center;
+    font-size:17px;text-shadow:0 2px 14px #000c;min-height:1.4em;bottom:calc(46px + env(safe-area-inset-bottom))}
+  #stats{position:fixed;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:5;font:12px ui-monospace,monospace;
+    background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 9px;color:var(--dim)}
+  #tag{position:fixed;left:8px;top:calc(8px + env(safe-area-inset-top));z-index:5;font:600 12px ui-sans-serif,system-ui;
+    background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:5px 10px;color:var(--dim)}
+  #boot{position:fixed;inset:0;display:grid;place-items:center;z-index:20;background:#2a1d5c;transition:opacity .4s}
+  #boot.gone{opacity:0;pointer-events:none}
+  #play{-webkit-appearance:none;appearance:none;border:0;border-radius:999px;padding:16px 34px;font:800 20px ui-rounded,system-ui;
+    background:linear-gradient(180deg,#ffe29a,#f5c250);color:#3a2a00;box-shadow:0 8px 30px #0006;cursor:pointer}
+  #play:disabled{opacity:.45}
+  .err{color:var(--bad);font-size:13px;margin-top:10px;max-width:320px}
+</style>
+</head>
+<body>
+<div id="split">
+  <div id="room"><canvas id="stage"></canvas><div id="banner"></div></div>
+  <div id="cam"><video id="camv" playsinline muted></video><div id="camhint">The camera opens when you tap Play</div><div id="kid"></div></div>
+</div>
+<div id="tag">Version B · 2D Nova, phone lips</div>
+<div id="caption"></div>
+<div id="stats">loading…</div>
+<div id="boot"><div style="text-align:center">
+  <button id="play" disabled>…</button>
+  <div id="pct" style="color:var(--dim);margin-top:10px">loading Nova</div>
+  <div class="err" id="err"></div></div></div>
+
+<video id="v-body" src="vb/body.mp4" muted playsinline loop preload="auto" hidden></video>
+<video id="v-dance" src="vb/dance-active.mp4" muted playsinline loop preload="auto" hidden></video>
+<video id="v-freeze" src="vb/freeze-star.mp4" muted playsinline preload="auto" hidden></video>
+<audio id="song" src="vb/song.mp3" preload="auto"></audio>
+
+<script>
+/* Version B: our real Pixar Nova (her own calm body clip) with lips drawn on the phone, no GPU.
+   Mouth pictures come from Nova's own talking video and are pasted on her face, which a per-frame face track follows.
+   The voice agent sends her audio plus the timing of every letter; letters pick the mouth, loudness decides open or shut. */
+const AGENT_ID = "agent_9201ma6vqpmcfv2vz107b8h4hs1d";
+const $ = id => document.getElementById(id);
+const T0 = performance.now();
+const ST = window.__vb = { state:"boot", loadMs:0, fps:0, lines:0, heard:[], said:[], result:null };
+const REC = new URLSearchParams(location.search).has("rec") ? (ST.rec=[]) : null;   /* test only: keep her audio for the proof video */
+let PACK=null, IMG={}, BLINK=null;
+
+/* ---------------- assets ---------------- */
+function loadImg(src){ return new Promise((ok,no)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=()=>no(new Error(src)); i.src=src; }); }
+function videoReady(v){ return new Promise((ok,no)=>{ if(v.readyState>=2) return ok(); v.addEventListener("loadeddata",ok,{once:true}); v.addEventListener("error",()=>no(new Error(v.src)),{once:true}); v.load(); }); }
+async function load(){
+  PACK = await (await fetch("vb/pack.json")).json();
+  const imgs = await Promise.all(PACK.shapes.map(s=>loadImg("vb/"+s.id+".webp")));
+  PACK.shapes.forEach((s,i)=>IMG[s.id]=imgs[i]);
+  BLINK = await loadImg("vb/blink.webp");
+  await Promise.all([videoReady($("v-body")), videoReady($("v-dance")), videoReady($("v-freeze"))]);
+  await tint();
+  ST.loadMs = Math.round(performance.now()-T0);
+  try{ ST.mb = performance.getEntriesByType("resource").filter(r=>r.name.includes("/vb/")).reduce((a,r)=>a+(r.encodedBodySize||r.transferSize||0),0)/1e6; }catch{ ST.mb=0; }
+  $("play").disabled=false; $("play").textContent="Play with Nova"; $("pct").textContent="tap to start";
+  $("v-body").play().catch(()=>{});
+  requestAnimationFrame(draw);
+}
+
+/* the browser decodes the body video with its own colours: re-tint every patch once so its edge matches the skin it sits on */
+function pixels(src,w,h){ const c=document.createElement("canvas"); c.width=w; c.height=h; const x=c.getContext("2d",{willReadFrequently:true}); x.drawImage(src,0,0,w,h); return {c,x,d:x.getImageData(0,0,w,h)}; }
+async function tint(){
+  const v=$("v-body"); try{ v.currentTime=0; }catch{} await new Promise(r=>setTimeout(r,120));
+  const W=v.videoWidth, H=v.videoHeight, base=pixels(v,W,H).d.data;
+  const fix=(img,box)=>{ const [bx,by,bw,bh]=box, p=pixels(img,bw,bh), d=p.d.data; let A=[0,0,0],B=[0,0,0],n=0;
+    for(let y=0;y<bh;y++) for(let x=0;x<bw;x++){ const i=(y*bw+x)*4, a=d[i+3]; if(a<20||a>140) continue;
+      const j=((by+y)*W+(bx+x))*4; for(let k=0;k<3;k++){ A[k]+=base[j+k]; B[k]+=d[i+k]; } n++; }
+    if(!n) return img; const g=[0,1,2].map(k=>Math.max(.7,Math.min(1.4,(A[k]+1)/(B[k]+1))));
+    for(let i=0;i<d.length;i+=4) for(let k=0;k<3;k++) d[i+k]=Math.min(255,d[i+k]*g[k]);
+    p.x.putImageData(p.d,0,0); return p.c; };
+  for(const s of PACK.shapes) IMG[s.id]=fix(IMG[s.id], PACK.mouth_box);
+  BLINK=fix(BLINK, PACK.blink_box);
+}
+
+/* ---------------- drawing: video + mouth on one canvas, so lips and body never drift ---------------- */
+const cv=$("stage"), cx=cv.getContext("2d");
+let scene="body", fade={from:null,t:0};
+const VID={ body:$("v-body"), dance:$("v-dance"), freeze:$("v-freeze") };
+function fit(){ const r=$("room").getBoundingClientRect(), d=Math.min(1.5,window.devicePixelRatio||1);
+  cv.width=Math.round(r.width*d); cv.height=Math.round(r.height*d); }
+addEventListener("resize",fit); fit();
+function coverOf(v, fy){ /* where the video lands on the canvas: cover, focused on the face */
+  const vw=v.videoWidth||720, vh=v.videoHeight||720, s=Math.max(cv.width/vw, cv.height/vh);
+  return { s, x:(cv.width-vw*s)/2, y:Math.min(0, Math.max(cv.height-vh*s, cv.height*0.42 - vh*s*fy)) };
+}
+function bodyFrame(){ const n=PACK.video.frames, k=Math.round(VID.body.currentTime*25)%(2*n); return k<n?k:2*n-1-k; }
+let mouth={cur:null,prev:null,at:0}, blinkAt=performance.now()+2500, blinkUntil=0;
+function drawScene(name, alpha){
+  const v=VID[name]; if(!v||v.readyState<2) return;
+  const fy = name==="body" ? 0.30 : 0.22, c=coverOf(v, fy);
+  cx.globalAlpha=alpha; cx.setTransform(1,0,0,1,0,0);
+  cx.drawImage(v, c.x, c.y, v.videoWidth*c.s, v.videoHeight*c.s);
+  if(name!=="body"){ cx.globalAlpha=1; return; }
+  const j=bodyFrame(), M=PACK.track[j];               /* canonical face -> this frame */
+  const apply=()=>{ cx.setTransform(c.s,0,0,c.s,c.x,c.y); cx.transform(M[0],M[3],M[1],M[4],M[2],M[5]); };
+  apply();
+  const [x0,y0]=PACK.mouth_box, now=performance.now(), f=Math.min(1,(now-mouth.at)/70);
+  if(mouth.prev && f<1){ cx.globalAlpha=alpha; cx.drawImage(IMG[mouth.prev],x0,y0); }
+  if(mouth.cur){ cx.globalAlpha=alpha*(mouth.prev?f:1); cx.drawImage(IMG[mouth.cur],x0,y0); }
+  if(now>blinkAt && !blinkUntil){ blinkUntil=now+130; }
+  if(blinkUntil){ if(now<blinkUntil){ const [bx,by]=PACK.blink_box; cx.globalAlpha=alpha; cx.drawImage(BLINK,bx,by); }
+                  else { blinkUntil=0; blinkAt=now+2200+Math.random()*3200 + (Math.random()<.25?-1900:0); } }
+  cx.globalAlpha=1; cx.setTransform(1,0,0,1,0,0);
+}
+function setScene(n){ if(n===scene) return; fade={from:scene,t:performance.now()}; scene=n;
+  const v=VID[n]; try{ v.currentTime=0; }catch{} v.play().catch(()=>{}); }
+let fc=0, ft=performance.now();
+function draw(){
+  pickMouth();
+  cx.setTransform(1,0,0,1,0,0); cx.clearRect(0,0,cv.width,cv.height);
+  const k=fade.from?Math.min(1,(performance.now()-fade.t)/400):1;
+  if(fade.from && k<1) drawScene(fade.from,1);
+  drawScene(scene, k);
+  if(k>=1) fade.from=null;
+  fc++; const now=performance.now(); if(now-ft>=1000){ ST.fps=Math.round(fc*1000/(now-ft)); fc=0; ft=now;
+    $("stats").textContent=`B  ${(ST.mb||0).toFixed(1)} MB  load ${(ST.loadMs/1000).toFixed(1)} s  ${ST.fps} fps`; }
+  requestAnimationFrame(draw);
+}
+
+/* ---------------- lips: letters -> mouth target, loudness -> open or shut ---------------- */
+const TARGET = { /* open, width, round, press (0..1, same scale as the pack); vowels use her most open mouths */
+  rest:[0,.65,.1,.3], mbp:[0,.6,0,1], fv:[.06,0,.58,.28], aa:[1,.65,.3,.55], e:[.76,1,.2,.75], i:[.4,1,.1,.5],
+  o:[1,.35,1,.2], u:[.3,0,1,0], l:[.75,.3,.25,.45], s:[.4,.45,.2,.4] };
+const LETTER = c => { c=c.toLowerCase();
+  if("mbp".includes(c)) return "mbp"; if("fv".includes(c)) return "fv"; if("a".includes(c)) return "aa";
+  if("e".includes(c)) return "e"; if("iy".includes(c)) return "i"; if("o".includes(c)) return "o"; if("uw".includes(c)) return "u";
+  if("lntdr".includes(c)) return "l"; if(/[a-z]/.test(c)) return "s"; return null; };
+let SHAPE_OF = {};
+function nearest(t){ let best=null,bd=1e9; for(const s of PACK.shapes){
+  const d=(s.open-t[0])**2*2.2+(s.width-t[1])**2+(s.round-t[2])**2*1.2+(s.press-t[3])**2*.8; if(d<bd){bd=d;best=s.id;} } return best; }
+let VIS=[], LOUD=[];   /* {t (audio clock s), v} and {t, rms} */
+function pickMouth(){
+  if(!PACK) return;
+  if(!SHAPE_OF.rest){ for(const k in TARGET) SHAPE_OF[k]=nearest(TARGET[k]); mouth.cur=SHAPE_OF.rest; }
+  let want=SHAPE_OF.rest;
+  if(actx && scene==="body"){
+    const now=actx.currentTime+0.11;                         /* lips lead the sound a little, like a real face (measured: 0.06 s lagged by ~1-2 frames) */
+    while(VIS.length>1 && VIS[1].t<=now) VIS.shift();
+    while(LOUD.length>1 && LOUD[1].t<=now) LOUD.shift();
+    const l = LOUD.length && LOUD[0].t<=now && now-LOUD[0].t<0.03 ? LOUD[0].rms : 0;
+    const v = VIS.length && VIS[0].t<=now && now<VIS[0].end ? VIS[0].v : null;
+    if(v && l>0.012) want = SHAPE_OF[ l<0.025 ? ({aa:"s",o:"u",e:"i",l:"s"}[v]||v) : v ];
+    else if(v==="mbp") want=SHAPE_OF.mbp;
+  }
+  const n=performance.now();
+  if(want!==mouth.cur && n-mouth.at>65){ mouth.prev=mouth.cur; mouth.cur=want; mouth.at=n; }
+}
+
+/* ---------------- her voice ---------------- */
+let actx=null, nextT=0, srcs=[], ws=null, lastAudioEnd=0, waitLine=null;
+function pcm16(b64){ const bin=atob(b64), n=bin.length-(bin.length%2), u=new Uint8Array(n); for(let i=0;i<n;i++) u[i]=bin.charCodeAt(i); return new Int16Array(u.buffer); }
+function playChunk(b64, al){
+  const a=pcm16(b64); if(!a.length) return;
+  const buf=actx.createBuffer(1,a.length,16000), ch=buf.getChannelData(0);
+  for(let i=0;i<a.length;i++) ch[i]=a[i]/32768;
+  const t0=Math.max(actx.currentTime+0.05, nextT), src=actx.createBufferSource();
+  src.buffer=buf; src.connect(actx.destination); src.start(t0); srcs.push(src);
+  if(REC) REC.push({t:t0, b64});
+  src.onended=()=>{ srcs=srcs.filter(s=>s!==src); };
+  nextT=t0+buf.duration; lastAudioEnd=nextT;
+  for(let i=0;i<a.length;i+=160){ let s=0; const e=Math.min(a.length,i+160); for(let k=i;k<e;k++){ const x=a[k]/32768; s+=x*x; }
+    LOUD.push({t:t0+i/16000, rms:Math.sqrt(s/(e-i))}); }
+  if(al){ const chs=al.chars||al.characters, st=al.char_start_times_ms||(al.character_start_times_seconds||[]).map(x=>x*1000),
+          du=al.char_durations_ms||null;
+    if(chs) for(let i=0;i<chs.length;i++){ const v=LETTER(chs[i]); const s0=t0+st[i]/1000;
+      const e0=du? s0+du[i]/1000 : (i+1<st.length? t0+st[i+1]/1000 : s0+0.09);
+      if(v) VIS.push({t:s0,end:Math.max(e0,s0+0.06),v}); } }
+}
+function speaking(){ return actx && actx.currentTime < lastAudioEnd-0.02; }
+function stopVoice(){ srcs.forEach(s=>{ try{s.stop();}catch{} }); srcs=[]; nextT=0; lastAudioEnd=0; VIS=[]; LOUD=[]; }
+
+const PROMPT = `You are Nova, a cool magical big sister (feels 11-12 years old) who plays dance games with kids aged 6-10 on a phone.
+You are warm and 110% more excited than the kid. Every reply is ONE or TWO short sentences, then you STOP and wait for the kid.
+Never say "great job", "amazing", "awesome" or "perfect". Be specific instead. Never use pet names. Never say you are an AI unless asked.
+The flow:
+1) You already asked the kid's name. When they say it, say the name back with delight, then ask: "Do you want to play Freeze or Energy?"
+2) Whatever they pick, say: "Ooh, nice pick! First a quick Freeze challenge: when the music plays you dance, and when I say freeze, you freeze like a statue! Ready?"
+3) When they say yes, ready, ok, or anything positive, say exactly: "Three, two, one... DANCE!" and nothing else.
+4) Later you get a game message with the challenge result. React in ONE short, true sentence (praise a still freeze, laugh kindly at a wobble), then say: "Next time we play the whole game together. Bye for now!"
+If the kid says nothing for a while, give one playful nudge, then wait.`;
+function connect(){
+  return new Promise((ok,no)=>{
+    ws=new WebSocket("wss://api.elevenlabs.io/v1/convai/conversation?agent_id="+AGENT_ID);
+    ws.onopen=()=>ws.send(JSON.stringify({ type:"conversation_initiation_client_data",
+      conversation_config_override:{ agent:{ language:"en", first_message:"Hi! I'm Nova! What's your name?", prompt:{ prompt:PROMPT } } } }));
+    ws.onmessage=e=>{ let m; try{ m=JSON.parse(e.data); }catch{ return; }
+      if(m.type==="ping"){ ws.send(JSON.stringify({type:"pong",event_id:m.ping_event.event_id})); return; }
+      if(m.type==="conversation_initiation_metadata"){ ok(); return; }
+      if(m.type==="audio"){ const ev=m.audio_event||{}; if(ev.audio_base_64) playChunk(ev.audio_base_64, ev.alignment||ev.normalized_alignment); return; }
+      if(m.type==="agent_response"){ const t=m.agent_response_event?.agent_response||""; $("caption").textContent=t; ST.said.push(t); ST.lines++;
+        if(/DANCE!/.test(t) && ST.state==="intro") waitLine="challenge"; return; }
+      if(m.type==="user_transcript"){ const t=m.user_transcription_event?.user_transcript||""; if(t){ ST.heard.push(t); $("kid").textContent="You: "+t; } return; }
+      if(m.type==="interruption"){ stopVoice(); return; }
+    };
+    ws.onerror=()=>no(new Error("voice")); ws.onclose=()=>{ ST.closed=true; };
+    setTimeout(()=>{ if(!ws||ws.readyState!==1) no(new Error("voice timeout")); },12000);
+  });
+}
+function tellNova(text){ if(ws&&ws.readyState===1) ws.send(JSON.stringify({type:"user_message",text})); }
+
+/* ---------------- the kid: camera + mic (mic sent from the audio thread; silence while she talks) ---------------- */
+const WORKLET=`class P extends AudioWorkletProcessor{constructor(){super();this.r=sampleRate/16000;this.b=[];}
+process(i){const c=i[0]&&i[0][0];if(!c)return true;for(let k=0;k<c.length;k+=this.r)this.b.push(c[Math.floor(k)]);
+if(this.b.length>=1600){const o=new Int16Array(this.b.length);for(let k=0;k<o.length;k++)o[k]=Math.max(-1,Math.min(1,this.b[k]))*32767;this.port.postMessage(o.buffer,[o.buffer]);this.b=[];}return true;}}
+registerProcessor('p',P);`;
+let stream=null, micMute=false;
+async function startKid(){
+  try{ stream=await navigator.mediaDevices.getUserMedia({ video:{facingMode:"user"}, audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1} }); }
+  catch(e){ $("camhint").textContent="Camera and mic are blocked. Allow them in the browser and reload."; throw e; }
+  const v=$("camv"); v.srcObject=new MediaStream(stream.getVideoTracks()); await v.play().catch(()=>{}); $("camhint").style.display="none";
+  await actx.audioWorklet.addModule(URL.createObjectURL(new Blob([WORKLET],{type:"application/javascript"})));
+  const node=new AudioWorkletNode(actx,"p");
+  node.port.onmessage=ev=>{ if(!ws||ws.readyState!==1) return;
+    const quiet = micMute || speaking();
+    const u=new Uint8Array(quiet? new Int16Array(ev.data.byteLength/2).buffer : ev.data);
+    let b=""; for(let i=0;i<u.length;i++) b+=String.fromCharCode(u[i]); ws.send(JSON.stringify({user_audio_chunk:btoa(b)})); };
+  actx.createMediaStreamSource(new MediaStream(stream.getAudioTracks())).connect(node);
+}
+/* how much the kid moves: tiny camera frames, average change */
+const mc=document.createElement("canvas"); mc.width=64; mc.height=48; const mx=mc.getContext("2d",{willReadFrequently:true}); let lastPx=null;
+function motion(){ const v=$("camv"); if(!v.videoWidth) return 0; mx.drawImage(v,0,0,64,48); const p=mx.getImageData(0,0,64,48).data;
+  let d=0; if(lastPx) for(let i=0;i<p.length;i+=4) d+=Math.abs(p[i]-lastPx[i])+Math.abs(p[i+1]-lastPx[i+1]); lastPx=p; return lastPx&&d? d/(64*48*2):0; }
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function banner(t){ const b=$("banner"); b.textContent=t||""; b.classList.toggle("on",!!t); }
+
+async function challenge(){
+  ST.state="challenge"; micMute=true;
+  const song=$("song"); song.currentTime=0; song.volume=.7; song.play().catch(()=>{}); ST.songAt=performance.now();
+  setScene("dance"); banner("DANCE!"); setTimeout(()=>banner(""),1200);
+  let dance=[]; const t=Date.now(); while(Date.now()-t<5000){ dance.push(motion()); await sleep(100); }
+  song.pause(); ST.songStop=performance.now(); setScene("freeze"); banner("FREEZE!");
+  let still=[]; const t2=Date.now(); while(Date.now()-t2<3000){ still.push(motion()); await sleep(100); }
+  const avg=a=>a.length? a.reduce((x,y)=>x+y,0)/a.length : 0, d=avg(dance.slice(5)), s=avg(still.slice(3));
+  const held = s < Math.max(1.2, d*0.5);
+  ST.result={dance:+d.toFixed(2), freeze:+s.toFixed(2), held};
+  banner(held? "STATUE! ⭐":"WOBBLY!"); await sleep(1200); banner("");
+  setScene("body"); await sleep(450); micMute=false; ST.state="outro";
+  tellNova(held ? "(game message) Freeze challenge over: the kid froze very still, like a real statue. React now."
+                : "(game message) Freeze challenge over: the kid kept wiggling during the freeze. React kindly now.");
+}
+setInterval(()=>{ if(waitLine && !speaking()){ const w=waitLine; waitLine=null; if(w==="challenge") setTimeout(challenge,350); } },100);
+
+$("play").onclick=async()=>{
+  $("play").disabled=true; $("pct").textContent="opening the camera…";
+  actx=new (window.AudioContext||window.webkitAudioContext)(); await actx.resume().catch(()=>{});
+  ST.actxPerf = performance.now() - actx.currentTime*1000;   /* maps her audio clock to page time */
+  try{ await startKid(); }catch(e){ $("err").textContent="The camera and mic are needed to play."; return; }
+  $("boot").classList.add("gone"); ST.state="intro";
+  try{ await connect(); }catch(e){ $("caption").textContent="Nova's voice could not connect. Check the internet and reload."; ST.voiceError=String(e); }
+};
+load().catch(e=>{ $("err").textContent="Missing file: "+String(e.message||e).slice(0,120); });
+</script>
+</body>
+</html>

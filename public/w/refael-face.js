@@ -19,7 +19,7 @@
     wa: D.wa || '972533217125',
     hook: D.hook || 'https://rafa5555.app.n8n.cloud/webhook/lead-email',
     face: D.face || BASE + 'face/', dh: BASE + 'dh/frame.html',
-    idleChatMs: 8000, idleVoiceMs: 45000, totalMs: 600000, hookMs: 3000, replyMs: 14000,       // the line closes 8 s after she finishes (reopens by itself in ~0.2 s); voice 45 s quiet; 10 min per visit
+    autoMs: +(D.autoMs || QS.get('rf-automs') || 8000), idleChatMs: 8000, idleVoiceMs: 45000, totalMs: 600000, hookMs: 3000, replyMs: 14000,       // the line closes 8 s after she finishes (reopens by itself in ~0.2 s); voice 45 s quiet; 10 min per visit
     HOLD: 110, FADE: 110, MAXHZ: 8, DH_LEAD: 0.14, DH_SLOW: 40,
   };
   /* Language (2026-12-20): an explicit choice wins (data-lang, ?lang=, or the site's own language toggle, which it keeps in
@@ -45,6 +45,10 @@
     ps: { store: 'יש לי חנות אונליין. מה זה נותן וכמה זה עולה?', services: 'יש לי קליניקה או עסק שירות. מה זה נותן וכמה זה עולה?', videos: 'מעניין אותי סרטונים עם מגיש AI. כמה זה עולה?', live: 'יש לי מכירות בלייב. איך עובדת מנחת AI?' },
     ph: 'אפשר לשאול כל דבר…', send: 'שליחה', mic: 'דיבור בקול', micOff: 'סיום הקלטה', tapStop: '(לחיצה לסיום)', slow: 'זה לקח יותר מדי זמן. אפשר לנסות שוב, או לכתוב ל-Refael בוואטסאפ.', wa: 'וואטסאפ ל-Refael', lead: 'רשמתי. לחיצה אחת, וזה אצל Refael בוואטסאפ:', leadWa: 'לשלוח ל-Refael בוואטסאפ',
     think: 'כותבת…', listening: 'מקשיבה…', talking: 'מדברת…', down: 'לא מצליחה להתחבר כרגע. אפשר להשאיר הודעה ו-Refael יחזור אליכם.', note: 'ההודעה שלכם + טלפון או מייל', noteSend: 'שליחה', noteOk: 'נשלח. תודה!',
+    hook: { heygen: 'רוצים סרטון כמו זה שראיתם? ספרו לי את הרעיון, ואגיד לכם מחיר.', avatar: 'רוצים אווטאר מדבר כמוני באתר שלכם? איזה עסק יש לכם?',
+      stores: 'רוצים אותי גם בחנות שלכם? אני עונה לקונים ומוסיפה לעגלה. מה אתם מוכרים?', services: 'רוצים אותי באתר שלכם, עונה ללקוחות גם בערב? איזה עסק יש לכם?',
+      live: 'מוכרים בלייב? אני יכולה להנחות איתכם. איפה אתם עושים לייב?', def: 'היי, אני ליה. איזה עסק יש לכם? אגיד לכם בשורה אחת מה מתאים.' },
+    chips: [['price', 'מחיר', 'כמה זה עולה?'], ['show', 'תראי לי', 'תראי לי איך זה עובד.'], ['no', 'לא עכשיו']],
     micNo: 'אין גישה למיקרופון. אפשר לכתוב כאן.', intro: n => `אני ${n}, עוזרת AI. איזה עסק יש לכם?`, waText: 'היי Refael, דיברתי עם העוזרת באתר.', asked: 'מה שכתבתי:', cap: 'דיברנו הרבה :) להמשך אפשר לכתוב ל-Refael בוואטסאפ.',
   }, en: {
     hi: n => `Hi, I'm ${n}, an AI assistant. Ask me anything if you'd like.`, ai: 'AI assistant', open: n => `Talk to ${n}`, close: 'Close', mute: 'Mute her voice', unmute: 'Turn her voice on',
@@ -54,6 +58,10 @@
     ps: { store: 'I have an online store. What does it do and what does it cost?', services: 'I run a clinic or service business. What does it do and what does it cost?', videos: 'I want AI presenter videos. What does it cost?', live: 'I sell on live video. How does the AI host work?' },
     ph: 'Ask anything…', send: 'Send', mic: 'Talk by voice', micOff: 'Stop listening', tapStop: '(tap to stop)', slow: 'That took too long. Please try again, or message Refael on WhatsApp.', wa: 'WhatsApp Refael', lead: 'Got it. One tap sends it to Refael on WhatsApp:', leadWa: 'Send to Refael on WhatsApp',
     think: 'Typing…', listening: 'Listening…', talking: 'Speaking…', down: "I can't connect right now. Leave a note and Refael will get back to you.", note: 'Your message + a phone or email', noteSend: 'Send', noteOk: 'Sent. Thank you!',
+    hook: { heygen: "Want a video like the one you saw? Tell me your idea and I'll give you a price.", avatar: "Want a talking avatar like me on your site? What's your business?",
+      stores: 'Want me on your store too? I answer shoppers and add to their cart. What do you sell?', services: 'Want me on your site, answering clients even in the evening? What kind of business is it?',
+      live: 'Selling on live video? I can host it with you. Where do you go live?', def: "Hi, I'm Lia. What's your business? I'll tell you in one line what fits." },
+    chips: [['price', 'Price', 'How much does it cost?'], ['show', 'Show me', 'Show me how it works.'], ['no', 'Not now']],
     micNo: 'No microphone access. You can type here instead.', intro: n => `I'm ${n}, an AI assistant. What kind of business do you have?`, waText: 'Hi Refael, I was chatting with your site assistant.', asked: 'What I asked:', cap: 'We have talked a lot :) To keep going, message Refael on WhatsApp.',
   } };
   let HE = langNow(), T = L[HE ? 'he' : 'en'];
@@ -82,6 +90,12 @@ button,a{-webkit-tap-highlight-color:transparent}
 .dot{position:absolute;bottom:3px;inset-inline-end:5px;width:15px;height:15px;border-radius:50%;background:#16a34a;border:3px solid var(--bg);z-index:5}
 .bubble{max-width:236px;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.45;padding:10px 13px;border-radius:16px;border-end-end-radius:6px;box-shadow:var(--shadow);opacity:0;transform:translateY(6px);transition:opacity .35s,transform .35s;pointer-events:none}
 .bubble.on{opacity:1;transform:none}.sheet .bubble{display:none}
+.hook{position:relative;width:min(300px,calc(100vw - 32px));background:var(--bg);color:var(--ink);border-radius:18px;border-end-end-radius:6px;box-shadow:var(--shadow);padding:12px 12px 12px 14px;display:flex;flex-direction:column;gap:10px;animation:in .25s ease-out}
+.rtl .hook{border-end-end-radius:18px;border-end-start-radius:6px;padding:12px 14px 12px 12px}
+.hook .hn{font-size:12.5px;font-weight:600;color:var(--mut);padding-inline-end:30px}.hook .hm{font-size:15px;line-height:1.45;cursor:pointer;padding-inline-end:22px}
+.hook .hx{position:absolute;top:6px;inset-inline-end:6px;width:32px;height:32px;border:0;border-radius:50%;background:transparent;color:var(--mut);cursor:pointer;display:grid;place-items:center}.hook .hx svg{width:16px;height:16px}
+.hook .hc{display:flex;flex-wrap:wrap;gap:6px}.hook .hc button{border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:999px;padding:7px 13px;font-size:13.5px;font-weight:500;cursor:pointer;min-height:38px}.hook .hc button.p{background:var(--pri);color:var(--pri-ink);border-color:var(--pri)}
+.sheet .hook{display:none}
 .panel{width:min(340px,calc(100vw - 24px));max-height:min(560px,70vh);max-height:min(560px,70dvh);background:var(--bg);color:var(--ink);border-radius:18px;box-shadow:var(--shadow);display:none;flex-direction:column;overflow:hidden}
 .panel.on{display:flex;animation:in .2s ease-out}@keyframes in{from{opacity:0;transform:translateY(10px)}}
 .head{display:flex;align-items:center;gap:2px;padding:10px 6px 10px 12px;border-bottom:1px solid var(--line);flex:none}.rtl .head{padding:10px 12px 10px 6px}
@@ -139,6 +153,7 @@ button,a{-webkit-tap-highlight-color:transparent}
         <button class="act" type="button" aria-pressed="false"><svg class="i-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg><svg class="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg><svg class="i-stop" viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="7" width="10" height="10" rx="2"/></svg></button></div></form>
     </div>
   </div>
+  <div class="hook" role="dialog" hidden><div class="hn"></div><div class="hm" role="button" tabindex="0"></div><div class="hc"></div><button class="hx" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="bubble" role="status"></div>
   <button class="fab" aria-haspopup="dialog" aria-expanded="false"><div class="face breath" data-f="f"></div><span class="dot" aria-hidden="true"></span></button>
 </div>`;
@@ -300,7 +315,7 @@ button,a{-webkit-tap-highlight-color:transparent}
   }
   function say(text){ text = String(text || '').trim().slice(0, 500); if (!text || S.down) return; if (S.capped){ add('s', T.cap); return; } audio();
     if (S.ws && !S.mic && (S.wsHe !== (sessHe() || /[\u0590-\u05FF]/.test(text)) || S.wsTxt !== S.muted)) hangup();      // language or voice setting changed: a fresh line (0.2 s)
-    S.turns.push(['u', text]); add('u', text); refreshWa(); stopAudio(); typing(true); setState(T.think);
+    log.querySelectorAll('.presets').forEach(x => x.remove()); S.turns.push(['u', text]); add('u', text); refreshWa(); stopAudio(); typing(true); setState(T.think);
     S.waitUntil = Date.now() + CFG.replyMs; clearTimeout(S.replyT); S.replyT = setTimeout(slow, CFG.replyMs); touch();
     if (S.ready && S.ws) S.ws.send(JSON.stringify({ type: 'user_message', text })); else { S.pendingText.push(text); connect(); } }
 
@@ -336,10 +351,10 @@ button,a{-webkit-tap-highlight-color:transparent}
   function fit(){ const vv = window.visualViewport; if (!vv || !S.open || !matchMedia('(max-width:479px)').matches){ wrap.style.bottom = ''; panel.style.maxHeight = ''; return; }
     const kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop); wrap.style.bottom = kb > 60 ? kb + 'px' : ''; panel.style.maxHeight = kb > 60 ? Math.max(220, vv.height - 8) + 'px' : ''; if (kb > 60) log.scrollTop = log.scrollHeight; }
   if (window.visualViewport){ visualViewport.addEventListener('resize', fit); visualViewport.addEventListener('scroll', fit); }
-  function openPanel(){ if (S.open) return; S.open = true; panel.classList.add('on'); fab.hidden = true; bubble.classList.remove('on'); fab.setAttribute('aria-expanded', 'true'); applyLook(); audio(); refreshWa(); intro(); loadMouths(); setTimeout(dhStart, 250); fit();
-    if (matchMedia('(min-width:480px)').matches) setTimeout(() => input.focus(), 50); }
-  function closePanel(){ if (!S.open) return; S.open = false; panel.classList.remove('on'); fab.hidden = false; fab.setAttribute('aria-expanded', 'false'); applyLook(); stopAudio(); typing(false); clearTimeout(S.replyT); S.waitUntil = 0; hangup(); fit(); fab.focus(); }
-  fab.onclick = openPanel; $('.x').onclick = closePanel; muteB.onclick = toggleMute;
+  function openPanel(auto){ if (S.open) return; S.open = true; hookEl.hidden = true; panel.classList.add('on'); fab.hidden = true; bubble.classList.remove('on'); fab.setAttribute('aria-expanded', 'true'); applyLook(); audio(); refreshWa(); intro(); loadMouths(); setTimeout(dhStart, 250); fit();
+    if (auto !== true && matchMedia('(min-width:480px)').matches) setTimeout(() => input.focus(), 50); }
+  function closePanel(){ if (!S.open) return; S.open = false; S.dismissed = true; try { sessionStorage.setItem('rf-x', '1'); } catch (e) {} panel.classList.remove('on'); fab.hidden = false; fab.setAttribute('aria-expanded', 'false'); applyLook(); stopAudio(); typing(false); clearTimeout(S.replyT); S.waitUntil = 0; hangup(); fit(); fab.focus(); }
+  fab.onclick = () => openPanel(); $('.x').onclick = closePanel; muteB.onclick = toggleMute;
   const send = () => { const v = input.value; input.value = ''; syncAct(); say(v); };
   micB.onclick = () => { if (S.mic) stopMic(); else if (!canMic || input.value.trim()) send(); else startMic(); };
   input.addEventListener('input', syncAct);
@@ -353,10 +368,34 @@ button,a{-webkit-tap-highlight-color:transparent}
   function greet(){ let seen = false; try { seen = sessionStorage.getItem('rf-hi') === '1'; sessionStorage.setItem('rf-hi', '1'); } catch (e) {}
     if (QS.get('hi') === '1') seen = false;
     if (seen || S.open) return; applyLook(); bubble.textContent = (sg().hi || T.hi)(nm()); bubble.classList.add('on'); setTimeout(() => bubble.classList.remove('on'), 10000); }
-  const boot = () => { document.body.appendChild(host); HE = langNow(); applyLook(); loadFace().then(() => setTimeout(greet, 2000));
+  /* she starts the talk (2026-12-21, Refael): ~8 s after load, once per visit, Lia opens with ONE hook that fits the post they came from
+     or the page. Text only (no voice before a tap). Laptop: her panel opens. Phone: a card with the hook + chips above her face, so the
+     page stays usable. Skipped if the visitor already opened her, closed her, or is typing in a form on the page. ?hi=1 forces it again. */
+  const hookEl = $('.hook'), PG = { content: 'heygen', 'ai-presenters': 'heygen', 'avatar-videos': 'heygen', stores: 'stores', services: 'services', live: 'live', 'live-avatar': 'live', 'ai-avatar': 'avatar', 'brand-character': 'avatar' };
+  const hookKey = () => (SEG === 'heygen' || SEG === 'avatar') ? SEG : (PG[(location.pathname.split('/')[1] || '').toLowerCase()] || 'def');
+  const hookText = () => (T.hook[hookKey()] || T.hook.def).replace('ליה', nm()).replace("I'm Lia", "I'm " + nm());
+  function seedHook(t){ if (log.childElementCount || S.turns.length) return; add('h', t); S.turns.push(['h', t]); S.hooked = true; }      // her hook is turn 1: the line is told "you said this, do not greet again"
+  function chips(box, done){ box.textContent = ''; for (const [k, label, msg] of T.chips){ const b = document.createElement('button'); b.type = 'button'; b.textContent = label; if (k === 'price') b.className = 'p';
+      b.onclick = () => { if (k === 'no'){ S.dismissed = true; try { sessionStorage.setItem('rf-x', '1'); } catch (e) {} hookEl.hidden = true; if (S.open) closePanel(); return; } done(); S.interest = S.interest || hookKey(); say(msg); }; box.appendChild(b); } }
+  function busyTyping(){ const a = document.activeElement; return !!a && a !== document.body && a !== host && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable); }
+  let hookTries = 0;
+  function autoHook(){ let done = false; try { done = sessionStorage.getItem('rf-auto') === '1' || sessionStorage.getItem('rf-x') === '1'; } catch (e) {}
+    if (QS.get('hi') === '1' && !S.forced){ S.forced = true; done = false; }
+    if (done || S.open || S.dismissed || S.turns.length || QS.get('rf-auto') === '0') return;
+    if (busyTyping()){ if (++hookTries < 4) setTimeout(autoHook, 5000); return; }
+    try { sessionStorage.setItem('rf-auto', '1'); } catch (e) {}
+    applyLook(); bubble.classList.remove('on'); const t = hookText(); seedHook(t); S.autoOpened = true;
+    if (matchMedia('(min-width:480px)').matches){ openPanel(true); const p = document.createElement('div'); p.className = 'presets'; chips(p, () => p.remove()); log.appendChild(p); return; }
+    $('.hook .hn').textContent = nm() + ' · ' + T.ai; $('.hook .hm').textContent = t; $('.hook .hx').setAttribute('aria-label', T.close); hookEl.setAttribute('aria-label', nm());
+    chips($('.hook .hc'), () => { hookEl.hidden = true; openPanel(true); }); hookEl.hidden = false; }
+  function hookOpen(){ hookEl.hidden = true; openPanel(); if (!S.turns.some(t => t[0] === 'u')){ const p = document.createElement('div'); p.className = 'presets'; chips(p, () => p.remove()); log.appendChild(p); } }
+  $('.hook .hm').onclick = hookOpen;
+  $('.hook .hm').onkeydown = e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); hookOpen(); } };
+  $('.hook .hx').onclick = () => { hookEl.hidden = true; S.dismissed = true; try { sessionStorage.setItem('rf-x', '1'); } catch (e) {} };
+  const boot = () => { document.body.appendChild(host); HE = langNow(); applyLook(); loadFace().then(() => { setTimeout(greet, 2000); setTimeout(autoHook, CFG.autoMs); });
     try { const s = document.createElement('style'); s.id = 'rf-hide-wa';   // Lia sits where the floating WhatsApp/LINE pill was (Refael 2026-12-18)
       s.textContent = 'a[aria-label="Talk to us on WhatsApp"],a[aria-label="\u05d3\u05d1\u05e8\u05d5 \u05d0\u05d9\u05ea\u05e0\u05d5 \u05d1\u05d5\u05d5\u05d0\u05d8\u05e1\u05d0\u05e4"],a[aria-label="\u0e04\u0e38\u0e22\u0e01\u0e31\u0e1a\u0e40\u0e23\u0e32\u0e17\u0e32\u0e07 LINE"]{display:none!important}';
       document.head.appendChild(s); } catch (e) {} };
   if (document.body) boot(); else document.addEventListener('DOMContentLoaded', boot);
-  window.RefaelFace = { open: openPanel, close: closePanel, state: S, segment: SEG, inIsrael: IN_IL, context: () => ctxText(sessHe(), S.muted && !S.mic) };
+  window.RefaelFace = { hook: autoHook, open: openPanel, close: closePanel, state: S, segment: SEG, inIsrael: IN_IL, context: () => ctxText(sessHe(), S.muted && !S.mic) };
 })();

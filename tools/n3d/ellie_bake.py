@@ -26,7 +26,11 @@ for n in FACE + BODY:
             if d.data_path.endswith('.levels') or (d.data_path.endswith('show_viewport') and 'MASK' not in d.data_path): o.animation_data.drivers.remove(d)
     for m in o.modifiers:
         m.show_viewport = m.type != 'DATA_TRANSFER'
-        if m.type == 'SUBSURF': m.levels = 1 if n in SUB1 else 0
+        if m.type == 'SUBSURF':
+            _e = __import__('os').environ
+            # head, teeth and tongue stay at level 1: at level 0 the teeth's surface-deform binding breaks and they fly out of the mouth
+            eyes = n in ('GEO-ellie_eye.L', 'GEO-ellie_eye.R', 'GEO-ellie_eyebrows', 'GEO-ellie_eyelashes')
+            m.levels = (int(_e.get('NOVA_SUB_EYES', '1')) if eyes else int(_e.get('NOVA_SUB_FACE', '1')) if n in FACE else int(_e.get('NOVA_SUB_BODY', '1'))) if n in SUB1 else 0
         if m.type == 'MASK': m.show_viewport = False   # keep every part (masks hide skin under clothes per shot)
 for o in bpy.data.objects:  # lattices etc must evaluate
     if o.type in ('LATTICE','MESH','CURVE') and o.parent == rig: o.hide_viewport = False
@@ -78,6 +82,7 @@ print('verts', {k: len(v.data.vertices) for k, v in newobjs.items()})
 
 POSES = {'Aa': ('Mouth_Aa',), 'Ee': ('mouth_Ee',), 'Eh': ('mouth_Eh',), 'Oo': ('mouth_Oo',), 'Uu': ('mouth_Uu',),
          'Sq': ('mouth_squeeze',), 'SmC': ('mouth_smileclosed',), 'SmO': ('mouth_smileopen',),
+         'RU': ('RIG.Ellie_UpperLips_RollIn-Out',), 'RL': ('RIG.Ellie_LowerLips_RollIn-Out',),
          'Blink': ('eyemask_closed',), 'Wide': ('eyemask_scared',), 'Conc': ('eyemask_concerned',), 'Ang': ('eyemask_angry',)}
 D = {}
 for key, acts in POSES.items():
@@ -87,8 +92,22 @@ for key, acts in POSES.items():
         c = coords(dg, n); r = rest[n]
         if len(c) != len(r): print('TOPO CHANGE', key, n); c = r
         D[key][n] = [a-b for a, b in zip(c, r)]
+        # lip-only poses must not move the teeth: Ellie's squeeze/smile poses drag the teeth deformer out through the lips
+        if key in ('Sq', 'SmC', 'SmO', 'RU', 'RL') and n in ('GEO-ellie_teeth_top', 'GEO-ellie_teeth_btm', 'GEO-ellie_tongue'):
+            D[key][n] = [0.0] * len(r)
     mx = max(max(abs(x) for x in D[key][n]) for n in FACE)
     print('pose', key, 'max delta', round(mx, 4))
+# Teeth follow the skull and the jaw only (best practice: lips shape, jaw opens). Ellie's lip poses (Oo, Uu, squeeze)
+# also drag her teeth deformers forward through the lips, so: upper teeth never move; lower teeth and tongue take
+# only the jaw part of each pose = its projection onto the pure jaw-open motion of the 'Aa' pose.
+TOP, LOW = 'GEO-ellie_teeth_top', ('GEO-ellie_teeth_btm', 'GEO-ellie_tongue')
+for key in D:
+    D[key][TOP] = [0.0] * len(D[key][TOP])
+    for n in LOW:
+        a = D['Aa'][n]; d = D[key][n]; aa = sum(x*x for x in a)
+        k = max(0.0, min(1.0, sum(x*y for x, y in zip(a, d)) / aa)) if aa > 1e-12 else 0.0
+        D[key][n] = [k * x for x in a]
+    if key in ('Aa', 'Ee', 'Eh', 'Oo', 'Uu'): print('jaw share', key, round(k, 2))
 # eye gaze shapes: turn each eye by moving its aim target (TGT-Eye.L/R), so TalkingHead's eye contact works
 import math
 def gaze(side, yaw_deg, pitch_deg):
@@ -115,12 +134,12 @@ def side(n, wantleft):
         w.append(t if wantleft else 1 - t)
     return w
 R = {  # name: [(pose, weight, sidemask)]
- 'viseme_sil': [], 'viseme_aa': [('Aa',1)], 'viseme_E': [('Eh',1)], 'viseme_I': [('Ee',1)],
- 'viseme_O': [('Oo',1)], 'viseme_U': [('Uu',1)], 'viseme_PP': [('Uu',0.2)],
- 'viseme_FF': [('Ee',0.3),('Uu',0.12)], 'viseme_TH': [('Eh',0.45),('Aa',0.1)], 'viseme_DD': [('Eh',0.5),('Aa',0.15)],
+ 'viseme_sil': [], 'viseme_aa': [('Aa',1)], 'viseme_E': [('Eh',1)], 'viseme_I': [('Ee',1),('SmC',0.2)],
+ 'viseme_O': [('Oo',1)], 'viseme_U': [('Uu',1)], 'viseme_PP': [('RU',0.8),('RL',0.8)],
+ 'viseme_FF': [('RL',1),('Ee',0.25)], 'viseme_TH': [('Eh',0.45),('Aa',0.1)], 'viseme_DD': [('Eh',0.5),('Aa',0.15)],
  'viseme_kk': [('Aa',0.5),('Eh',0.2)], 'viseme_CH': [('Uu',0.45),('Ee',0.35)], 'viseme_SS': [('Ee',0.65)],
  'viseme_nn': [('Eh',0.35),('Aa',0.15)], 'viseme_RR': [('Oo',0.45),('Uu',0.15)],
- 'jawOpen': [('Aa',0.85)], 'mouthClose': [], 'mouthFunnel': [('Oo',0.7)], 'mouthPucker': [('Uu',0.8)],
+ 'jawOpen': [('Aa',0.85)], 'mouthClose': [('RU',0.5),('RL',0.5)], 'mouthRollUpper': [('RU',1)], 'mouthRollLower': [('RL',1)], 'mouthPressLeft': [('RU',0.4,'L'),('RL',0.4,'L')], 'mouthPressRight': [('RU',0.4,'R'),('RL',0.4,'R')], 'mouthFunnel': [('Oo',0.7)], 'mouthPucker': [('Uu',0.8)],
  'mouthSmileLeft': [('SmC',1,'L')], 'mouthSmileRight': [('SmC',1,'R')],
  'mouthStretchLeft': [('Ee',0.4,'L')], 'mouthStretchRight': [('Ee',0.4,'R')],
  'mouthLowerDownLeft': [('Eh',0.35,'L')], 'mouthLowerDownRight': [('Eh',0.35,'R')],

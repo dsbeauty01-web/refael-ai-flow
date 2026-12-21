@@ -193,6 +193,7 @@ const say=t=>{ cap.textContent=t||""; cap.classList.toggle("show", !!t); };
 /* ---------------- avatar ---------------- */
 async function loadAvatar(){
   head = window.__head = new TalkingHead($("avatar"), {
+    dracoEnabled:true, dracoDecoderPath:"https://www.gstatic.com/draco/versioned/decoders/1.5.7/",
     ttsEndpoint: "unused", // we stream our own voice; nothing is loaded from here
     cameraView: "upper", /* waist-up: her face is the show, hands still visible for the wave */
     cameraDistance: 0.1,

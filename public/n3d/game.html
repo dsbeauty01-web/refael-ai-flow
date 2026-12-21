@@ -169,6 +169,7 @@ const setT = (k,ms,fn) => { clearT(k); G.timers[k]=setTimeout(fn,ms); };
 /* ============ avatar ============ */
 async function loadAvatar(){
   head = window.__head = new TalkingHead($("avatar"), {
+    dracoEnabled:true, dracoDecoderPath:"https://www.gstatic.com/draco/versioned/decoders/1.5.7/",
     ttsEndpoint:"unused", cameraView:"upper", cameraDistance:0.1, cameraY:0.02,
     avatarMood:"happy", modelFPS:30,
     modelPixelRatio: Math.min(1.5, window.devicePixelRatio||1)/(window.devicePixelRatio||1),

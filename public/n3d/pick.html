@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Pick Nova</title>
+<style>
+  :root{ --ink:#f3f0ff; --dim:#cfc6ee; --accent:#ffd36e; --ok:#6ee7a8; --bad:#ff8a8a;
+         --panel:rgba(22,14,52,.55); --line:rgba(255,255,255,.22); }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;background:#1d1440;color:var(--ink);
+    font:15px/1.4 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden}
+  /* half screen, like the game intro: her room on one half, the kid's camera on the other */
+  #split{position:fixed;inset:0;display:grid;grid-template-columns:1fr 1fr}
+  @media (orientation:portrait){ #split{grid-template-columns:1fr;grid-template-rows:1fr 1fr} }
+  #room{position:relative;overflow:hidden;
+    background:
+      radial-gradient(60% 40% at 50% 35%, rgba(255,214,235,.55), rgba(255,214,235,0) 70%),
+      linear-gradient(180deg,#e9c8f0 0%,#d9b6ea 58%,#b98a6a 58.2%,#9c6f52 100%);}
+  #avatar{position:absolute;inset:0}
+  #avatar canvas{display:block}
+  #cam{position:relative;overflow:hidden;background:#120c2c;display:grid;place-items:center}
+  #cam video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+  #camhint{position:absolute;color:var(--dim);font-size:14px;text-align:center;padding:0 20px}
+  .bar{position:fixed;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top));display:flex;flex-wrap:wrap;gap:6px;justify-content:center;z-index:5}
+  /* the buttons sit over the camera half, never over her face */
+  @media (orientation:portrait){ .bar{top:calc(50% + 8px)} }
+  @media (orientation:landscape){ .bar{left:calc(50% + 8px)} }
+  .chip{-webkit-appearance:none;appearance:none;border:1px solid var(--line);background:var(--panel);backdrop-filter:blur(10px);
+    color:var(--ink);padding:7px 11px;border-radius:999px;font-size:12.5px;cursor:pointer;text-decoration:none}
+  .chip.on{background:linear-gradient(180deg,#ffe29a,#f5c250);color:#3a2a00;border-color:transparent}
+  .chip.live{background:linear-gradient(180deg,#ff9a9a,#f05b5b);color:#2d0505}
+  #stats{position:fixed;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:5;font:12px ui-monospace,monospace;
+    background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 9px;color:var(--dim)}
+  #caption{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(46px + env(safe-area-inset-bottom));z-index:5;
+    max-width:min(640px,92vw);text-align:center;font-size:17px;text-shadow:0 2px 14px #000c;min-height:1.4em}
+  #credit{position:fixed;left:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:5;font-size:11px;color:#fffa;text-shadow:0 1px 4px #000}
+  #boot{position:fixed;inset:0;display:grid;place-items:center;z-index:20;background:#2a1d5c;transition:opacity .4s}
+  #boot.gone{opacity:0;pointer-events:none}
+  .err{color:var(--bad);font-size:13px;margin-top:10px;max-width:320px}
+</style>
+</head>
+<body>
+<div id="split">
+  <div id="room"><div id="avatar"></div></div>
+  <div id="cam"><video id="video" playsinline muted></video><div id="camhint">Tap “Talk” to turn on the camera and mic</div></div>
+</div>
+
+<div class="bar">
+  <a class="chip" id="c-ellie" href="?char=ellie">Ellie</a>
+  <a class="chip" id="c-rain" href="?char=rain">Rain</a>
+  <button class="chip" id="view">Face close-up</button>
+  <button class="chip ln" data-k="normal">Line 1: normal</button>
+  <button class="chip ln" data-k="pbm">Line 2: P B M F</button>
+  <button class="chip ln" data-k="slow">Line 3: slow</button>
+  <button class="chip" id="talk">Talk</button>
+</div>
+<div id="caption"></div>
+<div id="credit"></div>
+<div id="stats">loading…</div>
+<div id="boot"><div style="text-align:center"><div style="font-weight:600">Bringing her in…</div><div id="pct" style="color:var(--dim);margin-top:6px">0%</div><div class="err" id="err"></div></div></div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/",
+  "talkinghead": "https://cdn.jsdelivr.net/npm/@met4citizen/talkinghead@1.7.0/modules/talkinghead.mjs" } }
+</script>
+<script type="module">
+import { TalkingHead } from "talkinghead";
+import { fixLook } from "./nova-look.js";
+
+/* Two free film characters from Blender Studio, made Nova (pink hair, purple top) and baked to talking shapes:
+   Ellie ("Sprite Fright") and Rain (Rain rig v2). Both CC-BY 4.0: the credit stays on screen. */
+const AGENT_ID = "agent_9201ma6vqpmcfv2vz107b8h4hs1d";
+const CHARS = {
+  ellie: { url:"ellie.glb", credit:"Ellie by Blender Studio (CC-BY 4.0)" },
+  rain:  { url:"rain.glb",  credit:"Rain by Blender Studio (CC-BY 4.0)" }
+};
+const Q = new URLSearchParams(location.search);
+const CHAR = CHARS[Q.get("char")] ? Q.get("char") : "ellie";
+const $ = id => document.getElementById(id);
+$("c-"+CHAR).classList.add("on");
+$("credit").textContent = CHARS[CHAR].credit;
+
+let head=null, ws=null, streaming=false, speaking=false, lineMs=0, close=false;
+let micStream=null, micCtx=null, micNode=null, micOn=false;
+const FULL = new URLSearchParams(location.search).get("view")==="full";
+const stats = { loadMs:0, mb:0, fps:0 };
+const showStats = ()=>{ $("stats").textContent = `${CHAR}  ${stats.mb.toFixed(1)} MB  load ${(stats.loadMs/1000).toFixed(1)} s  ${stats.fps} fps`; };
+const say = t => { $("caption").textContent = t||""; };
+
+function frame(){
+  /* waist-up in her room, the same framing as the game page (upper, 0.1); close-up to judge the lips; ?view=full for the whole body */
+  try{
+    if (close) head.setView("head", { cameraDistance: CHAR==="rain" ? -0.15 : -0.25, cameraY: 0.0 });
+    else if (FULL) head.setView("full", { cameraDistance: 0, cameraY: 0 });
+    else head.setView("upper", { cameraDistance: 0.1, cameraY: 0.02 });
+  }catch(e){ console.warn(e); }
+  $("view").textContent = close ? "Waist up" : "Face close-up";
+}
+
+async function load(){
+  head = window.__head = new TalkingHead($("avatar"), {
+    ttsEndpoint:"unused", cameraView:"upper", cameraDistance:0.1, cameraY:0.02, avatarMood:"happy", modelFPS:30,
+    modelPixelRatio: Math.min(1.5, window.devicePixelRatio||1)/(window.devicePixelRatio||1),
+    dracoEnabled:true, dracoDecoderPath:"https://www.gstatic.com/draco/versioned/decoders/1.5.7/",
+    lightAmbientColor:0xfff1e6, lightAmbientIntensity:0.8, lightDirectColor:0xffe6cc, lightDirectIntensity:1.1,
+    lightDirectPhi:0.9, lightDirectTheta:2, lightSpotColor:0xc9b6ff, lightSpotIntensity:0.6, lightSpotPhi:0.5, lightSpotTheta:4.2,
+    cameraRotateEnable:false, cameraPanEnable:false, cameraZoomEnable:false, statsNode:null
+  });
+  try{ head.renderer.setClearColor(0x000000, 0); head.renderer.setClearAlpha?.(0); head.scene.background = null; }catch{}
+  const t0 = performance.now();
+  let total = 0;
+  await head.showAvatar({ url: CHARS[CHAR].url, body:"F", avatarMood:"happy", lipsyncLang:"en" },
+    ev => { if (ev.lengthComputable){ total = ev.total; $("pct").textContent = Math.round(ev.loaded/ev.total*100)+"%"; } });
+  stats.loadMs = Math.round(performance.now()-t0);
+  try{ const r = performance.getEntriesByName(new URL(CHARS[CHAR].url, location.href).href)[0]; stats.mb = ((r?.encodedBodySize||r?.transferSize||total)||0)/1e6; }catch{ stats.mb = total/1e6; }
+  try{ head.renderer.toneMapping = 0; head.scene.environmentIntensity = 0.5; head.scene.background = null; }catch{}
+  try{ fixLook(head); }catch{}
+  frame();
+  window.__loadMs = stats.loadMs; window.__mb = stats.mb;
+  $("boot").classList.add("gone");
+  let n=0, t=performance.now();
+  (function tick(){ n++; const now=performance.now(); if(now-t>=1000){ stats.fps=window.__fps=Math.round(n*1000/(now-t)); n=0; t=now; showStats(); } requestAnimationFrame(tick); })();
+  showStats();
+}
+
+/* ---------- voice: ElevenLabs agent over WebSocket (letter timings drive the lips) ---------- */
+function words(a){
+  if(!a) return null;
+  const ch=a.chars||a.characters, st=a.char_start_times_ms||a.character_start_times_seconds?.map(s=>s*1000);
+  if(!ch||!st||!ch.length) return null;
+  const en=a.char_end_times_ms||a.character_end_times_seconds?.map(s=>s*1000)||(a.char_durations_ms?st.map((s,i)=>s+a.char_durations_ms[i]):null);
+  const W=[],T=[],D=[]; let cur="",s0=0,e0=0;
+  const flush=()=>{ if(cur){ W.push(cur); T.push(s0); D.push(Math.max(60,(e0||s0+90)-s0)); cur=""; } };
+  for(let i=0;i<ch.length;i++){ const c=ch[i]; if(/\s/.test(c)){flush();continue;} if(!cur) s0=st[i]; cur+=c; e0=en?en[i]:st[i]+90; }
+  flush(); return W.length?{words:W,wtimes:T,wdurations:D}:null;
+}
+function pcm(b64){ const bin=atob(b64), n=bin.length-(bin.length%2), u8=new Uint8Array(n); for(let i=0;i<n;i++) u8[i]=bin.charCodeAt(i); return new Int16Array(u8.buffer); }
+async function unlock(){ try{ const c=head?.audioCtx; if(c&&c.state!=="running") await c.resume(); }catch{} }
+
+function connect(line){
+  return new Promise((resolve,reject)=>{
+    if(ws&&ws.readyState===1){ try{ws.close();}catch{} }
+    ws = new WebSocket("wss://api.elevenlabs.io/v1/convai/conversation?agent_id="+AGENT_ID);
+    ws.onopen = ()=>{
+      const ov = line ? { conversation_config_override:{ agent:{ language:"en", first_message: line,
+        prompt:{ prompt:"You are a voice test. You already said your first message. Never say anything else: reply with nothing at all." } } } } : {};
+      ws.send(JSON.stringify({ type:"conversation_initiation_client_data", ...ov }));
+    };
+    let chain=Promise.resolve();
+    ws.onmessage = e => { chain = chain.then(()=>onMsg(e)).catch(err=>console.warn(err)); };
+    const onMsg = async e => {
+      let m; try{ m=JSON.parse(e.data); }catch{ return; }
+      if(m.type==="ping"){ ws.send(JSON.stringify({type:"pong",event_id:m.ping_event.event_id})); return; }
+      if(m.type==="conversation_initiation_metadata"){
+        if(!streaming){
+          await head.streamStart({ sampleRate:16000, lipsyncType:"words", mood:"happy" },
+            ()=>{ speaking=true; }, ()=>{ speaking=false; lineMs=0; window.__lineDone=(window.__lineDone||0)+1; if(line){ try{ws.close();}catch{} } });
+          streaming=true;
+        }
+        resolve(); return;
+      }
+      if(m.type==="agent_response"){ say(m.agent_response_event?.agent_response||""); return; }
+      if(m.type==="audio"){
+        const ev=m.audio_event||{}; if(!ev.audio_base_64) return;
+        const a=pcm(ev.audio_base_64), ms=Math.round(a.length/16000*1000);
+        const w=words(ev.alignment||ev.normalized_alignment), pkt={audio:a};
+        /* each chunk is timed from zero; the avatar wants times from the start of the line */
+        if(w){ pkt.words=w.words; pkt.wtimes=w.wtimes.map(t=>t+lineMs); pkt.wdurations=w.wdurations; }
+        lineMs+=ms; try{ head.streamAudio(pkt); }catch(err){ console.warn(err); } return;
+      }
+      if(m.type==="interruption"){ lineMs=0; try{ head.streamStop(); streaming=false; }catch{} }
+    };
+    ws.onerror = ()=>reject(new Error("ws"));
+    ws.onclose = ()=>{ streaming=false; if(micOn) stopTalk(); };
+    setTimeout(()=>{ if(!ws||ws.readyState!==1) reject(new Error("ws timeout")); }, 12000);
+  });
+}
+
+const LINES = { normal:"Hi! I'm Nova, and today we are going to play Freeze together.",
+  pbm:"Pop, bop, beep! Big blue bubbles, five funny frogs, very very fast!",
+  slow:"Now... we... freeze... like... a... statue." };
+window.__say = async k => { await unlock(); window.__lineDone=0; await connect(LINES[k]||k); };
+document.querySelectorAll(".ln").forEach(b=>b.onclick=()=>window.__say(b.dataset.k));
+$("view").onclick = ()=>{ close=!close; frame(); };
+
+/* live talk: camera + mic, mic samples sent from the audio thread so the 3D drawing never delays her hearing */
+const WORKLET = `class P extends AudioWorkletProcessor{constructor(){super();this.r=sampleRate/16000;this.b=[];}
+process(i){const c=i[0]&&i[0][0];if(!c)return true;for(let k=0;k<c.length;k+=this.r)this.b.push(c[Math.floor(k)]);
+if(this.b.length>=1600){const o=new Int16Array(this.b.length);for(let k=0;k<o.length;k++)o[k]=Math.max(-1,Math.min(1,this.b[k]))*32767;this.port.postMessage(o.buffer,[o.buffer]);this.b=[];}return true;}}
+registerProcessor('p',P);`;
+async function startTalk(){
+  await unlock();
+  try{
+    micStream = await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:true, noiseSuppression:true, autoGainControl:true, channelCount:1 }, video:{ facingMode:"user" } });
+  }catch(e){
+    try{ micStream = await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:true, noiseSuppression:true } }); }
+    catch{ $("camhint").textContent="Mic is blocked here. Use the line buttons."; return; }
+  }
+  const v=$("video"); if(micStream.getVideoTracks().length){ v.srcObject=micStream; v.play().catch(()=>{}); $("camhint").style.display="none"; }
+  try{ await connect(); }catch{ $("camhint").textContent="Her voice could not connect."; return; }
+  micCtx = new (window.AudioContext||window.webkitAudioContext)();
+  await micCtx.audioWorklet.addModule(URL.createObjectURL(new Blob([WORKLET],{type:"application/javascript"})));
+  const src = micCtx.createMediaStreamSource(new MediaStream(micStream.getAudioTracks()));
+  const node = new AudioWorkletNode(micCtx, "p");
+  node.port.onmessage = ev => {
+    if(!ws||ws.readyState!==1) return;
+    const u8=new Uint8Array(speaking ? new Int16Array(ev.data.byteLength/2).buffer : ev.data);   /* silence while she talks: no echo loop */
+    let bin=""; for(let i=0;i<u8.length;i++) bin+=String.fromCharCode(u8[i]);
+    ws.send(JSON.stringify({ user_audio_chunk:btoa(bin) }));
+  };
+  src.connect(node); micNode={src,node};
+  micOn=true; $("talk").classList.add("live"); $("talk").textContent="Stop";
+}
+function stopTalk(){
+  try{ micNode?.node.disconnect(); micNode?.src.disconnect(); }catch{} micNode=null;
+  try{ micCtx?.close(); }catch{} micCtx=null;
+  micStream?.getTracks().forEach(t=>t.stop()); micStream=null; $("video").srcObject=null; $("camhint").style.display="";
+  micOn=false; $("talk").classList.remove("live"); $("talk").textContent="Talk";
+  try{ ws?.close(); }catch{}
+}
+$("talk").onclick = ()=> micOn ? stopTalk() : startTalk();
+
+load().catch(e=>{ $("err").textContent = "Her 3D file did not load: "+String(e?.message||e).slice(0,160); });
+</script>
+</body>
+</html>

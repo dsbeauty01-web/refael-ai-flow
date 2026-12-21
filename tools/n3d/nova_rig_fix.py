@@ -61,16 +61,19 @@ idx = {n.get('name'): i for i, n in enumerate(j['nodes'])}
 joints = list(j['skins'][0]['joints'])
 
 # real eye centres from the eyeLook shapes (vertices that move most when the eye looks up)
-mesh_node = next(i for i, n in enumerate(j['nodes']) if 'mesh' in n and 'skin' in n)
+mesh_node = next(i for i, n in enumerate(j['nodes']) if 'mesh' in n and 'skin' in n and 'targetNames' in (j['meshes'][n['mesh']].get('extras') or {}))
 Mmesh = W[mesh_node]
 m = j['meshes'][j['nodes'][mesh_node]['mesh']]; tn = m['extras']['targetNames']
 eye_pos = {}
 for side, shape in (('LeftEye', 'eyeLookUpLeft'), ('RightEye', 'eyeLookUpRight')):
     pts = []
     for pr in m['primitives']:
+        if shape not in tn: continue
         P = rd(pr['attributes']['POSITION']); D = rd(pr['targets'][tn.index(shape)]['POSITION'])
         mag = np.linalg.norm(D, axis=1)
         if mag.max() > 1e-6: pts.append(P[mag > 0.5 * mag.max()])
+    if not pts:  # no eyeLook shapes (e.g. a baked Blender rig): the eye bone already sits at the eye centre
+        eye_pos[side] = W[idx[side]][:3, 3].copy() if side in idx else None; continue
     c = np.vstack(pts).mean(0)
     eye_pos[side] = (Mmesh @ np.r_[c, 1])[:3]
 
@@ -89,7 +92,7 @@ for i in joints:
     else:
         Q[i] = Rr
 for side in ('LeftEye', 'RightEye'):
-    if side in idx:
+    if side in idx and eye_pos.get(side) is not None:
         i = idx[side]; pos[i] = eye_pos[side]; Q[i] = unit(RW[ridx[side]][:3, :3])
 
 rebuilt = set(joints) | {idx[s] for s in ('LeftEye', 'RightEye') if s in idx}

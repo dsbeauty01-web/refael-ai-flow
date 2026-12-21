@@ -117,6 +117,7 @@
 <div id="stage"><div id="avatar"></div></div>
 <div id="floor"></div>
 
+<div id="credit" style="position:fixed;left:8px;bottom:6px;z-index:9;font:11px system-ui;color:#fff8;pointer-events:none;display:none">Ellie by Blender Studio (CC-BY 4.0)</div>
 <div class="top">
   <div class="brand"><span class="dot" id="dot"></span><span>Nova</span></div>
   <div class="status" id="status">warming up</div>
@@ -170,9 +171,12 @@ const AGENT_ID = "agent_9201ma6vqpmcfv2vz107b8h4hs1d";
 /* ?char=shino picks the free anime girl (CC0 VRoid sample, recolored to Nova's pink hair + purple top);
    default stays Nova. The old sample loads only if the chosen file fails. */
 const CHAR = new URLSearchParams(location.search).get("char");
+if (CHAR === "ellie") document.addEventListener("DOMContentLoaded", ()=>{ const c=document.getElementById("credit"); if(c) c.style.display="block"; });
 /* ?char=vgirl: pixiv's free sample VRoid girl (three-vrm-girl; VRoid Hub license: company commercial use, edits and
-   redistribution allowed, no credit needed), hair recolored to Nova pink, purple top. */
-const AVATARS = CHAR === "shino" ? [ "shino.glb", "nova.glb" ] : CHAR === "vgirl" ? [ "vgirl.glb", "nova.glb" ] : [ "nova.glb", "nova-test.glb" ];
+   redistribution allowed, no credit needed), hair recolored to Nova pink, purple top.
+   ?char=ellie: Ellie from Blender Studio's "Sprite Fright" (CC-BY 4.0, credit shown on the page), face rig baked to
+   visemes + ARKit shapes in Blender (tools/n3d/ellie_bake.py), pink hair, purple top. */
+const AVATARS = CHAR === "shino" ? [ "shino.glb", "nova.glb" ] : CHAR === "vgirl" ? [ "vgirl.glb", "nova.glb" ] : CHAR === "ellie" ? [ "ellie.glb", "nova.glb" ] : [ "nova.glb", "nova-test.glb" ];
 
 const $ = id => document.getElementById(id);
 const boot=$("boot"), bootbar=$("bootbar"), booterr=$("booterr");
@@ -200,6 +204,7 @@ async function loadAvatar(){
     lightAmbientColor: 0xfff1e6, lightAmbientIntensity: 0.85,
     lightDirectColor: 0xffe6cc, lightDirectIntensity: 3.2, lightDirectPhi: 0.9, lightDirectTheta: 2,
     lightSpotColor: 0xc9b6ff, lightSpotIntensity: 9, lightSpotPhi: 0.5, lightSpotTheta: 4.2, lightSpotDispersion: 1.2,
+    ...(CHAR === "ellie" ? { /* ELLIE_LIGHT: her bright film colours wash out under the Nova lights */ lightAmbientIntensity: 0.8, lightDirectIntensity: 1.1, lightSpotIntensity: 0.6 } : {}),
     statsNode: null,
     cameraRotateEnable: false,
     cameraPanEnable: false,
@@ -214,6 +219,7 @@ async function loadAvatar(){
       restyle();
       fixMouthShapes();
       fixLook(head);
+      if (CHAR === "ellie") try{ head.renderer.toneMapping = 0; head.scene.environmentIntensity = 0.5; }catch{}  /* no ACES: keeps Ellie's film colours */
       return url;
     }catch(e){ lastErr=e; }
   }

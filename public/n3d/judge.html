@@ -117,6 +117,7 @@
 <div id="stage"><div id="avatar"></div></div>
 <div id="floor"></div>
 
+<div id="credit" style="position:fixed;left:8px;bottom:6px;z-index:9;font:11px system-ui;color:#fff8;pointer-events:none;display:none">Ellie by Blender Studio (CC-BY 4.0)</div>
 <div class="top">
   <div class="brand"><span class="dot" id="dot"></span><span>Nova</span></div>
   <div class="status" id="status">warming up</div>
@@ -129,6 +130,7 @@
   <a class="chip" href="?char=nova" style="text-decoration:none">Nova</a>
   <a class="chip" href="?char=shino" style="text-decoration:none">Shino</a>
   <a class="chip" href="?char=vgirl" style="text-decoration:none">pixiv girl</a>
+  <a class="chip" href="?char=ellie" style="text-decoration:none">Ellie</a>
 </div>
 
 <style>.bottom .row{display:none} .chips{top:44px!important;bottom:auto!important;left:10px;right:10px!important;flex-direction:row!important;flex-wrap:wrap;justify-content:center} .chips .chip{padding:6px 10px;font-size:12px}</style>
@@ -173,9 +175,12 @@ const AGENT_ID = "agent_9201ma6vqpmcfv2vz107b8h4hs1d";
 /* ?char=shino picks the free anime girl (CC0 VRoid sample, recolored to Nova's pink hair + purple top);
    default stays Nova. The old sample loads only if the chosen file fails. */
 const CHAR = new URLSearchParams(location.search).get("char");
+if (CHAR === "ellie") document.addEventListener("DOMContentLoaded", ()=>{ const c=document.getElementById("credit"); if(c) c.style.display="block"; });
 /* ?char=vgirl: pixiv's free sample VRoid girl (three-vrm-girl; VRoid Hub license: company commercial use, edits and
-   redistribution allowed, no credit needed), hair recolored to Nova pink, purple top. */
-const AVATARS = CHAR === "shino" ? [ "shino.glb", "nova.glb" ] : CHAR === "vgirl" ? [ "vgirl.glb", "nova.glb" ] : [ "nova.glb", "nova-test.glb" ];
+   redistribution allowed, no credit needed), hair recolored to Nova pink, purple top.
+   ?char=ellie: Ellie from Blender Studio's "Sprite Fright" (CC-BY 4.0, credit shown on the page), face rig baked to
+   visemes + ARKit shapes in Blender (tools/n3d/ellie_bake.py), pink hair, purple top. */
+const AVATARS = CHAR === "shino" ? [ "shino.glb", "nova.glb" ] : CHAR === "vgirl" ? [ "vgirl.glb", "nova.glb" ] : CHAR === "ellie" ? [ "ellie.glb", "nova.glb" ] : [ "nova.glb", "nova-test.glb" ];
 
 const $ = id => document.getElementById(id);
 const boot=$("boot"), bootbar=$("bootbar"), booterr=$("booterr");
@@ -203,6 +208,7 @@ async function loadAvatar(){
     lightAmbientColor: 0xfff1e6, lightAmbientIntensity: 0.85,
     lightDirectColor: 0xffe6cc, lightDirectIntensity: 3.2, lightDirectPhi: 0.9, lightDirectTheta: 2,
     lightSpotColor: 0xc9b6ff, lightSpotIntensity: 9, lightSpotPhi: 0.5, lightSpotTheta: 4.2, lightSpotDispersion: 1.2,
+    ...(CHAR === "ellie" ? { /* ELLIE_LIGHT: her bright film colours wash out under the Nova lights */ lightAmbientIntensity: 0.8, lightDirectIntensity: 1.1, lightSpotIntensity: 0.6 } : {}),
     statsNode: null,
     cameraRotateEnable: false,
     cameraPanEnable: false,
@@ -482,7 +488,7 @@ document.querySelectorAll(".chip").forEach(b=>{
   try{
     await loadAvatar();
     window.__loadMs = Math.round(performance.now()-t0);
-    try{ if(CHAR==="vgirl") head.setView("upper",{ cameraDistance:-0.8, cameraY:0 }); else head.setView("head",{ cameraDistance:-0.3, cameraY:0.03 }); }catch{}  /* face fills the screen, mouth above the caption */
+    try{ if(CHAR==="ellie"){ head.renderer.toneMapping = 0; head.scene.environmentIntensity = 0.5; /* no ACES, softer room light: keeps her film colours, no glowing lip line */ head.setView("upper",{ cameraDistance:-0.6, cameraY:0.0 }); } else if(CHAR==="vgirl") head.setView("upper",{ cameraDistance:-0.8, cameraY:0 }); else head.setView("head",{ cameraDistance:-0.3, cameraY:0.03 }); }catch{}  /* face fills the screen, mouth above the caption */
     boot.classList.add("gone");
     setStatus("tap anywhere to start","");
     hint.textContent="Tap a line: she says it. Watch the lips, and that they close when she stops.";

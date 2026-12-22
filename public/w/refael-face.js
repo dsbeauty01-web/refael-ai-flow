@@ -170,6 +170,34 @@ button,a{-webkit-tap-highlight-color:transparent}
     input.placeholder = T.ph; input.setAttribute('aria-label', T.ph); const ta = noteBox.querySelector('textarea'); ta.placeholder = T.note; ta.setAttribute('aria-label', T.note); noteBox.querySelector('button').textContent = T.noteSend;
     fab.setAttribute('aria-label', T.open(nm())); }
   new MutationObserver(() => { const h = langNow(); if (h !== HE && !S.turns.length){ HE = h; log.textContent = ''; if (S.open) intro(); } applyLook(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang', 'class', 'data-theme'] });
+  /* DODGE (2026-12-22, docs/WIDGET-RULES.md rule 1): never cover buy/cart/checkout/WhatsApp buttons or any fixed/sticky bottom bar.
+     Lift the face (and the open sheet) above any fixed/sticky bar found under it. data-dodge="0" on the script = off. */
+  (function dodge(){
+    const me = document.currentScript || document.querySelector('script[src*="refael-face"]');
+    if (me && me.getAttribute('data-dodge') === '0') return;
+    const st = document.createElement('style');
+    st.textContent = '.wrap{transition:transform .25s ease;transform:translateY(calc(-1 * var(--lift,0px))) scale(var(--dz,1));transform-origin:bottom right}.wrap.rtl{transform-origin:bottom left}.wrap.sheet .panel{max-height:min(70dvh,calc(100dvh - var(--lift,0px) - 24px))}';
+    root.appendChild(st);
+    const GAP = 10; let lift = 0, busy = false;
+    function barOf(el){ for (let e = el; e && e !== document.documentElement; e = e.parentElement){ if (e === host) return null; const cs = getComputedStyle(e);
+      if (cs.position === 'fixed' || cs.position === 'sticky'){ if (cs.visibility === 'hidden' || cs.display === 'none' || +cs.opacity === 0) return null; const r = e.getBoundingClientRect(), vh = innerHeight;
+        return (r.height > 0 && r.height < vh * 0.45 && r.bottom > vh * 0.55) ? r : null; } } return null; }
+    function measure(){ busy = false; const vh = innerHeight, kb = window.visualViewport ? Math.max(0, vh - visualViewport.height - visualViewport.offsetTop) : 0;
+      if (kb > 60){ wrap.style.setProperty('--lift', '0px'); return; }
+      const tgt = S.open ? panel : fab; if (!tgt || tgt.hidden) return; const r = tgt.getBoundingClientRect(); if (!r.width) return;
+      const hTop = r.top + lift, hBot = Math.min(vh, r.bottom + lift); let need = 0; const pe = host.style.pointerEvents; host.style.pointerEvents = 'none';
+      for (let i = 0; i < 5; i++){ const x = r.left + (r.width * (i + 0.5)) / 5; for (let j = 0; j < 7; j++){ const y = hTop + ((vh - 2 - hTop) * j) / 6;
+        const els = document.elementsFromPoint(x, Math.max(0, Math.min(vh - 1, y))); for (const el of els){ if (el === host) continue; const b = barOf(el); if (b){ need = Math.max(need, vh - b.top + GAP); break; } } } }
+      host.style.pointerEvents = pe; lift = Math.max(0, Math.round(need - (vh - hBot)));
+      const dz = (!S.open && lift > 0 && hTop - lift < vh * 0.35) ? 0.7 : 1;
+      wrap.style.setProperty('--lift', lift + 'px'); wrap.style.setProperty('--dz', dz); window.RF_DODGE = { lift, dz, need }; }
+    let last = 0; function soon(){ if (busy) return; busy = true; const w = Math.max(0, 150 - (Date.now() - last)); setTimeout(() => { last = Date.now(); requestAnimationFrame(measure); }, w); }
+    addEventListener('scroll', soon, { passive: true }); addEventListener('resize', soon); if (window.visualViewport) visualViewport.addEventListener('resize', soon);
+    const mo = new MutationObserver(soon); const startMo = () => mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden'] });
+    if (document.body) startMo(); else addEventListener('DOMContentLoaded', startMo);
+    new MutationObserver(soon).observe(panel, { attributes: true, attributeFilter: ['class'] }); new MutationObserver(soon).observe(fab, { attributes: true, attributeFilter: ['hidden'] });
+    let n = 0; const iv = setInterval(() => { soon(); if (++n > 12) clearInterval(iv); }, 1000); soon(); window.RF_REDODGE = soon;
+  })();
 
   /* ── the face: two stacked pictures per view; the new mouth fades in ON TOP of the old one (never see-through = no flash) ── */
   const views = [...root.querySelectorAll('.face')].map(el => {

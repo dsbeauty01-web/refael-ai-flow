@@ -30,10 +30,15 @@ html,body{margin:0;height:100%;overflow:hidden;background:#f3e9f7}
   window.addEventListener('message', e => { if (e.origin !== location.origin || !e.data || e.data.rf !== 'dh') return; const M = window.Module; if (!M || !M._setAudioBuffer) return;
     if (e.data.t === 'wav'){ const v = new Uint8Array(e.data.buf), p = M._malloc(v.byteLength); M.HEAPU8.set(v, p); M._setAudioBuffer(p, v.byteLength); M._free(p); }
     else if (e.data.t === 'clear'){ try { M._clearAudio(); } catch (x) {} } });
+  /* body bank (2026-12-22): the page runs 3 of these frames on one thread; a clip not on screen is paused so the shown one keeps full speed */
+  window.addEventListener('message', e => { if (e.origin !== location.origin || !e.data || e.data.rf !== 'dh' || e.data.t !== 'pause') return;
+    window.__dhPause = !!e.data.on; try { const v = (typeof videoProcessor !== 'undefined' && videoProcessor && videoProcessor.video) || document.querySelector('video'); if (v) { if (window.__dhPause) v.pause(); else v.play().catch(() => {}); } } catch (x) {} });
+  window.addEventListener('load', () => { try { const orig = window.processVideoFrames; if (typeof orig !== 'function') return;
+    window.processVideoFrames = function (t) { if (window.__dhPause) { requestAnimationFrame(window.processVideoFrames); return; } return orig.apply(this, arguments); }; } catch (x) {} });
   setTimeout(() => { if (!ready) up({ t: 'slow' }); }, 15000);
 })();
 </script>
 <script src="js/pako.min.js"></script><script src="js/DHLiveMini.js"></script><script src="js/MiniMateLoader.js"></script><script src="js/MiniLive2.js"></script>
-<script>/* Nova: pick the character folder by ?c= (waist or head), before the runtime starts its first video task */
-(() => { const c = new URLSearchParams(location.search).get('c') === 'head' ? 'head' : 'waist'; const d = '../../n3d/dhn/' + c + '/'; CONFIG.videoSrc = d + '01.mp4'; CONFIG.dataSrc = d + 'combined_data.json.gz'; })();</script>
+<script>/* Nova: pick the character folder by ?c= (waist, head, or the body bank: listen, talk, celebrate), before the runtime starts its first video task */
+(() => { const q = new URLSearchParams(location.search).get('c'), c = ['head', 'waist', 'listen', 'talk', 'celebrate'].includes(q) ? q : 'waist'; const d = '../../n3d/dhn/' + c + '/'; CONFIG.videoSrc = d + '01.mp4'; CONFIG.dataSrc = d + 'combined_data.json.gz'; })();</script>
 </body></html>

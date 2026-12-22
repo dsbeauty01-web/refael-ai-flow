@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow">
+<title>Real Nova test</title>
+<style>
+:root{--bg:#1b1430;--card:#2a2046;--ink:#fff;--mut:#cbbde6;--pink:#ff7ac0;--violet:#8b5cf6}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.top{position:relative;height:52vh;max-height:560px;background:#f3e9f7;overflow:hidden}
+.top iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.badge{position:absolute;left:12px;top:calc(env(safe-area-inset-top,0px) + 10px);background:rgba(27,20,48,.75);padding:4px 10px;border-radius:999px;font-size:13px}
+.bot{padding:16px max(16px,env(safe-area-inset-left,0px)) 24px;display:flex;flex-direction:column;gap:12px;max-width:520px;margin:0 auto}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+button{flex:1;min-width:140px;padding:14px 12px;border:0;border-radius:14px;font:600 16px system-ui;color:#fff;background:var(--violet);cursor:pointer}
+button.pink{background:var(--pink)}button.ghost{background:var(--card);color:var(--mut)}button[disabled]{opacity:.5}
+.st{color:var(--mut);font-size:14px;min-height:20px}
+.log{background:var(--card);border-radius:12px;padding:10px 12px;font-size:14px;min-height:60px;max-height:22vh;overflow:auto}
+.log p{margin:4px 0}.log .n{color:#ffd1ea}.log .u{color:#bfe3ff}
+.pick a{color:var(--mut);margin-right:10px}.pick a.on{color:#fff;font-weight:600}
+small{color:var(--mut)}
+</style></head><body>
+<div class="top"><iframe id="f" title="Nova" allow="autoplay"></iframe><div class="badge" id="badge">loading Nova…</div></div>
+<div class="bot">
+  <div class="pick"><a href="?c=waist" id="pw">Waist-up</a><a href="?c=head" id="ph">Close-up</a></div>
+  <div class="row"><button id="talk" class="pink" disabled>Talk to Nova</button><button id="line" disabled>Play test line</button></div>
+  <div class="st" id="st">Getting her face ready…</div>
+  <div class="log" id="log"></div>
+  <small>No GPU: her face runs on this phone. The small red mark is the free engine's logo.</small>
+</div>
+<script>
+(() => {
+  const AGENT = 'agent_9201ma6vqpmcfv2vz107b8h4hs1d', LEAD = 0.14;
+  const C = new URLSearchParams(location.search).get('c') === 'head' ? 'head' : 'waist';
+  document.getElementById(C === 'head' ? 'ph' : 'pw').classList.add('on');
+  const f = document.getElementById('f'), st = document.getElementById('st'), badge = document.getElementById('badge'), log = document.getElementById('log');
+  const talkB = document.getElementById('talk'), lineB = document.getElementById('line');
+  f.src = '/w/dh/nova.html?c=' + C;
+  let ready = false;
+  const say = (cls, t) => { const p = document.createElement('p'); p.className = cls; p.textContent = t; log.appendChild(p); log.scrollTop = 1e9; };
+  window.addEventListener('message', e => { if (e.source !== f.contentWindow || !e.data || e.data.rf !== 'dh') return; const m = e.data;
+    if (m.t === 'ready' && !ready){ ready = true; badge.textContent = 'Nova'; st.textContent = 'Ready. Tap "Talk to Nova" and say hi.'; talkB.disabled = false; lineB.disabled = false; window.__dhReady = true; }
+    else if (m.t === 'perf'){ window.__dhPerf = m; }
+    else if (m.t === 'error' || m.t === 'slow'){ if (!ready) st.textContent = 'Her face is slow to load on this phone (' + m.t + '). Wait a little or reload.'; } });
+
+  /* WAV pieces to the face engine, handed over as each piece starts to play */
+  function wav(parts, n){ const b = new Uint8Array(44 + n), v = new DataView(b.buffer), w = (o, t) => { for (let i = 0; i < t.length; i++) b[o + i] = t.charCodeAt(i); };
+    w(0,'RIFF'); v.setUint32(4,36+n,true); w(8,'WAVEfmt '); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true); v.setUint32(24,16000,true); v.setUint32(28,32000,true); v.setUint16(32,2,true); v.setUint16(34,16,true); w(36,'data'); v.setUint32(40,n,true);
+    let o = 44; for (const p of parts){ b.set(p, o); o += p.length; } return b.buffer; }
+  let AC = null, playAt = 0, srcs = [], seg = null, talkUntil = 0;
+  const audio = () => { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); return AC; };
+  function feed(pcm, t){ if (!ready) return; if (seg && !seg.sent){ seg.parts.push(pcm); seg.n += pcm.length; return; }
+    const s = seg = { parts: [pcm], n: pcm.length, sent: false };
+    setTimeout(() => { s.sent = true; const buf = wav(s.parts, s.n); try { f.contentWindow.postMessage({ rf: 'dh', t: 'wav', buf }, location.origin, [buf]); } catch (e) {} }, Math.max(0, (t - AC.currentTime) * 1000 - 40)); }
+  function playPcm(raw){ const ac = audio(), n = raw.length >> 1; if (!n) return;
+    const fl = new Float32Array(n); for (let i = 0; i < n; i++){ let v = raw[2*i] | (raw[2*i+1] << 8); if (v > 32767) v -= 65536; fl[i] = v / 32768; }
+    const b = ac.createBuffer(1, n, 16000); b.getChannelData(0).set(fl); const src = ac.createBufferSource(); src.buffer = b; src.connect(ac.destination);
+    const t = Math.max(ac.currentTime + LEAD, playAt); src.start(t); feed(raw, t); playAt = t + n / 16000; srcs.push(src); talkUntil = performance.now() + (playAt - ac.currentTime) * 1000; }
+  function stopAudio(){ for (const s of srcs){ try { s.stop(); } catch (e) {} } srcs = []; playAt = 0; seg = null; try { f.contentWindow.postMessage({ rf: 'dh', t: 'clear' }, location.origin); } catch (e) {} }
+
+  /* test line: the saved voice take, played in 0.25 s pieces exactly like a live reply */
+  lineB.onclick = async () => { audio(); stopAudio(); st.textContent = 'Playing a test line…';
+    const ab = await (await fetch('lips3/take.wav')).arrayBuffer(); const raw = new Uint8Array(ab, 44); const step = 8000;
+    for (let i = 0; i < raw.length; i += step) playPcm(raw.slice(i, Math.min(raw.length, i + step)));
+    window.__lineStart = performance.now(); };
+  window.__playLine = () => lineB.onclick();
+
+  /* live talk: mic -> Nova's voice agent -> her voice plays and moves the lips */
+  let ws = null, mic = null;
+  talkB.onclick = async () => { if (ws){ hang(); return; } audio();
+    let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }); } catch (e) { st.textContent = 'Please allow the microphone to talk to Nova.'; return; }
+    ws = new WebSocket('wss://api.elevenlabs.io/v1/convai/conversation?agent_id=' + AGENT); talkB.textContent = 'Stop'; st.textContent = 'Connecting…';
+    ws.onopen = () => ws.send(JSON.stringify({ type: 'conversation_initiation_client_data' }));
+    ws.onclose = () => { if (ws){ hang(); } };
+    ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+      if (m.type === 'conversation_initiation_metadata') st.textContent = 'Listening. Say hi to Nova!';
+      else if (m.type === 'ping') ws.send(JSON.stringify({ type: 'pong', event_id: m.ping_event.event_id }));
+      else if (m.type === 'audio' && m.audio_event && m.audio_event.audio_base_64){ const bin = atob(m.audio_event.audio_base_64), raw = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) raw[i] = bin.charCodeAt(i); playPcm(raw); }
+      else if (m.type === 'interruption') stopAudio();
+      else if (m.type === 'agent_response'){ const t = (m.agent_response_event.agent_response || '').trim(); if (t) say('n', 'Nova: ' + t); }
+      else if (m.type === 'user_transcript'){ const t = (m.user_transcription_event.user_transcript || '').trim(); if (t) say('u', 'You: ' + t); } };
+    const mc = new (window.AudioContext || window.webkitAudioContext)(), node = mc.createMediaStreamSource(stream), proc = mc.createScriptProcessor(2048, 1, 1), z = mc.createGain(); z.gain.value = 0;
+    const ratio = mc.sampleRate / 16000; let acc = 0;
+    proc.onaudioprocess = e => { if (!ws || ws.readyState !== 1) return; const x = e.inputBuffer.getChannelData(0), out = [], hers = performance.now() < talkUntil + 250;
+      for (let i = 0; i < x.length; i++){ acc += 1; if (acc >= ratio){ acc -= ratio; out.push(hers ? 0 : x[i]); } }
+      const b = new Uint8Array(out.length * 2); for (let i = 0; i < out.length; i++){ const v = Math.max(-1, Math.min(1, out[i])) * 32767 | 0; b[2*i] = v & 255; b[2*i+1] = (v >> 8) & 255; }
+      let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192)); ws.send(JSON.stringify({ user_audio_chunk: btoa(s) })); };
+    node.connect(proc); proc.connect(z); z.connect(mc.destination); mic = { stream, mc, proc }; };
+  function hang(){ const w = ws; ws = null; try { w && w.close(); } catch (e) {} stopAudio(); if (mic){ try { mic.proc.disconnect(); mic.stream.getTracks().forEach(t => t.stop()); mic.mc.close(); } catch (e) {} mic = null; } talkB.textContent = 'Talk to Nova'; st.textContent = 'Ready. Tap "Talk to Nova" and say hi.'; }
+})();
+</script>
+</body></html>

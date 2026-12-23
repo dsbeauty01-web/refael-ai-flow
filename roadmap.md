@@ -1,13 +1,5 @@
-# Theme and shared rules — step 1
-- [ ] Apply light theme, fonts, primary buttons, remove glow and scroll effects.
-- [ ] Apply video frames, posters, preload and below-video captions.
-- [ ] Update phone navigation and two-language selection; preserve Hebrew RTL.
-- [ ] Verify desktop and phone preview; leave unpublished.
-- [ ] Hide Lovable badge — blocked: requires editor role on Pro or higher.
-- [ ] HTTP 301 redirects — blocked: Lovable hosting does not support path redirect rules; implement browser navigation fallback.
-
-# AI presenters sales page
-- [ ] Build bilingual /ai-presenters with the approved $99 offer and register its route.
-- [ ] Update /content offer and add its full-comparison link.
-- [ ] Add one minimal home-page link to /ai-presenters.
-- [ ] Verify direct English URLs, 390px swipeable comparisons, media, SEO and build.
+# Hebrew HeyGen alternative landing page
+- [x] Build the Hebrew RTL page, route, exact metadata and WhatsApp actions.
+- [x] Add visible FAQs with FAQPage schema, internal links and AI disclosure.
+- [x] Add the Hebrew footer link and sitemap entry without changing other pages or prices.
+- [x] Verify the route, media, metadata, footer navigation and 390px layout in the preview.

@@ -151,6 +151,14 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://refael-ai-flow.lovable.app/content"/>
   </url>
   <url>
+    <loc>https://refael-ai-flow.lovable.app/heygen-alternative-he</loc>
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="he" href="https://refael-ai-flow.lovable.app/heygen-alternative-he"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://refael-ai-flow.lovable.app/heygen-alternative-he"/>
+  </url>
+  <url>
     <loc>https://refael-ai-flow.lovable.app/lab</loc>
     <lastmod>2026-12-02</lastmod>
     <changefreq>monthly</changefreq>

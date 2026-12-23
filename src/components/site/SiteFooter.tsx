@@ -22,6 +22,7 @@ export default function SiteFooter() {
     { to: '/', label: pick('עמוד הבית', 'Home', 'หน้าแรก') },
     { to: '/#how', label: pick('איך זה עובד', 'How it works', 'ทำงานอย่างไร') },
     { to: '/content', label: pick('תוכן וידאו AI', 'AI video content', 'AI video content') },
+    { to: '/heygen-alternative-he', label: 'חלופה ל HeyGen בעברית' },
     { to: '/lab', label: pick('המעבדה', 'Our lab', 'Our lab') },
     { to: '/about', label: pick('אודות', 'About', 'About') },
   ];

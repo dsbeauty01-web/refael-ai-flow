@@ -440,7 +440,7 @@ async function loadCombinedData() {
         console.log('JSON data loaded successfully:', dataSets.length, 'sets.');
 
         // 将 dataSets 的内容逆序并加到原列表后面
-        dataSets = dataSets.concat(dataSets.slice().reverse());
+        if (!CONFIG.forwardOnly) dataSets = dataSets.concat(dataSets.slice().reverse());   // forwardOnly: a clip that already ends where it starts plays forward only (hands never run backwards)
         console.log('DataSets after adding reversed content:', dataSets.length, 'sets.');
 
         // 提取 objData
@@ -731,7 +731,7 @@ async function processVideoFrames() {
         }
         // console.log("currentFrameIndex", currentFrameIndex, videoProcessor.video.currentTime);
 
-        processDataSet(currentFrameIndex);
+        processDataSet(currentFrameIndex % dataSets.length);
 
         if (CONFIG.showFPS) {
             frameTimes.push(currentTime);

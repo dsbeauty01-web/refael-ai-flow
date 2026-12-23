@@ -1,5 +1,5 @@
 # rnd.py helpers: room, light, camera. exec after opening scene.blend
-import bpy, math, random, time, sys
+import bpy, math, random, time, sys, os
 from mathutils import Vector, Matrix
 S=bpy.context.scene; rig=bpy.data.objects['RIG-Ellie']; pb=rig.pose.bones
 def aim(o,t): o.rotation_euler=(Vector(t)-o.location).to_track_quat('-Z','Y').to_euler()
@@ -46,6 +46,11 @@ for n,l,e,s,col in (('K',(-1.5,-3.0,2.3),120,1.3,(1,.93,.85)),('F',(1.9,-3.0,1.4
     d=bpy.data.lights.new(n,'AREA'); d.energy=e; d.size=s; d.color=col; o=bpy.data.objects.new(n,d); S.collection.objects.link(o); o.location=l; aim(o,(0,0,.8) if n!='Top' else (0,.6,0))
 w=bpy.data.worlds.new('W'); S.world=w; b=w.node_tree.nodes['Background']; b.inputs[0].default_value=(.8,.68,1,1); b.inputs[1].default_value=.25
 cam=bpy.data.objects.new('C',bpy.data.cameras.new('C')); S.collection.objects.link(cam); cam.location=(.12,-3.95,.95); cam.data.lens=74; cam.data.sensor_fit='VERTICAL'; cam.data.sensor_height=36; aim(cam,(0,0,.665)); S.camera=cam
+CL=cam.location.copy(); CR=cam.rotation_euler.copy()
+def shot(close):
+    if close: cam.location=(.02,-3.0,1.04); cam.data.lens=104; aim(cam,(-.035,0,.93)); cam.data.dof.focus_distance=2.95
+    else: cam.location=CL; cam.rotation_euler=CR; cam.data.lens=74; cam.data.dof.focus_distance=3.9
+CLOSE=lambda f: f<=47 or f>=239
 cam.data.dof.use_dof=True; cam.data.dof.focus_distance=3.9; cam.data.dof.aperture_fstop=3.5
 SC=bpy.data.objects['GEO-ellie_hair_cut.scalp']; SC0=SC.matrix_world.copy(); hb=pb['DEF-Head_Top']; HI=hb.bone.matrix_local.inverted()
 EYT=pb['MSTR-TGT-Eyes']; TL,TR=pb['TGT-Eye.L'],pb['TGT-Eye.R']; EL,ER=pb['ROOT-Eye.L'],pb['ROOT-Eye.R']; SP=float(__import__('os').environ.get('SP','17'))

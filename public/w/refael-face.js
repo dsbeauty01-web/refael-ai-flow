@@ -28,7 +28,14 @@
   const IN_IL = (() => { try { if (/^Asia\/(Jerusalem|Tel_Aviv)$/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || '')) return true; } catch (e) {}
     try { return [].concat(navigator.languages || [], navigator.language || []).some(l => /^(he|iw)\b/i.test(l)); } catch (e) { return false; } })();
   const pickedLang = () => { const q = D.lang || QS.get('lang'); if (q) return q; try { return localStorage.getItem('refael_lang') || ''; } catch (e) { return ''; } };
-  const langNow = () => { const p = pickedLang(); return p ? /^he/i.test(p) : IN_IL; };
+  /* 2026-12-23 (Refael): the language follows the visitor's LOCATION, read from the address they connect from. The site's own host answers
+     /cdn-cgi/trace with the country (loc=IL); no outside service, nothing stored about the address. Order: an explicit choice (toggle,
+     ?lang=) > Israel or a Hebrew browser = Hebrew > everyone else English. If the country does not arrive in 1.5 s: the time-zone rule. ?rf-loc=IL tests it. */
+  let LOC = (QS.get('rf-loc') || '').toUpperCase();
+  const HE_BROWSER = (() => { try { return [].concat(navigator.languages || [], navigator.language || []).some(l => /^(he|iw)\b/i.test(l)); } catch (e) { return false; } })();
+  const inIL = () => LOC ? LOC === 'IL' : IN_IL;
+  const whereAmI = () => LOC ? Promise.resolve() : Promise.race([fetch('/cdn-cgi/trace', { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(x => { const m = /^loc=([A-Z]{2})$/m.exec(x); if (m && m[1] !== 'XX') LOC = m[1]; }).catch(() => {}), new Promise(r => setTimeout(r, 1500))]);
+  const langNow = () => { const p = pickedLang(); return p ? /^he/i.test(p) : (inIL() || HE_BROWSER); };
   /* Where the visitor came from (2026-12-20): ?src=, utm_campaign, utm_content or utm_source, kept for the whole visit.
      heygen = a post with an AI presenter video; avatar = a post about talking avatars for businesses; anything else = default. */
   const SEG = (() => { let s = ''; const raw = ['src', 'utm_campaign', 'utm_content', 'utm_source'].map(k => QS.get(k) || '').join(' ').toLowerCase();
@@ -270,7 +277,7 @@ button,a{-webkit-tap-highlight-color:transparent}
   }
   function stopAudio(){ for (const s of srcs){ try { s.stop(); } catch (e) {} } srcs = []; playAt = 0; S.track = []; S.talkUntil = 0; so = 0; dhClear(); }
   let talkOn = false;
-  (function lips(){ requestAnimationFrame(lips); const pn = performance.now(), talk = S.open && !S.muted && !!AC && playAt - AC.currentTime > 0 && pn < S.talkUntil + 80;
+  (function lips(){ requestAnimationFrame(lips); const pn = performance.now(), talk = !!(S.open || S.hiOn) && !S.muted && !!AC && playAt - AC.currentTime > 0 && pn < S.talkUntil + 80;
     if (talk !== talkOn){ talkOn = talk; pic.classList.toggle('talk', talk); setState(talk ? T.talking : S.mic ? T.listening : Date.now() < S.waitUntil ? T.think : ''); }
     if (!AC || !S.shapes.length) return; const now = AC.currentTime; let cur = null;
     while (S.track.length && S.track[0][0] <= now) cur = S.track.shift();
@@ -312,7 +319,7 @@ button,a{-webkit-tap-highlight-color:transparent}
   const SEG_NOTE = { heygen: ' The visitor came from a post that showed an AI presenter video (HeyGen-style). Lead with the AI presenter video service and its price; mention the other products only if they ask.',
     avatar: ' The visitor came from a post about talking AI avatars for businesses. Lead with the talking avatar assistant for their site, store or lobby, and ask what business they have.' };
   function ctxText(he, txt){ return 'The visitor is on the page ' + location.pathname + (he ? '. The visitor uses Hebrew: answer only in Hebrew.' : '. The visitor uses English: answer in English unless they write in another language.')
-    + (IN_IL ? ' They seem to be in Israel.' : ' They seem to be outside Israel.') + (SEG_NOTE[SEG] || '')
+    + (inIL() ? ' They seem to be in Israel.' : ' They seem to be outside Israel' + (LOC ? ' (country code ' + LOC + ')' : '') + '.') + (SEG_NOTE[SEG] || '')
     + (S.mic ? ' They are talking to you by voice.' : txt ? ' They are typing and reading your reply.' : ' They are typing; your reply is also spoken aloud.'); }
   function connect(){ if (S.ws) return; let got = false; S.t0 = S.t0 || Date.now(); const he = sessHe(), txt = S.muted && !S.mic; S.wsHe = he; S.wsTxt = txt;
     let w; try { w = new WebSocket('wss://api.elevenlabs.io/v1/convai/conversation?agent_id=' + encodeURIComponent(CFG.agent)); } catch (e) { fail(); return; }
@@ -379,6 +386,29 @@ button,a{-webkit-tap-highlight-color:transparent}
   function fit(){ const vv = window.visualViewport; if (!vv || !S.open || !matchMedia('(max-width:479px)').matches){ wrap.style.bottom = ''; panel.style.maxHeight = ''; return; }
     const kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop); wrap.style.bottom = kb > 60 ? kb + 'px' : ''; panel.style.maxHeight = kb > 60 ? Math.max(220, vv.height - 8) + 'px' : ''; if (kb > 60) log.scrollTop = log.scrollHeight; }
   if (window.visualViewport){ visualViewport.addEventListener('resize', fit); visualViewport.addEventListener('scroll', fit); }
+  /* HER SPOKEN HELLO (2026-12-23, Refael: "she should greet by voice"; until today it was only a written bubble).
+     One recorded line per language (voice/hi-en.mp3, hi-he.mp3), so it costs nothing per visitor. Browsers forbid sound before the
+     visitor touches the page: she tries at once, and if blocked she speaks at the first tap, click or key anywhere on the page.
+     Once per visit: again after 30 quiet minutes, or when the country changes. Never over another sound, a chat, the mic, or after "x". ?hi=1 forces it. */
+  const HI_GAP = 30 * 60000; let hiState = 'idle', hiPcm = null;
+  const hiHeard = () => { if (QS.get('hi') === '1') return false; try { const o = JSON.parse(localStorage.getItem('rf-vhi') || 'null'); return !!o && Date.now() - o.t < HI_GAP && (!LOC || !o.loc || o.loc === LOC); } catch (e) { return false; } };
+  const hiMark = () => { try { localStorage.setItem('rf-vhi', JSON.stringify({ t: Date.now(), loc: LOC })); } catch (e) {} };
+  const hiBusy = () => S.muted || S.dismissed || S.mic || S.turns.some(t => t[0] === 'u') || Date.now() < S.waitUntil || document.hidden;
+  const pageSound = () => [...document.querySelectorAll('video,audio')].some(m => !m.paused && !m.muted && m.volume > 0 && !m.ended);
+  async function hiLoad(){ const l = HE ? 'he' : 'en'; if (hiPcm && hiPcm.l === l) return hiPcm; const b = await (await fetch(BASE + 'voice/hi-' + l + '.mp3')).arrayBuffer();
+    const oc = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 16000, 16000), d = await new Promise((ok, no) => { const p = oc.decodeAudioData(b, ok, no); if (p && p.then) p.then(ok, no); });
+    const f = d.getChannelData(0), u = new Uint8Array(f.length * 2); for (let i = 0; i < f.length; i++){ const v = Math.max(-1, Math.min(1, f[i])) * 32767 | 0; u[2 * i] = v & 255; u[2 * i + 1] = (v >> 8) & 255; } return hiPcm = { l, u }; }
+  function hiPlay(){ if (hiState === 'done' || !hiPcm || hiBusy() || pageSound() || !AC || AC.state !== 'running') return false;
+    hiState = 'done'; hiMark(); hiOff(); loadMouths(); S.hiOn = true; const u = hiPcm.u;
+    for (let o = 0; o < u.length; o += 16000){ let s = ''; const c = u.subarray(o, o + 16000); for (let i = 0; i < c.length; i += 8192) s += String.fromCharCode.apply(null, c.subarray(i, i + 8192)); playChunk(btoa(s)); }
+    if (!S.open && hookEl.hidden){ applyLook(); bubble.textContent = (sg().hi || T.hi)(nm()); bubble.classList.add('on'); }
+    const w = setInterval(() => { if (performance.now() > S.talkUntil + 400){ clearInterval(w); S.hiOn = false; setTimeout(() => bubble.classList.remove('on'), 2500); } }, 200); return true; }
+  const HI_EV = ['pointerup', 'touchend', 'click', 'keydown'];
+  function hiTouch(){ if (hiState !== 'armed') return; audio(); setTimeout(hiPlay, 280); }      // the sound is unlocked inside the tap; 280 ms so a tap on a button acts first (a question to her wins over the hello)
+  function hiOff(){ HI_EV.forEach(e => window.removeEventListener(e, hiTouch, true)); }
+  async function voiceHi(){ if (hiState !== 'idle' || QS.get('rf-voice') === '0' || D.voice === 'off' || hiHeard()) return; hiState = 'armed'; HI_EV.forEach(e => window.addEventListener(e, hiTouch, { capture: true, passive: true }));
+    try { await hiLoad(); } catch (e) { hiState = 'done'; hiOff(); return; }
+    if (navigator.userActivation ? navigator.userActivation.hasBeenActive : false) hiTouch(); else { audio(); setTimeout(hiPlay, 200); } }      // allowed right away in some browsers
   function openPanel(auto){ if (S.open) return; S.open = true; hookEl.hidden = true; panel.classList.add('on'); fab.hidden = true; bubble.classList.remove('on'); fab.setAttribute('aria-expanded', 'true'); applyLook(); audio(); refreshWa(); intro(); loadMouths(); setTimeout(dhStart, 250); fit();
     if (auto !== true && matchMedia('(min-width:480px)').matches) setTimeout(() => input.focus(), 50); }
   function closePanel(){ if (!S.open) return; S.open = false; S.dismissed = true; try { sessionStorage.setItem('rf-x', '1'); } catch (e) {} panel.classList.remove('on'); fab.hidden = false; fab.setAttribute('aria-expanded', 'false'); applyLook(); stopAudio(); typing(false); clearTimeout(S.replyT); S.waitUntil = 0; hangup(); fit(); fab.focus(); }
@@ -420,10 +450,10 @@ button,a{-webkit-tap-highlight-color:transparent}
   $('.hook .hm').onclick = hookOpen;
   $('.hook .hm').onkeydown = e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); hookOpen(); } };
   $('.hook .hx').onclick = () => { hookEl.hidden = true; S.dismissed = true; try { sessionStorage.setItem('rf-x', '1'); } catch (e) {} };
-  const boot = () => { document.body.appendChild(host); HE = langNow(); applyLook(); loadFace().then(() => { setTimeout(greet, 2000); setTimeout(autoHook, CFG.autoMs); });
+  const where = whereAmI(); const boot = () => { document.body.appendChild(host); HE = langNow(); applyLook(); loadFace().then(() => { Promise.resolve(where).then(() => { HE = langNow(); applyLook(); setTimeout(greet, 1200); setTimeout(voiceHi, 1400); setTimeout(autoHook, CFG.autoMs); }); });
     try { const s = document.createElement('style'); s.id = 'rf-hide-wa';   // Lia sits where the floating WhatsApp/LINE pill was (Refael 2026-12-18)
       s.textContent = 'a[aria-label="Talk to us on WhatsApp"],a[aria-label="\u05d3\u05d1\u05e8\u05d5 \u05d0\u05d9\u05ea\u05e0\u05d5 \u05d1\u05d5\u05d5\u05d0\u05d8\u05e1\u05d0\u05e4"],a[aria-label="\u0e04\u0e38\u0e22\u0e01\u0e31\u0e1a\u0e40\u0e23\u0e32\u0e17\u0e32\u0e07 LINE"]{display:none!important}';
       document.head.appendChild(s); } catch (e) {} };
   if (document.body) boot(); else document.addEventListener('DOMContentLoaded', boot);
-  window.RefaelFace = { hook: autoHook, open: openPanel, close: closePanel, state: S, segment: SEG, inIsrael: IN_IL, context: () => ctxText(sessHe(), S.muted && !S.mic) };
+  window.RefaelFace = { hook: autoHook, open: openPanel, close: closePanel, state: S, segment: SEG, get inIsrael(){ return inIL(); }, get country(){ return LOC; }, get hello(){ return hiState; }, context: () => ctxText(sessHe(), S.muted && !S.mic) };
 })();

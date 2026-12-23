@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="play.css">
 <!-- 3D NOVA: no pod, no LiveKit. 3D Nova (three.js + TalkingHead) + the ElevenLabs agent through shared/nova-bridge-3d.js (same exports). -->
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/", "talkinghead": "https://cdn.jsdelivr.net/npm/@met4citizen/talkinghead@1.7.0/modules/talkinghead.mjs" } }</script>
-<style>body.s16btn .kin-yes{display:none!important}</style><script>if (new URLSearchParams(location.search).get('face') === 'dh') document.documentElement.classList.add('facedh');</script><script src="../3d/flags-3d.js"></script><!-- NOVA-AUDIT build flags (all off in the repo; the pod turns this build's on) -->
+<style>body.s16btn .kin-yes{display:none!important}</style><script>if (['dh', 'film'].includes(new URLSearchParams(location.search).get('face'))) document.documentElement.classList.add('facedh');</script><script src="../3d/flags-3d.js"></script><!-- NOVA-AUDIT build flags (all off in the repo; the pod turns this build's on) -->
 <style>
 /* ── layout ──────────────────────────────────────────────────────────────────────────────────────────────
    [ face rail | Nova's body clips ]  |  [ the child: camera + lights ]
@@ -303,7 +303,7 @@ const NOVA = { idle: '../freezegame/idle_sway.mp4', dance: ['../freezegame/dance
 const novaV = $('nova'), novaAmb = $('novaAmb'); let novaCur = '';
 function novaPlay(srcUrl, { loop = true, holdEnd = false } = {}){
   if (window.__N3D_GAME_BODY){   /* 3D NOVA: the clip's MEANING drives her 3D body; the 2D clip itself is never loaded (hidden 2D videos cost a phone two decoders) */
-    try { const nm = String(srcUrl).split('/').pop(); bodyMove(/idle/.test(nm) ? 'idle' : holdEnd || /freeze|flamingo|bear|frog|star/.test(nm) ? 'freeze' : 'dance'); } catch (_){ }
+    try { const nm = String(srcUrl).split('/').pop(); window.__novaPose = nm; bodyMove(/idle/.test(nm) ? 'idle' : holdEnd || /freeze|flamingo|bear|frog|star/.test(nm) ? 'freeze' : 'dance'); } catch (_){ }
     if (!novaAmb.src){ novaAmb.src = srcUrl; novaAmb.play().catch(() => {}); }   // the blurred room behind her: her calm idle clip, once
     return; }
   if (novaCur === srcUrl && !novaV.paused && !novaV.ended) return;
@@ -1739,6 +1739,7 @@ function roomExtDraw(){
      the 16 % strip is wall and floor only - measured 2026-11-28), and nothing (the blurred room behind) if there is none. */
   /* DH Nova: margins are mirrored only from her calm listening clip; while she dances, cheers or poses the still copy stays (ghost arm at the edge, 2026-12-22) */
   const dhH = window.__head && window.__head.kind === 'dh' ? window.__head : null;
+  if (dhH && dhH.film) return;   /* film Nova draws her whole room herself */
   if (dhH){ if (dhH.shown() !== 'listen') roomExtDraw.busyAt = performance.now();
     if (roomSnap && roomSnap.width === W && roomSnap.height === H && performance.now() - (roomExtDraw.busyAt || -1e9) < 700){
       if (c.width !== W || c.height !== H){ c.width = W; c.height = H; } const g = c.getContext('2d'); g.clearRect(0, 0, W, H); g.drawImage(roomSnap, 0, 0); return; } }

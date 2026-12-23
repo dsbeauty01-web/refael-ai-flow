@@ -72,11 +72,19 @@ elif CL=='dance1':
     N=216; s=loop('18_15',4.72,.85,N); WIDE=True; BL=[20,72,118,170,205]; M0=lambda t:(lambda k:{0:1-k,2:.8*k,1:.2*k})(max(0,math.sin(2*math.pi*(t*3-.15))))
 elif CL=='dance2':
     N=96; s=loop('15_04',109.9,.92,N); WIDE=True; BL=[30,80]; M0=lambda t:(lambda k:{0:1-k,2:.8*k,1:.2*k})(max(0,math.sin(2*math.pi*t)))
+elif CL=='poses':
+    N=4; s=hold(N); WIDE=True
+    # flamingo, bear, frog, star: hips (x, y, height, lean side, lean front), feet L/R (x, y, z, toe-out, pitch), arms L/R upper+fore directions, head (tilt, nod)
+    PO=[dict(h=(-.055,0,.69,5,4),L=(.02,.05,.36,25,55),R=(-.055,0,.086,-10,0),aL=((.92,-.12,.22),(.75,-.15,.62)),aR=((-.92,-.12,.22),(-.75,-.15,.62)),hd=(8,-3)),
+        dict(h=(0,0,.62,0,8),L=(.17,0,.086,28,0),R=(-.17,0,.086,-28,0),aL=((.80,-.35,.30),(.10,-.60,.80)),aR=((-.80,-.35,.30),(-.10,-.60,.80)),hd=(-6,4)),
+        dict(h=(0,.03,.36,0,24),L=(.21,0,.086,48,0),R=(-.21,0,.086,-48,0),aL=((.10,-.55,-.80),(-.03,-.30,-.95)),aR=((-.10,-.55,-.80),(.03,-.30,-.95)),hd=(5,-20)),
+        dict(h=(0,0,.62,0,0),L=(.27,0,.086,30,0),R=(-.27,0,.086,-30,0),aL=((.72,-.06,.62),(.70,-.08,.70)),aR=((-.72,-.06,.62),(-.70,-.08,.70)),hd=(6,-4))]
+    MP=[{2:.5,0:.5},{3:.45,2:.55},{1:.7,2:.3},{2:1.0}]; M0=lambda x: MP[int(round(x*4))]
 T=s['T']; nm=s['nm']; I=nm.index
 # calmer head
 ih,ic,ik=JN.index('Head'),JN.index('Spine1'),JN.index('Neck')
 for i in range(N):
-    if CL in('listen',): break
+    if CL in('listen','poses'): break
     b=Quaternion((1,0,0,0)).slerp(Quaternion(s['q'][i,ic]),.35); s['q'][i,ih]=np.array(Quaternion(s['q'][i,ih]).slerp(b,DAMP)); s['q'][i,ik]=np.array(Quaternion(s['q'][i,ik]).slerp(b,.35))
 rig.pose.apply_pose_from_action(A['face_excited']); rig.pose.apply_pose_from_action(A['mouth_smileclosed2'])
 for n in [b.name for b in pb if 'hair' in b.name.lower() or 'ponytail' in b.name.lower()]: pb[n].matrix_basis=Matrix()
@@ -138,6 +146,17 @@ J_=lambda i,j: Quaternion(s['q'][i,JN.index(j)]).to_matrix()
 for i in range(1,N+1):
     k=i-1; hop=0
     if CL=='cheer': tv=k/FPS; hop=-.035*math.exp(-((tv-.12)/.10)**2)+.0*tv
+    if CL=='poses':
+        p=PO[k]; hx,hy,hz,ls,lf=p['h']; TR=Matrix.Rotation(math.radians(ls),3,'Y')@Matrix.Rotation(math.radians(lf),3,'X'); setrot('MSTR-Spine_Torso',TR@rest['MSTR-Spine_Torso'].to_3x3(),i,Vector((hx,hy,hz)))
+        for b,j,a in MAP:
+            sd=b[-1]; aa=p.get('a'+sd)
+            if b=='FK-Head': rr=Matrix.Rotation(math.radians(p['hd'][0]),3,'Y')@Matrix.Rotation(math.radians(p['hd'][1]),3,'X')@rest[b].to_3x3()
+            elif aa and b[:2]=='FK' and b[-2]=='.': rr=limb(b,aa[0] if 'Upper' in b else aa[1])
+            else: rr=Matrix.Rotation(math.radians(ls*.4),3,'Y')@Matrix.Rotation(math.radians(lf*.5),3,'X')@rest[b].to_3x3()
+            setrot(b,rr,i)
+        for sd in 'LR':
+            x,y,z,to,pi_=p[sd]; setrot('IK-MSTR-Foot.'+sd,Matrix.Rotation(math.radians(to),3,'Z')@Matrix.Rotation(math.radians(pi_),3,'X')@rest['IK-MSTR-Foot.'+sd].to_3x3(),i,Vector((x,y,z)))
+        continue
     loc=Vector((s['xy'][k,0],s['xy'][k,1],.698+s['dz'][k]+hop)); setrot('MSTR-Spine_Torso',J_(k,'Hips')@rest['MSTR-Spine_Torso'].to_3x3(),i,loc)
     for b,j,a in MAP:
         r=J_(k,j)@((a@rest[b].to_3x3()) if a else rest[b].to_3x3()); r=over(b,r,i); setrot(b,r,i)
@@ -170,7 +189,9 @@ for sd in 'LR':
 bag=anim_utils.action_get_channelbag_for_slot(rig.animation_data.action,rig.animation_data.action_slot)
 for fc in bag.fcurves:
     if 'rotation_quaternion' in fc.data_path and any(k in fc.data_path for k in('FK-UpperArm','FK-Forearm','FK-Wrist')):
-        c=np.array([k.co[1] for k in fc.keyframe_points]); w=3; cc=np.concatenate([c[-w-1:-1],c,c[1:w+1]]) if CL.startswith('dance') else c; c2=ga(cc[:,None],1.0)[:,0]; c2=c2[w:-w] if CL.startswith('dance') else c2
+        c=np.array([k.co[1] for k in fc.keyframe_points]); w=3
+        if CL=='poses': break
+        cc=np.concatenate([c[-w-1:-1],c,c[1:w+1]]) if CL.startswith('dance') else c; c2=ga(cc[:,None],1.0)[:,0]; c2=c2[w:-w] if CL.startswith('dance') else c2
         for k,v in zip(fc.keyframe_points,c2): k.co[1]=v; k.interpolation='LINEAR'
         fc.update()
 for o,h in VIS: o.hide_viewport=h

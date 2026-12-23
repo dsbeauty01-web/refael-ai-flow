@@ -18,6 +18,7 @@ import { TalkingHead } from 'talkinghead';
 import { Color, CanvasTexture, SRGBColorSpace } from 'three';
 import { fixLook } from './nova-look.js';
 import { createDhHead } from './nova-face-dh.js';
+import { createFilmHead } from './nova-face-film.js';   // ?face=film: the film-quality Nova, drawn once (2026-12-23)
 import { S16_CORE, S16_STEPS, S16_GEN } from './nova-brain-s16.js';
 
 const AGENT_ID = 'agent_9201ma6vqpmcfv2vz107b8h4hs1d';     // ElevenLabs "Nova 3D test" (never Lia's agent)
@@ -27,7 +28,8 @@ const Q = new URLSearchParams(location.search);
 const CHARS = { vgirl: '../3d/vgirl.glb', shino: '../3d/shino.glb', ellie: '../3d/ellie.glb' };
 const CHAR = CHARS[Q.get('char')] ? Q.get('char') : 'nova';
 // ?face=dh: the real-human Nova on DH_live (shared/nova-face-dh.js) in place of the 3D head; ?dhclip=head for the close-up source
-const FACE_DH = Q.get('face') === 'dh';
+const FACE_FILM = Q.get('face') === 'film';
+const FACE_DH = Q.get('face') === 'dh' || FACE_FILM;
 const MODEL_URL = new URL(CHARS[CHAR] || '../3d/nova.glb', import.meta.url).href;
 const LANG = Q.get('lang') === 'he' ? 'he' : 'en';
 
@@ -180,7 +182,7 @@ export function bodyMove(kind) {
 /* ── 3D Nova ── */
 async function loadHead() {
   if (FACE_DH) {
-    head = window.__head = createDhHead({ clip: Q.get('dhclip') || 'bank' });
+    head = window.__head = FACE_FILM ? createFilmHead() : createDhHead({ clip: Q.get('dhclip') || 'bank' });
     const ok = await head.ready(); log('model', ok ? 'dh shown' : 'dh slow (25 s, no ready)');
     return;
   }
@@ -295,8 +297,8 @@ function connectWS() {
             pcm = pcm.slice(Math.round(t0 * 16)); al = { chars: ch.slice(r.cut), char_start_times_ms: st.slice(r.cut).map(x => x - t0), char_durations_ms: al.char_durations_ms && al.char_durations_ms.slice(r.cut) }; log('TAG', 'cut the note tag, ' + Math.round(t0) + ' ms'); }
         }
         const ms = Math.round(pcm.length / 16000 * 1000), pkt = { audio: pcm };
-        const w = mode === 'engine' ? wordsFromAlignment(al) : null;   // air = her voice, closed mouth
-        if (w) { pkt.words = w.words; pkt.wtimes = w.wtimes.map(x => x + lineMs); pkt.wdurations = w.wdurations; }   // chunk times -> line times
+        const w = mode === 'engine' || FACE_FILM ? wordsFromAlignment(al) : null;   // air = her voice, closed mouth
+        if (w) { pkt.words = w.words; pkt.wchunk = w.wtimes; pkt.wtimes = w.wtimes.map(x => x + lineMs); pkt.wdurations = w.wdurations; }   // chunk times -> line times
         lineMs += ms;
         try { head.streamAudio(pkt); } catch (err) { console.warn('streamAudio', err); }
         return; }

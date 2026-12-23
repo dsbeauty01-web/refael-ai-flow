@@ -105,7 +105,7 @@ if CREAT:
         p=o.modifiers.new('fur','PARTICLE_SYSTEM').particle_system; s=p.settings; s.type='HAIR'; s.count=cnt; s.hair_length=ln; s.material=len(o.data.materials); s.child_type='INTERPOLATED'; s.child_percent=2; s.rendered_child_count=12; s.root_radius=rad; s.tip_radius=.15; s.radius_scale=.0022; s.brownian_factor=.012; s.clump_factor=.25; s.roughness_2=.012; s.length_random=.35; p.seed=seed
     def eyes_(e,n,x,y,z,r,gap,look=(0,0),lid=0):
         for s_ in(-1,1):
-            q=kid(sph(eyeW,r,(x+s_*gap,y,z),(1,.72,1.08)),e); q.name=n+'_eye%+d'%s_; q=kid(sph(eyeB,r*.62,(x+s_*gap*.93+look[0]*r,y-r*.45,z+look[1]*r),(1,.62,1.08)),e); q.name=n+'_pup%+d'%s_; kid(sph(shine,r*.15,(x+s_*gap*.93+look[0]*r+r*.2,y-r*.84,z+look[1]*r+r*.28),seg=12),e)
+            q=kid(sph(eyeW,r,(x+s_*gap,y,z),(1,.72,1.08)),e); q.name=n+'_eye%+d'%s_; q=kid(sph(eyeB,r*.62,(x+s_*gap*.93+look[0]*r,y-r*.45,z+look[1]*r),(1,.62,1.08)),e); q.name=n+'_pup%+d'%s_; q=kid(sph(shine,r*.15,(x+s_*gap*.93+look[0]*r+r*.2,y-r*.84,z+look[1]*r+r*.28),seg=12),e); q.name=n+'_shn%+d'%s_
     def smile(e,x,y,z,w):
         c=bpy.data.curves.new('sm','CURVE'); c.dimensions='3D'; c.bevel_depth=w*.09; c.bevel_resolution=3; sp_=c.splines.new('BEZIER'); sp_.bezier_points.add(2)
         for p,(dx,dz) in zip(sp_.bezier_points,((-w/2,.0),(0,-w*.28),(w/2,.0))): p.co=(x+dx,y+(abs(dx)*.25),z+dz); p.handle_left_type=p.handle_right_type='AUTO'
@@ -132,10 +132,10 @@ for n,l,e,s,col in (('K',(-1.5,-3.0,2.3),120,1.3,(1,.93,.85)),('F',(1.9,-3.0,1.4
     d=bpy.data.lights.new(n,'AREA'); d.energy=e; d.size=s; d.color=col; o=bpy.data.objects.new(n,d); S.collection.objects.link(o); o.location=l; aim(o,(0,0,.8) if n!='Top' else (0,.6,0))
 w=bpy.data.worlds.new('W'); S.world=w; b=w.node_tree.nodes['Background']; b.inputs[0].default_value=(.8,.68,1,1); b.inputs[1].default_value=.25
 cam=bpy.data.objects.new('C',bpy.data.cameras.new('C')); S.collection.objects.link(cam); cam.location=(.12,-3.95,.95); cam.data.lens=74; cam.data.sensor_fit='VERTICAL'; cam.data.sensor_height=36; aim(cam,(0,0,.665)); S.camera=cam
-CL=cam.location.copy(); CR=cam.rotation_euler.copy()
+CAM_L=cam.location.copy(); CAM_R=cam.rotation_euler.copy()
 def shot(close):
     if close: cam.location=(.02,-3.0,1.04); cam.data.lens=104; aim(cam,(-.035,0,.93)); cam.data.dof.focus_distance=2.95
-    else: cam.location=CL; cam.rotation_euler=CR; cam.data.lens=74; cam.data.dof.focus_distance=3.9
+    else: cam.location=CAM_L; cam.rotation_euler=CAM_R; cam.data.lens=74; cam.data.dof.focus_distance=3.9
 CLOSE=lambda f: f<=47 or f>=239
 cam.data.dof.use_dof=True; cam.data.dof.focus_distance=3.9; cam.data.dof.aperture_fstop=5.0
 SC=bpy.data.objects['GEO-ellie_hair_cut.scalp']; SC0=SC.matrix_world.copy(); hb=pb['DEF-Head_Top']; HI=hb.bone.matrix_local.inverted()

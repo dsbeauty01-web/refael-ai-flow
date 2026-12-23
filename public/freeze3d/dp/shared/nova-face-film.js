@@ -72,7 +72,7 @@ export function createFilmHead() {
   const small = document.createElement('canvas'); small.width = small.height = 256;
   let pane = null, stage = null, face = null, meta = null, ready = false, dead = '';
   try { stage = new Stage(big); face = new Stage(small); } catch (e) { dead = String(e && e.message || e); console.warn('[film]', dead); }
-  const st = document.createElement('style'); st.textContent = '#roomExt,#novaPane #novaAmb,#novaPane #novaAmbHold{display:none!important}#novaPane #novaWide{opacity:0!important}#novaPane.arrive #novaFilm{animation:f4arrive 1300ms ease-out}#novaFilm{transition:scale .3s ease-out,filter .3s ease-out;transform-origin:50% 32%}#novaPane.listening[data-stage=wide] #novaFilm{scale:1.045;filter:brightness(1.04)}#filmCredit{position:absolute;right:6px;bottom:3px;z-index:9;font:9px system-ui;color:#fffc;text-shadow:0 1px 2px #0009;pointer-events:none}'; document.head.appendChild(st);
+  const st = document.createElement('style'); st.textContent = '.nova-pip .pip-banner{display:none!important}#roomExt,#novaPane #novaAmb,#novaPane #novaAmbHold{display:none!important}#novaPane #novaWide{opacity:0!important}#novaPane.arrive #novaFilm{animation:f4arrive 1300ms ease-out}#novaFilm{transition:scale .3s ease-out,filter .3s ease-out;transform-origin:50% 32%}#novaPane.listening[data-stage=wide] #novaFilm{scale:1.045;filter:brightness(1.04)}#filmCredit{position:absolute;right:6px;bottom:3px;z-index:9;font:9px system-ui;color:#fffc;text-shadow:0 1px 2px #0009;pointer-events:none}'; document.head.appendChild(st);
   const mount = () => { const p = document.getElementById('novaPane'); if (!p) { setTimeout(mount, 100); return; } pane = p; const w = document.getElementById('novaWide'); (w && w.parentNode === p) ? w.after(big) : p.appendChild(big); const c = document.createElement('div'); c.id = 'filmCredit'; c.textContent = 'Ellie (CC-BY) Blender Studio'; p.appendChild(c); }; mount();
 
   /* files */
@@ -86,6 +86,10 @@ export function createFilmHead() {
   const readyP = Promise.race([Promise.all([need, image('plate_c'), video('listen', true), video('talk', true), video('cr_c_idle', true)]).then(() => { ready = !dead && !!meta && vids.listen.ok; play(); return ready; }), new Promise(r => setTimeout(() => r(ready), 25000))]);
   readyP.then(() => { video('hello', false); image('plate_w'); video('dance1', true); video('dance2', true); video('cr_w_dance', true); video('cheer', false); for (const p of ['flamingo', 'bear', 'frog', 'star']) { image('pose_' + p); image('floor_' + p); } });
 
+  const away = new Set();
+  /* where a creature is on the screen now: x, y = his feet, s = his height, cy = his middle; null when he is not in view */
+  const spotOf = n => { const c = cam(shown), m = meta && meta['cr_' + c + '_' + (c === 'w' ? 'dance' : 'idle')], q = m && m.items.find(x => x.n === n); if (!q || !stage) return null; const b = big.getBoundingClientRect(), v = stage.view, X = x => b.left + b.width * (.5 + (x - v[0]) * v[2] / 2), Y = y => b.top + b.height * (.5 + (y - v[1]) * v[3] / 2), x = X(q.x + q.w / 2 - PW / 2), y = Y(q.y + q.h - 26), top = Y(q.y + 26);
+    return { x, y, s: y - top, cy: (y + top) / 2, seen: x > b.left - 10 && x < b.right + 10 }; };
   /* what she does */
   let want = 'auto', cheer = false, lineOnFlag = false, tile = false, shown = 'listen', from = null, at = -1e9, danceN = 0, helloDone = false, pose = 'star', talkKind = 'talk';
   const cam = n => /^dance|^pose/.test(n) ? 'w' : 'c';
@@ -103,7 +107,7 @@ export function createFilmHead() {
   const holding = () => (shown === 'hello' || shown === 'cheer') && vids[shown] && !vids[shown].v.ended && vids[shown].v.currentTime > 0;       // a wave or a cheer is always finished
   function setShown(force) {
     const n = pick(); if (n === shown && !force) return;
-    from = shown; shown = n; at = performance.now(); const o = vids[n]; if (o && o.ok && !/^listen/.test(n)) { try { o.v.currentTime = 0; } catch (_) {} o.on = false; } play();
+    from = shown; shown = n; at = performance.now(); const o = vids[n]; if (o && o.ok && !/^listen/.test(n)) { try { o.v.currentTime = n === 'dance1' ? [0, 4.5, 2.2, 6.6][danceN % 4] : 0; } catch (_) {} o.on = false; } play();
     try { console.log('[film-body]', from, '->', shown); (window.__filmBody ||= []).push([Math.round(performance.now()), shown === 'pose' ? 'pose:' + pose : shown]); } catch (_) {}
   }
   ['pointerdown', 'touchend', 'click'].forEach(t => window.addEventListener(t, () => { for (const n in vids) if (vids[n].on && vids[n].v.paused && !vids[n].v.ended) vids[n].v.play().catch(() => {}); }, { passive: true, capture: true }));
@@ -119,33 +123,36 @@ export function createFilmHead() {
       tg = (c ? c[2] : cues.length || !l ? [0, 0, 0, 0] : [.35 + .2 * Math.sin(t * 17), .45 + .3 * Math.sin(t * 11), .1, 0]).map(x => x * (c ? .35 + .65 * open : open));
       if (open < .05) tg = [0, 0, 0, 0];
     }
-    const k = 1 - Math.exp(-dt / .038); W = W.map((x, i) => x + (tg[i] - x) * k); const s = W[0] + W[1] + W[2] + W[3]; return s > 1 ? W.map(x => x / s) : W;
+    const k = 1 - Math.exp(-dt / .038); W = W.map((x, i) => x + (tg[i] - x) * k); const c0 = Math.max(0, 1 - W[0] - W[1] - W[2] - W[3]), q = [c0, ...W].map(x => Math.pow(Math.max(0, x), 7)), s = q[0] + q[1] + q[2] + q[3] + q[4] || 1;
+    return [q[1] / s, q[2] / s, q[3] / s, q[4] / s];      // mostly one shape at a time: a half-and-half mix of two mouths looks like a ghost
   }
 
   function scene(S_, c, a, layers, k, w) {       // the room of camera c, the creatures, then her
     const gl = S_.gl, pl = imgs['plate_' + c] || imgs.plate_c; if (!pl) return;
     S_.t(0, pl, 1); S_.use(S_.pic, [-PW / 2, 0, PW, PH], a); gl.uniform1i(S_.pic.u.t, 0); gl.uniform4f(S_.pic.u.s, 0, 0, 1, 1); S_.draw();
-    const fl = layers[1] === 'pose' && (imgs['floor_' + pose] || null), fr = meta && meta.floor;                       // the floor under this pose, with its own shadow
-    if (fl && fr) { S_.t(3, fl, 1); S_.use(S_.pic, [fr[0] - PW / 2, fr[1], fr[2], fr[3]], a * (layers[0] ? k : 1)); gl.uniform1i(S_.pic.u.t, 3); S_.draw(); }
+    const fk = layers[1] === 'pose' ? (layers[0] ? k : 1) : layers[0] === 'pose' ? 1 - k : 0, fl = fk > 0 && (imgs['floor_' + pose] || null), fr = meta && meta.floor;                       // the floor under this pose, with its own shadow
+    if (fl && fr) { S_.t(3, fl, 1); S_.use(S_.pic, [fr[0] - PW / 2, fr[1], fr[2], fr[3]], a * fk); gl.uniform1i(S_.pic.u.t, 3); S_.draw(); }
     const cn = 'cr_' + c + '_' + (c === 'w' ? 'dance' : 'idle'), co = vids[cn], cm = meta && meta[cn];
-    if (co && co.ok && cm && S_.t(0, co.v, co.v.requestVideoFrameCallback ? co.fresh : co.v.currentTime)) for (const q of cm.items) {
-      S_.use(S_.cut, [q.x - PW / 2, q.y, q.w, q.h], a); gl.uniform1i(S_.cut.u.t, 0); gl.uniform4f(S_.cut.u.s, q.sx / cm.W, q.sy / cm.H, q.w / cm.W, q.h / cm.H); gl.uniform2f(S_.cut.u.m, 0, .5); S_.draw(); }
+    if (co && co.ok && cm && S_.t(0, co.v, co.v.requestVideoFrameCallback ? co.fresh : co.v.currentTime)) for (const q of cm.items) { if (S_ === stage && away.has(q.n)) continue;           // he is over at the child's picture
+      const jx = want === 'freeze' && q.n === 'pip' ? Math.sin(performance.now() / 17) * 2.6 * Math.min(1, Math.max(0, (performance.now() - at - 900) / 1600)) : 0;   // Pip can hardly hold the freeze
+      S_.use(S_.cut, [q.x - PW / 2 + jx, q.y, q.w, q.h], a); gl.uniform1i(S_.cut.u.t, 0); gl.uniform4f(S_.cut.u.s, q.sx / cm.W, q.sy / cm.H, q.w / cm.W, q.h / cm.H); gl.uniform2f(S_.cut.u.m, 0, .5); S_.draw(); }
     const [A, B] = layers, sb = src(B), sa = A && src(A); if (!sb) return; const P = S_.nova; if (!S_.t(1, sb, key(B))) return; if (sa) S_.t(2, sa, key(A));
     S_.use(P, [-CW / 2, 0, CW, PH], a); gl.uniform1i(P.u.tB, 1); gl.uniform1i(P.u.tA, sa ? 2 : 1); gl.uniform1f(P.u.k, sa ? k : 1); gl.uniform1f(P.u.hA, H(sa ? A : B)); gl.uniform1f(P.u.hB, H(B));
     const box = n => { const b = meta && meta.mouth && meta.mouth[n]; if (!b) return [0, 0, 0]; const q = b[Math.min(b.length - 1, frameOf(n) % b.length)]; return [q[0], q[1], 1]; };
     gl.uniform3f(P.u.bA, ...box(sa ? A : B)); gl.uniform3f(P.u.bB, ...box(B)); gl.uniform4f(P.u.w, ...w); gl.uniform1f(P.u.w0, Math.max(0, 1 - w[0] - w[1] - w[2] - w[3])); S_.draw();
   }
+  let slow = 0, qual = 0, tileAt = 0;      // a slow phone gets a smaller picture and a calmer small face, never a stopped Nova
   let n = 0, fpsN = 0, fpsT = performance.now(), fps = 0;
   function draw() {
-    requestAnimationFrame(draw); if (!ready || !stage) return; n++; fpsN++; const now = performance.now(); if (now - fpsT > 1000) { fps = Math.round(fpsN * 1000 / (now - fpsT)); fpsN = 0; fpsT = now; }
+    requestAnimationFrame(draw); if (!ready || !stage) return; n++; fpsN++; const now = performance.now(); if (now - fpsT > 1000) { fps = Math.round(fpsN * 1000 / (now - fpsT)); fpsN = 0; fpsT = now; slow = fps < 20 ? slow + 1 : Math.max(0, slow - 1); if (slow >= 4 && qual < 2) { qual++; slow = 0; console.log('[film] lighter picture, step', qual, 'fps', fps); } }
     if ((shown === 'hello' || shown === 'cheer') && vids[shown].v.ended) { talkKind = 'talk'; setShown(); }
-    if (pane && n % 15 === 1) { const r = pane.getBoundingClientRect(), d = Math.min(1.6, devicePixelRatio || 1), k = Math.min(1, 1080 / Math.max(1, r.height * d)), w = Math.round(r.width * d * k), h = Math.round(r.height * d * k); if (w > 8 && h > 8 && (big.width !== w || big.height !== h)) { big.width = w; big.height = h; } }
+    if (pane && n % 15 === 1) { const r = pane.getBoundingClientRect(), d = Math.min([1.6, 1, .75][qual], devicePixelRatio || 1), k = Math.min(1, 1080 / Math.max(1, r.height * d)), w = Math.round(r.width * d * k), h = Math.round(r.height * d * k); if (w > 8 && h > 8 && (big.width !== w || big.height !== h)) { big.width = w; big.height = h; } }
     const gl = stage.gl, a = big.width / big.height, vh = a > PW / PH ? PW / a : PH, vw = vh * a; gl.viewport(0, 0, big.width, big.height); stage.look(0, vh < PH ? vh / 2 + (PH - vh) * .25 : PH / 2, vw, vh);
     const w = mouthNow(), mw = tile ? [0, 0, 0, 0] : w, k = Math.min(1, (now - at) / (shown === 'pose' ? SNAP : FADE)), e = k * k * (3 - 2 * k);
     if (from && k < 1 && cam(from) !== cam(shown)) { scene(stage, cam(from), 1, [null, from], 1, mw); scene(stage, cam(shown), e, [null, shown], 1, mw); }
     else scene(stage, cam(shown), 1, [from && k < 1 ? from : null, shown], e, mw);
     if (from && k >= 1) { from = null; play(); }
-    if (tile && n % 2 === 0 && face) { const f = lineOnFlag ? 'talk' : 'listen'; face.gl.viewport(0, 0, 256, 256); face.look(FACE.x, FACE.y, FACE.s, FACE.s); scene(face, 'c', 1, [null, f], 1, w); }
+    if (tile && face && now - tileAt > [32, 60, 95][qual]) { tileAt = now; const f = lineOnFlag ? 'talk' : 'listen'; face.gl.viewport(0, 0, 256, 256); face.look(FACE.x, FACE.y, FACE.s, FACE.s); scene(face, 'c', 1, [null, f], 1, w); }
     if (n % 2) { const cw = Math.min(big.width, big.height * 9 / 16), ch = cw * 16 / 9; try { g2.drawImage(big, (big.width - cw) / 2, (big.height - ch) / 2, cw, ch, 0, 0, 270, 480); } catch (_) {} }
   }
   requestAnimationFrame(draw);
@@ -163,9 +170,9 @@ export function createFilmHead() {
     if (lineOn) { lineOn = lineOnFlag = false; cheer = false; cues = []; loud = []; setShown(); play(); try { onEnd && onEnd(); } catch (_) {} } }
 
   const head = {
-    kind: 'dh', film: true, renderer: { domElement: canvas }, tileCanvas: small, stageCanvas: big, audioCtx: null,
+    kind: 'dh', film: true, away, spot: spotOf, renderer: { domElement: canvas }, tileCanvas: small, stageCanvas: big, audioCtx: null,
     poseTemplates: { side: null, hip: null, wide: null, turn: null }, poseName: 'side', morphs: [], mtAvatar: {}, opt: {},
-    ready: () => readyP, shown: () => shown, perf: () => ({ fps }), mouth: () => W.slice(), state: () => ({ shown, from, want, tile, lineOn, fps, dead, missing: Object.values(vids).filter(o => !o.ok).map(o => o.n), cues: cues.length }),
+    ready: () => readyP, shown: () => shown, perf: () => ({ fps }), mouth: () => W.map(x => +x.toFixed(2)), state: () => ({ shown, from, want, tile, lineOn, fps, dead, missing: Object.values(vids).filter(o => !o.ok).map(o => o.n), cues: cues.length }),
     cue(text) { cheer = CHEER.test(text || ''); if (cheer && lineOnFlag && !tile && want === 'auto' && vids.cheer?.ok && shown !== 'cheer' && shown !== 'hello') { talkKind = 'cheer'; setShown(); } },
     body(k) { const w = ['dance', 'freeze'].includes(k) ? k : 'auto'; if (w === 'freeze') { pose = ['flamingo', 'bear', 'frog', 'star'].find(p => (window.__novaPose || '').includes(p)) || 'star'; } if (w === 'dance' && want !== 'dance') danceN++; const same = w === want; want = w; setShown(w === 'freeze' && !same); play(); },
     setTile(on) { on = !!on; if (on === tile) return; tile = on; setShown(); play(); },

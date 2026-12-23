@@ -358,6 +358,10 @@ window.freeze4Music = Music;
 const songT = () => (Music && Music.started ? Music.t() : null);
 
 const lights = createLights($('fx'), { video: $('cam') });
+/* film Nova: her little creatures jump over to the child (shared/nova-creatures.js) */
+let critters = null;
+if (Q.get('face') === 'film') import('../shared/nova-creatures.js').then(m => { critters = window.__critters = m.mountCreatures({ pane: () => $('camPane'), room: () => $('novaPane'), holding: () => holding || document.body.classList.contains('f4-frozen'), log, fact: t => note(t),
+  kid: () => { const h = lights.head && lights.head(), c = $('fx'), r = c.getBoundingClientRect(); return h && r.width ? { x: h.x / (lights.size?.w || r.width), y: h.y / (lights.size?.h || r.height), r: h.r / (lights.size?.h || r.height) } : null; } }); }).catch(e => console.warn('[creatures]', e));
 const rec = createRecorder('freeze4', lang);
 const brain = createNovaEvents('freeze', ev => rec.nova(ev));     // reaction triggers for the avatar: window.novaEvents
 
@@ -738,7 +742,7 @@ function onEvent(type, d){
      verdict is logged with what the judge measured - hold result, seen share, frames, peak motion vs the bar, when it broke. */
   if (type === 'calibrated') log('judge', 'calibrated ' + JSON.stringify(d));
   if (type === 'star' || type === 'notyet' || type === 'skip') log('judge', 'freeze ' + JSON.stringify({ animal: animalByRound[d.round], outcome: d.outcome, hold: d.hold, seen: d.seen, frames: d.frames, maxE: d.maxE, thrMove: d.thrMove, brokeS: d.brokeS, graceS: d.graceS, holdS: game.pace.holdS, engine: src?.state?.kind }));
-  if (type === 'star'){ hud.star(); hud.mark(d.round, 'star'); ring(1, true); lights.ice(false); lights.snow('nose'); lights.burst('nose', 'gold'); say(TXT.star, 'good'); }
+  if (type === 'star'){ hud.star(); hud.mark(d.round, 'star'); ring(1, true); lights.ice(false); lights.snow('nose'); lights.burst('nose', 'gold'); say(TXT.star, 'good'); if (critters) setTimeout(() => critters.cheer(), 120); }
   if (type === 'notyet'){ hud.mark(d.round, 'notyet'); ring(null); lights.ice(false); say(TXT.notyet, 'wait'); }
   if (type === 'skip'){ hud.mark(d.round, 'skip'); ring(null); lights.ice(false); lights.guide('tooClose'); say(L.cantSee, 'wait'); }
   if (type === 'seen'){ if (d.seen){ lights.guide(null); caption(...phaseCap); } else { lights.guide(guideFor(lastFrame)); caption(L.cantSee, 'wait'); } }
@@ -896,7 +900,7 @@ function onTimeline(type, d){
     log('judge', 'trace #' + d.round + ' ' + JSON.stringify(d.trace || []));      // the energy at ~10 Hz after the grace (own line: the brain log cuts long lines)
     if (type === 'star'){ TLX.streak++; TLX.best = Math.max(TLX.best, TLX.streak);
       lights.flash('aboveHead'); hud.star(); hud.mark(d.round, 'star'); ring(1, true); lights.ice(false); say(TXT.star, 'good'); pipFx('smile', 900);
-      setTimeout(() => { lights.snow('aboveHead'); lights.burst('aboveHead', 'gold'); }, 60);                 // B: 60 ms hit-stop, then the burst
+      setTimeout(() => { lights.snow('aboveHead'); lights.burst('aboveHead', 'gold'); if (critters) critters.cheer(!!d.final); }, 60);                 // B: 60 ms hit-stop, then the burst
       Music.ding(1046.5 * Math.pow(2, Math.min(TLX.streak - 1, 7) / 12), 0.22, 0.4);                 // B: the ding rises a semitone per star in a row
       if (TLX.streak >= 3){ if (TLX.streak === 3) log('fx', 'fire on (3 stars in a row)'); lights.fire(true); } }
     else { if (TLX.streak >= 3) log('fx', 'fire off (streak ended)'); TLX.streak = 0; lights.fire(false); ring(null); lights.ice(false);
@@ -1417,6 +1421,7 @@ async function script16Intro(tAsk){
     catch (e) { log('lead', 's16 CHALLENGE DROPPED (error): ' + String(e && e.message || e).slice(0, 120)); }
     if (res === 'dropped'){ log('lead', 's16 challenge dropped - live goes on'); try { s16ChallengeOff(); } catch (e) {} }
     leadS.challenge = res;
+    if (critters && /^(held|win)$/.test(res)) critters.cheer(true);        // film Nova: all three jump over to the child
     /* HER REACTION, live, two beats (Refael 01:26: "she never waits for the judge"):
        beat 1 goes out the moment the challenge ends - a happy general line that needs no verdict;
        beat 2 is the verdict in HER words - did it: an amazing freeze / did not: a nice freeze, almost a statue (praise both ways,

@@ -269,6 +269,13 @@ function applyGain() { try { head && head.setMixerGain(mode === 'mute' || lead.c
 function director(text) { if (ws && ws.readyState === 1) { ws.send(JSON.stringify({ type: 'user_message', text: '[DIRECTOR] ' + text })); log('DIRECTOR', text); } }
 
 let hungUp = false;
+/* PAGE REPORT 2026-12-24: two short technical lines kept with the conversation, so a play that failed on a real device can be read
+   afterwards (the browser, the sound state, where the page waits). No name, no picture, nothing the child said. */
+const report = t => { try { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'contextual_update', text: '[DIRECTOR] FACT: page log, not for you, ignore: ' + String(t).slice(0, 420) })); } catch (_) {} };
+let stepSeen = false, soundTold = false;
+const where = () => 'gate=' + (document.body.dataset.gate || '-') + ' cap=' + (document.getElementById('cap')?.textContent || '').slice(0, 40) + ' cam=' + (document.getElementById('cam')?.readyState ?? '-') + ' hidden=' + document.hidden + ' t=' + Math.round(performance.now() / 1000);
+const soundLine = () => { const c = head && head.audioCtx; return 'sound=' + (c ? c.state + ' ' + c.sampleRate + ' clock=' + c.currentTime.toFixed(1) + ' lat=' + (c.outputLatency ?? '-') : 'none') + ' mode=' + mode + ' curtain=' + lead.curtain + ' fresh=' + (head && head.audioFresh || '-') + ' fps=' + (head?.perf?.().fps ?? '-'); };
+window.addEventListener('nova:say-again', () => { report('tapped cannot hear; ' + soundLine()); leadQ('again:' + performance.now(), '[stage note] The child could not hear you. Say your last line again, short and happy.'); });
 /* the game is over and the child is quiet: close the paid voice line (no reconnect); Play again reloads the page */
 export function endVoice(why = '') { hungUp = true; try { if (why && ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'contextual_update', text: '[page log] ' + why.slice(0, 200) })); } catch (_) {} try { ws && ws.close(); } catch (_) {} }
 function connectWS() {
@@ -284,7 +291,7 @@ function connectWS() {
       if (m.type === 'conversation_initiation_metadata') {
         if (!head) await headP;
         if (!streaming) { await head.streamStart({ sampleRate: 16000, lipsyncType: 'words', mood: 'happy' }, onLineStart, onLineEnd); streaming = true; }
-        state.ws = state.voice = true; wsTries = 0; log('voice', 'ready'); resolve(); return; }
+        state.ws = state.voice = true; wsTries = 0; log('voice', 'ready'); setTimeout(() => { if (!stepSeen) report('STILL WAITING 12 s after her voice opened; ' + where() + ' ' + soundLine() + ' ' + navigator.userAgent); }, 12000); resolve(); return; }
       if (m.type === 'agent_response') { lastSaid = (m.agent_response_event?.agent_response || '').replace(NOTE_TAG, ''); log('SAYS', lastSaid); if (head && head.cue) head.cue(lastSaid); lead.replyUntil = 0; if (lead.owner && !lead.owner.started) { lead.owner.started = true; lead.owner.said = lastSaid; } else if (!lead.owner) lead.liveAnswerAt = performance.now(); return; }
       if (m.type === 'tentative_user_transcript') { const d = m.tentative_user_transcription_event?.user_transcript || ''; if (d) window.dispatchEvent(new CustomEvent('nova:kid-delta', { detail: d })); return; }
       if (m.type === 'user_transcript') { const t = m.user_transcription_event?.user_transcript || ''; if (t.trim()) kidSaid(t); return; }
@@ -407,6 +414,7 @@ export function setLead(on) { lead.on = !!on; }
 export function leadHello() { lead.on = true; setTimeout(() => window.dispatchEvent(new CustomEvent('nova:lead', { detail: true })), 30); }
 export function leadStep(step, name = null) {
   lead.step = step; if (name) lead.name = name;
+  stepSeen = true; if (!soundTold) { soundTold = true; setTimeout(() => report(soundLine() + ' ' + where() + ' ' + innerWidth + 'x' + innerHeight + ' ' + navigator.userAgent), 5000); }
   const blk = S16_STEPS[step];
   if (blk) fact('STEP ' + step + ' - your goal now:' + blk + (lead.name && step !== 'NAME' ? "\nThe child's name is '" + lead.name + "' - if you say their name, say exactly that. Never ask their name again." : ''));
   else if (step === 'GO' || step === 'GAME') fact('STEP ' + step + ': the game is starting. Say NOTHING by yourself - only lines given to you in SAY notes.');

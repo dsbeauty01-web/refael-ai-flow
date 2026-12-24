@@ -175,6 +175,18 @@ export function createFilmHead() {
   setInterval(() => { const blocked = !!ac && lineOn && ac.state !== 'running';
     if (blocked && !hearB) { hearB = document.createElement('button'); hearB.id = 'hearNova'; hearB.textContent = '🔊 Tap to hear Nova'; hearB.style.cssText = 'position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:99;font:800 24px system-ui,sans-serif;padding:18px 28px;border:0;border-radius:999px;background:#ffd84d;color:#1d1240;box-shadow:0 8px 30px #0008'; hearB.onclick = wakeAll; document.body.appendChild(hearB); }
     if (hearB) hearB.style.display = blocked ? 'block' : 'none'; }, 500);
+  /* CAN'T HEAR HER (Refael 2026-12-24: she came, her voice arrived, his device was silent). A sound engine made before the microphone
+     opened can stay silent on some devices. The small button makes a NEW one inside the tap; a stopped sound clock does it by itself. */
+  function freshAudio(why) { const o = ac, v = gain ? gain.gain.value : 1; try { srcs.forEach(x => { try { x.stop(); } catch (_) {} }); } catch (_) {} srcs = []; playAt = 0; cues = []; loud = [];
+    ac = new (window.AudioContext || window.webkitAudioContext)(); gain = ac.createGain(); gain.gain.value = v; gain.connect(ac.destination); head.audioCtx = ac; ac.resume().catch(() => {}); head.audioFresh = why; if (o && o !== window.__novaCtx) o.close().catch(() => {});
+    if (lineOn) { clearTimeout(endTimer); endTimer = setTimeout(checkEnd, 60); } }
+  let earB = null, clockAt = 0, clockN = 0;
+  const earShow = () => { if (earB) return; earB = document.createElement('button'); earB.id = 'cantHear'; const he = /[?&]lang=he/.test(location.search); earB.textContent = he ? '🔊 לא שומעים את נובה?' : "🔊 Can't hear Nova?";
+    earB.style.cssText = 'position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:70;font:800 15px system-ui,sans-serif;padding:9px 16px;border:0;border-radius:999px;background:rgba(20,12,46,.82);color:#fff;box-shadow:0 0 0 2px #ffd84d inset;cursor:pointer';
+    earB.onclick = () => { freshAudio('tap'); const c = ac, g = c.createGain(); g.connect(c.destination); [660, 880].forEach((f, i) => { const q = c.createOscillator(); q.frequency.value = f; q.connect(g); q.start(c.currentTime + .05 + i * .16); q.stop(c.currentTime + .19 + i * .16); }); g.gain.value = .2;
+      earB.textContent = he ? '🔊 בדקו גם את עוצמת הקול' : '🔊 Also check your volume'; setTimeout(() => window.dispatchEvent(new Event('nova:say-again')), 600); setTimeout(() => earB.remove(), 5000); };
+    document.body.appendChild(earB); setTimeout(() => { if (earB.isConnected) earB.remove(); }, 25000); };
+  setInterval(() => { if (!ac || !lineOn || ac.state !== 'running') { clockN = 0; return; } if (ac.currentTime === clockAt) { if (++clockN >= 3) { clockN = 0; freshAudio('clock stopped'); } } else clockN = 0; clockAt = ac.currentTime; }, 400);
   function checkEnd() { clearTimeout(endTimer); const left = playAt - ac.currentTime; if (left > .02) { endTimer = setTimeout(checkEnd, left * 1000 + 30); return; }
     if (lineOn) { lineOn = lineOnFlag = false; cheer = false; cues = []; loud = []; setShown(); play(); try { onEnd && onEnd(); } catch (_) {} } }
 
@@ -194,7 +206,7 @@ export function createFilmHead() {
       const t = Math.max(c.currentTime + LEAD_S, playAt); s.start(t); playAt = t + fl.length / 16000; srcs.push(s); s.onended = () => { srcs = srcs.filter(x => x !== s); };
       for (let i = 0; i < fl.length; i += 320) { let q = 0; const e = Math.min(fl.length, i + 320); for (let j = i; j < e; j++) q += fl[j] * fl[j]; loud.push([t + i / 16000, Math.sqrt(q / (e - i))]); }
       if (pkt.words && pkt.wchunk) pkt.words.forEach((x, i) => cues.push(...shapes(x, t + pkt.wchunk[i] / 1000, Math.min(1.2, pkt.wdurations[i] / 1000))));
-      if (!lineOn) { lineOn = lineOnFlag = true; if (want === 'freeze' && !tile) want = 'auto'; talkKind = !helloDone && vids.hello?.ok ? 'hello' : cheer && vids.cheer?.ok ? 'cheer' : 'talk'; helloDone = true; setTimeout(() => { if (lineOn) { setShown(); play(); } }, Math.max(0, (t - c.currentTime) * 1000 - 120)); setTimeout(() => { try { onStart && onStart(); } catch (_) {} }, Math.max(0, (t - c.currentTime) * 1000)); }
+      if (!lineOn) { lineOn = lineOnFlag = true; if (want === 'freeze' && !tile) want = 'auto'; talkKind = !helloDone && vids.hello?.ok ? 'hello' : cheer && vids.cheer?.ok ? 'cheer' : 'talk'; if (!helloDone) earShow(); helloDone = true; setTimeout(() => { if (lineOn) { setShown(); play(); } }, Math.max(0, (t - c.currentTime) * 1000 - 120)); setTimeout(() => { try { onStart && onStart(); } catch (_) {} }, Math.max(0, (t - c.currentTime) * 1000)); }
       clearTimeout(endTimer); endTimer = setTimeout(checkEnd, (playAt - c.currentTime) * 1000 + 30);
     },
     streamInterrupt() { for (const s of srcs) { try { s.stop(); } catch (_) {} } srcs = []; playAt = 0; cues = []; loud = []; if (ac) checkEnd(); },

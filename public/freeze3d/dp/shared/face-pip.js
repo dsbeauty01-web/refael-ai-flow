@@ -24,6 +24,7 @@ const CSS = `
 .nova-pip{position:absolute;left:12px;top:56px;z-index:6;width:min(24%,30vh);display:flex;flex-direction:column;gap:6px;
   transition:width .5s ease,opacity .35s ease;pointer-events:none}
 .nova-pip[data-size=big]{width:min(32%,40vh)}
+.nova-pip{opacity:.996}   /* 2026-12-24: never fully opaque. An opaque box over her WebGL picture made Chromium skip that part of the picture at the vertically MIRRORED place = a black square on her floor */
 .nova-pip[data-show="0"]{opacity:0;visibility:hidden}
 .nova-pip .pip-tile{position:relative;width:100%;aspect-ratio:1/1;border-radius:18px;overflow:hidden;background:#2a1a4a;
   outline:3px solid rgba(255,255,255,.18);box-shadow:0 6px 22px rgba(0,0,0,.35);transition:outline-color .25s,box-shadow .25s}

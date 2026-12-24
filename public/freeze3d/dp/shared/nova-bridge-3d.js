@@ -296,7 +296,7 @@ function connectWS() {
       if (m.type === 'tentative_user_transcript') { const d = m.tentative_user_transcription_event?.user_transcript || ''; if (d) window.dispatchEvent(new CustomEvent('nova:kid-delta', { detail: d })); return; }
       if (m.type === 'user_transcript') { const t = m.user_transcription_event?.user_transcript || ''; if (t.trim()) kidSaid(t); return; }
       if (m.type === 'audio') {
-        const ev = m.audio_event || {}; if (!ev.audio_base_64 || mode === 'mute') return;
+        const ev = m.audio_event || {}; if (!ev.audio_base_64 || mode === 'mute' || lead.mute) return;
         let pcm = b64ToPCM(ev.audio_base_64), al = ev.alignment || ev.normalized_alignment;
         const ch = al && (al.chars || al.characters);
         if (ch && ch.length && (lineMs === 0 || tagBuf)) {
@@ -310,14 +310,19 @@ function connectWS() {
         lineMs += ms;
         try { head.streamAudio(pkt); } catch (err) { console.warn('streamAudio', err); }
         return; }
-      if (m.type === 'interruption') { lineMs = 0; tagBuf = ''; try { head && head.streamInterrupt && head.kind === 'dh' && head.streamInterrupt(); } catch (_) {} return; }
+      if (m.type === 'interruption') { if (startQuiet()) return;   /* her start line plays to its end */ lineMs = 0; tagBuf = ''; try { head && head.streamInterrupt && head.kind === 'dh' && head.streamInterrupt(); } catch (_) {} return; }
     };
     ws.onerror = () => reject(new Error('ws error'));
     ws.onclose = () => { state.ws = false; log('voice', 'closed'); if (!hungUp && wsTries++ < 3) setTimeout(() => connectWS().catch(() => {}), 1500 * wsTries); };
     setTimeout(() => { if (!ws || ws.readyState !== 1) reject(new Error('ws timeout')); }, 12000);
   });
 }
+/* START QUIET 2026-12-24 (Refael's phone): words said just before the tap reached her brain after the game had started; she cut her own
+   "Game time!" and asked "the challenge, or the game?" again. For 12 s after GO / GAME the mic sends silence and an answer to late
+   words is not played; her own given lines still are. */
+const startQuiet = () => (lead.step === 'GO' || lead.step === 'GAME') && performance.now() - (lead.stepAt || 0) < 12000;
 function kidSaid(t) {
+  if (startQuiet()) { lead.mute = true; console.log('[voice] late words at the game start, answer dropped'); }
   log('HEARD', t); lead.replyUntil = performance.now() + 4500; kidLastAt = performance.now(); v2v.nudgedThisSilence = false; clearTimeout(v2v.timer);
   window.dispatchEvent(new CustomEvent('nova:kid', { detail: t }));
   const txt = t.toLowerCase();
@@ -335,7 +340,7 @@ function kidSaid(t) {
    peak and 150 ms (speech vs room hum, measured on the fake-mic runs: speech peaks 0.2-0.6, silence < 0.01). QUESTION */
 const ECHO_TAIL_MS = 600, HEAR_LEVEL = 0.04, HEAR_HOLD_MS = 150;
 const mic = { peak: 0, lastCbAt: 0, startedAt: 0, lastSoundAt: 0, loudSince: 0, hearingSent: false, track: null, dead: '' };
-function micOpenNow() { if (lead.tap) return true; return !speaking && mode === 'engine' && performance.now() >= localHoldUntil && performance.now() - herOffAt > ECHO_TAIL_MS; }
+function micOpenNow() { if (lead.tap) return true; if (startQuiet()) return false; return !speaking && mode === 'engine' && performance.now() >= localHoldUntil && performance.now() - herOffAt > ECHO_TAIL_MS; }
 async function startMic() {
   const live = micStreamGiven && micStreamGiven.getAudioTracks().some(t => t.readyState === 'live');
   const stream = live ? micStreamGiven : await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
@@ -399,10 +404,10 @@ function leadPump() {
   if (!lead.queue.length || !ws || ws.readyState !== 1) return;
   if (lead.owner) { if (performance.now() - lead.owner.sentAt > 9000 && !lead.owner.started) { log('LEAD', 'no reply in 9 s, given up: ' + lead.owner.key); window.dispatchEvent(new CustomEvent('nova:lead-warn', { detail: { type: 'lead_warn', what: 'no reply for ' + String(lead.owner.key).slice(0, 30) } })); lead.owner = null; } else return; }
   if (speaking || performance.now() - herOffAt < 250 || performance.now() < lead.replyUntil) return;   // her live answer to the child is on its way: never cut it
-  const e = lead.queue.shift(); e.sentAt = performance.now(); lead.owner = e;
+  lead.mute = false; const e = lead.queue.shift(); e.sentAt = performance.now(); lead.owner = e;
   ws.send(JSON.stringify({ type: 'user_message', text: e.msg })); log('LEAD-SEND', e.key + ' | ' + e.msg.slice(0, 90));
 }
-setInterval(leadPump, 120);
+setInterval(() => { if (lead.mute && !startQuiet()) lead.mute = false; leadPump(); }, 120);
 function leadLineEnded() {
   const o = lead.owner;
   if (o && o.started) { lead.owner = null; window.dispatchEvent(new CustomEvent('nova:lead-played', { detail: { text: o.key, step: lead.step, src: '3d' } })); log('LEAD-PLAYED', o.key); }
@@ -413,6 +418,7 @@ function nameFact() { return lead.name ? " The child's name is '" + lead.name + 
 export function setLead(on) { lead.on = !!on; }
 export function leadHello() { lead.on = true; setTimeout(() => window.dispatchEvent(new CustomEvent('nova:lead', { detail: true })), 30); }
 export function leadStep(step, name = null) {
+  if (step !== lead.step) lead.stepAt = performance.now(); if (step !== 'GO' && step !== 'GAME') lead.mute = false;
   lead.step = step; if (name) lead.name = name;
   stepSeen = true; if (!soundTold) { soundTold = true; setTimeout(() => report(soundLine() + ' ' + where() + ' ' + innerWidth + 'x' + innerHeight + ' ' + navigator.userAgent), 5000); }
   const blk = S16_STEPS[step];

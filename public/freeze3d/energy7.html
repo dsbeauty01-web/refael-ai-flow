@@ -19,7 +19,7 @@
 <link rel="stylesheet" href="play.css">
 <!-- 3D NOVA: no pod, no LiveKit. 3D Nova (three.js + TalkingHead) + the ElevenLabs agent through shared/nova-bridge-3d.js (same exports). -->
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/", "talkinghead": "https://cdn.jsdelivr.net/npm/@met4citizen/talkinghead@1.7.0/modules/talkinghead.mjs" } }</script>
-<style>body.s16btn .kin-yes{display:none!important}</style><script>if (new URLSearchParams(location.search).get('face') === 'dh') document.documentElement.classList.add('facedh');</script><script src="../3d/flags-3d.js"></script><!-- NOVA-AUDIT build flags (all off in the repo; the pod turns this build's on) -->
+<style>body.s16btn .kin-yes{display:none!important}</style><script>{ const f_ = new URLSearchParams(location.search).get('face'); if (f_ === 'dh' || f_ === 'film') document.documentElement.classList.add('facedh'); if (f_ === 'film') document.documentElement.classList.add('facefilm'); }</script><script src="../3d/flags-3d.js"></script><!-- NOVA-AUDIT build flags (all off in the repo; the pod turns this build's on) -->
 <style>
 /* ── layout ──────────────────────────────────────────────────────────────────────────────────────────────
    [ face rail | Nova's body clips ]  |  [ the child: camera + lights ]
@@ -168,6 +168,7 @@ body.f4-frozen #card, body.f4-frozen #topbar *, body.f4-frozen #ring{animation-p
    dance in her studio, cover-fitted, never stretched); the talk stages are Freeze's exactly. Sizes are energy6's, re-based on the pane. ── */
 #dance{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:2;display:none;transform-origin:50% 40%}
 #novaPane[data-stage=game] #dance{display:block}
+.facefilm #novaPane #dance{opacity:0!important}   /* film Nova dances herself (shared/nova-face-film.js, clip 'energy'); #dance only plays the song */
 #novaPane[data-stage=game] #nova,#novaPane[data-stage=game] #novaAmb,#novaPane[data-stage=game] #roomExt,#novaPane[data-stage=game] #novaHold,#novaPane[data-stage=game] #novaAmbHold{visibility:hidden}
 #dance.zoomIn{animation:e7zoom .55s cubic-bezier(.2,.8,.2,1)}
 @keyframes e7zoom{0%{scale:1.18;opacity:.3;filter:blur(3px)}100%{scale:1;opacity:1;filter:none}}
@@ -462,6 +463,10 @@ window.freeze4Music = Music;
 const songT = () => (Music && Music.started ? Music.t() : null);
 
 const lights = createLights($('fx'), { video: $('cam') });
+/* film Nova: her little creatures jump over to the child (shared/nova-creatures.js), as in Freeze */
+let critters = null;
+if (Q.get('face') === 'film') import('../shared/nova-creatures.js').then(m => { critters = window.__critters = m.mountCreatures({ pane: () => $('camPane'), room: () => $('novaPane'), holding: () => false, log, fact: t => note(t),
+  kid: () => { const h = lights.head && lights.head(), c = $('fx'), r = c.getBoundingClientRect(); return h && r.width ? { x: h.x / (lights.size?.w || r.width), y: h.y / (lights.size?.h || r.height), r: h.r / (lights.size?.h || r.height) } : null; } }); }).catch(e => console.warn('[creatures]', e));
 const rec = createRecorder('freeze4', lang);
 const brain = createNovaEvents('freeze', ev => rec.nova(ev));     // reaction triggers for the avatar: window.novaEvents
 
@@ -1644,6 +1649,7 @@ function roomExtDraw(){
      the 16 % strip is wall and floor only - measured 2026-11-28), and nothing (the blurred room behind) if there is none. */
   /* DH Nova: margins are mirrored only from her calm listening clip; while she dances, cheers or poses the still copy stays (ghost arm at the edge, 2026-12-22) */
   const dhH = window.__head && window.__head.kind === 'dh' ? window.__head : null;
+  if (dhH && dhH.film) return;   /* film Nova draws her whole room herself */
   if (dhH){ if (dhH.shown() !== 'listen') roomExtDraw.busyAt = performance.now();
     if (roomSnap && roomSnap.width === W && roomSnap.height === H && performance.now() - (roomExtDraw.busyAt || -1e9) < 700){
       if (c.width !== W || c.height !== H){ c.width = W; c.height = H; } const g = c.getContext('2d'); g.clearRect(0, 0, W, H); g.drawImage(roomSnap, 0, 0); return; } }
@@ -1691,7 +1697,8 @@ const TIMES = { play: null, ready: null };
 function screen(id){ E7.screen = id; log('screen', id); }
 /* PRELOAD (energy6 v3: progress, tracker prewarm, blob - no blurry frames): her dance video, her dance's pose track, the camera tracker */
 const AC = new (window.AudioContext || window.webkitAudioContext)();
-const ASSETS = { song: '../media/nova-dance-along.mp4', ref: '../media/nova-dance-ref.json' };
+const FILM = Q.get('face') === 'film';
+const ASSETS = { song: FILM ? '../media/nova-dance-along-song.m4a' : '../media/nova-dance-along.mp4', ref: '../media/nova-dance-ref.json' };
 const PRE = { ready: false, share: { file: 0, tracker: 0 } };
 let REF = null, CARDS = [], NOVAF = null;
 const PIC = { dance: $('dance') };
@@ -1703,7 +1710,7 @@ async function preload(){
     const vid = (async () => { const r = await fetch(ASSETS.song); if (!r.ok) throw new Error('missing ' + ASSETS.song + ' (HTTP ' + r.status + ')');
       const len = +r.headers.get('content-length') || 0, rd = r.body.getReader(), parts = []; let got = 0;
       for (;;){ const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; PRE.share.file = len ? got / len : 0.5; preProgress(); }
-      PIC.dance.src = URL.createObjectURL(new Blob(parts, { type: 'video/mp4' })); })();
+      PIC.dance.src = URL.createObjectURL(new Blob(parts, { type: FILM ? 'audio/mp4' : 'video/mp4' })); })();
     const json = (async () => { REF = await (await fetch(ASSETS.ref)).json(); })();
     const trk = pose.load((st, p) => { PRE.share.tracker = p; preProgress(); }, { warm: true });
     await Promise.all([vid, json, trk]);
@@ -1803,7 +1810,7 @@ let DROP = null;
 const BAR_SLIDE_MS = 700;   // energy6: the bar slides down onto the camera [CLI-FILL there: game-vfx-juice anticipation 0.5-0.8 s]
 function placeBar(){
   const A = (pose.S.h || 480) / (pose.S.w || 640), P = PRE_BODY, close = closeModeNow(), frames = P.base.length >= 5 ? P.base : P.nose;
-  let bar = close ? null : standingBar(frames, A), how = 'standing nose (frames since the camera opened)';
+  let bar = standingBar(frames.length >= 3 ? frames : P.nose, A), how = 'standing nose (frames since the camera opened)';
   if (!bar){ bar = closeBar(P.sh.length ? P.sh : frames, A); how = 'close mode: under the shoulders'; }
   log('drop-bar', { ...(bar || {}), how, frames: frames.length, A: +A.toFixed(3), closeMode: close, check: P.last ? { pass: P.bck.S.pass, hint: P.last.hint } : null });
   return bar;
@@ -1817,7 +1824,7 @@ function dropFrame(f){ if (!DROP || DROP.done || DROP.won) return; const t = per
     lights.levelBar({ hit: true }); lights.flash({ x: n[0], y: n[1] }); lights.burst({ x: n[0], y: n[1] }, 'gold', 90);
     burst(120, n, [42, 30, 50, 300]); SFX.pop(); setTimeout(() => SFX.chime(), 90); const g = $('e7got'); g.classList.remove('on'); void g.offsetWidth; g.classList.add('on');
     const fl = $('e7flash'); fl.classList.remove('on'); void fl.offsetWidth; fl.classList.add('on'); hint(null);
-    log('drop-win', { msFromArm: Math.round(t - DROP.armedAt), nose: f.nose, ...DROP.beat.state() }); } }
+    if (critters) setTimeout(() => critters.cheer(true), 500); log('drop-win', { msFromArm: Math.round(t - DROP.armedAt), nose: f.nose, ...DROP.beat.state() }); } }
 
 /* ── 2026-12-13 CAMERA CHECK AFTER THE INTRO (Refael: "the start is not so important; the camera check isn't needed before the intro,
    it's needed for the game; move it after the intro"). After the gold bar and BEFORE "Ready?": the energy6 body check (createBodyCheck:
@@ -1920,7 +1927,7 @@ async function leadIn(){
   let k = 0, zoomed = false;
   await new Promise(ok => { const w = () => {
     const t = v.currentTime; E7.songT = t;
-    if (!zoomed && t >= LEAD_IN.from + 0.02){ zoomed = true; setVoice('air'); v.classList.remove('zoomIn'); void v.offsetWidth; v.classList.add('zoomIn'); log('nova-show', { which: 'dance', why: 'zoom into the dance video (lands on the first beat)' }); }
+    if (!zoomed && t >= LEAD_IN.from + 0.02){ zoomed = true; setVoice('air'); if (FILM && window.__head?.song) window.__head.song(v); v.classList.remove('zoomIn'); void v.offsetWidth; v.classList.add('zoomIn'); log('nova-show', { which: 'dance', why: 'zoom into the dance video (lands on the first beat)' }); }
     if (k < LEAD_IN.count.length && t >= LEAD_IN.count[k]){ if (k === 0) P.classList.remove('dim'); const n = LEAD_IN.count.length - k; c.innerHTML = `<span>${n}</span>`; c.className = 'on'; SFX.count(n); log('count', { n, songT: +t.toFixed(2) }); k++; }
     if (k === LEAD_IN.count.length && t >= LEAD_IN.go){ k++; c.innerHTML = '<span>DANCE!</span>'; c.className = 'on go'; SFX.count(0); log('count', { n: 'DANCE', songT: +t.toFixed(2) });
       log('play-to-dance', { fromPlayS: +((performance.now() - TIMES.play) / 1000).toFixed(1), fromReadyS: TIMES.ready ? +((performance.now() - TIMES.ready) / 1000).toFixed(1) : null });
@@ -1961,7 +1968,7 @@ function danceFrame(f){
 }
 function fire(songT){ document.body.classList.remove('fire'); void document.body.offsetWidth; document.body.classList.add('fire'); G.fireUntil = songT + 2.6;
   const beats = []; for (let b = CUE.beat0 + Math.ceil((songT - CUE.beat0) / beatS) * beatS; b < songT + 2.6; b += beatS) beats.push(b - songT);
-  SFX.fire(beats); burst(140, null, [20, 32, 45, 55]); log('FIRE', { n: G.score.S.fires, songT: +songT.toFixed(1) }); if (!G.moments.some(m => m.kind === 'fire')){ delete G.want.fire; moment('fire', songT); } }
+  SFX.fire(beats); if (critters) critters.cheer(true); burst(140, null, [20, 32, 45, 55]); log('FIRE', { n: G.score.S.fires, songT: +songT.toFixed(1) }); if (!G.moments.some(m => m.kind === 'fire')){ delete G.want.fire; moment('fire', songT); } }
 /* "never over a move card": the card is top-centre, her tile top-left (face-pip) - side by side on a laptop; on a portrait screen the
    time rule of energy6 holds (a card on screen = showAt .. at + 1.5 s). [CLI-FILL] portrait = clash. */
 const CARD_CLASH = innerWidth / innerHeight < 1;
@@ -2008,7 +2015,7 @@ function danceLoop(){
   if (songT >= MOMENT.fastAskAt && songT < MOMENT.fastAskTo) moment('fast', songT);
   if (songT >= MOMENT.lastAskAt && songT < MOMENT.lastAskTo) moment('last', songT);
   if (FACEM.on && CARD_CLASH && CARDS.some(c => songT >= c.showAt && songT <= c.at + 1.5)){ log('face-over-card', { songT: +songT.toFixed(1) }); faceMoment('off'); }
-  if (v.ended || songT >= SONG.end - 0.1){ G.ended = true; ended = true; v.pause(); faceMoment('ended'); log('dance-end', danceSummary()); return G.done(); }
+  if (v.ended || songT >= SONG.end - 0.1){ G.ended = true; ended = true; v.pause(); faceMoment('ended'); if (FILM && window.__head?.song) window.__head.song(null); log('dance-end', danceSummary()); return G.done(); }
   requestAnimationFrame(danceLoop);
 }
 function fpsWatch(songT){ const n = performance.now() / 1000, fps = +(pose.S.fedFps || 0); if (G.fpsAt && n - G.fpsAt < 1) return; G.fpsAt = n;
@@ -2051,7 +2058,7 @@ function starSvg(){ const p = 'M50 4 L62 38 L98 38 L69 59 L80 94 L50 73 L20 94 L
 let resShown = false;
 function showResult(stars, during){
   stars = Math.max(1, Math.min(3, stars || 1));          // everybody gets at least 1
-  if (!resShown){ resShown = true; const el = $('e7stars'); el.innerHTML = ''; for (let i = 0; i < 3; i++){ const st = document.createElement('div'); st.className = 'e7star'; st.innerHTML = starSvg(); el.appendChild(st);
+  if (!resShown){ resShown = true; if (critters && stars >= 2) setTimeout(() => critters.cheer(true), 1200); const el = $('e7stars'); el.innerHTML = ''; for (let i = 0; i < 3; i++){ const st = document.createElement('div'); st.className = 'e7star'; st.innerHTML = starSvg(); el.appendChild(st);
       st.style.setProperty('--p', 0); if (i < stars) setTimeout(() => { st.style.setProperty('--p', 1); st.classList.add('done'); SFX.chime(); }, 500 + i * 700); }
     $('e7resLine').textContent = stars === 3 ? 'You were on FIRE!' : stars === 2 ? 'So much energy!' : "Let's dance again!";
     const F = []; if (G.score.S.fires) F.push(`🔥 FIRE ×${G.score.S.fires}`);

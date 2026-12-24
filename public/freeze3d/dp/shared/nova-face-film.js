@@ -16,6 +16,9 @@ const MOUTH_LEAD = 0.045;                       // [CLI-FILL] lips 45 ms ahead o
 const CHEER = /\b(yes{2,}|whoa+|boom|you did it|nailed it|woo+|yay+|high five)\b/i;
 const FACE = { x: 0, y: 300, s: 400 };          // her face in the close camera: centre and side, for the small in-game face
 const FPS = 24;
+const ENERGY = /energy/.test(location.pathname), SONG_AT = 18.9;   // Energy Groove: her whole dance is one clip, locked to the song (its first picture = second 18.9 of the song)
+const DANCES = ['dance3', 'dance1', 'dance4', 'dance2', 'dance5'];    // 3-5: new (2026-12-24), one after the other while the music plays
+const SEE = 1010;                               // how much of the room is seen from left to right, in drawn pixels: Nova with Bop, Pip and Lumi (Refael 2026-12-24: "out of frame")
 
 const VS = 'attribute vec2 p;uniform vec4 r;uniform vec4 v;varying vec2 u;void main(){u=p;vec2 q=(r.xy+p*r.zw-v.xy)*v.zw;gl_Position=vec4(q.x,-q.y,0.,1.);}';
 const FS_PIC = 'precision mediump float;varying vec2 u;uniform sampler2D t;uniform vec4 s;uniform float a;void main(){gl_FragColor=vec4(texture2D(t,s.xy+u*s.zw).rgb,1.)*a;}';
@@ -84,15 +87,15 @@ export function createFilmHead() {
   const image = n => new Promise(res => { const i = new Image(); i.onload = () => { imgs[n] = i; res(); }; i.onerror = () => { console.warn('[film] missing', n); res(); }; i.src = BASE + n + '.jpg'; });
   const need = fetch(BASE + 'meta.json').then(r => r.json()).then(m => { meta = m; }).catch(e => console.warn('[film] meta', String(e)));
   const readyP = Promise.race([Promise.all([need, image('plate_c'), video('listen', true), video('talk', true), video('cr_c_idle', true)]).then(() => { ready = !dead && !!meta && vids.listen.ok; play(); return ready; }), new Promise(r => setTimeout(() => r(ready), 25000))]);
-  readyP.then(() => { video('hello', false); image('plate_w'); video('dance1', true); video('dance2', true); video('cr_w_dance', true); video('cheer', false); for (const p of ['flamingo', 'bear', 'frog', 'star']) { image('pose_' + p); image('floor_' + p); } });
+  readyP.then(() => { video('hello', false); image('plate_w'); if (ENERGY) video('energy', false).then(() => { if (want === 'song') { setShown(); play(); } }); else for (const d of DANCES) video(d, true); video('cr_w_dance', true); video('cheer', false); if (ENERGY) return; for (const p of ['flamingo', 'bear', 'frog', 'star']) { image('pose_' + p); image('floor_' + p); } });
 
   const away = new Set();
   /* where a creature is on the screen now: x, y = his feet, s = his height, cy = his middle; null when he is not in view */
   const spotOf = n => { const c = cam(shown), m = meta && meta['cr_' + c + '_' + (c === 'w' ? 'dance' : 'idle')], q = m && m.items.find(x => x.n === n); if (!q || !stage) return null; const b = big.getBoundingClientRect(), v = stage.view, X = x => b.left + b.width * (.5 + (x - v[0]) * v[2] / 2), Y = y => b.top + b.height * (.5 + (y - v[1]) * v[3] / 2), x = X(q.x + q.w / 2 - PW / 2), y = Y(q.y + q.h - 26), top = Y(q.y + 26);
     return { x, y, s: y - top, cy: (y + top) / 2, seen: x > b.left - 10 && x < b.right + 10 }; };
   /* what she does */
-  let want = 'auto', cheer = false, lineOnFlag = false, tile = false, shown = 'listen', from = null, at = -1e9, danceN = 0, helloDone = false, pose = 'star', talkKind = 'talk';
-  const cam = n => /^dance|^pose/.test(n) ? 'w' : 'c';
+  let song = null, want = 'auto', cheer = false, lineOnFlag = false, tile = false, shown = 'listen', from = null, at = -1e9, danceN = 0, helloDone = false, pose = 'star', talkKind = 'talk';
+  const cam = n => /^dance|^pose|^energy/.test(n) ? 'w' : 'c';
   const src = n => { if (n === 'pose') return imgs['pose_' + pose] || imgs.pose_star; const o = vids[n]; return o && o.ok ? o.v : null; };
   const key = n => { if (n === 'pose') return 'p' + pose; const o = vids[n]; return o.v.requestVideoFrameCallback ? 'f' + o.fresh : 't' + o.v.currentTime; };
   const frameOf = n => { const o = vids[n]; if (!o) return 0; const f = o.v.requestVideoFrameCallback ? o.f : Math.floor(o.v.currentTime * FPS + .02); return f; };
@@ -103,11 +106,12 @@ export function createFilmHead() {
     const keep = new Set([shown, crNow()]); if (from && performance.now() - at < FADE + 60) keep.add(from); if (tile) keep.add(lineOnFlag ? 'talk' : 'listen'); if (want === 'freeze') keep.delete(crNow());
     for (const n in vids) run(vids[n], keep.has(n));
   }
-  const pick = () => want === 'dance' ? (vids['dance' + (danceN % 2 + 1)]?.ok ? 'dance' + (danceN % 2 + 1) : vids.dance1?.ok ? 'dance1' : 'listen') : want === 'freeze' && (imgs['pose_' + pose] || imgs.pose_star) ? 'pose' : tile ? 'listen' : (lineOnFlag || holding()) ? (vids[talkKind]?.ok ? talkKind : vids.talk?.ok ? 'talk' : 'listen') : 'listen';
+  const nextDance = () => { const l = DANCES.filter(d => vids[d]?.ok); return l.length ? l[danceN % l.length] : 'listen'; };
+  const pick = () => want === 'song' && vids.energy?.ok ? 'energy' : want === 'dance' ? nextDance() : want === 'freeze' && (imgs['pose_' + pose] || imgs.pose_star) ? 'pose' : tile ? 'listen' : (lineOnFlag || holding()) ? (vids[talkKind]?.ok ? talkKind : vids.talk?.ok ? 'talk' : 'listen') : 'listen';
   const holding = () => (shown === 'hello' || shown === 'cheer') && vids[shown] && !vids[shown].v.ended && vids[shown].v.currentTime > 0;       // a wave or a cheer is always finished
   function setShown(force) {
     const n = pick(); if (n === shown && !force) return;
-    from = shown; shown = n; at = performance.now(); const o = vids[n]; if (o && o.ok && !/^listen/.test(n)) { try { o.v.currentTime = n === 'dance1' ? [0, 4.5, 2.2, 6.6][danceN % 4] : 0; } catch (_) {} o.on = false; } play();
+    from = shown; shown = n; at = performance.now(); const o = vids[n]; if (o && o.ok && !/^listen/.test(n)) { try { o.v.currentTime = n === 'energy' && song ? Math.max(0, song.currentTime - SONG_AT) : 0; } catch (_) {} o.on = false; } play();
     try { console.log('[film-body]', from, '->', shown); (window.__filmBody ||= []).push([Math.round(performance.now()), shown === 'pose' ? 'pose:' + pose : shown]); } catch (_) {}
   }
   ['pointerdown', 'touchend', 'click'].forEach(t => window.addEventListener(t, () => { for (const n in vids) if (vids[n].on && vids[n].v.paused && !vids[n].v.ended) vids[n].v.play().catch(() => {}); }, { passive: true, capture: true }));
@@ -129,7 +133,7 @@ export function createFilmHead() {
 
   function scene(S_, c, a, layers, k, w) {       // the room of camera c, the creatures, then her
     const gl = S_.gl, pl = imgs['plate_' + c] || imgs.plate_c; if (!pl) return;
-    S_.t(0, pl, 1); S_.use(S_.pic, [-PW / 2, 0, PW, PH], a); gl.uniform1i(S_.pic.u.t, 0); gl.uniform4f(S_.pic.u.s, 0, 0, 1, 1); S_.draw();
+    S_.t(0, pl, 1); const rm = meta && meta.room || { top: 0, h: PH }; if (S_ === stage) frameRoom(c); S_.use(S_.pic, [-PW / 2, -rm.top, PW, rm.h], a); gl.uniform1i(S_.pic.u.t, 0); gl.uniform4f(S_.pic.u.s, 0, 0, 1, 1); S_.draw();
     const fk = layers[1] === 'pose' ? (layers[0] ? k : 1) : layers[0] === 'pose' ? 1 - k : 0, fl = fk > 0 && (imgs['floor_' + pose] || null), fr = meta && meta.floor;                       // the floor under this pose, with its own shadow
     if (fl && fr) { S_.t(3, fl, 1); S_.use(S_.pic, [fr[0] - PW / 2, fr[1], fr[2], fr[3]], a * fk); gl.uniform1i(S_.pic.u.t, 3); S_.draw(); }
     const cn = 'cr_' + c + '_' + (c === 'w' ? 'dance' : 'idle'), co = vids[cn], cm = meta && meta[cn];
@@ -141,13 +145,18 @@ export function createFilmHead() {
     const box = n => { const b = meta && meta.mouth && meta.mouth[n]; if (!b) return [0, 0, 0]; const q = b[Math.min(b.length - 1, frameOf(n) % b.length)]; return [q[0], q[1], 1]; };
     gl.uniform3f(P.u.bA, ...box(sa ? A : B)); gl.uniform3f(P.u.bB, ...box(B)); gl.uniform4f(P.u.w, ...w); gl.uniform1f(P.u.w0, Math.max(0, 1 - w[0] - w[1] - w[2] - w[3])); S_.draw();
   }
+  /* the part of the room that is on the screen: always wide enough for her three friends; talking = her cut-out ends at the bottom edge */
+  function frameRoom(c) { const rm = meta && meta.room || { top: 0, h: PH }, a = big.width / big.height, max = c === 'w' ? rm.h : PH - 2 + rm.top; let vh = Math.min(max, Math.max(c === 'w' ? 960 : 1000, (c === 'w' ? 930 : SEE) / a)); if (vh * a > PW) vh = PW / a;
+    let bottom = c === 'w' ? 815 + vh * .14 : PH - 2; bottom = Math.min(bottom, rm.h - rm.top); let top = Math.max(-rm.top, bottom - vh); stage.look(0, top + vh / 2, vh * a, vh); }
   let slow = 0, qual = 0, tileAt = 0;      // a slow phone gets a smaller picture and a calmer small face, never a stopped Nova
   let n = 0, fpsN = 0, fpsT = performance.now(), fps = 0;
   function draw() {
     requestAnimationFrame(draw); if (!ready || !stage) return; n++; fpsN++; const now = performance.now(); if (now - fpsT > 1000) { fps = Math.round(fpsN * 1000 / (now - fpsT)); fpsN = 0; fpsT = now; slow = fps < 20 ? slow + 1 : Math.max(0, slow - 1); if (slow >= 4 && qual < 2) { qual++; slow = 0; console.log('[film] lighter picture, step', qual, 'fps', fps); } }
     if ((shown === 'hello' || shown === 'cheer') && vids[shown].v.ended) { talkKind = 'talk'; setShown(); }
     if (pane && n % 15 === 1) { const r = pane.getBoundingClientRect(), d = Math.min([1.6, 1, .75][qual], devicePixelRatio || 1), k = Math.min(1, 1080 / Math.max(1, r.height * d)), w = Math.round(r.width * d * k), h = Math.round(r.height * d * k); if (w > 8 && h > 8 && (big.width !== w || big.height !== h)) { big.width = w; big.height = h; } }
-    const gl = stage.gl, a = big.width / big.height, vh = a > PW / PH ? PW / a : PH, vw = vh * a; gl.viewport(0, 0, big.width, big.height); stage.look(0, vh < PH ? vh / 2 + (PH - vh) * .25 : PH / 2, vw, vh);
+    const gl = stage.gl; gl.viewport(0, 0, big.width, big.height);
+    if (shown === 'energy' && song) { const v = vids.energy.v, d = song.currentTime - SONG_AT - v.currentTime; if (song.paused) { if (!v.paused) v.pause(); } else { if (v.paused && !v.ended) v.play().catch(() => {}); if (Math.abs(d) > .35) { if (now - (song._sk || 0) > 1500) { song._sk = now; try { v.currentTime = song.currentTime - SONG_AT + .05; } catch (_) {} } } else v.playbackRate = Math.abs(d) < .03 ? 1 : 1 + Math.max(-.12, Math.min(.12, d)); } }
+    else if (/^dance/.test(shown) && want === 'dance') { const v = vids[shown].v; if (v.duration && v.currentTime > v.duration - .32 && now - at > 1200) { danceN++; setShown(); } }      // the next dance starts before this one ends
     const w = mouthNow(), mw = tile ? [0, 0, 0, 0] : w, k = Math.min(1, (now - at) / (shown === 'pose' ? SNAP : FADE)), e = k * k * (3 - 2 * k);
     if (from && k < 1 && cam(from) !== cam(shown)) { scene(stage, cam(from), 1, [null, from], 1, mw); scene(stage, cam(shown), e, [null, shown], 1, mw); }
     else scene(stage, cam(shown), 1, [from && k < 1 ? from : null, shown], e, mw);
@@ -174,7 +183,8 @@ export function createFilmHead() {
     poseTemplates: { side: null, hip: null, wide: null, turn: null }, poseName: 'side', morphs: [], mtAvatar: {}, opt: {},
     ready: () => readyP, shown: () => shown, perf: () => ({ fps }), mouth: () => W.map(x => +x.toFixed(2)), state: () => ({ shown, from, want, tile, lineOn, fps, dead, missing: Object.values(vids).filter(o => !o.ok).map(o => o.n), cues: cues.length }),
     cue(text) { cheer = CHEER.test(text || ''); if (cheer && lineOnFlag && !tile && want === 'auto' && vids.cheer?.ok && shown !== 'cheer' && shown !== 'hello') { talkKind = 'cheer'; setShown(); } },
-    body(k) { const w = ['dance', 'freeze'].includes(k) ? k : 'auto'; if (w === 'freeze') { pose = ['flamingo', 'bear', 'frog', 'star'].find(p => (window.__novaPose || '').includes(p)) || 'star'; } if (w === 'dance' && want !== 'dance') danceN++; const same = w === want; want = w; setShown(w === 'freeze' && !same); play(); },
+    song(v) { song = v || null; want = song ? 'song' : 'auto'; setShown(true); play(); },      // Energy Groove: v = the element that plays the song; null = the dance is over
+    body(k) { if (want === 'song') return; const w = ['dance', 'freeze'].includes(k) ? k : 'auto'; if (w === 'freeze') { pose = ['flamingo', 'bear', 'frog', 'star'].find(p => (window.__novaPose || '').includes(p)) || 'star'; } if (w === 'dance' && want !== 'dance') danceN++; const same = w === want; want = w; setShown(w === 'freeze' && !same); play(); },
     setTile(on) { on = !!on; if (on === tile) return; tile = on; setShown(); play(); },
     setView() {}, setMood() {}, setPoseFromTemplate() {}, playGesture() {}, stopGesture() {}, setMixerGain(v) { ctx(); gain.gain.value = v; },
     async streamStart(_o, a, b) { onStart = a; onEnd = b; ctx(); },

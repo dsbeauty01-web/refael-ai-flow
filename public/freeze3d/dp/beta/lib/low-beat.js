@@ -18,7 +18,8 @@
    · LOWER_MS 8000 / PASS_MS 16000 (brief), counted from start() = when her invitation has played out (as Freeze v4's LIGHT
      ladder counts from her invitation played out). */
 
-export const LOW = { kTorso: 0.25, torsoPerSw: 1.6, barMaxY: 0.94, holdMs: 200, lowerMs: 8000, passMs: 16000, minConf: 0.30, kDuck: 0.35, raiseFrac: 0.3 };
+/* 2026-12-24 Refael after playing: "the bar is too low, put it higher" -> 0.25 to 0.16 of the torso, close mode 0.35 to 0.20 of the shoulders */
+export const LOW = { kTorso: 0.16, torsoPerSw: 1.6, barMaxY: 0.94, holdMs: 200, lowerMs: 8000, passMs: 16000, minConf: 0.30, kDuck: 0.20, raiseFrac: 0.3 };
 /* v6 additions (Energy Dance v6, plan /home/claude/work/nova-ditto-plan.html screen 6):
    · CLOSE MODE (plan risk 8: "kid too close = no head -> no bar; bar placed at the shoulders instead: 'Duck under it!'"): closeBar() puts
      the bar K_DUCK x the shoulder width under the standing SHOULDER line and the beat follows the shoulder centre, not the nose.

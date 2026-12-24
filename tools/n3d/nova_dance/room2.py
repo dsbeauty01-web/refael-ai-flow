@@ -80,8 +80,9 @@ if DECO:
     for px_,c_ in ((-.98,(.98,.80,.45)),(.99,(.55,.80,.85))):
         pass
     # SPEAKER + BEANBAG + BALLS
-    sp=mat('spk',(.30,.18,.52),.45); box('spk',sp,(.62,1.98,0),(1.02,2.36,.70),.035)
+    sp=mat('spk',(.30,.18,.52),.45); PX=float(os.environ.get('PX','-.14')); SPK0=set(bpy.data.objects); box('spk',sp,(.62,1.98,0),(1.02,2.36,.70),.035)
     for z,r in((.23,.13),(.51,.085)): cyl(mat('cone',(.05,.04,.08),.5),r,.03,(.82,1.975,z),(math.radians(90),0,0),64); tor(mat('rim',(1,.45,.70),.35),r,.013,(.82,1.96,z),(math.radians(90),0,0)); sph(mat('dome',(1,.55,.75),.4),r*.36,(.82,1.965,z),(1,.5,1))
+    for o_ in set(bpy.data.objects)-SPK0: o_.location.x+=PX
     bean=mat('bean',(.98,.66,.14),.95); bean2=mat('bean2',(.96,.52,.10),.95)
     def bag(cx,cy,R_,mt):
         vs=[];fs=[];nu,nv=72,28
@@ -127,6 +128,8 @@ if CREAT:
     for k in range(6):
         a_=k*math.pi/3; q=kid(sph(g_,.018,(.60+.052*math.cos(a_),1.25+.052*math.sin(a_),1.445),(1,1,3.2),20),e); q.name='lumi_t%d'%k
     kid(tor(mat('halo',(1,.86,.50),.4,5),.05,.006,(.60,1.25,1.69)),e)
+
+    PX=float(os.environ.get('PX','-.14')); CR['pip'].location.x+=PX; CR['lumi'].location.x+=float(os.environ.get('LX','-.10')); bpy.context.view_layer.update()
 
 for n,l,e,s,col in (('K',(-1.5,-3.0,2.3),120,1.3,(1,.93,.85)),('F',(1.9,-3.0,1.4),48,2.0,(.86,.88,1)),('R',(1.3,1.7,2.3),55,.7,(1,.68,.92)),('R2',(-1.4,1.7,2.2),40,.7,(.7,.74,1)),('Top',(0,.6,Zc-.08),75,1.5,(1,.88,.74))):
     d=bpy.data.lights.new(n,'AREA'); d.energy=e; d.size=s; d.color=col; o=bpy.data.objects.new(n,d); S.collection.objects.link(o); o.location=l; aim(o,(0,0,.8) if n!='Top' else (0,.6,0))

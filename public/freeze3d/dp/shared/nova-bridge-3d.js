@@ -282,7 +282,7 @@ function connectWS() {
   return new Promise((resolve, reject) => {
     ws = new WebSocket('wss://api.elevenlabs.io/v1/convai/conversation?agent_id=' + AGENT_ID);
     ws.onopen = () => ws.send(JSON.stringify({ type: 'conversation_initiation_client_data',
-      conversation_config_override: { agent: { language: LANG, first_message: '', prompt: { prompt: S16_ON ? PROMPT_S16 : PROMPT } } } }));
+      conversation_config_override: { agent: { language: LANG, first_message: '', prompt: { prompt: window.__novaPrompt || (S16_ON ? PROMPT_S16 : PROMPT) } } } }));
     let chain = Promise.resolve();
     ws.onmessage = e => { chain = chain.then(() => onMsg(e)).catch(err => console.warn(err)); };
     const onMsg = async e => {

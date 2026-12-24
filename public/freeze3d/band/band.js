@@ -58,7 +58,7 @@ const pane = () => $('camPane').getBoundingClientRect(), room = () => $('novaPan
 /* a camera point (pixels of the video) -> screen pixels, mirrored and cropped like the picture */
 function toScreen(x, y, r) { const W = cam.videoWidth || 640, H = cam.videoHeight || 480, k = Math.max(r.width / W, r.height / H); return [r.left + r.width / 2 + (W / 2 - x) * k, r.top + r.height / 2 + (y - H / 2) * k]; }
 const HANDS = [0, 1].map(i => ({ i, x: 0, y: 0, px: 0, py: 0, on: false, at: -1e9, trail: [], col: COL.gold }));
-function moveHand(h, x, y, t, k = 1) { if (!h.on || t - h.at > 800) { h.x = h.px = x; h.y = h.py = y; h.trail.length = 0; } h.px = h.x; h.py = h.y; h.x = mix(h.x, x, k); h.y = mix(h.y, y, k); h.on = true; h.at = t; h.trail.push([h.x, h.y, t]); if (h.trail.length > 26) h.trail.shift(); if (paint) paint.stroke(h); }
+function moveHand(h, x, y, t, k = 1) { if (!h.on || t - h.at > 800) { h.x = h.px = x; h.y = h.py = y; h.trail.length = 0; } h.px = h.x; h.py = h.y; h.x = mix(h.x, x, k); h.y = mix(h.y, y, k); h.on = true; h.at = t; h.trail.push([h.x, h.y, t]); if (h.trail.length > 26) h.trail.shift(); if (paint && !still) paint.stroke(h); }
 let running = true;
 async function watch(det) {
   let n = 0, tF = performance.now(), last = -1;

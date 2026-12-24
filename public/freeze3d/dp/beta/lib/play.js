@@ -11,6 +11,7 @@
      ?autostart=1           no start button (proof videos)
      ?backend=wasm          MoveNet on the CPU instead of WebGL                                                   */
 import { fromMoveNet, frameAt, toJudge } from './kp.js';
+import { loadTrackerCode, createTracker, within } from '../../shared/tracker-files.js';
 
 export const Q = new URLSearchParams(location.search);
 
@@ -63,8 +64,6 @@ export function medalScreen({ medal, stars, judged, skips, lang, onAgain, onBack
 
 /* ───────── the source: the camera through MoveNet, or a recorded play ─────────
    onFrame(frame | null, t) once per camera frame; frame = a play-recording frame, null = nothing detected / detector failed. */
-const TF = 'https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js';
-const PD = 'https://cdn.jsdelivr.net/npm/@tensorflow-models/pose-detection@2.1.3/dist/pose-detection.min.js';
 const script = src => new Promise((ok, no) => { if ([...document.scripts].some(s => s.src === src)) return ok(); const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('load ' + src)); document.head.appendChild(s); });
 
 export async function createSource(video, onFrame, { base = '../' } = {}){
@@ -82,19 +81,20 @@ export async function createSource(video, onFrame, { base = '../' } = {}){
   if (S.kind === 'replay'){ await loadClip(0); S.modelOk = !failMode; }
   else {
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
-      video.srcObject = stream; video.muted = true; await video.play();
+      const stream = await within(navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false }), 12000, 'camera');
+      video.srcObject = stream; video.muted = true; await within(video.play(), 8000, 'camera picture');
     } catch (e) { S.cameraError = String(e?.message || e); }
-    if (!failMode && !S.cameraError){
-      try { await script(TF); await script(PD);
+    /* 2026-12-24: the model loads BESIDE the game, never in front of it (her hello waited for it, without a limit). Until it is
+       here every frame is null = nothing is judged. Three tries. */
+    if (!failMode && !S.cameraError) (async () => { for (let i = 0; i < 3 && !det; i++){
+      try { await loadTrackerCode();
         if (Q.get('backend') === 'wasm'){   // ?backend=wasm: same model on the CPU (devices or test browsers without a GPU)
           await script('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-backend-wasm@4.20.0/dist/tf-backend-wasm.min.js');
           tf.wasm.setWasmPaths('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-backend-wasm@4.20.0/dist/'); await tf.setBackend('wasm'); }
         await tf.ready();
-        det = await poseDetection.createDetector(poseDetection.SupportedModels.MoveNet, { modelType: poseDetection.movenet.modelType.SINGLEPOSE_LIGHTNING, enableSmoothing: true });
-        S.modelOk = true;
-      } catch (e) { S.modelError = String(e?.message || e); }      // no model → every frame is null → every round skips
-    }
+        det = await createTracker();
+        S.modelOk = true; S.modelError = null;
+      } catch (e) { S.modelError = String(e?.message || e); console.warn('[tracker] try ' + (i + 1), S.modelError); await new Promise(r => setTimeout(r, 1500)); } } })();      // no model → every frame is null → every round skips
   }
 
   /* [NIGHT-F 2026-10-17] frame-skip: MoveNet runs on the page's main thread, so a slow detection also starves the

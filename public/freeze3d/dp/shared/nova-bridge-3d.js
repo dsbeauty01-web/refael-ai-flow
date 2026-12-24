@@ -14,8 +14,8 @@
 //           game turn on her own) · mute = hard mute, no voice, no mic.
 //   No pod, no LiveKit: the camera never leaves the browser (only the microphone goes to the voice agent, in engine mode).
 //   No silent fallbacks: if the model or the voice does not come up, bridgeState() says so and the page refuses (red banner).
-import { TalkingHead } from 'talkinghead';
-import { Color, CanvasTexture, SRGBColorSpace } from 'three';
+/* 2026-12-24: three.js + TalkingHead come from a CDN and are used ONLY by the 3D face. As a top import they held the whole page (film Nova too) when the CDN was slow. */
+let TalkingHead, Color, CanvasTexture, SRGBColorSpace;
 import { fixLook } from './nova-look.js';
 import { createDhHead } from './nova-face-dh.js';
 import { createFilmHead } from './nova-face-film.js';   // ?face=film: the film-quality Nova, drawn once (2026-12-23)
@@ -186,6 +186,7 @@ async function loadHead() {
     const ok = await head.ready(); log('model', ok ? 'dh shown' : 'dh slow (25 s, no ready)');
     return;
   }
+  ({ TalkingHead } = await import('talkinghead')); ({ Color, CanvasTexture, SRGBColorSpace } = await import('three'));
   holder = document.createElement('div');
   holder.style.cssText = 'position:fixed;left:-10000px;top:0;width:540px;height:960px;pointer-events:none';   // = her clips' 9:16 (1076x1924), so the page lays her out exactly like the video Nova
   document.body.appendChild(holder);
@@ -269,7 +270,7 @@ function director(text) { if (ws && ws.readyState === 1) { ws.send(JSON.stringif
 
 let hungUp = false;
 /* the game is over and the child is quiet: close the paid voice line (no reconnect); Play again reloads the page */
-export function endVoice() { hungUp = true; try { ws && ws.close(); } catch (_) {} }
+export function endVoice(why = '') { hungUp = true; try { if (why && ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'contextual_update', text: '[page log] ' + why.slice(0, 200) })); } catch (_) {} try { ws && ws.close(); } catch (_) {} }
 function connectWS() {
   return new Promise((resolve, reject) => {
     ws = new WebSocket('wss://api.elevenlabs.io/v1/convai/conversation?agent_id=' + AGENT_ID);

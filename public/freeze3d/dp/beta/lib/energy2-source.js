@@ -11,8 +11,7 @@
    most capFps detections a second. [CLI-FILL] slowMs 45 ms (= the frame budget at ~22 fps), capFps 15 (the plan). */
 import { fromMoveNet } from './kp.js';
 
-const TF = 'https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js';
-const PD = 'https://cdn.jsdelivr.net/npm/@tensorflow-models/pose-detection@2.1.3/dist/pose-detection.min.js';
+import { loadTrackerCode, createTracker, within } from '../../shared/tracker-files.js';
 const WASM = 'https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-backend-wasm@4.20.0/dist/';
 const script = src => new Promise((ok, no) => { if ([...document.scripts].some(s => s.src === src)) return ok(); const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('could not load ' + src)); document.head.appendChild(s); });
 export const FPS = { slowMs: 45, capFps: 15 };
@@ -26,10 +25,10 @@ export function createPose({ base = '../', q = new URLSearchParams(location.sear
     /* load the model (or the recording). progress(stepText, 0..1) */
     async load(progress = () => {}, opts = {}){
       if (S.kind === 'replay'){ progress('recording', 0.5); S.rec = await (await fetch(`${base}test/clips/${replay}.json`)).json(); S.w = S.rec.w; S.h = S.rec.h; progress('recording', 1); return; }
-      progress('tracker code', 0.1); await script(TF); progress('tracker code', 0.4); await script(PD);
+      progress('tracker code', 0.1); await loadTrackerCode(); progress('tracker code', 0.4);
       if (q.get('backend') === 'wasm'){ await script(WASM + 'tf-backend-wasm.min.js'); tf.wasm.setWasmPaths(WASM); await tf.setBackend('wasm'); }
       await tf.ready(); S.backend = tf.getBackend(); progress('body tracker', 0.6);
-      S.det = await poseDetection.createDetector(poseDetection.SupportedModels.MoveNet, { modelType: poseDetection.movenet.modelType.SINGLEPOSE_LIGHTNING, enableSmoothing: true });
+      S.det = await createTracker();
       progress('body tracker', 0.7);
       /* PREWARM (Energy OWN v3, 2026-12-07): Refael's laptop (Windows Chrome, WebGL) took 21.5 s for its FIRST detection (shader
          compile) and nothing said so - the child stood in front of a frozen check. The first runs now happen here, on a blank
@@ -44,8 +43,8 @@ export function createPose({ base = '../', q = new URLSearchParams(location.sear
     async open(v){
       video = v;
       if (S.kind === 'replay'){ v.muted = true; v.loop = true; if (S.rec.src){ v.src = `${base}${S.rec.src}`; await v.play().catch(() => {}); } return; }
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
-      v.srcObject = stream; v.muted = true; v.playsInline = true; await v.play();
+      const stream = await within(navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false }), 12000, 'camera');
+      v.srcObject = stream; v.muted = true; v.playsInline = true; await within(v.play(), 8000, 'camera picture');
       S.w = v.videoWidth; S.h = v.videoHeight;
     },
     start(cb){ onFrame = cb; S.running = true; requestAnimationFrame(step); },

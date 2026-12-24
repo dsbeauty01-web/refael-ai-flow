@@ -15,7 +15,7 @@
 import { kidType, tapTalk, onHerAudio, kidLastVoiceAt } from './nova-bridge-3d.js';
 
 const CSS = `
-.kin{position:absolute;left:50%;bottom:1.6vh;translate:-50% 0;z-index:12;display:flex;align-items:center;gap:8px;max-width:96%;pointer-events:auto;font-family:Nunito,system-ui,sans-serif}
+.kin{position:absolute;left:50%;bottom:max(1.6vh,54px);translate:-50% 0;z-index:12;display:flex;align-items:center;gap:8px;max-width:96%;pointer-events:auto;font-family:Nunito,system-ui,sans-serif}
 .kin[hidden]{display:none}
 .kin .tap{min-height:64px;padding:0 20px;border-radius:999px;border:3px solid rgba(125,240,255,.85);background:rgba(8,20,34,.82);color:#7df0ff;font:800 clamp(16px,2.3vh,24px)/1 Nunito,system-ui;cursor:pointer;white-space:nowrap;touch-action:manipulation}
 .kin .tap.on{background:#7df0ff;color:#08131f;box-shadow:0 0 0 6px rgba(125,240,255,.35),0 0 30px rgba(125,240,255,.8);animation:kinPulse 1s ease-in-out infinite}
@@ -25,11 +25,11 @@ const CSS = `
 .kin input{width:clamp(80px,11vw,170px);border:0;outline:0;background:transparent;color:#fff;font:700 clamp(13px,1.8vh,17px) Nunito,system-ui}
 .kin input::placeholder{color:rgba(255,255,255,.55)}
 .kin form button{border:0;border-radius:999px;background:#ffc83d;color:#3a1d7a;font:800 14px Nunito,system-ui;padding:6px 10px;cursor:pointer}
-.kin-yes{position:absolute;left:50%;bottom:calc(1.6vh + 78px);translate:-50% 0;z-index:13;display:none;font:800 clamp(26px,5.2vh,58px)/1 'Baloo 2',Nunito,system-ui;padding:.18em 1.1em;border-radius:999px;border:0;cursor:pointer;
+.kin-yes{position:absolute;left:50%;bottom:calc(max(1.6vh,54px) + 78px);translate:-50% 0;z-index:13;display:none;font:800 clamp(26px,5.2vh,58px)/1 'Baloo 2',Nunito,system-ui;padding:.18em 1.1em;border-radius:999px;border:0;cursor:pointer;
   background:radial-gradient(circle at 35% 30%,#ffe27a,#ffc83d 45%,#ff9f1c);color:#3a1d7a;box-shadow:0 0 0 8px rgba(255,200,61,.3),0 0 50px rgba(255,200,61,.7);animation:kinBreathe 1.2s ease-in-out infinite}
 .kin-yes.on{display:block}
 @keyframes kinBreathe{50%{scale:1.06}}
-.kin-note{position:absolute;left:50%;bottom:calc(1.6vh + 72px);translate:-50% 0;z-index:13;font:700 13px Nunito,system-ui;color:#ffd0a0;background:rgba(40,16,8,.85);padding:4px 10px;border-radius:10px;display:none}
+.kin-note{position:absolute;left:50%;bottom:calc(max(1.6vh,54px) + 72px);translate:-50% 0;z-index:13;font:700 13px Nunito,system-ui;color:#ffd0a0;background:rgba(40,16,8,.85);padding:4px 10px;border-radius:10px;display:none}
 .kin-note.on{display:block}`;
 
 /* her yes/no questions: an auxiliary verb first, a question mark at the end ("Are you ready?", "Do you like to dance?", "Ready for our

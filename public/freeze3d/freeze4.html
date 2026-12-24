@@ -193,12 +193,12 @@ window.__N3D_GAME_BODY = true; preloadNova().catch(() => {});
 /* 3D NOVA SPEED: his pose model (MoveNet, the same scripts and options lib/play.js uses) is downloaded and its GPU programs built NOW,
    on the Play screen - after Play only the camera remains. begin() waits for this (max 8 s) before the camera so play.js never
    sees a half-loaded script. */
+import { loadTrackerCode, createTracker } from '../shared/tracker-files.js';
 const POSE_WARM = (() => { if (Q.get('replay')) return Promise.resolve('replay');
-  const ld = src => new Promise((ok, no) => { if ([...document.scripts].some(x => x.src === src)) return ok(); const x = document.createElement('script'); x.src = src; x.onload = ok; x.onerror = () => no(new Error('load ' + src)); document.head.appendChild(x); });
   const t0 = performance.now();
-  return (async () => { await ld('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js'); await ld('https://cdn.jsdelivr.net/npm/@tensorflow-models/pose-detection@2.1.3/dist/pose-detection.min.js');
+  return (async () => { await loadTrackerCode();
     if (Q.get('backend') === 'wasm') return 'skipped (wasm)'; await tf.ready();
-    const d = await poseDetection.createDetector(poseDetection.SupportedModels.MoveNet, { modelType: poseDetection.movenet.modelType.SINGLEPOSE_LIGHTNING, enableSmoothing: true });
+    const d = await createTracker();
     const c = document.createElement('canvas'); c.width = 640; c.height = 480; await d.estimatePoses(c); d.dispose();
     return 'warm ' + Math.round(performance.now() - t0) + ' ms'; })().catch(e => 'warm failed: ' + String(e && e.message || e).slice(0, 80)); })();
 import { sessionLog } from '../shared/session-log.js';   // 2026-12-06: the play log saved on the pod (Nova's volume), every play
@@ -223,11 +223,11 @@ const TXT = {
   en: { title: 'Freeze!', howto: 'Dance while the music plays. When it stops — FREEZE like the animal!', calib: 'Stand still for a moment…', dance: 'Dance! 💃',
         cue: a => `Get ready: ${a}!`, freeze: a => `FREEZE like a ${a}!`, star: 'Frozen! ⭐', notyet: "Next one's yours!", warming: "Nova's warming up ✨",
         animals: { flamingo: 'flamingo', bear: 'bear', frog: 'frog', star: 'star', statue: 'statue' },
-        refuse: 'Freeze v4 cannot start', noFace: "Nova's live face (SoulX) is not streaming", noVoice: "Nova's live voice is not connected", noBody: 'A Nova body clip is missing: ',
+        refuse: 'Freeze v4 cannot start', noFace: "Nova's picture did not start", noVoice: "Nova's live voice is not connected", noBody: 'A Nova body clip is missing: ',
         op: 'For the operator: this page needs the Nova pod — a live voice and a face stream published as "nova-face". Nothing is faked when they are missing.',
         asking: 'Please allow the camera and the microphone', getReady: 'This is you! Get ready… ✨', coming: 'Nova is coming… ✨', you: 'You',
         noCam: 'The camera is not allowed.', noMic: 'The microphone is not allowed.', noMedia: 'This browser gives the page no camera or microphone.',
-        camFail: 'The camera did not start: ', noGreet: 'Nova did not start talking', waitHint: "Say hi when you're ready!", retry: 'Try again', micDead: "I can't hear you — tap here",
+        camFail: 'The camera did not start: ', noGreet: 'Nova did not start talking', waitHint: "Say hi when you're ready!", retry: 'Try again', slow: 'Nova is taking too long to come. The internet may be slow.', slowHelp: 'Tap Try again.', micDead: "I can't hear you — tap here",
         ready: 'Get ready… ✨', noLaugh: "Don't laugh! 😜", almost: 'So close! 🥈', noMusic: 'The game music is missing: ',
         allow: 'How to allow it: tap the lock (or camera) icon next to the web address, set Camera and Microphone to "Allow", then press Try again. Nova needs both: the camera to see your freeze, the microphone to hear you.' },
   he: { title: 'קופאים!', howto: 'רוקדים כשיש מוזיקה. כשהיא נעצרת — קופאים כמו החיה!', calib: 'רגע אחד בלי לזוז…', dance: 'רוקדים! 💃',
@@ -238,7 +238,7 @@ const TXT = {
         asking: 'צריך לאשר את המצלמה ואת המיקרופון', getReady: 'זה אתם! מתכוננים… ✨', coming: 'נובה בדרך… ✨', you: 'אמרת',
         noCam: 'המצלמה לא מאושרת.', noMic: 'המיקרופון לא מאושר.', noMedia: 'הדפדפן הזה לא נותן לדף מצלמה או מיקרופון.',
         ready: 'מתכוננים… ✨', noLaugh: 'בלי לצחוק! 😜', almost: 'כמעט! 🥈', noMusic: 'המוזיקה של המשחק חסרה: ',
-        camFail: 'המצלמה לא נפתחה: ', noGreet: 'נובה לא התחילה לדבר', waitHint: 'תגידו שלום כשאתם מוכנים!', retry: 'לנסות שוב', micDead: 'אני לא שומעת — לחצו כאן',
+        camFail: 'המצלמה לא נפתחה: ', noGreet: 'נובה לא התחילה לדבר', waitHint: 'תגידו שלום כשאתם מוכנים!', retry: 'לנסות שוב', slow: 'לנובה לוקח יותר מדי זמן להגיע. אולי האינטרנט איטי.', slowHelp: 'לחצו על לנסות שוב.', micDead: 'אני לא שומעת — לחצו כאן',
         allow: 'איך מאשרים: לוחצים על סמל המנעול (או המצלמה) ליד כתובת האתר, בוחרים "אישור" למצלמה ולמיקרופון, ואז "לנסות שוב". נובה צריכה את שניהם: מצלמה כדי לראות את הקפיאה, מיקרופון כדי לשמוע אתכם.' },
 }[lang];
 const L = COMMON[lang];
@@ -263,7 +263,8 @@ function refuse(reasons, { help = '', retry = false } = {}){ const b = $('banner
   for (const r of reasons){ const d = document.createElement('div'); d.textContent = r; b.appendChild(d); }
   const s = document.createElement('small'); s.textContent = help || TXT.op; b.appendChild(s);
   if (retry){ const again = document.createElement('button'); again.className = 'big'; again.textContent = TXT.retry; again.onclick = () => location.reload(); b.appendChild(again); }
-  b.classList.remove('hidden'); caption(''); log('refused', reasons.join(' | ')); }
+  b.classList.remove('hidden'); caption(''); log('refused', reasons.join(' | ')); startStopped = true; try { endVoice('refused: ' + reasons.join(' | ')); } catch (_) {} }   /* 2026-12-24: a stopped start never leaves her talking on a paid line */
+let startStopped = false;
 
 /* ── 2026-12-03 NOVA-MULTI — `?s=1..N` / `?s=auto`, default OFF (docs/NOVA-MULTI-2026-12-03.md). One pod, several children:
    each child has their own seat (brain port + LiveKit room + live face). With `?s=` the page asks the pod which seat is
@@ -360,7 +361,7 @@ const songT = () => (Music && Music.started ? Music.t() : null);
 const lights = createLights($('fx'), { video: $('cam') });
 /* film Nova: her little creatures jump over to the child (shared/nova-creatures.js) */
 let critters = null;
-if (Q.get('face') === 'film') import('../shared/nova-creatures.js').then(m => { critters = window.__critters = m.mountCreatures({ pane: () => $('camPane'), room: () => $('novaPane'), holding: () => holding || document.body.classList.contains('f4-frozen'), log, fact: t => note(t),
+if (Q.get('face') === 'film') import('../shared/nova-creatures.js').then(m => { critters = window.__critters = m.mountCreatures({ pane: () => $('camPane'), room: () => $('novaPane'), holding: () => holding || document.body.classList.contains('f4-frozen'), log, fact: t => note(t), lang: Q.get('lang') === 'he' ? 'he' : 'en', dancing: () => window.__head?.shown?.().startsWith('dance'), body: () => window.__kidPose || null,
   kid: () => { const h = lights.head && lights.head(), c = $('fx'), r = c.getBoundingClientRect(); return h && r.width ? { x: h.x / (lights.size?.w || r.width), y: h.y / (lights.size?.h || r.height), r: h.r / (lights.size?.h || r.height) } : null; } }); }).catch(e => console.warn('[creatures]', e));
 const rec = createRecorder('freeze4', lang);
 const brain = createNovaEvents('freeze', ev => rec.nova(ev));     // reaction triggers for the avatar: window.novaEvents
@@ -403,7 +404,7 @@ if (INTROFACE){
 const TALKV = INTROFACE ? CLOSE.video : $('novaWide');                     // the picture she TALKS on in the intro and the ending
 /* her WIDE talking body (Ditto) — same watchdog/red-banner engine as the face, on her pane */
 const wide = createFacePanel({ root: $('novaPane'), video: TALKV, badge: $('wideBadge'), banner: $('wideBanner'), lang, log: (k, d) => log('wide-' + k, d),
-  missingTag: INTROFACE ? 'SoulX' : 'Ditto', missingText: lang === 'he' ? 'הגוף החי של נובה (דיטו) לא משודר' : "Nova's live talking body is not streaming",
+  missingTag: 'Nova', missingText: lang === 'he' ? 'נובה בדרך' : 'Nova is on her way',
   onHealth: live => { $('novaPane').dataset.liveWide = live ? '1' : '0'; if (!live) rec.event('wide_missing', {}, performance.now() / 1000); } });
 window.freeze4Wide = wide;
 let dual = false;                                                             // the pod runs FACE_RENDERER=dual (a wide track exists)
@@ -1240,7 +1241,7 @@ const s16 = { tap: null, choice: null, go: false };
 function s16Bar(kind){                                   // one button row for every question: 'pick' | 'choice' | 'go' | null
   let b = document.getElementById('s16pick');
   if (!b){ b = document.createElement('div'); b.id = 's16pick';
-    b.style.cssText = 'position:fixed;left:50%;bottom:' + (innerHeight > innerWidth ? '88px' : '9%') + ';transform:translateX(-50%);display:none;gap:12px;z-index:60'; document.body.appendChild(b); }
+    b.style.cssText = 'position:fixed;left:50%;bottom:' + (innerHeight > innerWidth ? '132px' : 'max(17%,132px)') + ';transform:translateX(-50%);display:none;gap:12px;z-index:60'; document.body.appendChild(b); }
   document.body.classList.toggle('s16btn', !!kind); b.innerHTML = ''; if (!kind){ b.style.display = 'none'; return; }
   const btn = (label, color, fn) => { const x = document.createElement('button'); x.textContent = label;
     x.style.cssText = (innerHeight > innerWidth ? 'font:800 18px system-ui,sans-serif;padding:12px 18px;white-space:nowrap;' : 'font:800 30px system-ui,sans-serif;padding:16px 34px;') + 'border:0;border-radius:999px;color:#1d1240;background:' + color + ';box-shadow:0 8px 30px #0008;cursor:pointer';
@@ -1296,7 +1297,8 @@ async function s16Wait(tapped, { step, nudge, onKid, onHer }){
     if (leadS.her.at > herAt){ herAt = leadS.her.at; quietFrom = now;
       if (onHer && lastKid && now - lastKid < 9000 && (v = onHer(leadS.her.text))) return { v, via: 'her' }; }
     if (herV.on) quietFrom = now;                                         // the quiet clock starts when SHE has finished
-    if (now - quietFrom > s16Gap(n) && (!lastKid || now - lastKid > 6000)){ quietFrom = now; n++; leadMake(nudge, { name: leadS.name || undefined, step }); }
+    if (now - quietFrom > s16Gap(n) && (!lastKid || now - lastKid > 6000)){ if (step === 'NAME' && n >= 1) return { v: 'noname', via: 'quiet' };   /* 2026-12-24: asked twice and quiet = play without a name, the two game buttons come */
+      quietFrom = now; n++; leadMake(nudge, { name: leadS.name || undefined, step }); }
     await sleep(60); } }
 /* her live line after a kid turn: wait until it STARTS (up to startMs: her answers started 2.1-3.3 s after his words on pod sb06faj2k1d64l) and is heard to the end (cap) */
 async function s16HerLine(startMs = 3500, capMs = 9000){ const tw = performance.now();
@@ -1807,14 +1809,16 @@ async function begin(){
   if (perm.cam && perm.mic){ preconnect(micStream); clipsP = window.__N3D_GAME_BODY ? Promise.resolve([]) : bodyClipsOk(); }   /* 3D: her 2D clips are never shown, so they are not checked (measured: +5.5 s on a cold CDN) */   /* 3D NOVA SPEED: her voice opens and the clips are checked while his camera starts */
   if (!perm.cam || !perm.mic){ dropPerm();
     return refuse(perm.err.all ? [TXT.noMedia] : [!perm.cam && TXT.noCam, !perm.mic && TXT.noMic].filter(Boolean), { help: TXT.allow, retry: true }); }
+  /* START WATCH 2026-12-24: 60 s after the permission she must be on the screen; if not, say so with a Try again button. */
+  setTimeout(() => { if (!leadS.shown && !startStopped && document.body.dataset.gate) refuse([TXT.slow], { help: TXT.slowHelp, retry: true }); }, 60000);
   /* 2 · HIS OWN PICTURE, large (the whole screen), with a short "get ready" — Nova is not connected yet.
      Nothing is judged: the game does not exist until the intro is over. (?replay= proof runs: the recorded child stands
      in for the camera picture; the permission question above is still the real one.) */
   gate('cam'); caption(TXT.getReady, 'gold'); const tCam = performance.now();
-  log('pose', await Promise.race([POSE_WARM, sleep(8000).then(() => 'warm still running after 8 s')]));   /* 3D NOVA SPEED */
+  log('pose', await Promise.race([POSE_WARM, sleep(3000).then(() => 'warm still running after 3 s')]));   /* 3D NOVA SPEED */
   src = await createSource($('cam'), (frame, t) => {
     if (ended) return; lastFrame = frame;
-    const k = toJudge(frame); if (k) lights.feed(k);
+    const k = toJudge(frame); if (k){ lights.feed(k); const c_ = $('cam'); window.__kidPose = { k, A: c_.videoWidth ? c_.videoHeight / c_.videoWidth : .75, t: performance.now() }; }
     if (k && (k.lWrist || k.rWrist || k.lElbow || k.rElbow)) handsSeenAt = performance.now();   // 2026-11-30: the one "step back" invitation
     if (doc){ doc(frame); return; }                       // Camera Doctor first — the game isn't running yet
     if (shoulderBeat.on && k) shoulderBeat.feed(k);       // NOVA-AUDIT: the intro's shoulder light watches the real shoulders

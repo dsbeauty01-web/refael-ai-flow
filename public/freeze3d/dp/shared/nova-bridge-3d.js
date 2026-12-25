@@ -407,7 +407,11 @@ function leadPump() {
   lead.mute = false; const e = lead.queue.shift(); e.sentAt = performance.now(); lead.owner = e;
   ws.send(JSON.stringify({ type: 'user_message', text: e.msg })); log('LEAD-SEND', e.key + ' | ' + e.msg.slice(0, 90));
 }
-setInterval(() => { if (lead.mute && !startQuiet()) lead.mute = false; leadPump(); }, 120);
+/* a game may ask for quiet (window.__novaQuiet): then only the lines it gives her are heard, and the line is kept awake so she never
+   asks "are you still there?" while the child is busy dancing */
+setInterval(() => { if (window.__novaQuiet) { if (!lead.owner && !lead.queue.length) lead.mute = true; } else if (lead.mute && !startQuiet()) lead.mute = false; leadPump(); }, 120);
+setInterval(() => { try { if (window.__novaQuiet && ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'user_activity' })); } catch (_) {} }, 5000);
+export const pageReport = t => report(t);
 function leadLineEnded() {
   const o = lead.owner;
   if (o && o.started) { lead.owner = null; window.dispatchEvent(new CustomEvent('nova:lead-played', { detail: { text: o.key, step: lead.step, src: '3d' } })); log('LEAD-PLAYED', o.key); }
@@ -421,7 +425,7 @@ export function leadStep(step, name = null) {
   if (step !== lead.step) lead.stepAt = performance.now(); if (step !== 'GO' && step !== 'GAME') lead.mute = false;
   lead.step = step; if (name) lead.name = name;
   stepSeen = true; if (!soundTold) { soundTold = true; setTimeout(() => report(soundLine() + ' ' + where() + ' ' + innerWidth + 'x' + innerHeight + ' ' + navigator.userAgent), 5000); }
-  const blk = S16_STEPS[step];
+  const blk = window.__novaPrompt ? (window.__novaSteps || {})[step] : S16_STEPS[step];      // a game with its own script has its own steps: Rafi heard 'Freeze or Energy Groove?' inside Wake the Band
   if (blk) fact('STEP ' + step + ' - your goal now:' + blk + (lead.name && step !== 'NAME' ? "\nThe child's name is '" + lead.name + "' - if you say their name, say exactly that. Never ask their name again." : ''));
   else if (step === 'GO' || step === 'GAME') fact('STEP ' + step + ': the game is starting. Say NOTHING by yourself - only lines given to you in SAY notes.');
   else fact('STEP ' + step);

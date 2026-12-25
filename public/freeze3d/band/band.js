@@ -23,6 +23,8 @@ ONE short line a turn, ten words at most, then STOP. Never two lines in a row. N
 You ask for the child's name. When they say it: ONE happy line of at most six words with exactly that name, no question. If you did not hear a name, ask once more in a playful way. Never invent a name. If they say they do not want to, say "That's fine, superstar!".
 After that you speak only when a SAY note gives you a line.`;
 
+window.__novaSteps = { NAME: "\nNOW: you greeted and asked their name. GOAL: only their name. The moment they say it: ONE happy line of at most six words with exactly that name ('Rafi! Cool name!'), then STOP. No question after it. Never offer games, never name a game. If they say something else: answer in a few friendly words and ask the name again." };
+
 /* ───────────── sound: one clock for everything ───────────── */
 const BPM = 150, QT = 60 / BPM, BAR = 4 * QT, LOOP = 8 * BAR, STEMS = ['sleep', 'drums', 'bass', 'chords', 'melody', 'party'];
 const CHORD = [[60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62]], hz = m => 440 * 2 ** ((m - 69) / 12);
@@ -68,7 +70,7 @@ async function watch(det) {
     await sleep(Math.max(4, 33 - (performance.now() - t))); }
 }
 function body(kp, t) {
-  const r = pane(), P = {}; for (const q of kp) if (q.score >= .3) P[q.name] = toScreen(q.x, q.y, r); const L = P.left_shoulder, R = P.right_shoulder; if (!L || !R) return;
+  const r = pane(), P = {}; for (const q of kp) if (q.score >= (/wrist|elbow/.test(q.name) ? .2 : .3)) P[q.name] = toScreen(q.x, q.y, r); const L = P.left_shoulder, R = P.right_shoulder; if (!L || !R) return;
   const c = [(L[0] + R[0]) / 2, (L[1] + R[1]) / 2], sw = Math.max(18, Math.hypot(L[0] - R[0], L[1] - R[1])), fresh = t - B.at > 1500, k = fresh ? 1 : .25; B.c = [mix(B.c[0], c[0], k), mix(B.c[1], c[1], k)]; B.sw = fresh ? sw : mix(B.sw, sw, .08); B.at = t; B.ok = true; B.near = sw / r.width; B.r = r;
   let up = 0; if (BOT || touchAt > t - 1200) return;
   for (const [i, s] of [[0, 'left'], [1, 'right']]) { const w = P[s + '_wrist'], e = P[s + '_elbow'], h = HANDS[i]; if (!w) { if (t - h.at > 350) h.on = false; continue; } const x = e ? w[0] + (w[0] - e[0]) * .28 : w[0], y = e ? w[1] + (w[1] - e[1]) * .28 : w[1], d = Math.hypot(x - h.x, y - h.y); moveHand(h, x, y, t, h.on ? clamp(d / (B.sw * .35), .35, 1) : 1); if (y < c[1] - B.sw * .55) up++; }      // small shakes are calmed, fast moves are not slowed
@@ -76,11 +78,11 @@ function body(kp, t) {
 }
 let touchAt = -1e9; const touchEl = $('touch'), fingers = new Map();
 touchEl.addEventListener('pointerdown', e => { const i = [0, 1].find(i => ![...fingers.values()].includes(i)); if (i == null) return; fingers.set(e.pointerId, i); HANDS[i].on = false; finger(e); try { touchEl.setPointerCapture(e.pointerId); } catch (_) {} });
-touchEl.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && !fingers.has(e.pointerId)) { if (B.ok && performance.now() - B.at < 1500) return; touchAt = performance.now(); moveHand(HANDS[0], e.clientX, e.clientY, touchAt); return; } finger(e); });
+touchEl.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && !fingers.has(e.pointerId)) { touchAt = performance.now(); moveHand(HANDS[0], e.clientX, e.clientY, touchAt); return; } finger(e); });
 const finger = e => { const i = fingers.get(e.pointerId); if (i == null) return; touchAt = performance.now(); moveHand(HANDS[i], e.clientX, e.clientY, touchAt); };
 for (const n of ['pointerup', 'pointercancel']) touchEl.addEventListener(n, e => { const i = fingers.get(e.pointerId); fingers.delete(e.pointerId); if (i != null) HANDS[i].on = false; });
 /* a place the child can reach: u = sideways, v = up/down, 1 = a stretched arm */
-function reach(u, v, pad = 34) { const r = pane(), seen = B.ok && performance.now() - B.at < 4000, sw = seen ? B.sw : Math.min(r.width, r.height) * .17, c = seen ? B.c : [r.left + r.width / 2, r.top + r.height * .48], R = clamp(sw * 1.75, 70, Math.min(r.width, r.height) * .46);
+function reach(u, v, pad = 34) { const r = pane(), seen = B.ok && performance.now() - B.at < 4000, sw = seen ? B.sw : Math.min(r.width, r.height) * .17, c = seen ? B.c : [r.left + r.width / 2, r.top + r.height * .48], R = clamp(sw * (sw > r.width * .24 ? 1.25 : 1.55), 70, Math.min(r.width, r.height) * .4);      // sitting close to a laptop: the notes come nearer
   return [clamp(c[0] + u * R, r.left + pad, r.right - pad), clamp(c[1] + v * R, r.top + pad + 44, r.bottom - pad - 8)]; }
 
 /* ───────────── drawing ───────────── */
@@ -176,7 +178,7 @@ async function askName() {
   await wait(live ? 11000 : 14000); if (!got && !typed && live) { br.leadNote({ fact: 'The child is quiet. Ask for the name once more, short and playful.', say: true }); await wait(9000); }
   f.classList.remove('on'); removeEventListener('nova:kid', heardIt); f.removeEventListener('submit', sub); name = got; log('name', got || '-');
   if (got) { if (live) { await Promise.race([once('nova:said', 6000), sleep(6000)]); } else await say(`Hi ${got}!`); }
-  if (live) { br.holdMicFor(1e9); br.leadNote({ fact: 'The game starts now. Say nothing by yourself until the end, only SAY lines.' }); }
+  if (live) { window.__novaQuiet = true; br.holdMicFor(1e9); br.leadNote({ fact: 'The game starts now. Say nothing by yourself until the end, only SAY lines.' }); }
 }
 
 /* ───────────── the stages ───────────── */
@@ -194,11 +196,14 @@ const SPOTS1 = [[-.85, -.1], [.85, -.1], [-.7, -.75], [.7, -.75], [-.95, .35], [
 async function catching(m, want, two, text) {
   tint(m.n); m.active = true; m.fill = 0; let done = 0, i = 0, pace = two ? 6 : 4, quick = 0; const t0 = now(); hud(text, 0, COL[m.n]);
   while (done < want) { const spots = two ? SPOTS2[i % SPOTS2.length] : [SPOTS1[i % SPOTS1.length]], due = nextBeat(two ? 2 : 1, QT * (pace - 1.6)), [sx, sy] = spotOf(m.n), set = spots.map(([u, v]) => { const [x, y] = reach(u, v); return addNote({ k: m.n, x, y, x0: sx, y0: sy, born: now(), due, big: two ? 1.05 : 1 }); }); i++; whoosh(true, .28);
-    const limit = due + (two ? 4.2 : 3.2) + (quick < 0 ? 1.2 : 0); let first = 0; while (set.some(n => n.alive) && now() < limit) { await sleep(16); for (const n of set) if (n.alive && n.ready && touching(n.cx, n.cy, n.r * 1.12 + grip())) { if (!first) first = now(); caught(n); } }
+    const limit = due + (two ? 3 : 2.2) + (quick < 0 ? .6 : 0); let first = 0; while (set.some(n => n.alive) && now() < limit) { await sleep(16); for (const n of set) if (n.alive && n.ready && touching(n.cx, n.cy, n.r * 1.35 + grip() * 1.2)) { if (!first) first = now(); caught(n); } }
     const all = set.every(n => !n.alive), some = set.some(n => !n.alive); for (const n of set) if (n.alive) { n.out = now() + .35; const q = n; q.alive = false; setTimeout(() => { const j = notes.indexOf(q); if (j >= 0) notes.splice(j, 1); }, 360); }
-    done += all ? 1 : some ? .5 : .34; quick = clamp(quick + (all ? (now() - due < .9 ? 1 : 0) : -1), -2, 4); pace = (two ? 5 : 3.2) - clamp(quick, 0, 4) * (two ? .35 : .3) + (quick < 0 ? 1 : 0);
-    if (all && two && now() - first < .45) big('TOGETHER!', COL[m.n]); progress(m, done / want); hud(text, done / want, COL[m.n]); if (!all && i % 3 === 0) hint(); if (now() - t0 > 62) break; }
+    done += all ? 1 : some ? .75 : .5; if (!all) missed++; quick = clamp(quick + (all ? (now() - due < .9 ? 1 : 0) : -1), -2, 4); pace = (two ? 5 : 3.2) - clamp(quick, 0, 4) * (two ? .35 : .3) + (quick < 0 ? 1 : 0);
+    if (all && two && now() - first < .45) big('TOGETHER!', COL[m.n]); progress(m, done / want); hud(text, done / want, COL[m.n]); if (!all && i % 3 === 0) hint(); if (now() - t0 > 32) break; }
+  tell(m.n, now() - t0);
 }
+let missed = 0;      // one short technical line per part, so a real play can be read afterwards
+const tell = (n, s) => { const x = `band: ${n} ${Math.round(s)} s, caught ${total}, missed ${missed}, body ${B.ok ? 'seen' : 'NOT seen'} near ${B.near.toFixed(2)}, tracker ${B.fps.toFixed(0)} a second, picture ${Math.round(fpsNow)}`; log(x); missed = 0; try { br.pageReport && br.pageReport(x); } catch (_) {} };
 const hint = () => { if (!B.ok || performance.now() - B.at > 3000) show(camOn ? 'Step back so I can see your arms!' : 'Touch the notes with your finger!', 2600); else if (B.near > .42) show('One step back, then reach!', 2400); };
 /* 3: follow Lumi's star along a shape. It only moves while a hand is with it, so everybody finishes */
 const SHAPES = { rainbow: k => [-1 + 2 * k, -.15 - .85 * Math.sin(Math.PI * k)], wave: k => [1 - 2 * k, -.35 + .5 * Math.sin(TAU * k)], circle: k => [.8 * Math.sin(TAU * k), -.35 - .7 * Math.cos(TAU * k)], heart: k => { const a = TAU * k; return [.055 * 16 * Math.sin(a) ** 3, -.32 - .055 * (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a))]; } };
@@ -210,8 +215,8 @@ async function follow(m, list) {
         g.globalAlpha = .75 * arrive; g.fillStyle = '#fff'; for (let i = 0; i <= 40; i++) if (i / 40 > k) { g.beginPath(); g.arc(pts[i][0], pts[i][1], 3.4 + (i / 40 - k < .12 ? 2 * Math.sin(t * 8 + i) + 1.5 : 0), 0, TAU); g.fill(); }
         g.globalCompositeOperation = 'lighter'; for (const [w, a] of [[r * .95, .28], [r * .42, .85]]) { g.globalAlpha = a; g.lineWidth = w; for (let i = 0; i < 40 && i / 40 < k; i++) { const [a1, b1] = pts[i], [a2, b2] = at(Math.min(k, (i + 1) / 40)); g.strokeStyle = `hsl(${i * 8 + 180},95%,70%)`; g.beginPath(); g.moveTo(a1, b1); g.lineTo(a2, b2); g.stroke(); } } g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
         const s = r * (1 + .12 * Math.sin(t * 7)) * (held ? 1.18 : 1); g.globalCompositeOperation = 'lighter'; g.drawImage(glow.lumi, X - s * 2.4, Y - s * 2.4, s * 4.8, s * 4.8); g.globalCompositeOperation = 'source-over'; g.fillStyle = COL.gold; g.strokeStyle = '#fff'; g.lineWidth = 4; starPath(g, X, Y, s * 1.2, t * (held ? 2.4 : .6)); g.fill(); g.stroke(); } };
-    let last = performance.now(); while (k < 1) { await sleep(16); const t = performance.now(), dt = Math.min(.3, (t - last) / 1000); last = t; const h = arrive >= 1 && touching(shape.x, shape.y, R0() * 1.35 + grip() * 1.2); held = h ? 1 : 0;
-      if (h) { k = Math.min(1, k + dt / 2.7); if (k > (bell + 1) / 10) { bell++; const c = chordAt(now()), s = QT / 4, at2 = A.t0 + Math.ceil((now() + .01 - A.t0) / s) * s, mm = c[bell % 3] + 12 * (1 + Math.floor(bell / 3)); tone(hz(mm), at2, .7, { v: .2 }); tone(hz(mm) * 2, at2, .3, { v: .06 }); spark(shape.x, shape.y, 'lumi', 4, 150); } } else if (t - t0 > 9000) k = Math.min(1, k + dt / 16);      // she helps a little
+    let last = performance.now(); while (k < 1) { await sleep(16); const t = performance.now(), dt = Math.min(.3, (t - last) / 1000); last = t; const h = arrive >= 1 && touching(shape.x, shape.y, R0() * 1.7 + grip() * 1.5); held = h ? 1 : 0;
+      if (h) { k = Math.min(1, k + dt / 2.3); if (k > (bell + 1) / 10) { bell++; const c = chordAt(now()), s = QT / 4, at2 = A.t0 + Math.ceil((now() + .01 - A.t0) / s) * s, mm = c[bell % 3] + 12 * (1 + Math.floor(bell / 3)); tone(hz(mm), at2, .7, { v: .2 }); tone(hz(mm) * 2, at2, .3, { v: .06 }); spark(shape.x, shape.y, 'lumi', 4, 150); } } else if (t - t0 > 3500) k = Math.min(1, k + dt / 8);      // she helps a little
       m.fill = (n + k) / list.length; hud('Follow the star', m.fill, COL.lumi); if (!h && t - t0 > 6000 && !hinted) { hinted = 1; show('Put your hand on the star!', 2600); if (!B.ok) hint(); } }
     n++; total += 3; m.stir = 1; const [ex, ey] = at(1); spark(ex, ey, 'gold', 26, 380, 1.2); ring(ex, ey, 'gold', 110); hitSound('gold'); big(nm === 'heart' ? '♥' : 'Yes!', nm === 'heart' ? COL.pink : COL.gold); if (paint) for (const q of pts) paint.star(q[0], q[1], 'lumi'); await sleep(520); shape = null; }
 }
@@ -264,9 +269,9 @@ async function begin() {
   live = await voiceOpen(st); log('voice', live ? 'live' : 'off', 'camera', camOn, 'fps', Math.round(fpsNow)); if (window.__head) await Promise.race([window.__head.ready(), sleep(12000)]); try { br.routeVoice('engine'); br.leadStep('NAME'); } catch (_) {} show('');
   if (Q.get('at')) { for (const n of BAND.slice(0, +Q.get('at'))) { M[n].awake = true; M[n].wake = 1; } name = 'Elena'; ['drums', 'bass', 'melody'].slice(0, +Q.get('at')).forEach(n => level(n, 1)); } else { await askName(); await say(`Shh${name ? ', ' + name : ''}! My band fell asleep. Let's wake them up!`); }
   const from = +Q.get('at') || 0;
-  if (from < 1) { dance(true); say('Bop first! Catch his green beats!', { hold: false }); level('sleep', .35, 0, .5); await catching(M.bop, 8, false, 'Catch the beats'); await wake(M.bop, 'drums'); level('sleep', 0, 0, .3); level('chords', .55, 0, .4); await sleep(1500); }
-  if (from < 2) { dance(false); await say("Bop is up! Now Pip. Use both hands!"); dance(true); await catching(M.pip, 6, true, 'Two hands!'); await wake(M.pip, 'bass'); await sleep(1500); }
-  if (from < 3) { dance(false); await say('Now Lumi! Put your hand on her star and follow it!'); dance(true); await follow(M.lumi, ['rainbow', 'wave', 'heart']); await wake(M.lumi, 'melody'); await sleep(1700); }
+  if (from < 1) { dance(true); say('Bop first! Catch his green beats!', { hold: false }); level('sleep', .35, 0, .5); await catching(M.bop, 6, false, 'Catch the beats'); await wake(M.bop, 'drums'); level('sleep', 0, 0, .3); level('chords', .55, 0, .4); await sleep(1500); }
+  if (from < 2) { dance(false); await say("Bop is up! Now Pip. Use both hands!"); dance(true); await catching(M.pip, 4, true, 'Two hands!'); await wake(M.pip, 'bass'); await sleep(1500); }
+  if (from < 3) { dance(false); await say('Now Lumi! Put your hand on her star and follow it!'); dance(true); const tL = now(); await follow(M.lumi, ['rainbow', 'heart']); tell('lumi', now() - tL); await wake(M.lumi, 'melody'); await sleep(1700); }
   dance(false); await say("You woke the whole band! Now paint the sky!"); dance(true); await finale(); dance(false); await sleep(1500);
   await say(`${name ? name + ', you' : 'You'} made this song! And look what you painted!`, { hold: false }); await sleep(900); await ending(); window.__done = true; log('end', total, 'fps', Math.round(fpsNow), 'tracker', Math.round(B.fps)); await sleep(9000); running = false; try { br.endVoice('band over: ' + total + ' caught, fps ' + Math.round(fpsNow) + ', tracker ' + Math.round(B.fps)); } catch (_) {} cam.srcObject && cam.srcObject.getTracks().forEach(t => t.stop());
 }

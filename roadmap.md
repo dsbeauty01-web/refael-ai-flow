@@ -1,5 +1,5 @@
-# Hebrew HeyGen alternative landing page
-- [x] Build the Hebrew RTL page, route, exact metadata and WhatsApp actions.
-- [x] Add visible FAQs with FAQPage schema, internal links and AI disclosure.
-- [x] Add the Hebrew footer link and sitemap entry without changing other pages or prices.
-- [x] Verify the route, media, metadata, footer navigation and 390px layout in the preview.
+# Safe Hebrew landing page edits
+- [x] Update only the Hebrew landing page with the scoped price, sample instructions, honest framing and internal links.
+- [x] Verify the landing page and FAQ schema on desktop and 390px phone.
+- [x] Verify English and Hebrew content URLs without changing their copy, prices or defaults.
+- [x] Confirm typecheck and save the scoped changes.

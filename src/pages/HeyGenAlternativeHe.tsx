@@ -75,6 +75,10 @@ const FAQS = [
     q: 'אפשר להתחיל בקטן?',
     a: 'כן. שלחו טקסט קצר וקבלו דוגמה חינם. כך אפשר לבדוק את העברית, הדמות והתוצאה לפני שממשיכים.',
   },
+  {
+    q: 'כמה זה עולה?',
+    a: '180 ₪ לשעת תוכן מוגמר בעברית. קודם דוגמה חינם מהטקסט שלכם, בלי התחייבות.',
+  },
 ];
 
 export default function HeyGenAlternativeHe() {
@@ -101,10 +105,15 @@ export default function HeyGenAlternativeHe() {
               חלופה ל HeyGen בעברית, בלי להתעסק בקרדיטים.
             </h1>
             <p className="mx-auto mt-6 max-w-[58ch] text-lg leading-relaxed text-muted-foreground md:mx-0">
-              לא קשורים ל HeyGen. אם אתם כבר עושים סרטוני אווטאר ונתקעים בקרדיטים, בעברית רובוטית או בדמות שמשתנה, יש דרך אחרת. שולחים טקסט, מקבלים סרטון מוכן.
+              לא קשורים ל-HeyGen. אם אתם כבר עושים סרטוני אווטאר ונתקעים בקרדיטים, בעברית רובוטית או בדמות שמשתנה, יש דרך אחרת. שולחים טקסט, מקבלים סרטון מוכן.
+            </p>
+            <p className="mx-auto mt-4 max-w-[58ch] leading-relaxed text-muted-foreground md:mx-0">
+              שפטו בעצמכם את הדוגמה החינמית מהטקסט שלכם. השירות מתאים במיוחד לתוכן מדובר בעברית בכמויות, לשיעורי קורס ולסדרות שבועיות, עם סרטונים מוכנים עבורכם.
             </p>
             <div className="mt-8">
+              <p className="mb-4 text-lg font-semibold">180 ₪ לשעת תוכן מוגמר בעברית</p>
               <WaButton text="AVATAR HEYGEN" label="דוגמה חינם בוואטסאפ" source="heygen_alternative_he_hero" />
+              <p className="mt-3 text-sm text-muted-foreground">שלחו AVATAR HEYGEN</p>
             </div>
           </div>
           <AdVideo
@@ -176,7 +185,7 @@ export default function HeyGenAlternativeHe() {
           <div className="mt-8 grid gap-5 md:grid-cols-2">
             <Link to="/content?lang=he" className="group rounded-2xl border border-border bg-card p-6 transition-colors hover:border-primary">
               <Captions className="h-6 w-6 text-primary" aria-hidden />
-              <h3 className="mt-4 text-xl">סרטוני מגיש AI לעסקים</h3>
+              <h3 className="mt-4 text-xl">סרטוני אווטאר בעברית</h3>
               <p className="mt-2 text-muted-foreground">לצפייה בדוגמאות ובאפשרויות לתוכן מוכן לפרסום.</p>
               <span className="mt-4 inline-flex items-center gap-2 font-semibold text-primary">
                 לעמוד התוכן <ArrowLeft className="h-4 w-4" aria-hidden />
@@ -184,11 +193,16 @@ export default function HeyGenAlternativeHe() {
             </Link>
             <Link to="/lab" className="group rounded-2xl border border-border bg-card p-6 transition-colors hover:border-primary">
               <FileCheck2 className="h-6 w-6 text-primary" aria-hidden />
-              <h3 className="mt-4 text-xl">המעבדה של Refael.ai</h3>
+              <h3 className="mt-4 text-xl">המעבדה והדגמות</h3>
               <p className="mt-2 text-muted-foreground">לפרויקטים ניסיוניים ודמויות AI אינטראקטיביות.</p>
               <span className="mt-4 inline-flex items-center gap-2 font-semibold text-primary">
                 למעבדה <ArrowLeft className="h-4 w-4" aria-hidden />
               </span>
+            </Link>
+          </div>
+          <div className="mt-6 text-center">
+            <Link to="/" className="inline-flex items-center gap-2 font-semibold text-primary hover:underline">
+              דף הבית <ArrowLeft className="h-4 w-4" aria-hidden />
             </Link>
           </div>
         </Section>
@@ -214,6 +228,7 @@ export default function HeyGenAlternativeHe() {
             <Lead center>שלחו טקסט קצר וקבלו דוגמה חינם.</Lead>
             <div className="mt-8">
               <WaButton text="AVATAR HEYGEN" label="דוגמה חינם בוואטסאפ" source="heygen_alternative_he_bottom" />
+              <p className="mt-3 text-sm text-muted-foreground">שלחו AVATAR HEYGEN</p>
             </div>
             <Disclosure>המגישה בסרטון היא דמות AI. העסקים והתסריטים הם דוגמאות.</Disclosure>
           </div>

@@ -1,0 +1,7 @@
+// stills: name:move:beat list, rendered straight from the move
+const {chromium}=require('playwright'),fs=require('fs');(async()=>{const b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage({viewport:{width:640,height:640}});p.on('pageerror',e=>console.log('PAGE',e.message));p.on('console',m=>/error/i.test(m.text())&&!/GL Driver/.test(m.text())&&console.log(m.text().slice(0,700)));
+await p.route('**/npm/three@0.188.0/**',r=>r.fulfill({contentType:'text/javascript',body:fs.readFileSync('/dev/shm/t/package/'+r.request().url().split('three@0.188.0/')[1])}));
+await p.goto('http://127.0.0.1:8978/site/'+(process.env.PG||'live.html')+'?film=1&bot=1');await p.waitForFunction('window.ready',null,{timeout:90000});console.log(await p.evaluate('JSON.stringify(window.LOCKS&&LOCKS.sort((a,b)=>b-a).slice(0,40))'));
+await p.evaluate(s=>{window.__shot=s},JSON.parse(process.argv[3]));let i=0;
+for(const x of process.argv[2].split(',')){const [m,bt]=x.split(':');const d=await p.evaluate(([m,bt])=>{const r=__n.renderer.render;__n.renderer.render=()=>{};__n.go(()=>__n.MV[m](bt),.01);for(let i=0;i<70;i++)step(1/30);__n.renderer.render=r;step(1/30);return document.getElementById('c').toDataURL('image/jpeg',.88)},[m,+bt]);fs.writeFileSync('z'+String(i++).padStart(2,'0')+'.jpg',Buffer.from(d.split(',')[1],'base64'))}
+await b.close()})()

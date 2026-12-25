@@ -1,0 +1,39 @@
+{
+ "title": "Site helper",
+ "assets": "../puppet/",
+ "voice": "./voice/",
+ "start": "auto",
+ "say": [
+  "g_hi",
+  "g_tap"
+ ],
+ "show": [
+  {
+   "part": "alive",
+   "shot": "alive",
+   "move": "idle",
+   "smile": 0.6
+  }
+ ],
+ "on": {
+  "tap": [
+   {
+    "move": "wave",
+    "smile": 0.9,
+    "dur": 0.3
+   },
+   {
+    "say": [
+     "g_hi",
+     "g_tap"
+    ],
+    "pad": 0.4
+   },
+   {
+    "move": "idle",
+    "fade": 0.5,
+    "smile": 0.6
+   }
+  ]
+ }
+}

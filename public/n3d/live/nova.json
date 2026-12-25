@@ -1,0 +1,190 @@
+{
+ "title": "Nova: dance with me",
+ "assets": "../puppet/",
+ "voice": "./voice/",
+ "show": [
+  {
+   "sec": 1,
+   "steps": [
+    {
+     "part": "alive",
+     "shot": "alive",
+     "move": "idle",
+     "fade": 0.3,
+     "dur": 0.9
+    },
+    {
+     "move": "wave",
+     "dur": 0.35
+    },
+    {
+     "say": {
+      "cam": "hello",
+      "bot": "hello",
+      "finger": "hello2"
+     },
+     "smile": 0.8,
+     "pad": 0.5
+    },
+    {
+     "move": "idle",
+     "fade": 0.55,
+     "smile": 0.55,
+     "dur": 3.2
+    }
+   ]
+  },
+  {
+   "sec": 2,
+   "steps": [
+    {
+     "part": "ask",
+     "move": "talk",
+     "dur": 0.25
+    },
+    {
+     "say": "arms"
+    },
+    {
+     "shot": "game",
+     "move": "idle",
+     "fade": 0.5,
+     "part": "follow",
+     "follow": 1,
+     "dur": 8.6
+    },
+    {
+     "follow": 0,
+     "part": "ask",
+     "move": "talk",
+     "fade": 0.4,
+     "remark": 1
+    }
+   ]
+  },
+  {
+   "sec": 3,
+   "steps": [
+    {
+     "shot": "dance",
+     "answer": {
+      "beats": 8,
+      "rounds": 2
+     }
+    }
+   ]
+  },
+  {
+   "sec": 4,
+   "steps": [
+    {
+     "part": "ask",
+     "move": "talk",
+     "fade": 0.45,
+     "dur": 0.2
+    },
+    {
+     "say": "music",
+     "pad": 0.1
+    },
+    {
+     "shot": "dance",
+     "music": "on",
+     "part": "dance",
+     "i": 1,
+     "move": "jam",
+     "smile": 0.8,
+     "dur": 6.35
+    },
+    {
+     "freeze": 2.9,
+     "i": 1
+    },
+    {
+     "music": "on",
+     "part": "dance",
+     "i": 2,
+     "move": "chick",
+     "smile": 0.8,
+     "big": "DANCE!",
+     "color": "#ffd23f",
+     "dur": 7.1
+    },
+    {
+     "freeze": 2.9,
+     "i": 2
+    }
+   ]
+  },
+  {
+   "sec": 5,
+   "steps": [
+    {
+     "music": "on",
+     "shot": "dance",
+     "part": "low",
+     "move": "low",
+     "drive": "duck",
+     "big": "GO LOW",
+     "color": "#8df5c8",
+     "say": "low",
+     "wait": false,
+     "dur": 5
+    },
+    {
+     "part": "swing",
+     "move": "swing",
+     "drive": "swing",
+     "big": "SWING",
+     "color": "#ffb3e6",
+     "say": "swing",
+     "wait": false,
+     "dur": 5
+    },
+    {
+     "part": "sky",
+     "move": "sky",
+     "big": "SKY!",
+     "color": "#ffe27a",
+     "say": "sky",
+     "wait": false,
+     "dur": 4
+    }
+   ]
+  },
+  {
+   "steps": [
+    {
+     "part": "end",
+     "shot": "game",
+     "move": "cheer",
+     "fade": 0.3,
+     "gold": 60,
+     "smile": 1,
+     "dur": 1.935
+    },
+    {
+     "music": "off",
+     "sfx": "fin",
+     "vol": 0.9,
+     "move": "talk",
+     "shot": "alive",
+     "dur": 0.3
+    },
+    {
+     "say": "end"
+    },
+    {
+     "move": "wave",
+     "dur": 2.4
+    },
+    {
+     "move": "idle",
+     "fade": 0.5,
+     "part": "done",
+     "done": true
+    }
+   ]
+  }
+ ]
+}

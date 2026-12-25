@@ -1,0 +1,9 @@
+import json,subprocess,sys
+PR=dict(
+ fluff="A real living fluffy creature with long cream and peach fur, big floppy furry ears, small leafy antlers and amber eyes, wearing a lime green knitted sweater, navy track pants with a white stripe and sneakers, is dancing happily on a city rooftop at golden sunset. The long fur moves in the wind, warm back light. Photorealistic cinema footage, static camera.",
+ cub="A 3D animated movie character, a cute creature with russet fur, cream spots, long soft ears, small horns and two long furry braids that swing, wearing a lime green knitted sweater, navy track pants with a white stripe and sneakers, is dancing happily. Plain light grey studio background, even soft light, static camera.",
+ nova="A 3D animated movie character, cute cartoon girl with fluffy pink hair, big round eyes, large magenta hoop earrings, yellow scarf, purple denim jacket, dark blue shorts and lilac lace-up boots is dancing happily. Plain light grey background, even studio light, static camera.",
+ moss="A real living forest being with a bark face, moss hair with ferns, long vine braids with glowing flowers that swing, a thick moss poncho, brown trousers and leather boots, is dancing happily in a night forest with glowing mushrooms, blue moonlight, mist and drifting fireflies. Photorealistic cinema footage, static camera.")
+REF=dict(fluff='r_fluff_4.png',cub='r_cub_2.png',nova='r_nova_3.png',moss='r_moss_4.png'); L=dict(A=184,B=152)
+for i,x in enumerate(sys.argv[1:]):
+    c,s=x.split(':'); j=dict(n=f'{c}_{s}',src=s,a=0,b=L[s],W=720,H=960,ref=REF[c],prompt=PR[c],steps=4,seed=7,**({'open':[11,20]} if c=='nova' else {})); f=f'j_{c}_{s}.json'; json.dump(j,open(f,'w')); print(subprocess.run(['python3','pod.py','put',f,f'jobs/{f}'],capture_output=True,text=True).stdout.strip())

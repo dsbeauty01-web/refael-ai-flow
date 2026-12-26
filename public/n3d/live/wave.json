@@ -2,16 +2,138 @@
  "title": "Nova: the wave",
  "assets": "../puppet/",
  "voice": "./voice/",
- "you": { "x": 0.10, "z": 0.62 },
- "wave": { "size": 0.72, "nova": [0, -0.30], "you": { "x": 0, "z": 0.75 }, "nova2": [-0.27, 0], "you2": { "x": 0.34, "z": 0.12 } },
- "shots": { "wait": [0, 560, 760], "alive": [8, 560, 800], "teach": [0, 829, 1190, 640], "duo": [0, 720, 1100, 620], "hands": [34, 740, 1100, 600] },
- "say": ["w_hi", "w_pick", "w_side", "w_side0", "w_wrist", "w_wrist2", "w_elbow", "w_elbow2", "w_shoulder", "w_shoulder2", "w_again", "w_okay", "w_fur", "w_fur2", "w_other", "w_all", "w_slow", "w_music", "w_tada", "w_go", "w_fast", "w_hand", "w_bye", "w_back"],
+ "you": {
+  "x": 0.1,
+  "z": 0.62
+ },
+ "wave": {
+  "size": 0.72,
+  "nova": [
+   -0.47,
+   -0.35
+  ],
+  "you": {
+   "x": 0.43,
+   "z": -0.25
+  },
+  "out": {
+   "x": 0,
+   "z": 0.95
+  },
+  "pic": {
+   "x": 0,
+   "y": 0.6,
+   "z": 0.55
+  },
+  "slope": -0.45,
+  "speed": {
+   "demo": 1.9,
+   "full": 5,
+   "fullAgain": 5.8,
+   "free": 4.6,
+   "send": 4,
+   "fly": 1.2,
+   "player": 6,
+   "sendFast": 3.4,
+   "flyFast": 1,
+   "playerFast": 5
+  }
+ },
+ "shots": {
+  "wait": [
+   0,
+   560,
+   760
+  ],
+  "alive": [
+   8,
+   560,
+   800
+  ],
+  "teach": [
+   0,
+   829,
+   1190,
+   640
+  ],
+  "reveal": [
+   0,
+   740,
+   1100,
+   620
+  ],
+  "pair": [
+   0,
+   730,
+   1150,
+   693
+  ]
+ },
+ "say": [
+  "w_hi",
+  "w_pick",
+  "w_side",
+  "w_side0",
+  "w_wrist",
+  "w_wrist2",
+  "w_elbow",
+  "w_elbow2",
+  "w_shoulder",
+  "w_shoulder2",
+  "w_again",
+  "w_okay",
+  "w_fur",
+  "w_fur2",
+  "w_other",
+  "w_all",
+  "w_slow",
+  "w_music",
+  "w_go",
+  "w_fast",
+  "w_bye",
+  "w_back",
+  "w_you",
+  "w_move",
+  "w_catch",
+  "w_send",
+  "w_got",
+  "w_wait",
+  "w_end0"
+ ],
  "show": [
-  { "part": "alive", "shot": "alive", "nova": [0, 0], "you": 0, "move": "idle", "fade": 0.3, "smile": 0.6, "dur": 1.0 },
-  { "move": "wave", "dur": 0.25 },
-  { "say": "w_hi", "smile": 0.85, "pad": 0.15 },
-  { "move": "idle", "fade": 0.45, "dur": 0.2 },
-  { "wave": "game" },
-  { "part": "done", "done": true }
+  {
+   "part": "alive",
+   "shot": "alive",
+   "nova": [
+    0,
+    0
+   ],
+   "you": 0,
+   "move": "idle",
+   "fade": 0.3,
+   "smile": 0.6,
+   "dur": 1.0
+  },
+  {
+   "move": "wave",
+   "dur": 0.25
+  },
+  {
+   "say": "w_hi",
+   "smile": 0.85,
+   "pad": 0.15
+  },
+  {
+   "move": "idle",
+   "fade": 0.45,
+   "dur": 0.2
+  },
+  {
+   "wave": "game"
+  },
+  {
+   "part": "done",
+   "done": true
+  }
  ]
 }

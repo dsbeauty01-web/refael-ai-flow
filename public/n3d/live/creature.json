@@ -1,0 +1,212 @@
+{
+ "title": "You are the creature",
+ "assets": "../puppet/",
+ "voice": "./voice/",
+ "you": {
+  "x": 0.235,
+  "z": 0.17
+ },
+ "shots": {
+  "wait": [
+   0,
+   560,
+   760
+  ],
+  "alive": [
+   8,
+   560,
+   800
+  ],
+  "duo": [
+   4,
+   835,
+   1250,
+   615
+  ],
+  "close": [
+   0,
+   770,
+   1150,
+   600
+  ]
+ },
+ "show": [
+  {
+   "part": "alive",
+   "shot": "alive",
+   "nova": [
+    0,
+    0
+   ],
+   "you": 0,
+   "move": "idle",
+   "fade": 0.3,
+   "dur": 0.7
+  },
+  {
+   "move": "wave",
+   "dur": 0.3
+  },
+  {
+   "say": "c_hi",
+   "smile": 0.85,
+   "pad": 0.2
+  },
+  {
+   "part": "ask",
+   "move": "talk",
+   "fade": 0.4
+  },
+  {
+   "say": "c_hands",
+   "wait": false
+  },
+  {
+   "part": "hands",
+   "move": "sky",
+   "until": "hands",
+   "max": 8
+  },
+  {
+   "shot": "duo",
+   "nova": [
+    -0.25,
+    -0.16
+   ],
+   "you": 1,
+   "gold": 30,
+   "sfx": "win",
+   "big": "TA-DA!",
+   "color": "#ffd23f",
+   "move": "cheer",
+   "fade": 0.25,
+   "smile": 1,
+   "dur": 1.1
+  },
+  {
+   "say": "c_wow",
+   "pad": 0.1
+  },
+  {
+   "part": "be",
+   "move": "idle",
+   "fade": 0.4,
+   "say": "c_be",
+   "wait": false,
+   "smile": 0.7,
+   "dur": 8.4
+  },
+  {
+   "part": "ask",
+   "move": "talk",
+   "fade": 0.35
+  },
+  {
+   "say": "c_jump",
+   "pad": 0
+  },
+  {
+   "part": "jump",
+   "move": "idle",
+   "until": "jump",
+   "max": 5
+  },
+  {
+   "gold": 20,
+   "move": "cheer",
+   "fade": 0.2,
+   "smile": 1,
+   "dur": 1.94
+  },
+  {
+   "part": "ask",
+   "say": "c_dance",
+   "move": "talk",
+   "fade": 0.3,
+   "pad": 0.05
+  },
+  {
+   "music": "on",
+   "part": "dance",
+   "i": 1,
+   "move": "jam",
+   "fade": 0.3,
+   "big": "DANCE!",
+   "color": "#ffd23f",
+   "smile": 0.85,
+   "dur": 8
+  },
+  {
+   "part": "dance",
+   "i": 2,
+   "move": "big",
+   "fade": 0.35,
+   "dur": 8
+  },
+  {
+   "shot": "duo",
+   "answer": {
+    "beats": 8,
+    "rounds": 1
+   }
+  },
+  {
+   "music": "off"
+  },
+  {
+   "part": "ask",
+   "shot": "close",
+   "five": 1,
+   "move": "five",
+   "fade": 0.4,
+   "nova": [
+    -0.315,
+    0.1
+   ],
+   "smile": 0.9,
+   "say": "c_five",
+   "pad": 0
+  },
+  {
+   "part": "five",
+   "until": "five",
+   "max": 6
+  },
+  {
+   "big": "HIGH FIVE!",
+   "color": "#8df5c8",
+   "smile": 1,
+   "dur": 0.7
+  },
+  {
+   "five": 0,
+   "move": "cheer",
+   "fade": 0.25,
+   "say": "c_yes",
+   "pad": 0.4,
+   "nova": [
+    -0.25,
+    -0.1
+   ]
+  },
+  {
+   "sfx": "fin",
+   "vol": 0.9,
+   "shot": "duo",
+   "move": "talk",
+   "fade": 0.4,
+   "say": "c_end",
+   "pad": 0.3
+  },
+  {
+   "move": "wave",
+   "dur": 2
+  },
+  {
+   "move": "idle",
+   "fade": 0.5,
+   "part": "done",
+   "done": true
+  }
+ ]
+}

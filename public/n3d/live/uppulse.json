@@ -1,7 +1,7 @@
 {
- "title": "Nova: the up-pulse",
+ "title": "Nova: the up groove",
  "assets": "../puppet/",
- "voice": "./voice/",
+ "voice": "./voice-up/",
  "song": {
   "file": "./uppulse-song.mp3",
   "off": 0,
@@ -24,6 +24,12 @@
    850,
    1230,
    640
+  ],
+  "jam": [
+   0,
+   840,
+   1190,
+   620
   ]
  },
  "uppulse": {
@@ -49,13 +55,37 @@
   ],
   "alone": [
    "u_alone",
-   "u_alone2"
+   "u_alone2",
+   "u_alone3"
   ],
-  "praise": [
-   "u_p1",
-   "u_p2",
-   "u_p3"
-  ],
+  "praise": {
+   "knees": [
+    "u_k1",
+    "u_k2"
+   ],
+   "hips": [
+    "u_h1",
+    "u_h2"
+   ],
+   "ribs": [
+    "u_r1",
+    "u_r2"
+   ],
+   "shoulders": [
+    "u_s1",
+    "u_s2"
+   ],
+   "head": [
+    "u_d1",
+    "u_d2"
+   ],
+   "two": [
+    "u_mix"
+   ],
+   "all": [
+    "u_allP"
+   ]
+  },
   "fix": {
    "down": [
     "u_down1",
@@ -63,7 +93,9 @@
    ],
    "whole": "u_whole",
    "soft": "u_soft",
-   "chest": "u_chest"
+   "chest": "u_chest",
+   "late": "u_late",
+   "early": "u_early"
   },
   "later": "PRO WAVE: next level, coming later",
   "steps": [
@@ -188,14 +220,42 @@
     "together": "u_with"
    },
    {
+    "id": "dance",
+    "do": "jam",
+    "counts": 32,
+    "say": "u_jam",
+    "shout": [
+     [
+      5,
+      "u_jam1"
+     ],
+     [
+      13,
+      "u_jam3"
+     ],
+     [
+      22,
+      "u_jam2"
+     ]
+    ]
+   },
+   {
     "id": "pro wave",
     "do": "locked"
    }
   ],
   "nova": [
    0,
-   -0.6
-  ]
+   -0.42
+  ],
+  "jam": {
+   "moves": [
+    "base",
+    "hype",
+    "baseM",
+    "hypeM"
+   ]
+  }
  },
  "show": [
   {
@@ -233,39 +293,75 @@
   }
  ],
  "say": [
-  "u_all",
-  "u_allA",
-  "u_alone",
-  "u_alone2",
-  "u_back",
-  "u_chest",
-  "u_click",
-  "u_down1",
-  "u_down2",
-  "u_end",
-  "u_end0",
-  "u_head",
-  "u_headA",
   "u_hi",
-  "u_hips",
-  "u_hipsA",
+  "u_what",
   "u_knees",
   "u_kneesA",
   "u_kneesB",
-  "u_p1",
-  "u_p2",
-  "u_p3",
+  "u_hips",
+  "u_hipsA",
   "u_ribs",
   "u_ribsA",
-  "u_rush",
   "u_shoulders",
   "u_shouldersA",
+  "u_head",
+  "u_headA",
+  "u_click",
+  "u_rush",
+  "u_alone",
+  "u_alone2",
+  "u_alone3",
+  "u_with",
+  "u_k1",
+  "u_k2",
+  "u_h1",
+  "u_h2",
+  "u_r1",
+  "u_r2",
+  "u_s1",
+  "u_s2",
+  "u_d1",
+  "u_d2",
+  "u_row",
+  "u_flip",
+  "u_bigger",
+  "u_late",
+  "u_early",
+  "u_down1",
+  "u_down2",
+  "u_whole",
   "u_soft",
+  "u_chest",
   "u_two",
   "u_twoA",
   "u_twoGo",
-  "u_what",
-  "u_whole",
-  "u_with"
- ]
+  "u_mix",
+  "u_all",
+  "u_allA",
+  "u_allP",
+  "u_jam",
+  "u_jam1",
+  "u_jam2",
+  "u_jam3",
+  "u_jamBeat",
+  "u_jamBig",
+  "u_jamSoft",
+  "u_end",
+  "u_end0",
+  "u_back"
+ ],
+ "motions": true,
+ "shape": {
+  "head": 0.84,
+  "arm": 1.16,
+  "leg": 1.07,
+  "shoulder": 1.14,
+  "hand": 0.96
+ },
+ "song2": {
+  "file": "./uppulse-jam.mp3",
+  "off": 0,
+  "len": 19.2,
+  "bps": 1.6666666666666667
+ }
 }

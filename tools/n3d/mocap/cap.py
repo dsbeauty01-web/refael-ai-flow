@@ -21,4 +21,4 @@ for A in (Wd, Im, Vs):
         last = A[k]
 np.savez(out, world=np.array(Wd), img=np.array(Im), vis=np.array(Vs), fps=fps, W=W, H=H)
 lmk.close()
-print("frames"', i, 'missed', miss, 'fps', fps, 'mean vis', np.array(Vs).mean(0).round(2)[[0,7,8,11,12,13,14,15,16,23,24,25,26,27,28,31,32]])
+print('frames', i, 'missed', miss, 'fps', fps)

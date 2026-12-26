@@ -1,0 +1,30 @@
+{
+ "hype": {
+  "o": 0,
+  "n": 192,
+  "spb": 16,
+  "beats": 12,
+  "loop": true
+ },
+ "hypeM": {
+  "o": 13248,
+  "n": 192,
+  "spb": 16,
+  "beats": 12,
+  "loop": true
+ },
+ "base": {
+  "o": 26496,
+  "n": 64,
+  "spb": 16,
+  "beats": 4,
+  "loop": true
+ },
+ "baseM": {
+  "o": 30912,
+  "n": 64,
+  "spb": 16,
+  "beats": 4,
+  "loop": true
+ }
+}

@@ -1,1 +1,1 @@
-{"title":"Mocap test","assets":"../puppet/","voice":"./voice/","start":"auto","show":[{"part":"dance","shot":"dance","move":"idle","smile":0.8}]}
+{"title":"Mocap test","assets":"../puppet/","voice":"./voice/","motions":true,"shape":{"head":0.84,"arm":1.16,"leg":1.07,"shoulder":1.14,"hand":0.96},"start":"auto","show":[{"part":"dance","shot":"dance","move":"idle","smile":0.85}]}

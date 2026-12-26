@@ -38,6 +38,7 @@ export function makeUpPulse(X) {
   const M = W[KID ? 'kid' : 'pro'], CT = 60 / M.tempo, SIZE = M.size;            // seconds per count, how big she moves
   const WIN = M.window * 360, DOWN = 115, LATB = (W.latency ?? .06) / CT;        // degrees of a count; camera lateness in counts
   const WAIT = W.wait || [8, 12, 16, 20];
+  const FIXGAP = [6, 12, 18, 26];                                         // seconds between kind fix lines: rarer every time, never nagging
 
   const st = {
     amt: Object.fromEntries(PARTS.map(p => [p, 0])), amtT: Object.fromEntries(PARTS.map(p => [p, 0])),
@@ -54,12 +55,12 @@ export function makeUpPulse(X) {
   /* ---------- Nova: each part moves alone, the rest of her stays quiet ---------- */
   function novaPose() {
     const p = MV.idle(X.clock * .3), a = st.amt, L = lift(beatNow()), sink = (1 - L) * SIZE;
-    hip(p, 0, -(.085 * a.knees + .03 * a.hips) * sink);                 // soft between counts, tall on the count
-    turn(p, 0, XA, -.15 * a.hips * L * SIZE); turn(p, 1, XA, .10 * a.hips * L * SIZE);   // pelvis lifts, belly answers
-    turn(p, 2, XA, -.09 * a.ribs * L * SIZE); turn(p, 3, XA, -.13 * a.ribs * L * SIZE);  // chest opens up
+    hip(p, 0, -(.085 * a.knees + .04 * a.hips) * sink);                 // soft between counts, tall on the count
+    turn(p, 0, XA, -.22 * a.hips * L * SIZE); turn(p, 1, XA, .14 * a.hips * L * SIZE);   // pelvis lifts, belly answers
+    turn(p, 2, XA, -.15 * a.ribs * L * SIZE); turn(p, 3, XA, -.21 * a.ribs * L * SIZE);  // chest opens up
     const wide = .03 * Math.max(a.knees, a.hips); p[59] += wide; p[62] -= wide;          // feet a little apart
-    shrug[0] = shrug[1] = (.46 * a.shoulders + .10 * a.ribs) * L * SIZE;
-    api.head = .17 * a.head * L * SIZE;                                 // small, soft chin lift
+    shrug[0] = shrug[1] = (.72 * a.shoulders + .14 * a.ribs) * L * SIZE;
+    api.head = .21 * a.head * L * SIZE;                                 // small, soft chin lift
     return p;
   }
   function demo(parts) { for (const p of PARTS) st.amtT[p] = parts && (parts === 'all' || parts.includes(p)) ? 1 : 0; }
@@ -155,11 +156,12 @@ export function makeUpPulse(X) {
 
   /* one round of one step. 'with': she does it with the player. 'alone': she watches. Ends on enough lifts, or NEXT. */
   function* round(o, mode, i) {
-    const T0 = X.clock; let tLine = X.clock, shows = 0, showEnd = 0, tFix = 0, seen = 0;
+    const T0 = X.clock; let tLine = X.clock, shows = 0, showEnd = 0, tFix = 0, seen = 0, fixes = 0;
     st.task = { parts: o.parts, mode }; st.taskT = X.clock; st.n = 0; st.need = o.tries; st.downRun = 0; st.tGood = X.clock; st.flags = {};
     st.skip = st.again = false; st.click = true; ui.hidden = false; P(mode === 'with' ? 'show' : 'watch', i);
     demo(mode === 'with' ? o.parts : null);
     yield say(mode === 'with' ? o.say : next('alone', W.alone)) * .6;
+    st.n = 0; st.tGood = tLine = X.clock;                              // lifts count once she has said what to do
     while (st.n < o.tries && !st.skip) {
       if (!here()) { yield* gone(); tLine = X.clock; st.tGood = X.clock; }
       if (st.n > seen) { seen = st.n; big(String(seen), GREEN, .6); }
@@ -169,8 +171,9 @@ export function makeUpPulse(X) {
         if (mode === 'alone') { demo(o.parts); showEnd = beatNow() + 4; P('show', i); }
       }
       if (showEnd && beatNow() > showEnd) { showEnd = 0; demo(null); P('watch', i); }
-      if (st.downRun >= 3 && X.clock - tFix > 7) {                      // down on the count: the kind fix
-        tFix = tLine = X.clock; st.downRun = 0; say(next('down', W.fix.down)); note('down');
+      if (st.downRun >= 3 && X.clock - tFix > FIXGAP[Math.min(3, fixes)]) {                      // down on the count: the kind fix
+        tFix = tLine = X.clock; st.downRun = 0; fixes++; say(next('down', W.fix.down)); note('down');
+        if (mode === 'alone') { demo(o.parts); showEnd = beatNow() + 4; P('show', i); }
       }
       yield .03;
     }
@@ -199,7 +202,7 @@ export function makeUpPulse(X) {
   }
   /* stage 2: the player chooses any two parts */
   function* choose(o) {
-    st.picks = []; st.skip = false; st.taskT = X.clock; pick.hidden = false; ui.hidden = false; $('you').classList.add('uhide'); P('pick');
+    st.picks = []; st.skip = false; st.taskT = X.clock; pick.hidden = false; ui.hidden = false; st.click = false; $('you').classList.add('uhide'); P('pick');
     let t = X.clock, n = 0; say(o.say);
     while (st.picks.length < 2 && !st.skip) {
       if (X.clock - t > WAIT[Math.min(3, n)]) { t = X.clock; n++; say(next(o.id, o.again)); }
@@ -218,7 +221,7 @@ export function makeUpPulse(X) {
   }
   /* she shows the whole thing; the player just stands, and the camera learns how still "still" is */
   function* intro() {
-    restartBeat(); st.click = true; st.calib = true; X.shot = 'teach'; $('you').classList.add('ubig'); go(novaPose, .5); demo('all'); P('show');
+    restartBeat(); st.click = true; st.calib = true; X.shot = 'teach'; [X.nX, X.nZ] = W.nova || [0, 0]; $('you').classList.add('ubig'); go(novaPose, .5); demo('all'); P('show');
     yield say('u_what') + .3; yield (8 - (beatNow() % 1)) * CT;
     st.calib = false; demo(null);
     noise.forEach((n, i) => thr[i] = clamp(n * 3, FLOOR[i], FLOOR[i] * 2.5));
@@ -247,10 +250,10 @@ export function makeUpPulse(X) {
 #uct{position:fixed;left:0;right:0;bottom:calc(max(40px,env(safe-area-inset-bottom) + 34px) + min(50.7vw,253px,30vh) + 9px);display:flex;justify-content:center;gap:clamp(5px,1.8vw,10px);opacity:0;pointer-events:none;z-index:2}
 #uct i{font-style:normal;font-weight:800;font-size:clamp(14px,4vw,19px);line-height:1.55em;width:1.55em;text-align:center;border-radius:50%;background:#34205f99;color:#fff}
 #uct i.on{background:${GOLD};color:${INK};transform:scale(1.25)}
-#upick{position:fixed;left:50%;transform:translateX(-50%);bottom:max(34px,calc(env(safe-area-inset-bottom) + 28px));display:flex;flex-direction:column;gap:8px;width:min(46vw,220px);z-index:3}
-#upick button{font-family:inherit;font-weight:800;font-size:clamp(16px,4.6vw,20px);line-height:1;border:3px solid transparent;border-radius:999px;padding:12px 8px;background:#ffffffee;color:${INK}}
+#upick{position:fixed;left:50%;transform:translateX(-50%);bottom:max(30px,calc(env(safe-area-inset-bottom) + 24px));display:flex;flex-direction:column;gap:6px;width:min(46vw,220px);z-index:3}
+#upick button{font-family:inherit;font-weight:800;font-size:clamp(16px,4.6vw,20px);line-height:1;border:3px solid transparent;border-radius:999px;padding:8px 8px;background:#ffffffee;color:${INK}}
 #upick button.on{background:${GOLD}}#upick button.hint{border-color:${GOLD};border-style:dashed}
-#ulater{position:fixed;left:50%;transform:translateX(-50%);bottom:max(46px,calc(env(safe-area-inset-bottom) + 40px));white-space:nowrap;font-weight:800;font-size:clamp(13px,3.8vw,16px);padding:9px 16px;border-radius:999px;background:#34205fcc;color:#fff;z-index:3}`;
+#ulater{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(40px,env(safe-area-inset-bottom) + 34px) + min(50.7vw,253px,30vh) + 9px);white-space:nowrap;font-weight:800;font-size:clamp(13px,3.8vw,16px);padding:9px 16px;border-radius:999px;background:#34205fcc;color:#fff;z-index:3}`;
   document.head.append(css);
   const el = (tag, id, hidden = true) => { const e = document.createElement(tag); e.id = id; e.hidden = hidden; document.body.append(e); return e; };
   const ui = el('div', 'uui');
@@ -283,7 +286,7 @@ export function makeUpPulse(X) {
     g.fillStyle = r; g.fillRect(0, 0, 128, 128); return new T.CanvasTexture(c);
   })();
   const SPOT = [['knees', 'LeftLeg', 0], ['knees', 'RightLeg', 0], ['hips', 'Hips', 0], ['ribs', 'Spine2', .02],
-    ['shoulders', 'LeftArm', .02], ['shoulders', 'RightArm', .02], ['head', 'Head', .17]];
+    ['shoulders', 'LeftArm', .02], ['shoulders', 'RightArm', .02], ['head', 'Head', .33]];
   const dots = new T.InstancedMesh(new T.PlaneGeometry(1, 1),
     new T.MeshBasicMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false, toneMapped: false }), SPOT.length);
   dots.frustumCulled = false; dots.renderOrder = 6; scene.add(dots);

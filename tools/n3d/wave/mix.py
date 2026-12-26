@@ -1,6 +1,6 @@
 # sound for a filmed run from its LOG: mix.py raw.mp4 out.mp4 live_folder
 import json,sys,subprocess,numpy as np
-raw,out,D=sys.argv[1:4]; SR=22050; log=json.load(open(raw+'.log.json')); segs=json.load(open(raw+'.segs.json')); dur=segs[-1][1]; J=json.load(open(D+'/wave.json'))['song']; a=np.zeros(int((dur+1)*SR),np.float32)
+raw,out,D=sys.argv[1:4]; SCRIPT=sys.argv[4] if len(sys.argv)>4 else 'wave.json'; SR=22050; log=json.load(open(raw+'.log.json')); segs=json.load(open(raw+'.segs.json')); dur=segs[-1][1]; J=json.load(open(D+'/'+SCRIPT))['song']; a=np.zeros(int((dur+1)*SR),np.float32)
 rd=lambda f:np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',f,'-ac','1','-ar',str(SR),'-f','f32le','-'],capture_output=True).stdout,np.float32)
 def tone(f,d,k):
     t=np.arange(int(SR*d))/SR; b=np.zeros_like(t)

@@ -57,3 +57,11 @@ A real phone. A real child. Hebrew. Live talking (voice lines are ready-made fil
 - Remarks must come from a measurement, never random praise.
 - Keep v1 (`puppet.html`) untouched while v2 grows next to it.
 - Do not name a global `dbg`: it breaks the camera tracking.
+
+# You are the creature (2026-12-26)
+`live.html?c=creature`: the player raises both hands and becomes a furry creature that copies the whole body, next to Nova. $0, no GPU, runs on the phone.
+- `body.py` makes the body (soft shapes melted together, one mesh, 9,288 triangles); `creature.js` draws the fur (11 layers on a phone, 14 on a computer) and moves the body; `creature.json` is the show.
+- Camera numbers used: arms with depth, both feet, squat, jump, turn, head tilt. If the legs are not in the picture: squat and jump come from the shoulders.
+- New steps in a show file: `you` (creature on/off), `nova` (where Nova stands), `until` (`hands`, `jump`, `five`, with `max` seconds), `five` (high five). Tap the creature: next of 4 colours.
+- Checked with a film of a cartoon dancer through the phone's own tracker (`lm.cjs`, `real.cjs`): hands follow 0.95 / 0.88, feet 0.94 (1.0 = the same), about 0.04 s behind, camera and tracker time not included. Robot run (`k.cjs`): whole show 60 s. Old Nova game rerun: same numbers as before.
+- 374k triangles in all (Nova alone 245k). NOT tested: a real phone, a real person.

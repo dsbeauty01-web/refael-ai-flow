@@ -26,18 +26,193 @@
    "z": 0.55
   },
   "slope": -0.45,
-  "speed": {
-   "demo": 1.9,
-   "full": 5,
-   "fullAgain": 5.8,
-   "free": 4.6,
-   "send": 4,
-   "fly": 1.2,
-   "player": 6,
-   "sendFast": 3.4,
-   "flyFast": 1,
-   "playerFast": 5
-  }
+  "counts": 69,
+  "pace": {
+   "demo": 2.9,
+   "min": 0.72,
+   "grow": 0.94,
+   "wait": [
+    8,
+    12,
+    16,
+    20
+   ]
+  },
+  "steps": [
+   {
+    "id": "pick a side",
+    "do": "pick",
+    "say": "w_pick",
+    "again": [
+     "w_pick2",
+     "w_pick3"
+    ]
+   },
+   {
+    "id": "wrist",
+    "do": "joint",
+    "joint": 0,
+    "side": "first",
+    "tries": 3,
+    "say": "w_wrist",
+    "again": [
+     "w_wristA",
+     "w_wristB",
+     "w_rush"
+    ]
+   },
+   {
+    "id": "elbow",
+    "do": "joint",
+    "joint": 1,
+    "side": "first",
+    "tries": 3,
+    "say": "w_elbow",
+    "again": [
+     "w_elbowA",
+     "w_elbowB",
+     "w_rush"
+    ]
+   },
+   {
+    "id": "shoulder",
+    "do": "joint",
+    "joint": 2,
+    "side": "first",
+    "tries": 3,
+    "say": "w_shoulder",
+    "again": [
+     "w_shoulderA",
+     "w_shoulderB",
+     "w_rush"
+    ]
+   },
+   {
+    "id": "three in a row",
+    "do": "row",
+    "side": "first",
+    "tries": 2,
+    "say": "w_row",
+    "again": [
+     "w_rowA",
+     "w_rowB",
+     "w_rush"
+    ]
+   },
+   {
+    "id": "wrist 2",
+    "do": "joint",
+    "joint": 0,
+    "side": "other",
+    "tries": 2,
+    "say": "w_other",
+    "again": [
+     "w_wristA",
+     "w_wristB",
+     "w_rush"
+    ]
+   },
+   {
+    "id": "elbow 2",
+    "do": "joint",
+    "joint": 1,
+    "side": "other",
+    "tries": 2,
+    "say": "w_elbow2",
+    "again": [
+     "w_elbowA",
+     "w_elbowB",
+     "w_rush"
+    ]
+   },
+   {
+    "id": "shoulder 2",
+    "do": "joint",
+    "joint": 2,
+    "side": "other",
+    "tries": 2,
+    "say": "w_shoulder2",
+    "again": [
+     "w_shoulderA",
+     "w_shoulderB",
+     "w_rush"
+    ]
+   },
+   {
+    "id": "three in a row 2",
+    "do": "row",
+    "side": "other",
+    "tries": 1,
+    "say": "w_row2",
+    "again": [
+     "w_rowA",
+     "w_rowB",
+     "w_rush"
+    ]
+   },
+   {
+    "id": "whole wave",
+    "do": "full",
+    "tries": 1,
+    "say": "w_all",
+    "again": [
+     "w_allA",
+     "w_allB",
+     "w_rush"
+    ]
+   },
+   {
+    "id": "the animal is you",
+    "do": "you"
+   },
+   {
+    "id": "free",
+    "do": "free",
+    "tries": 4,
+    "say": "w_move",
+    "again": [
+     "w_moveA",
+     "w_rush"
+    ]
+   },
+   {
+    "id": "catch",
+    "do": "catch",
+    "counts": 8,
+    "rounds": 2,
+    "say": "w_go",
+    "again": [
+     "w_wait",
+     "w_wait2",
+     "w_rush"
+    ],
+    "againBack": [
+     "w_send",
+     "w_send2",
+     "w_rush"
+    ]
+   },
+   {
+    "id": "catch faster",
+    "do": "catch",
+    "counts": 4,
+    "rounds": 1,
+    "if": "caught",
+    "say": "w_fast",
+    "again": [
+     "w_wait",
+     "w_wait2"
+    ],
+    "againBack": [
+     "w_send",
+     "w_send2"
+    ]
+   },
+   {
+    "id": "end",
+    "do": "end"
+   }
+  ]
  },
  "shots": {
   "wait": [
@@ -70,35 +245,49 @@
   ]
  },
  "say": [
-  "w_hi",
-  "w_pick",
-  "w_side",
-  "w_side0",
-  "w_wrist",
-  "w_wrist2",
+  "w_all",
+  "w_allA",
+  "w_allB",
+  "w_back",
+  "w_bye",
   "w_elbow",
   "w_elbow2",
-  "w_shoulder",
-  "w_shoulder2",
-  "w_again",
-  "w_okay",
+  "w_elbowA",
+  "w_elbowB",
+  "w_end0",
+  "w_fast",
   "w_fur",
   "w_fur2",
-  "w_other",
-  "w_all",
-  "w_slow",
-  "w_music",
   "w_go",
-  "w_fast",
-  "w_bye",
-  "w_back",
-  "w_you",
-  "w_move",
-  "w_catch",
-  "w_send",
   "w_got",
+  "w_hi",
+  "w_move",
+  "w_moveA",
+  "w_other",
+  "w_p1",
+  "w_p2",
+  "w_p3",
+  "w_pick",
+  "w_pick2",
+  "w_pick3",
+  "w_row",
+  "w_row2",
+  "w_rowA",
+  "w_rowB",
+  "w_rush",
+  "w_send",
+  "w_send2",
+  "w_shoulder",
+  "w_shoulder2",
+  "w_shoulderA",
+  "w_shoulderB",
+  "w_side",
   "w_wait",
-  "w_end0"
+  "w_wait2",
+  "w_wrist",
+  "w_wristA",
+  "w_wristB",
+  "w_you"
  ],
  "show": [
   {
@@ -135,5 +324,11 @@
    "part": "done",
    "done": true
   }
- ]
+ ],
+ "song": {
+  "file": "./wave-song.mp3",
+  "off": 0,
+  "len": 27.82609,
+  "bps": 1.15
+ }
 }

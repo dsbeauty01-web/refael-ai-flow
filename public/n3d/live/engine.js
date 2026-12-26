@@ -150,11 +150,11 @@ function player(dt) {
 }
 
 /* ---------- sound ---------- */
-let AC, buf = {}, song = null, songAt = 0, songOff = 2, mouth = null; const LOG = window.LOG = [];
-const tnow = () => FILM ? clock : AC ? AC.currentTime : clock, beat = () => song ? (tnow() - songAt + songOff) * 2 : (clock * 2);
+const SG = Object.assign({ off: 2, len: 16, bps: 2 }, CFG.song); let AC, buf = {}, song = null, songAt = 0, songOff = SG.off, mouth = null; const LOG = window.LOG = [];
+const tnow = () => FILM ? clock : AC ? AC.currentTime : clock, beat = () => song ? (tnow() - songAt + songOff) * SG.bps : (clock * 2);
 function snd(n, g = 1) { LOG.push([+clock.toFixed(3), n, g]); if (FILM || !AC || !buf[n]) return null; const s = AC.createBufferSource(), v = AC.createGain(); s.buffer = buf[n]; v.gain.value = g; s.connect(v).connect(AC.destination); s.start(); return s; }
-function play() { if (song) return; songAt = tnow(); LOG.push([+clock.toFixed(3), 'song+', songOff]); song = { stop() { } }; if (!FILM && AC && buf.song) { const s = AC.createBufferSource(), v = AC.createGain(); s.buffer = buf.song; s.loop = true; s.loopStart = 2; s.loopEnd = 18; v.gain.value = .85; s.connect(v).connect(AC.destination); s.start(0, songOff); song = { stop() { v.gain.setTargetAtTime(0, AC.currentTime, .03); s.stop(AC.currentTime + .2); } }; } }
-function halt() { if (!song) return; songOff = 2 + ((tnow() - songAt + songOff - 2) % 16); song.stop(); song = null; LOG.push([+clock.toFixed(3), 'song-']); }
+function play() { if (song) return; songAt = tnow(); LOG.push([+clock.toFixed(3), 'song+', songOff]); song = { stop() { } }; if (!FILM && AC && buf.song) { const s = AC.createBufferSource(), v = AC.createGain(); s.buffer = buf.song; s.loop = true; s.loopStart = SG.off; s.loopEnd = SG.off + SG.len; v.gain.value = .85; s.connect(v).connect(AC.destination); s.start(0, songOff); song = { stop() { v.gain.setTargetAtTime(0, AC.currentTime, .03); s.stop(AC.currentTime + .2); } }; } }
+function halt() { if (!song) return; songOff = SG.off + ((tnow() - songAt + songOff - SG.off) % SG.len); song.stop(); song = null; LOG.push([+clock.toFixed(3), 'song-']); }
 let hush = 0; const say = n => { const l = LINES[n]; if (!l) return 0; if (l.t.length > 14 && n !== 'held') { $('say').textContent = l.t; $('say').style.opacity = 1; } else $('say').style.opacity = 0; hush = clock + l.d + .7; mouth = { t: clock, m: l.m, d: l.d }; if (!MUTE) snd(n, 1.15); return l.d; };
 const big = (t, c = '#fff', d = 1.1) => { const b = $('big'); b.textContent = t; b.style.color = c; b.style.fontSize = t.length > 9 ? 'clamp(32px,10.5vw,84px)' : ''; bigT = [clock, d]; }; let bigT = [-9, 1];
 
@@ -296,12 +296,12 @@ float an=atan(vS.y,vS.x)/6.2832*vS.w; float st=ln(an*13.+vS.z*50.)*.40+ln(an*37.
 }
 async function sound() {
   try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); await Promise.race([AC.resume(), new Promise(r => setTimeout(r, 600))]); } catch (e) { }
-  if (AC && !buf.win) { const syn = { ice: tone([[1760, 0], [2637, .05], [3520, .1]], .9, 7), win: tone([[659, 0], [784, .09], [988, .18], [1318, .27]], 1.3, 5) }; for (const k in syn) { const b = AC.createBuffer(1, syn[k].length, 22050); b.copyToChannel(syn[k], 0); buf[k] = b; }
-    const get = (n, u) => fetch(u).then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(b => buf[n] = b).catch(() => { }); await Promise.all([get('song', BASE + 'song.mp3'), get('fin', new URL('./fin.mp3', import.meta.url).href), ...Object.keys(LINES).filter(n => !CFG.say || CFG.say.includes(n)).map(n => get(n, VOICE + n + '.mp3'))]); }
+  if (AC && !buf.win) { const syn = { ice: tone([[1760, 0], [2637, .05], [3520, .1]], .9, 7), win: tone([[659, 0], [784, .09], [988, .18], [1318, .27]], 1.3, 5), tick: tone([[830, 0], [1660, 0]], .16, 38) }; for (const k in syn) { const b = AC.createBuffer(1, syn[k].length, 22050); b.copyToChannel(syn[k], 0); buf[k] = b; }
+    const get = (n, u) => fetch(u).then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(b => buf[n] = b).catch(() => { }); await Promise.all([get('song', SG.file ? new URL(SG.file, import.meta.url).href : BASE + 'song.mp3'), get('fin', new URL('./fin.mp3', import.meta.url).href), ...Object.keys(LINES).filter(n => !CFG.say || CFG.say.includes(n)).map(n => get(n, VOICE + n + '.mp3'))]); }
 }
 async function begin(useCam) {
   $('cam').disabled = true; await sound();
-  if (useCam && !lm && !BOT) { $('cam').textContent = 'Opening the camera…'; try { await camera(); } catch (e) { console.warn('camera', e); pl.src = 'finger'; } } $('cam').disabled = false; $('go').hidden = true; started = true; score = holds = 0; songOff = 2; hist.length = 0; seenReset(); fh.length = 0; if (you) you.show(false); if (wv) wv.reset(); nX = nZ = 0; five.on = false; script = show(); sT = 0;
+  if (useCam && !lm && !BOT) { $('cam').textContent = 'Opening the camera…'; try { await camera(); } catch (e) { console.warn('camera', e); pl.src = 'finger'; } } $('cam').disabled = false; $('go').hidden = true; started = true; score = holds = 0; songOff = SG.off; hist.length = 0; seenReset(); fh.length = 0; if (you) you.show(false); if (wv) wv.reset(); nX = nZ = 0; five.on = false; script = show(); sT = 0;
 }
 /* a tap on her: for products where she waits on a page (site helper, kiosk) */
 let tapBusy = false; $('c').addEventListener('pointerdown', async () => { if (!CFG.on || !CFG.on.tap || !started || tapBusy) return; tapBusy = true; await sound(); script = (function* () { yield* run(CFG.on.tap); tapBusy = false; })(); sT = 0; });

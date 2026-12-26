@@ -3,8 +3,8 @@
  "assets": "../puppet/",
  "voice": "./voice/",
  "you": { "x": 0.10, "z": 0.62 },
- "wave": { "nova": [-0.05, -0.55], "you": { "x": 0.05, "z": 0.55 }, "nova2": [-0.30, -0.05], "you2": { "x": 0.27, "z": 0.12 } },
- "shots": { "wait": [0, 560, 760], "alive": [8, 560, 800], "teach": [0, 829, 1190, 640], "duo": [0, 760, 1100, 640], "hands": [0, 780, 1200, 690] },
+ "wave": { "size": 0.72, "nova": [0, -0.30], "you": { "x": 0, "z": 0.75 }, "nova2": [-0.27, 0], "you2": { "x": 0.20, "z": 0.16 } },
+ "shots": { "wait": [0, 560, 760], "alive": [8, 560, 800], "teach": [0, 829, 1190, 640], "duo": [0, 720, 1100, 620], "hands": [-20, 740, 1100, 640] },
  "say": ["w_hi", "w_pick", "w_side", "w_side0", "w_wrist", "w_wrist2", "w_elbow", "w_elbow2", "w_shoulder", "w_shoulder2", "w_again", "w_okay", "w_fur", "w_fur2", "w_other", "w_all", "w_slow", "w_music", "w_tada", "w_go", "w_fast", "w_hand", "w_bye", "w_back"],
  "show": [
   { "part": "alive", "shot": "alive", "nova": [0, 0], "you": 0, "move": "idle", "fade": 0.3, "smile": 0.6, "dur": 1.0 },

@@ -1,0 +1,385 @@
+/* Up-pulse (?c=uppulse): Nova teaches the base of funk dance. Bend the knees, push the floor, RISE on the count.
+   Five parts (knees, hips, ribs, shoulders, head), one at a time, then two, then all with music.
+   Every step waits for the player. The script (tempo, sizes, steps, lines) is live/uppulse.json.
+   Judging idea reused from the old Up Groove (dance-project beta/lib/groove-game.js): a vertical curve with the
+   slow drift removed, a size floor so camera noise never counts, and "where is the turning point against the beat".
+   Here the TOP must be on the count. Spec: tools/n3d/uppulse/SPEC.md */
+import * as T from 'three';
+
+const Q = new URLSearchParams(location.search), PI = Math.PI, TAU = 2 * PI;
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const ez = (a, b, k, d) => a + (b - a) * (1 - Math.exp(-k * d));
+const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
+
+export const PARTS = ['knees', 'hips', 'ribs', 'shoulders', 'head'];
+const GOLD = '#ffd23f', GREEN = '#5dff9a', INK = '#34205f';
+
+/* eight curves: 0-4 = each part against the part below it, 5-7 = plain height of hips, shoulders, nose */
+const REL = { knees: 0, hips: 1, ribs: 2, shoulders: 3, head: 4 };
+const ABS = { knees: 5, hips: 5, ribs: 6, shoulders: 6, head: 7 };
+const FLOOR = [.035, .035, .012, .02, .012, .03, .03, .03];   // smallest size that can count, in shoulder widths
+
+/* the lift: 0..1, its top exactly on every whole count */
+export const lift = b => Math.pow(.5 + .5 * Math.cos(TAU * b), 1.5);
+
+/* a simple person as the camera sees one: heights in shoulder widths, from five lifts (robots and tests) */
+export function bodyY(l) {
+  const hip = -1.5 + .22 * l.knees + .10 * l.hips, chest = hip + 1.5 + .09 * l.ribs;
+  return { ank: -3.6, knee: (hip - 3.6) / 2, hip, sh: chest + .13 * l.shoulders, ear: chest + .85, nose: chest + .95 + .07 * l.head };
+}
+export function signals(y) {
+  const leg = y.ank == null ? y.hip : y.hip - y.ank;
+  return [leg, leg, y.sh - y.hip, y.sh - y.ear, y.nose - y.ear, y.hip, y.sh, y.nose];
+}
+
+export function makeUpPulse(X) {
+  const { B: BONE, MV, hip, turn, scene, cam, pl, part, P, say, snd, burst, go, $, CFG } = X;
+  const W = CFG.uppulse, BOT = Q.get('wb') || 'good', KID = (W.mode || 'kid') === 'kid';
+  const M = W[KID ? 'kid' : 'pro'], CT = 60 / M.tempo, SIZE = M.size;            // seconds per count, how big she moves
+  const WIN = M.window * 360, DOWN = 115, LATB = (W.latency ?? .06) / CT;        // degrees of a count; camera lateness in counts
+  const WAIT = W.wait || [8, 12, 16, 20];
+
+  const st = {
+    amt: Object.fromEntries(PARTS.map(p => [p, 0])), amtT: Object.fromEntries(PARTS.map(p => [p, 0])),
+    done: {}, task: null, taskT: 0, n: 0, need: 4, total: 0, downs: 0, downRun: 0, flags: {}, flash: -9,
+    skip: false, again: false, cnt: 0, click: false, calib: false, t0: 0, picks: [], away: 0
+  };
+  const shrug = [0, 0], thr = FLOOR.slice(), noise = new Array(8).fill(0), XA = V(1, 0, 0);
+  let buf = [], lastK = -1, lastTick = -1, marks = [], seenY = null, ySm = null, swS = 0, lastF = null;
+
+  /* ---------- the beat: her own clock while she teaches, the music's clock when it plays ---------- */
+  const beatNow = () => X.song() ? X.beat() : (X.clock - st.t0) / CT;
+  function restartBeat() { st.t0 = X.clock; lastK = lastTick = -1; buf = []; marks = []; }
+
+  /* ---------- Nova: each part moves alone, the rest of her stays quiet ---------- */
+  function novaPose() {
+    const p = MV.idle(X.clock * .3), a = st.amt, L = lift(beatNow()), sink = (1 - L) * SIZE;
+    hip(p, 0, -(.085 * a.knees + .03 * a.hips) * sink);                 // soft between counts, tall on the count
+    turn(p, 0, XA, -.15 * a.hips * L * SIZE); turn(p, 1, XA, .10 * a.hips * L * SIZE);   // pelvis lifts, belly answers
+    turn(p, 2, XA, -.09 * a.ribs * L * SIZE); turn(p, 3, XA, -.13 * a.ribs * L * SIZE);  // chest opens up
+    const wide = .03 * Math.max(a.knees, a.hips); p[59] += wide; p[62] -= wide;          // feet a little apart
+    shrug[0] = shrug[1] = (.46 * a.shoulders + .10 * a.ribs) * L * SIZE;
+    api.head = .17 * a.head * L * SIZE;                                 // small, soft chin lift
+    return p;
+  }
+  function demo(parts) { for (const p of PARTS) st.amtT[p] = parts && (parts === 'all' || parts.includes(p)) ? 1 : 0; }
+
+  /* ---------- the player: heights -> eight curves, kept with their beat position ---------- */
+  function feed(y) {
+    seenY = y; const s = signals(y);
+    ySm = ySm ? ySm.map((v, i) => v + (s[i] - v) * .6) : s;
+    buf.push({ t: X.clock, b: beatNow() - LATB, v: ySm.slice() });
+    while (buf.length && buf[0].t < X.clock - 6) buf.shift();
+  }
+  /* the phone camera (MediaPipe points) */
+  function camIn(k, sw) {
+    swS = swS ? swS + (sw - swS) * .05 : sw;                            // a steady ruler: shoulder width, slow
+    const ok = i => k[i].visibility > .45, mid = (i, j) => -(k[i].y + k[j].y) / 2 / swS;
+    if (!ok(0) || !ok(23) || !ok(24)) { seenY = null; return; }
+    feed({
+      ank: ok(27) && ok(28) ? mid(27, 28) : null, knee: ok(25) && ok(26) ? mid(25, 26) : null, hip: mid(23, 24), sh: mid(11, 12),
+      ear: ok(7) && ok(8) ? mid(7, 8) : -k[0].y / swS - .1, nose: -k[0].y / swS
+    });
+  }
+  /* one count of every curve: how big, and where its top sits against the count (0 = on it, 180 = upside down) */
+  function cycle(k) {
+    const S = buf.filter(s => s.b >= k - .5 && s.b < k + .5), n = S.length;
+    if (n < 6) return null;
+    return FLOOR.map((_, i) => {
+      const a = S[0].v[i], z = S[n - 1].v[i]; let c = 0, s = 0;
+      for (let j = 0; j < n; j++) {
+        const x = S[j].v[i] - (a + (z - a) * j / (n - 1));              // drift out
+        c += x * Math.cos(TAU * (S[j].b - k)); s += x * Math.sin(TAU * (S[j].b - k));
+      }
+      return { amp: 2 * Math.hypot(c, s) / n, ph: Math.atan2(s, c) * 180 / PI };
+    });
+  }
+  /* did the asked parts rise on this count? */
+  function verdict(parts, F) {
+    const on = i => F[i].amp >= thr[i] && Math.abs(F[i].ph) <= WIN, off = i => F[i].amp >= thr[i] && Math.abs(F[i].ph) >= DOWN;
+    const r = { good: true, down: false, whole: false, soft: false, kneesOnly: false };
+    if (parts === 'all') {                                              // whole body: hips and shoulders both rise
+      r.good = on(5) && on(6); r.down = !r.good && (off(5) || off(6));
+      r.kneesOnly = r.good && F[2].amp < thr[2] && F[3].amp < thr[3];   // nothing extra in the chest
+      return r;
+    }
+    for (const p of parts) {
+      const rel = on(REL[p]), abs = on(ABS[p]), ok = rel || KID && abs;
+      if (!ok) r.good = false;
+      if (!ok && (off(REL[p]) || off(ABS[p]))) r.down = true;
+      if (!rel && abs && REL[p] > 1) r.whole = true;                    // the part stayed, the whole body bounced
+    }
+    if (parts.includes('head') && F[4].amp > (W.headMax || .11)) r.soft = true;
+    return r;
+  }
+  function onCount(k) {
+    const F = cycle(k); if (!F) return;
+    if (st.calib) { F.forEach((f, i) => noise[i] = Math.max(noise[i], f.amp)); return; }
+    if (!st.task || !pl.seen || !seenY) return;
+    const v = verdict(st.task.parts, F); marks.push({ b: k, good: v.good, down: v.down }); if (marks.length > 12) marks.shift();
+    (window.COUNTS = window.COUNTS || []).push((v.good ? 'G' : v.down ? 'D' : '.') + (v.whole ? 'w' : ''));
+    if (v.good) {
+      st.n++; st.total++; st.downRun = 0; st.flash = X.clock; st.tGood = X.clock; snd('win', .22);
+      for (const f of ['whole', 'soft', 'kneesOnly']) if (v[f]) st.flags[f] = (st.flags[f] || 0) + 1;
+    } else if (v.down) { st.downRun++; st.downs++; }
+  }
+
+  /* ---------- robots for the tests: good, reversed (down on the count), whole (only bounces), slow, still, next ---------- */
+  function robotY() {
+    const l = Object.fromEntries(PARTS.map(p => [p, 0])), t = st.task, wait = BOT === 'slow' ? 5 : .5;
+    if (t && BOT !== 'still' && BOT !== 'next' && X.clock - st.taskT > wait) {
+      const v = lift(beatNow() - LATB + (BOT === 'reversed' ? .5 : 0));
+      if (BOT === 'whole') l.knees = v; else for (const p of PARTS) if (t.parts === 'all' || t.parts.includes(p)) l[p] = v;
+    }
+    if (!pick.hidden && BOT !== 'still' && BOT !== 'next' && X.clock - st.taskT > 1.2) st.picks = (W.botPick || ['ribs', 'shoulders']).slice();
+    if (BOT === 'next' && !ui.hidden && X.clock - (robotY.tap || 0) > 1.6) { robotY.tap = X.clock; st.skip = true; }
+    const y = bodyY(l), j = () => (Math.random() - .5) * .012;
+    for (const k in y) y[k] += j();
+    return y;
+  }
+  function botIn() {
+    pl.seen = true; pl.arms = [[[.25, -1], [.15, -1]], [[.25, -1], [.15, -1]]]; pl.x = pl.y = pl.lean = pl.duck = pl.swing = 0; pl.bx = null;
+    feed(robotY());
+  }
+
+  /* ---------- steps: every one waits for the player ---------- */
+  const turnOf = {}, next = (k, L) => { turnOf[k] = (turnOf[k] ?? -1) + 1; return L[turnOf[k] % L.length]; };
+  const here = () => pl.src === 'finger' || pl.seen && !!seenY;
+  function* gone() {                                                    // out of the picture: she waits and asks now and then
+    let t = X.clock, gap = 1.2, n = 0;
+    while (!here() && !st.skip) { if (X.clock - t > gap) { say('u_back'); t = X.clock; gap = Math.min(20, 9 + n++ * 4); } st.away += .05; yield .05; }
+  }
+  const big = (t, c, d) => { X.big(t, c, d); if (t.length > 6) $('big').style.fontSize = 'clamp(26px,9vw,72px)'; };
+  const log = (...a) => (window.STEPS = window.STEPS || []).push(a);
+  const said = {}, note = k => (window.NOTES = window.NOTES || []).push(k);
+
+  /* one round of one step. 'with': she does it with the player. 'alone': she watches. Ends on enough lifts, or NEXT. */
+  function* round(o, mode, i) {
+    const T0 = X.clock; let tLine = X.clock, shows = 0, showEnd = 0, tFix = 0, seen = 0;
+    st.task = { parts: o.parts, mode }; st.taskT = X.clock; st.n = 0; st.need = o.tries; st.downRun = 0; st.tGood = X.clock; st.flags = {};
+    st.skip = st.again = false; st.click = true; ui.hidden = false; P(mode === 'with' ? 'show' : 'watch', i);
+    demo(mode === 'with' ? o.parts : null);
+    yield say(mode === 'with' ? o.say : next('alone', W.alone)) * .6;
+    while (st.n < o.tries && !st.skip) {
+      if (!here()) { yield* gone(); tLine = X.clock; st.tGood = X.clock; }
+      if (st.n > seen) { seen = st.n; big(String(seen), GREEN, .6); }
+      const quiet = X.clock - Math.max(tLine, st.tGood), lim = WAIT[Math.min(WAIT.length - 1, shows)];
+      if (st.again || quiet > lim) {                                    // show it again, with other words
+        st.again = false; shows++; tLine = X.clock; say(next(o.id, o.again));
+        if (mode === 'alone') { demo(o.parts); showEnd = beatNow() + 4; P('show', i); }
+      }
+      if (showEnd && beatNow() > showEnd) { showEnd = 0; demo(null); P('watch', i); }
+      if (st.downRun >= 3 && X.clock - tFix > 7) {                      // down on the count: the kind fix
+        tFix = tLine = X.clock; st.downRun = 0; say(next('down', W.fix.down)); note('down');
+      }
+      yield .03;
+    }
+    const ok = st.n >= o.tries; if (ok && st.n > seen) big(String(st.n), GREEN, .6);
+    log(o.id, mode, ok ? 'done' : 'next', +(X.clock - T0).toFixed(1), st.n, Object.keys(st.flags).join('+'));
+    const flags = st.flags; st.task = null; ui.hidden = true; st.skip = false; demo(null);
+    return { ok, flags };
+  }
+  /* kind tips, each said once in a session */
+  function* tips(flags) {
+    for (const [f, line] of [['whole', W.fix.whole], ['soft', W.fix.soft], ['kneesOnly', W.fix.chest]]) {
+      if (flags[f] >= 2 && !said[f]) { said[f] = true; note(f); yield say(line) + .2; }
+    }
+  }
+  function* practice(o) {
+    let all = true; const flags = {};
+    for (let i = 0; i < o.rounds.length; i++) {
+      const r = yield* round(o, o.rounds[i], i); all = all && r.ok; Object.assign(flags, r.flags);
+      if (r.ok && i < o.rounds.length - 1) yield .3;
+    }
+    if (all) {
+      (o.parts === 'all' ? PARTS : o.parts).forEach(p => st.done[p] = true);
+      X.gold = Math.max(X.gold, .5); X.smile = 1; snd('win', .5);
+      yield say(next('praise', W.praise)) + .25; yield* tips(flags);
+    } else yield .2;
+  }
+  /* stage 2: the player chooses any two parts */
+  function* choose(o) {
+    st.picks = []; st.skip = false; st.taskT = X.clock; pick.hidden = false; ui.hidden = false; $('you').classList.add('uhide'); P('pick');
+    let t = X.clock, n = 0; say(o.say);
+    while (st.picks.length < 2 && !st.skip) {
+      if (X.clock - t > WAIT[Math.min(3, n)]) { t = X.clock; n++; say(next(o.id, o.again)); }
+      paint(); yield .05;
+    }
+    paint(); yield st.skip ? 0 : .6; pick.hidden = true; ui.hidden = true; $('you').classList.remove('uhide');
+    if (st.picks.length < 2) { st.skip = false; log(o.id, 'pick', 'next', 0, 0, ''); return; }
+    const parts = PARTS.filter(p => st.picks.includes(p)); window.PICK = parts;
+    yield say(o.go) + .2;
+    yield* practice({ ...o, id: o.id + ' ' + parts.join('+'), parts, say: o.together });
+  }
+  function* all(o) {
+    yield say(o.say) + .2; X.play(); restartBeat(); X.smile = .9;
+    yield* practice({ ...o, parts: 'all', say: o.together });
+    X.halt(); restartBeat();
+  }
+  /* she shows the whole thing; the player just stands, and the camera learns how still "still" is */
+  function* intro() {
+    restartBeat(); st.click = true; st.calib = true; X.shot = 'teach'; $('you').classList.add('ubig'); go(novaPose, .5); demo('all'); P('show');
+    yield say('u_what') + .3; yield (8 - (beatNow() % 1)) * CT;
+    st.calib = false; demo(null);
+    noise.forEach((n, i) => thr[i] = clamp(n * 3, FLOOR[i], FLOOR[i] * 2.5));
+    window.CALIB = thr.map(x => +x.toFixed(3));
+  }
+  function* finish() {
+    P('ask'); st.click = false; st.cnt = 0; demo(null); ui.hidden = true;
+    if (st.total > 0) {                                                 // earned: gold light and the number of clean lifts
+      X.gold = 1; burst(80, 0, 1.0, .2, 1.7); snd('win', .9); snd('fin', .8); big(st.total + ' LIFTS!', GOLD, 2);
+      go(X.mover('cheer'), .3); X.smile = 1; yield 1.94; go(X.mover('talk'), .35); yield say('u_end') + .3;
+    } else { snd('fin', .6); go(X.mover('talk'), .4); X.smile = .9; yield .4; yield say('u_end0') + .4; }
+    later.hidden = false; go(X.mover('wave'), .35); yield 2; go(X.mover('idle'), .5); P('done');
+    window.UP = { lifts: st.total, downs: st.downs, parts: PARTS.filter(p => st.done[p]).length, away: +st.away.toFixed(1) };
+  }
+  const DO = { part: practice, choose, all, locked: function* () { } };
+  function* step() { yield* intro(); for (const o of W.steps) yield* DO[o.do]({ ...o }); yield* finish(); }
+
+  /* ---------- screen: buttons, counts, the part chooser ---------- */
+  const css = document.createElement('style'); css.textContent = `
+#you.ubig{left:50%;right:auto;transform:translateX(-50%);width:min(38vw,190px,22.5vh);bottom:max(40px,calc(env(safe-area-inset-bottom) + 34px))}
+#you.uhide{visibility:hidden}#you{transition:opacity .4s,box-shadow .4s}#cr{max-width:96vw}
+#uui{position:fixed;left:0;right:0;bottom:max(70px,calc(env(safe-area-inset-bottom) + 64px));display:flex;justify-content:space-between;padding:0 12px;pointer-events:none;z-index:3}
+#uui[hidden],#upick[hidden],#ulater[hidden]{display:none}
+#uui button{pointer-events:auto;width:clamp(66px,18.5vw,92px);aspect-ratio:1;border:0;border-radius:50%;font-family:inherit;font-weight:800;font-size:clamp(13px,3.7vw,17px);line-height:1.1;background:#ffffffe8;color:${INK};box-shadow:0 4px 0 #34205f55;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+#uui button.n{background:${GOLD}}#uui svg{width:42%;height:auto}#uui button:focus-visible,#upick button:focus-visible{outline:4px solid ${INK}}
+#uct{position:fixed;left:0;right:0;bottom:calc(max(40px,env(safe-area-inset-bottom) + 34px) + min(50.7vw,253px,30vh) + 9px);display:flex;justify-content:center;gap:clamp(5px,1.8vw,10px);opacity:0;pointer-events:none;z-index:2}
+#uct i{font-style:normal;font-weight:800;font-size:clamp(14px,4vw,19px);line-height:1.55em;width:1.55em;text-align:center;border-radius:50%;background:#34205f99;color:#fff}
+#uct i.on{background:${GOLD};color:${INK};transform:scale(1.25)}
+#upick{position:fixed;left:50%;transform:translateX(-50%);bottom:max(34px,calc(env(safe-area-inset-bottom) + 28px));display:flex;flex-direction:column;gap:8px;width:min(46vw,220px);z-index:3}
+#upick button{font-family:inherit;font-weight:800;font-size:clamp(16px,4.6vw,20px);line-height:1;border:3px solid transparent;border-radius:999px;padding:12px 8px;background:#ffffffee;color:${INK}}
+#upick button.on{background:${GOLD}}#upick button.hint{border-color:${GOLD};border-style:dashed}
+#ulater{position:fixed;left:50%;transform:translateX(-50%);bottom:max(46px,calc(env(safe-area-inset-bottom) + 40px));white-space:nowrap;font-weight:800;font-size:clamp(13px,3.8vw,16px);padding:9px 16px;border-radius:999px;background:#34205fcc;color:#fff;z-index:3}`;
+  document.head.append(css);
+  const el = (tag, id, hidden = true) => { const e = document.createElement(tag); e.id = id; e.hidden = hidden; document.body.append(e); return e; };
+  const ui = el('div', 'uui');
+  [['AGAIN', '', 'M12 5V1L6 6l6 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z', 'again'], ['NEXT', 'n', 'M4 4l10 8L4 20zM16 4h4v16h-4z', 'skip']].forEach(([t, c, d, k]) => {
+    const b = document.createElement('button'); b.className = c; b.onclick = () => { st[k] = true; };
+    b.innerHTML = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${d}"/></svg>${t}`; ui.append(b);
+  });
+  const ct = el('div', 'uct', false); ct.setAttribute('aria-hidden', 'true');
+  for (let i = 1; i <= 8; i++) { const x = document.createElement('i'); x.textContent = i; ct.append(x); }
+  const pick = el('div', 'upick'), pb = {};
+  PARTS.slice().reverse().forEach(p => {                                 // head on top, knees at the bottom, like the body
+    const b = pb[p] = document.createElement('button'); b.textContent = p.toUpperCase(); pick.append(b);
+    b.onclick = () => { const i = st.picks.indexOf(p); if (i >= 0) st.picks.splice(i, 1); else if (st.picks.length < 2) st.picks.push(p); };
+  });
+  function paint() {                                                    // chosen = gold; the neighbours of one chosen part are hinted
+    const one = st.picks.length === 1 ? PARTS.indexOf(st.picks[0]) : -9;
+    PARTS.forEach((p, i) => { pb[p].className = st.picks.includes(p) ? 'on' : Math.abs(i - one) === 1 ? 'hint' : ''; });
+  }
+  const later = el('div', 'ulater'); later.textContent = W.later || 'PRO WAVE: next level, coming later';
+  let ctK = -1;
+  function counts() {
+    if (st.cnt === ctK) return; ctK = st.cnt; ct.style.opacity = st.cnt ? 1 : 0;
+    [...ct.children].forEach((x, i) => x.className = i + 1 === st.cnt ? 'on' : '');
+  }
+
+  /* ---------- lights on her body: where the pulse is now ---------- */
+  const tex = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 2, 64, 64, 63);
+    r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.3, 'rgba(255,255,255,.75)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = r; g.fillRect(0, 0, 128, 128); return new T.CanvasTexture(c);
+  })();
+  const SPOT = [['knees', 'LeftLeg', 0], ['knees', 'RightLeg', 0], ['hips', 'Hips', 0], ['ribs', 'Spine2', .02],
+    ['shoulders', 'LeftArm', .02], ['shoulders', 'RightArm', .02], ['head', 'Head', .17]];
+  const dots = new T.InstancedMesh(new T.PlaneGeometry(1, 1),
+    new T.MeshBasicMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false, toneMapped: false }), SPOT.length);
+  dots.frustumCulled = false; dots.renderOrder = 6; scene.add(dots);
+  const m4 = new T.Matrix4(), cq = new T.Quaternion(), col = new T.Color(), wp = V(), s3 = V();
+  function lights() {
+    cam.getWorldQuaternion(cq); const L = lift(beatNow());
+    SPOT.forEach(([p, bone, up], i) => {
+      wp.setFromMatrixPosition(BONE[bone].matrixWorld); wp.y += up; wp.addScaledVector(s3.copy(cam.position).sub(wp).normalize(), .12);
+      const a = st.amt[p], size = a > .02 ? a * (.09 + .10 * L) : st.done[p] && part.n !== 'alive' ? .05 : 0;
+      dots.setMatrixAt(i, m4.compose(wp, cq, s3.setScalar(size))); dots.setColorAt(i, col.set(a > .02 ? GOLD : GREEN));
+    });
+    dots.instanceMatrix.needsUpdate = true; dots.instanceColor.needsUpdate = true;
+  }
+
+  /* ---------- the player's picture: the body, a light on each part, and the live curve against the beat ---------- */
+  function drawYou(g, vid) {
+    const w = 240, h = 320, e = $('you'); g.fillStyle = '#2a1b52'; g.fillRect(0, 0, w, h); let pt = null;
+    if (pl.src === 'cam' && vid) {                                      // the camera, mirrored
+      const vw = vid.videoWidth, vh = vid.videoHeight, cw = vh * .75, k = pl.pts;
+      g.save(); g.translate(w, 0); g.scale(-1, 1); g.drawImage(vid, (vw - cw) / 2, 0, cw, vh, 0, 0, w, h); g.restore();
+      if (k && pl.seen) {
+        const f = (i, j = i) => [(((1 - (k[i].x + k[j].x) / 2) * vw - (vw - cw) / 2) / cw) * w, (k[i].y + k[j].y) / 2 * h];
+        pt = { knees: f(25, 26), hips: f(23, 24), shoulders: f(11, 12), head: f(0) };
+      }
+    } else if (seenY) pt = person(g, seenY);
+    if (pt) {
+      pt.ribs = [(pt.shoulders[0] * 2 + pt.hips[0]) / 3, (pt.shoulders[1] * 2 + pt.hips[1]) / 3];
+      const act = st.task ? st.task.parts === 'all' ? PARTS : st.task.parts : [], fl = clamp(1 - (X.clock - st.flash) / .45);
+      for (const p of PARTS) {                                          // done = green light; asked now = gold, jumps on a good lift
+        const on = act.includes(p); if (!on && !st.done[p]) continue;
+        const r = on ? 9 + 9 * fl : 7; g.fillStyle = on ? fl > 0 ? GREEN : GOLD : GREEN;
+        g.globalAlpha = .35; g.beginPath(); g.arc(pt[p][0], pt[p][1], r * 1.9, 0, 7); g.fill();
+        g.globalAlpha = 1; g.beginPath(); g.arc(pt[p][0], pt[p][1], r, 0, 7); g.fill(); g.lineWidth = 2; g.strokeStyle = INK; g.stroke();
+      }
+    } else if (part.n !== 'wait' && part.n !== 'alive') {
+      g.fillStyle = '#ffffffd0'; g.font = '800 19px "Baloo 2",system-ui,sans-serif'; g.textAlign = 'center'; g.fillText('Step back a little', w / 2, h * .45);
+    }
+    curve(g, w, h);
+    /* this round: one pip per lift; the frame glows more with every clean lift of the session */
+    if (st.task) for (let i = 0; i < st.need; i++) {
+      g.fillStyle = i < st.n ? GREEN : '#ffffff55'; g.beginPath(); g.roundRect(10 + i * (220 / st.need), 8, 220 / st.need - 5, 9, 4); g.fill();
+    }
+    const glow = clamp(st.total / (W.glowFull || 40));
+    e.style.boxShadow = glow > 0 ? `0 0 ${(8 + 34 * glow).toFixed(0)}px ${(2 + 8 * glow).toFixed(0)}px rgba(255,210,63,${(.35 + .55 * glow).toFixed(2)})` : '';
+  }
+  /* a drawn person for the robot runs */
+  function person(g, y) {
+    const Y = v => 122 - v * 38, bend = clamp((-1.18 - y.hip) * 60 + 10, 4, 22);
+    g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#4b3a8f'; g.lineWidth = 17;
+    for (const s of [-1, 1]) { g.beginPath(); g.moveTo(120 + s * 14, Y(y.hip)); g.lineTo(120 + s * (14 + bend), Y(y.knee)); g.lineTo(120 + s * 16, Y(y.ank)); g.stroke(); }
+    g.strokeStyle = '#f3c9a5'; g.lineWidth = 13;
+    for (const s of [-1, 1]) { g.beginPath(); g.moveTo(120 + s * 24, Y(y.sh) + 4); g.lineTo(120 + s * 32, Y(y.sh) + 40); g.lineTo(120 + s * 30, Y(y.sh) + 74); g.stroke(); }
+    g.fillStyle = '#7d63c9'; g.beginPath(); g.roundRect(120 - 23, Y(y.sh) - 4, 46, Y(y.hip) - Y(y.sh) + 10, 12); g.fill();
+    g.fillStyle = '#f3c9a5'; g.beginPath(); g.arc(120, Y(y.ear) - 2, 17, 0, 7); g.fill();
+    g.fillStyle = '#4a2f1f'; g.beginPath(); g.arc(120, Y(y.ear) - 6, 17.5, PI, TAU); g.fill();
+    g.fillStyle = INK; g.beginPath(); g.arc(120, Y(y.nose) + 2, 2.6, 0, 7); g.fill();
+    return { knees: [120, Y(y.knee)], hips: [120, Y(y.hip)], shoulders: [120, Y(y.sh)], head: [120, Y(y.nose)] };
+  }
+  /* the live curve of the asked part, 4 counts wide; the white lines are the counts: the tops should sit on them */
+  function curve(g, w, h) {
+    if (!st.task || buf.length < 4) return;
+    const p0 = st.task.parts === 'all' ? 'hips' : st.task.parts[0], rel = REL[p0], ab = ABS[p0];
+    const i = lastF && lastF[rel].amp >= thr[rel] ? rel : ab, y0 = h - 34, H = 22, now = beatNow() - LATB, x = b => w - 16 - (now - b) * 52;
+    g.fillStyle = '#1b1238d0'; g.fillRect(0, h - 66, w, 66);
+    g.strokeStyle = '#ffffffaa'; g.lineWidth = 2;
+    for (let b = Math.ceil(now - 4.2); b <= now + .2; b++) { g.beginPath(); g.moveTo(x(b), h - 62); g.lineTo(x(b), h - 6); g.stroke(); }
+    const S = buf.filter(s => s.b > now - 4.3); let lo = 1e9, hi = -1e9;
+    for (const s of S) { lo = Math.min(lo, s.v[i]); hi = Math.max(hi, s.v[i]); }
+    const mid = (lo + hi) / 2, sc = H / Math.max(thr[i] * 2.2, (hi - lo) / 2);
+    g.strokeStyle = GOLD; g.lineWidth = 4; g.lineJoin = 'round'; g.beginPath();
+    S.forEach((s, j) => g[j ? 'lineTo' : 'moveTo'](x(s.b), y0 - clamp((s.v[i] - mid) * sc, -H - 4, H + 4))); g.stroke();
+    for (const m of marks) if (m.b > now - 4.2) {
+      g.fillStyle = m.good ? GREEN : m.down ? '#ffffff' : '#ffffff66'; g.beginPath(); g.arc(x(m.b), h - 58, m.good ? 6 : 4, 0, 7); g.fill();
+    }
+    g.fillStyle = '#ffffffcc'; g.font = '800 11px system-ui,sans-serif'; g.textAlign = 'left'; g.fillText('UP', 5, y0 - H + 2);
+  }
+
+  /* ---------- what the engine calls ---------- */
+  const api = {
+    shrug, head: 0, hold: 0, st, step, drawYou, cam: camIn, robotY, lift, get clock() { return X.clock; }, get beat() { return beatNow(); },
+    next() { st.skip = true; }, more() { st.again = true; },
+    reset() {
+      Object.assign(st, { done: {}, task: null, n: 0, total: 0, downs: 0, downRun: 0, flags: {}, skip: false, again: false, cnt: 0, click: false, calib: false, picks: [], away: 0 });
+      demo(null); restartBeat(); noise.fill(0); FLOOR.forEach((f, i) => thr[i] = f); ySm = seenY = lastF = null;
+      ui.hidden = pick.hidden = later.hidden = true; $('you').classList.remove('ubig', 'uhide'); $('you').style.boxShadow = '';
+      window.STEPS = []; window.NOTES = []; window.COUNTS = []; delete window.UP;
+      for (const k in turnOf) delete turnOf[k]; for (const k in said) delete said[k];
+    },
+    input() { if (pl.src === 'bot') botIn(); },
+    before(dt) {
+      for (const p of PARTS) st.amt[p] = ez(st.amt[p], st.amtT[p], 7, dt);
+      const b = beatNow(), kt = Math.floor(b + .02), kc = Math.floor(b - LATB - .5);
+      if (kt !== lastTick) { lastTick = kt; if (st.click) { st.cnt = ((kt % 8) + 8) % 8 + 1; snd('tick', X.song() ? .3 : .5); } else st.cnt = 0; }
+      if (kc !== lastK) { lastK = kc; lastF = cycle(kc) || lastF; onCount(kc); }
+    },
+    after() { lights(); counts(); }
+  };
+  return api;
+}

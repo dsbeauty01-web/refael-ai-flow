@@ -1,0 +1,267 @@
+{
+ "title": "Nova: the up-pulse",
+ "assets": "../puppet/",
+ "voice": "./voice/",
+ "song": {
+  "file": "./uppulse-song.mp3",
+  "off": 0,
+  "len": 25.26316,
+  "bps": 1.2666666666666666
+ },
+ "shots": {
+  "wait": [
+   0,
+   560,
+   760
+  ],
+  "alive": [
+   8,
+   560,
+   800
+  ],
+  "teach": [
+   0,
+   850,
+   1230,
+   640
+  ]
+ },
+ "uppulse": {
+  "mode": "kid",
+  "kid": {
+   "tempo": 76,
+   "size": 1,
+   "window": 0.22
+  },
+  "pro": {
+   "tempo": 100,
+   "size": 0.5,
+   "window": 0.13
+  },
+  "latency": 0.06,
+  "headMax": 0.11,
+  "glowFull": 40,
+  "wait": [
+   8,
+   12,
+   16,
+   20
+  ],
+  "alone": [
+   "u_alone",
+   "u_alone2"
+  ],
+  "praise": [
+   "u_p1",
+   "u_p2",
+   "u_p3"
+  ],
+  "fix": {
+   "down": [
+    "u_down1",
+    "u_down2"
+   ],
+   "whole": "u_whole",
+   "soft": "u_soft",
+   "chest": "u_chest"
+  },
+  "later": "PRO WAVE: next level, coming later",
+  "steps": [
+   {
+    "id": "knees",
+    "do": "part",
+    "parts": [
+     "knees"
+    ],
+    "rounds": [
+     "with",
+     "alone"
+    ],
+    "tries": 4,
+    "say": "u_knees",
+    "again": [
+     "u_kneesA",
+     "u_kneesB",
+     "u_rush"
+    ]
+   },
+   {
+    "id": "hips",
+    "do": "part",
+    "parts": [
+     "hips"
+    ],
+    "rounds": [
+     "with",
+     "alone"
+    ],
+    "tries": 4,
+    "say": "u_hips",
+    "again": [
+     "u_hipsA",
+     "u_click",
+     "u_rush"
+    ]
+   },
+   {
+    "id": "ribs",
+    "do": "part",
+    "parts": [
+     "ribs"
+    ],
+    "rounds": [
+     "with",
+     "alone"
+    ],
+    "tries": 4,
+    "say": "u_ribs",
+    "again": [
+     "u_ribsA",
+     "u_click",
+     "u_rush"
+    ]
+   },
+   {
+    "id": "shoulders",
+    "do": "part",
+    "parts": [
+     "shoulders"
+    ],
+    "rounds": [
+     "with",
+     "alone"
+    ],
+    "tries": 4,
+    "say": "u_shoulders",
+    "again": [
+     "u_shouldersA",
+     "u_click",
+     "u_rush"
+    ]
+   },
+   {
+    "id": "head",
+    "do": "part",
+    "parts": [
+     "head"
+    ],
+    "rounds": [
+     "with",
+     "alone"
+    ],
+    "tries": 4,
+    "say": "u_head",
+    "again": [
+     "u_headA",
+     "u_click",
+     "u_rush"
+    ]
+   },
+   {
+    "id": "two",
+    "do": "choose",
+    "rounds": [
+     "with"
+    ],
+    "tries": 4,
+    "say": "u_two",
+    "again": [
+     "u_twoA",
+     "u_rush"
+    ],
+    "go": "u_twoGo",
+    "together": "u_with"
+   },
+   {
+    "id": "all",
+    "do": "all",
+    "rounds": [
+     "with"
+    ],
+    "tries": 8,
+    "say": "u_all",
+    "again": [
+     "u_allA",
+     "u_click",
+     "u_rush"
+    ],
+    "together": "u_with"
+   },
+   {
+    "id": "pro wave",
+    "do": "locked"
+   }
+  ]
+ },
+ "show": [
+  {
+   "part": "alive",
+   "shot": "alive",
+   "nova": [
+    0,
+    0
+   ],
+   "move": "idle",
+   "fade": 0.3,
+   "smile": 0.6,
+   "dur": 1.0
+  },
+  {
+   "move": "wave",
+   "dur": 0.25
+  },
+  {
+   "say": "u_hi",
+   "smile": 0.85,
+   "pad": 0.15
+  },
+  {
+   "move": "idle",
+   "fade": 0.45,
+   "dur": 0.2
+  },
+  {
+   "game": "run"
+  },
+  {
+   "part": "done",
+   "done": true
+  }
+ ],
+ "say": [
+  "u_all",
+  "u_allA",
+  "u_alone",
+  "u_alone2",
+  "u_back",
+  "u_chest",
+  "u_click",
+  "u_down1",
+  "u_down2",
+  "u_end",
+  "u_end0",
+  "u_head",
+  "u_headA",
+  "u_hi",
+  "u_hips",
+  "u_hipsA",
+  "u_knees",
+  "u_kneesA",
+  "u_kneesB",
+  "u_p1",
+  "u_p2",
+  "u_p3",
+  "u_ribs",
+  "u_ribsA",
+  "u_rush",
+  "u_shoulders",
+  "u_shouldersA",
+  "u_soft",
+  "u_two",
+  "u_twoA",
+  "u_twoGo",
+  "u_what",
+  "u_whole",
+  "u_with"
+ ]
+}

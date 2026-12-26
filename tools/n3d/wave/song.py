@@ -1,6 +1,6 @@
 # The wave game's own music: 32 counts at 69 a minute, half-time feel, made from numbers (free, no samples). song.py out.mp3
 import numpy as np,sys,subprocess
-SR=44100; C=60/69; N=int(32*C*SR); L=np.zeros(N+SR*3); R=np.zeros(N+SR*3); rg=np.random.default_rng(3)
+BPM=float(sys.argv[2]) if len(sys.argv)>2 else 69; SR=44100; C=60/BPM; N=int(32*C*SR); L=np.zeros(N+SR*3); R=np.zeros(N+SR*3); rg=np.random.default_rng(3)
 def add(t,b,g,p=0):
     i=int(t*C*SR); L[i:i+len(b)]+=b*g*np.sqrt((1-p)/2)*1.4; R[i:i+len(b)]+=b*g*np.sqrt((1+p)/2)*1.4
 T=lambda d:np.arange(int(d*SR))/SR

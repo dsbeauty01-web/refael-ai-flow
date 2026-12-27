@@ -42,7 +42,7 @@ const PLAYERS = {
   ],
   energy: [
     ...each('dances big', 'yes', { dance: 'hype' }),
-    ...each('dances small (soft bounce)', 'yes', { dance: 'active' }),
+    ...each('dances small (soft bounce, about as much as standing and swaying)', 'soft', { dance: 'active' }),
     ...each('arm waves only', 'yes', { dance: 'wave' }, ['mid', 'desk2']),
     ...each('stands 25 s, then dances big', 'yes', { kind: 'late', dance: 'hype' }, ['mid', 'desk']),
     ...each('dances big, slow phone (10 pictures/s, 10% lost)', 'yes', { dance: 'hype', fps: 10, drop: .1 }, ['far']),

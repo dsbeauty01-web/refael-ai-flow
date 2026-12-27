@@ -60,6 +60,7 @@ function atlas(T) {
 
 function build(API) {
   const { T, scene, cam, B, CFG } = API, V = () => new T.Vector3();
+  const POPK = Math.min(1, Math.max(0, (CFG.fx && CFG.fx.pop) ?? 1));   // "fx": {"pop": 0..1} in the page json (or set by the game): how strong the pop on a lifted part is. 1 = as before
   const NEED = ['Hips', 'Spine2', 'Head', 'LeftLeg', 'RightLeg', 'LeftArm', 'RightArm', 'LeftHand', 'RightHand'], lost = NEED.filter(k => !B[k]);
   if (lost.length) throw new Error('this character has no bone ' + lost.join(', '));
   const mq = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : null; let calm = !!(mq && mq.matches);
@@ -292,11 +293,11 @@ function build(API) {
       }
       if (u < 0) continue; const bx = p.x - Z.x * .15, by = p.y - Z.y * .15, bz = p.z - Z.z * .15;
       spr(TILE.GLOW, bx, by, bz, S * g.core * 2.6, S * g.core * 2.6, 0, g.col, .5 * (g.soft || 1) * (1 - inQuad(u / .5)), .75);                                           // wide bloom, behind her
-      if (g.ring && w >= 0 && !calm) { const k = w / .45, d = S * mix(.5, g.ring, outExpo(k)) / .78 * 2 * .5; spr(TILE.RING, bx, by, bz, d, d, 0, mixc(g.col, HOT, .4), .85 * (1 - inQuad(k)), .85); }
+      if (g.ring && w >= 0 && !calm && !(p.bn && POPK < 1)) { const k = w / .45, d = S * mix(.5, g.ring, outExpo(k)) / .78 * 2 * .5; spr(TILE.RING, bx, by, bz, d, d, 0, mixc(g.col, HOT, .4), .85 * (1 - inQuad(k)), .85); }
     }
     /* ===== on her and in front ===== */
     for (const p of pops) {
-      const g = p.g, u = p.t - ANT, w = u - g.stop, S = sw * (p.two ? .82 : 1), fx = p.x + Z.x * .13, fy = p.y + Z.y * .13, fz = p.z + Z.z * .13, gd = guard(fx, fy, fz);
+      const g = p.g, u = p.t - ANT, w = u - g.stop, S = sw * (p.two ? .82 : 1), fx = p.x + Z.x * .13, fy = p.y + Z.y * .13, fz = p.z + Z.z * .13, gd = guard(fx, fy, fz) * (p.bn ? POPK : 1);   // POPK: a game with its own lights on her body (cue kit) asks for a quieter pop
       if (u < 0) { const k = p.t / ANT, d = S * g.core * mix(1.5, .45, inQuad(k)); if (!calm) spr(TILE.RING, fx, fy, fz, d, d, 0, g.col, .8 * k * gd, .9); spr(TILE.GLOW, fx, fy, fz, d * .6, d * .6, 0, HOT, .55 * gd); continue; }
       const sc = calm ? 1 : w < 0 ? 1.25 : w < .06 ? mix(1.25, .9, w / .06) : w < .2 ? mix(.9, 1, (w - .06) / .14) : 1, a = w < 0 ? 1 : 1 - inQuad(w / g.life);   // skill: squash 1.25 -> 0.9 -> 1 over 200 ms; a perfect holds still for 60 ms at full light
       spr(TILE.GLOW, fx, fy, fz, S * g.core * sc, S * g.core * sc, 0, mixc(g.col, HOT, .55), a * gd, .9);

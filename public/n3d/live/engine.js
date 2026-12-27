@@ -213,6 +213,7 @@ function* run(steps) { for (const s of steps) {
     if (s.nova) [nX, nZ] = s.nova; if (s.you != null && you) { you.show(!!s.you); if (s.you) burst(60, CFG.you.x, .75, CFG.you.z + .25, 1.3); }
     if (s.until) { const t0 = clock, max = s.max || 6; let u = 0; while (clock - t0 < max) { const f = full, up = i => pl.arms[i][0][1] / (Math.hypot(...pl.arms[i][0]) || 1) > .25 && pl.arms[i][1][1] / (Math.hypot(...pl.arms[i][1]) || 1) > .3; const y = pl.seen && (s.until === 'hands' ? up(0) && up(1) : s.until === 'jump' ? f.jump > .05 : s.until === 'five' ? five.hit : false); u = y ? u + 1 : 0; if (u > (s.until === 'hands' ? 8 : 0)) break; yield .02; } window.UNTIL = { ...(window.UNTIL || {}), [s.until]: +(clock - t0).toFixed(2) }; }
     if ((s.wave || s.game) && wv) yield* wv.step(s.wave || s.game); if (s.freeze) yield* freezeStep(s); if (s.answer) yield* answerStep(s.answer); if (s.steps) yield* run(s.steps);
+    if (s.mod) { const m = MODS.find(q => q.step && q.name === s.mod); if (m) yield* m.step(s); else console.error('show step: no add-on with a step named', s.mod); } /* [games lane] a show step played by an add-on: {"mod": "energy"} */
     if (s.dur) yield s.dur;
     if (s.done) fire('done', {});
     if (s.done && !FILM && CFG.start !== 'auto') { $('go').hidden = false; $('cam').textContent = 'Play again'; $('nocam').hidden = true; }

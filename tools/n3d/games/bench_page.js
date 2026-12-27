@@ -54,7 +54,7 @@ window.makePlayer = (o, DATA) => {
       const c = [(B[11].x + B[12].x) / 2, (B[11].y + B[12].y) / 2], sw = Math.hypot((B[11].x - B[12].x) * A, B[11].y - B[12].y), nz = o.noise ?? 1;
       [[1, [12, 14, 16, 20]], [0, [11, 13, 15, 19]]].forEach(([s, I]) => b[s].forEach((q, i) => { if (i > 3) return; const j = I[i], n = i ? shake(j, t) : [0, 0]; let x = 1 - (.5 + q[0] * sw / A) + (c[0] - .5) + n[0] * nz, y = c[1] - q[1] * sw + n[1] * nz, v = B[j].visibility > .5 ? B[j].visibility : .9;
         if (i && (x < 0 || x > 1 || y < 0 || y > 1)) { /* out of the picture: the tracker guesses, shakier and less sure (measured on the real desk films) */ x += (rnd() - .5) * .03; y += (rnd() - .5) * .03; v = .25 + .5 * rnd(); }
-        if (i) B[j] = { x, y, z: 0, visibility: v }; })); for (const j in FILL) if (FILL[j]) B[j] = { ...B[FILL[j]] };
+        if (i) B[j] = { x, y, z: 0, visibility: v }; else B[j] = { ...B[j], y: B[j].y - q[1] * sw }; }));   // the shoulder itself only lifts for (const j in FILL) if (FILL[j]) B[j] = { ...B[FILL[j]] };
       return B; };
   }
   /* ---------- the camera and the tracker ---------- */

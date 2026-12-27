@@ -271,6 +271,9 @@ void main(){if(vK.x<.5){float a=texture2D(map,vU).a;gl_FragColor=vec4(vC*a,0.);}
     const E0 = X.e0 ?? 3, E1 = X.e1 ?? 9, FILL = X.fill ?? 7, DRAIN = X.drain ?? 18, STAY = X.stay ?? 6, PARTS = X.parts || ['dance'];
     let charge = 0, rate = 0, prev = null, e = 0, mote = 0, fulls = 0;
     const mirror = (dt, live) => { const b = API.beat(), L = .5 + .5 * Math.cos(2 * PI * b); return { I: copyBody(live), env: { glow: (calm ? .5 : .55 + .4 * L), happy: .8, beat: L } }; };
+    /* [games lane, 27 Dec] "extra": {"meter": "game"}: the page's own Energy game (mods/energy.js) owns the meter and the levels; Lumi comes at its win. Without the key nothing changes. */
+    if (X.meter === 'game') { on('win', () => { if (A.on) return; fulls++; enter(mirror, { why: 'energy game won', until: API.clock + STAY, jump: 1.8, halo: '#ffe08a' }); sfx('x_full', .6); spray({ n: 30, at: chest(), spread: .25, tall: .4, speed: 1, up: 1.1, life: 1, size: .06, c: ['#ffd23f', '#fff6cf', '#c4a6ff'] }); });
+      return { get charge() { return 0; }, get rate() { return 0; }, get e() { return 0; }, before() { meter.style.opacity = meterL.style.opacity = 0; if (A.on && A.leave > 0 && !A.puff) { A.puff = true; spray({ n: 18, at: chest(), spread: .15, tall: .3, speed: .3, up: 1.2, grav: -.4, life: 1, size: .05, c: ['#c4a6ff', '#ffd23f', '#fff6cf'] }); } if (!A.on) A.puff = false; } }; }
     return {
       get charge() { return charge; }, get rate() { return rate; }, get e() { return e; },
       before(dt) {

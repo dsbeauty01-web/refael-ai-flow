@@ -184,7 +184,7 @@ body.c2g #enr{left:27%}body.c2g #ent{bottom:auto;top:max(64px,9vh);font-size:18p
       const N = E.of || 3; g.font = '800 24px system-ui,sans-serif'; g.textAlign = 'center';
       for (let i = 0; i < N; i++) { const on = i < E.level, pop = on && i === E.level - 1 ? 1 + .5 * clamp(1 - (t - en.lvT) / .3) : 1, x = w / 2 + (i - (N - 1) / 2) * 34; g.save(); g.translate(x, 27); g.scale(pop, pop); g.lineWidth = 4; g.lineJoin = 'round'; g.strokeStyle = INK; g.strokeText('\u2605', 0, 0); g.fillStyle = on ? GOLD : '#ffffff66'; g.fillText('\u2605', 0, 0); g.restore(); }
     }
-    { const tx = (GAME === 'energy' && D.phase ? 'YOUR ENERGY' : D.phase === 'dance' ? 'DANCE!' : D.phase === 'hold' ? 'HOLD STILL' : 'YOU') + (desk ? ' \u00b7 TOP HALF' : ''); g.font = '800 13px "Baloo 2",system-ui,sans-serif'; g.textAlign = 'left'; const tw = g.measureText(tx).width, ly = desk ? 33 : h - 26;
+    { const tx = (GAME === 'energy' && D.phase ? 'YOUR ENERGY' : D.phase === 'dance' ? 'DANCE!' : D.phase === 'hold' ? 'HOLD STILL' : 'YOU') ; g.font = '800 13px "Baloo 2",system-ui,sans-serif'; g.textAlign = 'left'; const tw = g.measureText(tx).width, ly = desk ? 33 : h - 26;
       if (!(desk && age < D.wordD)) { g.fillStyle = '#1b1238d8'; g.beginPath(); g.roundRect(7, ly, tw + 14, 19, 9.5); g.fill(); g.fillStyle = D.phase ? GOLD : '#fff'; g.fillText(tx, 14, ly + 14); } }
     if (age >= 0 && age < D.wordD && D.word) {
       const k = 1 + .28 * clamp(1 - age / .14), big = !D.wordS; g.save(); g.translate(w / 2, (big ? 58 : 56) - 5 * clamp(age / .3)); g.scale(k, k); g.globalAlpha = clamp((D.wordD - age) / .2) * (big ? 1 : .95);

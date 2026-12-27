@@ -16,7 +16,7 @@ const KEY = 'nova.door.v1';
 const NOT_NAME = new Set(['nova', 'yes', 'yeah', 'no', 'hi', 'hello', 'hey', 'ok', 'okay', 'um', 'uh', 'what', 'me', 'my', 'name', 'is', 'im', 'i', 'the', 'it', 'you']);
 /* a first name: letters only, one word, 2 to 16 letters (same rule as the brain add-on) */
 export const cleanName = s => { const w = (String(s || '').trim().split(/\s+/)[0] || '').replace(/[^\p{L}'-]/gu, '').slice(0, 16); return w.length < 2 || NOT_NAME.has(w.toLowerCase()) ? '' : w[0].toUpperCase() + w.slice(1).toLowerCase(); };
-const load = () => { try { const o = JSON.parse(sessionStorage.getItem(KEY)); if (o && typeof o === 'object') return { name: cleanName(o.name), played: /^[a-z0-9-]{1,20}$/.test(o.played || '') ? o.played : '', door: /^[a-z0-9-]{1,30}$/.test(o.door || '') ? o.door : '', skip: !!o.skip }; } catch (e) { } return { name: '', played: '', door: '', skip: false }; };
+const load = () => { try { const o = JSON.parse(sessionStorage.getItem(KEY)); if (o && typeof o === 'object') return { name: cleanName(o.name), played: /^[a-z0-9-]{1,20}$/.test(o.played || '') ? o.played : '', door: /^[a-z0-9-]{1,30}$/.test(o.door || '') ? o.door : '', skip: !!o.skip, src: o.src === 'cam' || o.src === 'finger' ? o.src : '', at: +o.at || 0 }; } catch (e) { } return { name: '', played: '', door: '', skip: false }; };
 const save = o => { try { sessionStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { } };
 const url = page => { const q = new URLSearchParams(location.search); q.set('c', page); return location.pathname + '?' + q.toString(); };
 const ICON = {   /* drawn here, so no picture file and no emoji font is needed */
@@ -66,10 +66,16 @@ const TEXT = {   /* the words of every door line, used only when its sound file 
 export async function make(API) {
   const { $, CFG, on, fire } = API, D = CFG.door || {}, st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
   const el = (tag, id, html = '', parent = document.body) => { const e = document.createElement(tag); if (id) e.id = id; e.innerHTML = html; parent.appendChild(e); return e; };
-  const go = page => { W.going = page; fire('door', { to: page }); if (window.__doorGo) return window.__doorGo(url(page)); location.assign(url(page)); };
+  const go = page => { W.going = page; fire('door', { to: page }); { const m = load(); m.src = API.pl.src === 'cam' ? 'cam' : 'finger'; m.at = Date.now(); save(m); } /* [fix lane] the next page knows how the child plays (camera or finger) and that it comes straight from here */ if (window.__doorGo) return window.__doorGo(url(page)); location.assign(url(page)); };
   const W = window.DOOR = { mode: D.home ? 'home' : 'game', step: 'idle', voice: 'script', log: [], going: '', mem: load() };
   const note = (k, d) => { W.log.push([+API.clock.toFixed(2), k, d === undefined ? '' : d]); if (W.log.length > 200) W.log.shift(); };
 
+  /* [fix lane 27 Dec] ONE TAP AT MOST between the door and a game. The page before this one saved how the child plays (camera or finger) a moment ago. When the browser lets sound
+     start without a new tap (it does after a tap on the page before, on most browsers), the game begins by itself; if not, the start screen stays: one tap, as before.
+     The camera question of the browser comes as always when the camera was chosen. Not in tests (film, robot). */
+  { const m = W.mem; if (m.src && Date.now() - m.at < 20000 && !API.FILM && !API.BOT) { const t0 = Date.now(), iv = setInterval(async () => { if (Date.now() - t0 > 30000) return clearInterval(iv); if (!window.ready) return; clearInterval(iv); if (API.started) return;
+      try { const K = window.AudioContext || window.webkitAudioContext, a = new K(); await Promise.race([a.resume(), new Promise(r => setTimeout(r, 400))]); const ok = a.state === 'running'; a.close(); if (ok && !API.started) { W.auto = m.src; window.begin(m.src === 'cam'); } } catch (e) { } }, 120); }
+    if (m.at) { const k = load(); k.at = 0; save(k); } }
   /* ================= a game page: the way back, and the name ================= */
   if (!D.home) {
     const back = W.mem.door || D.back || 'home', me = API.Q.get('c') || '';

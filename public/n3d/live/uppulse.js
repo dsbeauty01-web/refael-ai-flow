@@ -642,7 +642,7 @@ export function makeUpPulse(X) {
   const SIGN = {
     finger: 'No camera, so I can\u2019t see you. Dance along with me!', nobody: 'I can\u2019t see you. Step into the picture!', dark: 'It\u2019s too dark for me to see you. Can you turn on a light?',
     close: 'You\u2019re too close. Take a small step back!', far: 'You\u2019re far away. Come a little closer!', knees: 'I can\u2019t see your knees. Take a small step back!',
-    desk: 'Top half game: chest, shoulders, head. Stand 2 m back for knees and hips.', blind: 'I can\u2019t see you, so just dance along with me!'
+    desk: 'I can see your top half. Let\u2019s play with your chest, shoulders, and head!',   /* [fix lane] the same words as her spoken line u_sTop */ blind: 'I can\u2019t see you, so just dance along with me!'
   };
   const sgE = C2 ? el('div', 'usign') : null; if (sgE) sgE.setAttribute('aria-live', 'polite');
   let luma = 128, lumaT = -9, lumaC = null, whyT = 0, whyC = '', shown = '', kneeT = 0;
@@ -710,7 +710,7 @@ export function makeUpPulse(X) {
       const on = i < st.n, pop = on && i === st.n - 1 ? 1 + .5 * clamp(1 - age / .25) : 1, bw = 220 / st.need - 6, x = 10 + i * (220 / st.need) + bw / 2;
       g.fillStyle = on ? GREEN : '#ffffff66'; g.beginPath(); g.roundRect(x - bw / 2 * (on ? 1 : .96), 22 - 5.5 * pop, bw * (on ? 1 : .96), 11 * pop, 5.5 * pop); g.fill(); if (on) { g.strokeStyle = INK; g.lineWidth = 1.5; g.stroke(); }
     }
-    { const tx = (jam ? 'YOU' : t ? t.parts === 'all' ? 'WHOLE BODY' : t.parts.join(' + ').toUpperCase() : 'YOU') + (st.desk ? ' \u00b7 TOP HALF' : '');
+    { const tx = (jam ? 'YOU' : t ? t.parts === 'all' ? 'WHOLE BODY' : t.parts.join(' + ').toUpperCase() : 'YOU') ; /* [fix lane] no "TOP HALF" tag: the spoken sign says it once, and only the parts she can see get a band */
       g.font = '800 13px "Baloo 2",system-ui,sans-serif'; g.textAlign = 'left'; const tw = g.measureText(tx).width;
       const ly = st.desk ? 33 : h - 26; if (!(st.desk && t && age < .75)) { g.fillStyle = '#1b1238d8'; g.beginPath(); g.roundRect(7, ly, tw + 14, 19, 9.5); g.fill(); g.fillStyle = t && !jam ? GOLD : '#fff'; g.fillText(tx, 14, ly + 14); } }   // at a desk the chest is at the bottom of the box: the name goes up
     if (t && !jam && age < .75 && WORD[st.grade]) {

@@ -48,8 +48,8 @@ void main(){ float d = length(vU), a; vec3 c = vC.rgb; if (d > 1.) discard;
   const put = (m, i, pos, size, r, g, b, al, w0, w1) => { m.setMatrixAt(i, m4.compose(pos, cq, s3.setScalar(al > .004 ? size : 0))); m.aC.setXYZW(i, r, g, b, al); m.aW.setXY(i, w0, w1); };
   band.renderOrder = 5; glow.renderOrder = 4; ring.renderOrder = 7;
   for (const m of [band, glow, ring]) { m.frustumCulled = false; m.castShadow = m.receiveShadow = false; scene.add(m); }
-  /* two small real lamps: the part itself turns gold on her body (not on slow phones) */
-  const lamps = X.level < 2 && tune.light ? [0, 1].map(() => { const l = new T.PointLight(0xffc247, 0, .7, 2); scene.add(l); return l; }) : [];
+  /* two small real lamps: the part itself turns gold on her body (dark on a slow phone: engine level 2) */
+  const lamps = tune.light ? [0, 1].map(() => { const l = new T.PointLight(0xffc247, 0, .7, 2); scene.add(l); return l; }) : [];
   const m4 = new T.Matrix4(), q = new T.Quaternion(), cq = new T.Quaternion(), col = new T.Color(), c = new T.Vector3(), d = new T.Vector3(), s3 = new T.Vector3(), toCam = new T.Vector3(), Z = new T.Vector3(0, 0, 1), v = new T.Vector3(), right = new T.Vector3();
   const P = SPOT.map(() => new T.Vector3()), R = new Float32Array(N), cG = new T.Color(GOLD), cV = new T.Color(GREEN), cW = new T.Color('#ffffff'), GD = [1, .80, .22], GR = [.36, 1, .60];
   const amt = Object.fromEntries(PARTS.map(p => [p, 0])); let lastT = 0;
@@ -76,7 +76,7 @@ void main(){ float d = length(vU), a; vec3 c = vC.rgb; if (d > 1.) discard;
       /* the glow sits behind the part */
       const gk = hitOn ? cl(.75 * (1 - hitK) * gr + .2) : a * (.30 + .34 * L) * dim, gc = hitOn ? GR : GD;
       put(glow, i, v.copy(c).addScaledVector(toCam, -R[i] * 1.15), show && (a > .03 || hitOn) ? R[i] * (5 + 1.5 * L) * tune.glow : 0, gc[0], gc[1], gc[2], gk, -1, 0);
-      if (lamps.length && a > .5 && li < 2 && (S.parts.length < 3 || s.p === 'hips' || s.p === 'ribs')) { const l = lamps[li++]; l.position.copy(c).addScaledVector(toCam, R[i] + .16); l.intensity = (hitOn ? 1.2 : .2 + .8 * L) * a * dim * .06 * tune.light; }
+      if (lamps.length && X.level < 2 && a > .5 && li < 2 && (S.parts.length < 3 || s.p === 'hips' || s.p === 'ribs')) { const l = lamps[li++]; l.position.copy(c).addScaledVector(toCam, R[i] + .16); l.intensity = (hitOn ? 1.2 : .2 + .8 * L) * a * dim * .06 * tune.light; }
       if (out && show) (out[s.p] = out[s.p] || []).push({ x: scr(c)[0], y: scr(c)[1], r: Math.hypot(scr(v.copy(c).addScaledVector(right, r))[0] - scr(c)[0], 0), on: a > .5, ring: null, i });
     });
     for (; li < lamps.length; li++) lamps[li].intensity = 0;

@@ -21,12 +21,14 @@ when the page json says `"uppulse": {"cues": 2}`. Lab: `tools/n3d/cues/`. Number
 - The ring starts 1.6 band radii out (1.0 for belts; at most 44 box pixels on the player) and lands at 1.32 radii = touching the band. [look]
 - Lines have a dark edge (ink #34205f): her room is bright, added light alone does not show on it (measured on stills: old rings vanished on the wall).
 - You box: 56% of a phone's width (was 38%), 30% of a laptop's width and beside her (was 26%, far right). The picture follows the player:
-  any camera shape, the body fills the box under a 23% band for the word. Measured body height in the box: 196 px on a 390 phone (was 113).
+  any camera shape, the body fills the box under a 23% band for the word. Measured body height on screen: 187-205 px on a 390 phone
+  (was 111-124), 320-380 px on a laptop (was 210-360 with the head filling the box at a desk).
 
 ## Timings (76 counts a minute: one count = .79 s)
 - Ring: closes for .86 of a count, lands on the click (measured: within 1 picture at 60 a second; before: 2-3 pictures early), pops for .14.
-- Counted flash: in the same picture as the decision. The decision comes .1 of a count + the camera delay after the click (about .14 s; before .30 s):
-  the count is read from .9 before the click to .1 after (`uppulse.judge`, old value -.7).
+- Counted flash: in the same picture as the decision. The sure decision reads a count from .7 before the click to .3 after, so it comes .30 s after
+  the top. An EARLY look (.9 before to .1 after) may count a lift .14 s after the click, but only inside a row the sure look has just confirmed and
+  only with good timing. Measured: 57 of 76 lifts of a steady player are shown early. Alone, the early look fails late children (bench), so it only adds.
 - Before any decision the band already answers the player's own rise (bigger, brighter): feedback inside one camera picture.
 - Lives: counted burst .5 s, almost ripple .42 s, word .75 s (skill game-vfx-juice: hits 250-450 ms, labels 700).
 - Signs wait 1.2 s before they show (a tracker blink is not a sign) and .4 s before they go.
@@ -40,7 +42,7 @@ lift, soft brows and a small smile on near, joy that grows with the streak, a le
 | When | Sign in the You box | Voice | Game |
 |---|---|---|---|
 | No camera (finger) | "No camera, so I can't see you. Dance along with me!" | her normal teaching lines | dance-along: she shows each part 8 counts, nothing judged, nothing praised, ends with the "come back" line |
-| Camera, nobody / walked out | "I can't see you. Step into the picture!" | `u_back` now and then | paused; after 25 s it goes on as a dance-along; judging returns when she sees the player again |
+| Camera, nobody / walked out | "I can't see you. Step into the picture!" | `u_back` now and then | paused; after 25 s it goes on as a dance-along ("I can't see you, so just dance along with me!"); judging returns when she sees the player |
 | Too dark | "It's too dark for me to see you. Can you turn on a light?" | none (no recorded line fits) | same as nobody |
 | Too close, head or shoulders cut | "You're too close. Take a small step back!" | `u_back` | paused, then dance-along |
 | Top half only (desk, or close to a phone) | "Top half game: chest, shoulders, head. Stand 2 m back for knees and hips." for 7 s | normal | playable: knees, hips and whole body are left out |
@@ -59,8 +61,9 @@ node tools/n3d/cues/lab.cjs fall all <out>          # the eight fallbacks to the
 node tools/n3d/cues/lab.cjs perf t-up 390x844       # draw calls, ms a picture
 PAGE=play.html CFG=t-up node tools/n3d/uppulse/bench.cjs   # 36 players: must pass / must not pass
 ```
-Targets: every light under 6% of the body's height in the picture from its part · ring within 1 picture of the click · flash in the
-decision's picture · every fallback ends by itself · bench not worse than `uppulse/AFTER.md` · about +4 draw calls, +2 ms.
+Targets: every light under 6% of the body's height in the picture from its part (now: under 1.1% on the player, under 2% on her; before: up to 28%) ·
+ring within 1 picture of the click · flash in the decision's picture · every fallback ends by itself · bench not worse than `uppulse/AFTER.md`
+(tables: `cues/BENCH-before.md`, `cues/BENCH-cues2.md`) · about +4 draw calls, +2 ms (now +1 call, +2,950 triangles, +0.5 ms).
 The pretend player is drawn (head, shirt, legs) from the same points the tracker gets, and the lab measures against the DRAWN body through
 the place where the game really put the camera picture, so a wrong crop, mirror or zoom shows up as distance.
 
@@ -69,4 +72,5 @@ Import `cuekit.js`, hand it a state every picture (`{t, b, parts, rings, done, c
 Give every cue a body part and a click. If a cue has no body part the camera can name, redesign the cue (skill movement-tracking, rule 7).
 Sources: skills game-cues-lights, game-vfx-juice, movement-tracking, performance-feedback-ai, lexi-ux-patterns; osu! hit circle (approach ring);
 Just Dance (word above the dancer, glow before a gold move, sound + effect on it); CMU ETC "Designing innovative rhythm games" (look-ahead,
-confirm every input in two senses, say how well); Hülsmann et al. 2019/2021 virtual mirror (the model shown on the learner's own image helps).
+confirm every input in two senses, say how well); "Superimposed skilled performance in a virtual mirror" (PMC7805859: the model shown on the
+learner's own mirror image helped more than the mirror alone).

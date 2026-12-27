@@ -33,6 +33,7 @@ async function build(API) {
   if (!X || !['up', 'wave', 'freeze', 'energy'].includes(X.game)) throw new Error('the page json has no "extra" block with a game (up, wave, freeze, energy)');
   const fid = X.friend, FR = FRIENDS[fid]; if (!FR) throw new Error('unknown friend "' + fid + '"');
   const mq = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : null; let calm = !!(mq && mq.matches); if (mq && mq.addEventListener) mq.addEventListener('change', e => { calm = e.matches; });
+  const XLV = API.Q.get('xlv'), LV = () => XLV != null ? +XLV : API.level | 0;                    // ?xlv=0|1|2: only for testing the look of a slower phone
   const LOG = [], log = (...a) => { LOG.push([+API.clock.toFixed(2), ...a]); };
   const on = (n, f) => API.on(n, d => { try { f(d || {}); } catch (e) { console.warn('extra', n, e); } });
 
@@ -47,8 +48,8 @@ async function build(API) {
 
   /* ---------- screen: the friends shelf, the name tag, the energy bar ---------- */
   const css = document.createElement('style'); css.textContent = `
-#xsh{position:fixed;left:8px;top:calc(max(18px,env(safe-area-inset-top)) + 50px);z-index:2;display:flex;gap:6px;align-items:flex-start;padding:5px 8px 4px;border-radius:16px;background:#34205f8c;opacity:0;pointer-events:none;transition:opacity .3s}
-#xsh.big{left:50%;transform:translateX(-50%);top:max(64px,calc(env(safe-area-inset-top) + 56px));gap:10px;padding:8px 14px 6px;background:#34205fb8}
+#xsh{position:fixed;right:6px;top:29%;z-index:2;display:flex;flex-direction:column;gap:7px;align-items:flex-start;padding:7px 5px 4px;border-radius:16px;background:#34205f8c;opacity:0;pointer-events:none;transition:opacity .3s}
+#xsh.big{flex-direction:row;right:auto;left:50%;transform:translateX(-50%);top:max(64px,calc(env(safe-area-inset-top) + 56px));gap:10px;padding:8px 14px 6px;background:#34205fb8}
 #xsh u{display:none;text-decoration:none;font:800 12px/1 inherit;font-family:inherit;color:#fff;letter-spacing:.04em;position:absolute;left:0;right:0;top:-18px;text-align:center;white-space:nowrap;text-shadow:0 1px 0 #34205f}#xsh.big u{display:block}
 #xsh i{position:relative;display:block;width:30px;height:30px;border-radius:50%;font-style:normal;margin-bottom:2px;box-sizing:border-box}#xsh.big i{width:44px;height:44px;margin-bottom:13px}
 #xsh i.no{border:2px dashed #ffffffa0;color:#ffffffc0;font:800 15px/26px system-ui,sans-serif;text-align:center}#xsh.big i.no{font-size:20px;line-height:40px}
@@ -85,42 +86,117 @@ async function build(API) {
 
   /* ---------- sprites: one draw, only while something flies ---------- */
   const NS = 96, stex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 1, 32, 32, 31); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.22, 'rgba(255,255,255,.8)'); r.addColorStop(.5, 'rgba(255,255,255,.22)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); g.fillStyle = '#fff'; g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * PI / 4, q = i % 2 ? 5 : 30; g[i ? 'lineTo' : 'moveTo'](32 + Math.sin(a) * q, 32 + Math.cos(a) * q); } g.fill(); return new T.CanvasTexture(c); })();
-  const spr = new T.InstancedMesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: stex, transparent: true, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }), NS); spr.frustumCulled = false; spr.renderOrder = 8; spr.visible = false; scene.add(spr);
+  const sgeo = new T.PlaneGeometry(1, 1), aK = new T.InstancedBufferAttribute(new Float32Array(NS * 2), 2); aK.setUsage(T.DynamicDrawUsage); sgeo.setAttribute('aK', aK);   // per sprite: kind (0 light, 1 ice shard), strength
+  const smat = new T.ShaderMaterial({ uniforms: { map: { value: stex } }, transparent: true, depthWrite: false, toneMapped: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.OneFactor, blendDstAlpha: T.OneMinusSrcAlphaFactor,
+    vertexShader: `attribute vec2 aK;varying vec2 vU,vK;varying vec3 vC;void main(){vU=uv;vK=aK;vC=instanceColor;gl_Position=projectionMatrix*viewMatrix*modelMatrix*instanceMatrix*vec4(position,1.);}`,
+    fragmentShader: `uniform sampler2D map;varying vec2 vU,vK;varying vec3 vC;float eg(vec2 p,vec2 a,vec2 b){return (b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x);}
+void main(){if(vK.x<.5){float a=texture2D(map,vU).a;gl_FragColor=vec4(vC*a,0.);}
+ else{vec2 p=vU-.5,A=vec2(.02,.48),B=vec2(-.30,-.42),C=vec2(.34,-.26);float m=min(eg(p,A,B),min(eg(p,B,C),eg(p,C,A))),al=smoothstep(0.,.02,m)*vK.y*.94;
+  vec3 c=mix(vC,vec3(1.),.18+.62*smoothstep(-.05,.02,eg(p,A,vec2(.0,-.36))));c=mix(c,vec3(1.),smoothstep(.05,0.,m)*.7);gl_FragColor=vec4(c*al,al);}
+ #include <colorspace_fragment>
+}` });
+  const spr = new T.InstancedMesh(sgeo, smat, NS); spr.frustumCulled = false; spr.renderOrder = 8; spr.visible = false; scene.add(spr);
   const SP = [], hs = V(), m4 = new T.Matrix4(), cq = new T.Quaternion(), q1 = new T.Quaternion(), s3 = V(), col = new T.Color(), ZA = V(0, 0, 1); for (let i = 0; i < NS; i++) { spr.setMatrixAt(i, m4.makeScale(0, 0, 0)); spr.setColorAt(i, col.set('#fff')); }
   /* o: n, at [x,y,z], spread, speed, up, grav, life, size, colours */
-  function spray(o) { const n = Math.max(1, Math.round(o.n * (calm ? .35 : API.level > 1 ? .6 : 1))); for (let i = 0; i < n && SP.length < NS; i++) { const a = Math.random() * PI * 2, e = Math.random(), sp = (o.speed ?? .6) * (.4 + Math.random()), r = (o.spread ?? .1) * Math.sqrt(Math.random()); SP.push({ p: V(o.at[0] + Math.cos(a) * r, o.at[1] + (Math.random() - .5) * (o.tall ?? .1), o.at[2] + Math.sin(a) * r * .5), v: V(Math.cos(a) * sp, (o.up ?? .5) * (.5 + e) , Math.sin(a) * sp * .4), g: o.grav ?? 1.2, t: 0, d: (o.life ?? .8) * (.7 + Math.random() * .6), s: (o.size ?? .05) * (.6 + Math.random() * .8), c: o.c[i % o.c.length], r: Math.random() * 6 }); } }
+  function spray(o) { const n = Math.max(1, Math.round(o.n * (calm ? .35 : [1, .75, .5][LV()] || .5))); for (let i = 0; i < n && SP.length < NS; i++) { const a = Math.random() * PI * 2, e = Math.random(), sp = (o.speed ?? .6) * (.4 + Math.random()), r = (o.spread ?? .1) * Math.sqrt(Math.random()); SP.push({ p: V(o.at[0] + Math.cos(a) * r, o.at[1] + (Math.random() - .5) * (o.tall ?? .1), o.at[2] + Math.sin(a) * r * .5), v: V(Math.cos(a) * sp, (o.up ?? .5) * (.5 + e) , Math.sin(a) * sp * .4), g: o.grav ?? 1.2, t: 0, d: (o.life ?? .8) * (.7 + Math.random() * .6), s: (o.size ?? .05) * (.6 + Math.random() * .8), c: o.c[i % o.c.length], r: Math.random() * 6, k: o.kind || 0, w: o.kind ? (Math.random() - .5) * 14 : 2 }); } }
   function sprites(dt) {
     cam.getWorldQuaternion(cq); let n = 0;
     for (let i = SP.length - 1; i >= 0; i--) { const s = SP[i]; s.t += dt; if (s.t >= s.d) { SP.splice(i, 1); continue; } s.v.y -= s.g * dt; s.v.multiplyScalar(Math.exp(-1.4 * dt)); s.p.addScaledVector(s.v, dt); }
-    for (const s of SP) { const k = s.t / s.d, a = Math.sin(Math.min(1, k * 5) * PI / 2) * (1 - k * k); spr.setMatrixAt(n, m4.compose(s.p, q1.setFromAxisAngle(ZA, s.r + s.t * 2).premultiply(cq), s3.setScalar(s.s * (.6 + .4 * a)))); spr.setColorAt(n, col.set(s.c).multiplyScalar(a)); n++; }
-    if (A.on && A.halo && n < NS) { const s = A.size * A.grow * (A.leave > 0 ? A.leave / LEAVE : 1), pu = .85 + .15 * Math.sin(API.clock * 5); spr.setMatrixAt(n, m4.compose(s3.set(A.x, .36 * s, A.z - .12), q1.setFromAxisAngle(ZA, API.clock * .6).premultiply(cq), hs.setScalar(1.9 * s * pu))); spr.setColorAt(n, col.set(A.halo).multiplyScalar(.5 * clamp(A.t * 3))); n++; }
-    spr.count = n; spr.visible = n > 0; if (n) { spr.instanceMatrix.needsUpdate = true; spr.instanceColor.needsUpdate = true; }
+    for (const s of SP) { const k = s.t / s.d, a = Math.sin(Math.min(1, k * 5) * PI / 2) * (1 - k * k); spr.setMatrixAt(n, m4.compose(s.p, q1.setFromAxisAngle(ZA, s.r + s.t * s.w).premultiply(cq), s3.setScalar(s.s * (s.k ? 1 : .6 + .4 * a)))); spr.setColorAt(n, col.set(s.c).multiplyScalar(s.k ? 1 : a)); aK.setXY(n, s.k, a); n++; }
+    if (A.on && A.halo && n < NS) { const s = A.size * A.grow * (A.leave > 0 ? A.leave / LEAVE : 1), pu = .85 + .15 * Math.sin(API.clock * 5); spr.setMatrixAt(n, m4.compose(s3.set(A.x, .36 * s, A.z - .12), q1.setFromAxisAngle(ZA, API.clock * .6).premultiply(cq), hs.setScalar(1.9 * s * pu))); spr.setColorAt(n, col.set(A.halo).multiplyScalar(.3 * clamp(A.t * 3))); aK.setXY(n, 0, 1); n++; }
+    spr.count = n; spr.visible = n > 0; if (n) { spr.instanceMatrix.needsUpdate = true; spr.instanceColor.needsUpdate = true; aK.needsUpdate = true; }
   }
-  const ring = new T.Mesh(new T.RingGeometry(.72, 1, 40), new T.MeshBasicMaterial({ color: '#ffd23f', transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false })); ring.rotation.x = -PI / 2; ring.position.y = .006; ring.renderOrder = 2; ring.visible = false; scene.add(ring);
+  const gtex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 2, 64, 64, 44); r.addColorStop(0, 'rgba(52,32,95,.5)'); r.addColorStop(.6, 'rgba(52,32,95,.3)'); r.addColorStop(1, 'rgba(52,32,95,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); g.shadowColor = '#ffd23f'; g.shadowBlur = 7; g.strokeStyle = '#ffe9a0'; g.lineWidth = 5; g.beginPath(); g.arc(64, 64, 54, 0, 7); g.stroke(); const x = new T.CanvasTexture(c); x.colorSpace = T.SRGBColorSpace; return x; })();
+  const ring = new T.Mesh(new T.PlaneGeometry(2, 2), new T.MeshBasicMaterial({ map: gtex, transparent: true, opacity: 0, depthWrite: false, toneMapped: false })); ring.rotation.x = -PI / 2; ring.position.y = .006; ring.renderOrder = 2; ring.visible = false; scene.add(ring);
 
   /* ---------- the friend: one furry animal (live/creature.js). On pages with the engine's own animal ("you" in the json) that one is used. ---------- */
   const mine = X.body !== 'you'; if (!mine && !API.you) throw new Error('"body":"you" needs "you" in the page json');
-  const C = mine ? await (await import('../creature.js')).makeCreature(scene, new URL('../x', import.meta.url).href, { shells: API.phone ? 8 : 11 }) : API.you;
+  /* A LIGHT friend (QA, 27 Dec): creature.js is not changed; its parts are re-packed here. Body 1 draw, fur 1 draw (2 layers of thick tufts, only where the fur is long; 1 on slower phones),
+     the whole face + hat/crown/bow = ONE skinned mesh (was 14 draws), no shadow pass (the floor picture has a soft shadow). With sparks and floor: 5 draws, about 26,000 triangles. */
+  async function lightFriend() {
+    const C = await (await import('../creature.js')).makeCreature(scene, new URL('../x', import.meta.url).href, { shells: 2 });
+    const sm = C.root.children.filter(o => o.isSkinnedMesh), solid = sm.find(m => m.castShadow), fur = sm.find(m => !m.castShadow), F = C.B.head.children.find(o => !o.isBone), ICE0 = 'o=mix(o,vec3(dot(o,vec3(.3,.59,.11)))*vec3(.55,.85,1.25)+.05,ice*.72);', mt = fur && fur.material;
+    if (!solid || !fur || !F || !mt.fragmentShader.includes(ICE0) || !mt.fragmentShader.includes('uniform float t,ice,glow,beat;')) throw new Error('creature.js changed: the light friend cannot be made');
+    solid.castShadow = false;
+    /* fur layers only where fur grows (the sweater and trousers have none) */
+    const g = fur.geometry, w = g.attributes.aC, src = solid.geometry.index.array, nv = solid.geometry.attributes.position.count, keep = [];
+    for (let i = 0; i < src.length; i += 3) if (Math.max(w.getW(src[i]), w.getW(src[i + 1]), w.getW(src[i + 2])) > .09) keep.push(src[i], src[i + 1], src[i + 2]);
+    const idx = new Uint32Array(keep.length * 2); for (let k = 0; k < 2; k++) for (let i = 0; i < keep.length; i++) idx[k * keep.length + i] = keep[i] + k * nv; g.setIndex(new T.BufferAttribute(idx, 1));
+    const aH = g.attributes.aH; C.layers = n => { n = clamp(n, 1, 2); const hs = [[.42], [.52, 1]][n - 1]; for (let k = 0; k < n; k++) aH.array.fill(hs[k], k * nv, (k + 1) * nv); aH.needsUpdate = true; g.setDrawRange(0, keep.length * n); C.U.fl.value = n > 1 ? .64 : .5; }; C.layers(2); C.fur = fur;
+    /* real ice for the statue: pale and glassy, a wet shine, frost glitter, white crack lines that grow (crk 0..1) */
+    C.U.crk = { value: 0 };
+    mt.fragmentShader = mt.fragmentShader.replace('uniform float t,ice,glow,beat;', 'uniform float t,ice,glow,beat,crk;').replace(ICE0, `if(ice>.004){float lum=dot(o,vec3(.3,.59,.11)),fr=pow(f,1.7),nz=n3(vR*34.);
+ vec3 ic=mix(vec3(.30,.60,.95),vec3(.82,.95,1.),clamp(.18+lum*.95+nz*.22,0.,1.));ic+=vec3(.9,.97,1.)*fr*.8;ic+=vec3(1.)*pow(clamp(dot(reflect(-Lk,N),E),0.,1.),38.)*.9;
+ ic+=vec3(1.)*step(.975,h3(floor(vR*120.)))*(.5+.5*sin(t*9.+r*40.))*.8;
+ float w1=(n3(vR*13.)-.5)*.16,w2=(n3(vR*17.+7.)-.5)*.14,cd=min(min(abs(vR.x*.9+vR.y*.45-.36+w1),abs(-vR.x*.7+vR.y*.6-.33+w2)),min(abs(vR.y*.25+vR.x*.95+.04+w1*.8-w2*.5),abs(vR.y-.47+vR.x*.2+w2)));
+ float rc=smoothstep(0.,.08,crk*1.35-length(vR-vec3(0.,.55,.12)));ic=mix(ic,vec3(.08,.27,.68),smoothstep(.034,.010,cd)*rc*.9);ic=mix(ic,vec3(1.),smoothstep(.008,.001,cd)*rc);o=mix(o,ic,ice);}`); 
+    /* two layers instead of eleven: fewer, thicker tufts so the fur still reads as plush */
+    const TUFT = ['q=q0*(cloth>.5?300.:245.)', 'q=q0*(cloth>.5?300.:150.)', 'if(d>mix(.80,.26,h/tall))discard;', 'if(d>mix(1.05,.60,h/tall))discard;']; if (!mt.fragmentShader.includes(TUFT[0]) || !mt.fragmentShader.includes(TUFT[2])) throw new Error('creature.js changed: the fur of the light friend cannot be set');
+    mt.fragmentShader = mt.fragmentShader.replace(TUFT[0], TUFT[1]).replace(TUFT[2], TUFT[3]); mt.needsUpdate = true;
+    /* a known friend dresses up: party hat, crown, bow (parts of the one face mesh, shown by visit) */
+    const acc = [[], [], []], am = (k, geo, c, x, y, z, rx = 0, rz = 0, two = false) => { const q = new T.Mesh(geo, new T.MeshBasicMaterial({ color: c })); q.position.set(x, y, z); q.rotation.set(rx, 0, rz); q.visible = false; q.userData.two = two; F.add(q); acc[k].push(q); };
+    am(0, new T.ConeGeometry(.052, .125, 12), FR.c[2], -.012, .985, .035, 0, .16); am(0, new T.SphereGeometry(.019, 8, 6), '#ffffff', -.022, 1.048, .035); am(0, new T.TorusGeometry(.052, .011, 6, 14), '#ffffff', -.002, .926, .035, PI / 2, .16);
+    { const cg = new T.CylinderGeometry(.062, .052, .05, 10, 1, true), p = cg.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > 0 && i % 2) p.setY(i, p.getY(i) + .034); cg.computeVertexNormals(); am(1, cg, '#ffc928', 0, .955, .03, 0, 0, true); for (const a of [-1, 0, 1]) am(1, new T.SphereGeometry(.010, 6, 5), a ? '#ff5fa2' : '#5ad1ff', Math.sin(a * .7) * .058, .952, .03 + Math.cos(a * .7) * .058); }
+    for (const sg of [1, -1]) am(2, new T.ConeGeometry(.036, .062, 8), FR.c[2], .0 + sg * .034, .955, .06, 0, sg * PI / 2); am(2, new T.SphereGeometry(.017, 8, 6), '#ffffff', 0, .955, .066);
+    C.dress = v => acc.forEach((a, k) => a.forEach(q => { q.visible = k === v; }));
+    /* the face: every small mesh of creature.js (eyes, lids, nose, mouth, horns) + the dress-up parts, packed into one mesh. Each part keeps its own movement: it is the "bone" of its points. */
+    const parts = []; F.traverse(o => { if (o.isMesh) parts.push(o); }); const P_ = [], N_ = [], K_ = [], S_ = [], I_ = [], span = [], cc = new T.Color(); let base = 0;
+    const iris = () => { const R = .0393, rings = [[0, '#120803'], [.0172, '#120803'], [.0180, '#ffc552'], [.0255, '#c9741c'], [.0296, '#4a2108'], [.0304, '#fffdf8'], [.0335, '#fffdf8']], SG = 14, p = [], k = [], ix = [];
+      rings.forEach(([r, c]) => { cc.set(c); for (let i = 0; i <= SG; i++) { const a = i / SG * PI * 2; p.push(r * Math.cos(a), Math.sqrt(R * R - r * r), r * Math.sin(a)); k.push(cc.r, cc.g, cc.b); } });
+      for (let j = 0; j < rings.length - 1; j++) for (let i = 0; i < SG; i++) { const a = j * (SG + 1) + i, b = a + SG + 1; ix.push(a, b + 1, b, a, a + 1, b + 1); }
+      for (const [cx, cz, rr] of [[.0094, -.0105, .0056], [-.0084, .0105, .0028]]) { const o = p.length / 3, y = Math.sqrt(R * R - cx * cx - cz * cz) + .0012; p.push(cx, y, cz); k.push(1, 1, 1); for (let i = 0; i <= 8; i++) { const a = i / 8 * PI * 2; p.push(cx + rr * Math.cos(a), y - .0004, cz + rr * Math.sin(a)); k.push(1, 1, 1); if (i) ix.push(o, o + i + 1, o + i); } }
+      const q = new T.BufferGeometry(); q.setAttribute('position', new T.Float32BufferAttribute(p, 3)); q.setAttribute('color', new T.Float32BufferAttribute(k, 3)); q.setIndex(ix); q.computeVertexNormals(); return q; };
+    parts.forEach((m, b) => {
+      let q = m.geometry, vc = null; if (m.material.map) { q = iris(); vc = q.attributes.color; } else if (q.type === 'SphereGeometry' && q.parameters.widthSegments > 14) { const a = q.parameters; q = new T.SphereGeometry(a.radius, 14, Math.max(5, Math.round(10 * a.thetaLength / PI)), a.phiStart, a.phiLength, a.thetaStart, a.thetaLength); }
+      const p = q.attributes.position, nn = q.attributes.normal, ix = q.index ? q.index.array : Array.from({ length: p.count }, (_, i) => i), two = m.userData.two || m.material.side === T.DoubleSide; cc.copy(m.material.color); span.push([base, p.count, m.material, !!vc]);
+      for (let i = 0; i < p.count; i++) { P_.push(p.getX(i), p.getY(i), p.getZ(i)); N_.push(nn.getX(i), nn.getY(i), nn.getZ(i)); if (vc) K_.push(vc.getX(i), vc.getY(i), vc.getZ(i)); else K_.push(cc.r, cc.g, cc.b); S_.push(b, 0, 0, 0); }
+      for (let i = 0; i < ix.length; i += 3) { I_.push(base + ix[i], base + ix[i + 1], base + ix[i + 2]); if (two) I_.push(base + ix[i], base + ix[i + 2], base + ix[i + 1]); } base += p.count; m.layers.disableAll();
+    });
+    const fg = new T.BufferGeometry(), kA = new T.Float32BufferAttribute(K_, 3); fg.setAttribute('position', new T.Float32BufferAttribute(P_, 3)); fg.setAttribute('normal', new T.Float32BufferAttribute(N_, 3)); fg.setAttribute('color', kA); fg.setAttribute('skinIndex', new T.Uint16BufferAttribute(S_, 4)); fg.setAttribute('skinWeight', new T.Float32BufferAttribute(S_.map((_, i) => i % 4 ? 0 : 1), 4)); fg.setIndex(I_);
+    const fm = new T.MeshStandardMaterial({ vertexColors: true, roughness: .3, envMapIntensity: 1 }), bones = parts.map(() => new T.Bone()), face = new T.SkinnedMesh(fg, fm); face.bind(new T.Skeleton(bones, bones.map(() => new T.Matrix4())), new T.Matrix4()); face.frustumCulled = false; C.root.add(face);
+    const ICEC = new T.Color(.55, .80, 1.0);
+    C.tint = () => { for (const [o, n, m, own] of span) { if (own) continue; cc.copy(m.color); if (kA.getX(o) === cc.r && kA.getY(o) === cc.g && kA.getZ(o) === cc.b) continue; for (let i = o; i < o + n; i++) kA.setXYZ(i, cc.r, cc.g, cc.b); kA.needsUpdate = true; } };
+    C.sync = ice => {                                  // after C.update: every part of the face follows its own little mesh (hidden ones shrink to nothing)
+      parts.forEach((m, i) => { let v = true; for (let o = m; o && o !== F.parent; o = o.parent) if (!o.visible) { v = false; break; } if (v) bones[i].matrixWorld.copy(m.matrixWorld); else bones[i].matrixWorld.makeScale(0, 0, 0); });
+      fm.color.setRGB(1, 1, 1).lerp(ICEC, ice * .85); fm.emissive.setRGB(.10, .24, .40).multiplyScalar(ice); fm.roughness = mix(.3, .07, ice); fur.visible = ice < .5; C.tint();
+    };
+    C.tris = () => (solid.geometry.index.count + g.drawRange.count + fg.index.count) / 3;
+    return C;
+  }
+  const C = mine ? await lightFriend() : API.you;
   const QA = (API.Q.get('xat') || '').split(',').map(Number), AT = QA.length > 1 ? QA : X.at || [.4, -.25], LEAVE = .45;   // ?xat=x,z,size: only for placing the friend while testing
   const A = { on: false, t: 0, x: AT[0], z: AT[1], size: QA[2] || X.size || .62, grow: 1, growT: 1, j: 0, jv: 0, leave: 0, beh: null, tagT: 0, until: 1e9, lx: X.look ?? -.2 };
+  /* "px": [x, y, height] in parts of the screen = where the friend's feet stand and how tall it is ON THE SCREEN, whatever the camera shot.
+     Measured (tools/n3d/extra/qa.cjs reach): these corners are the only places Nova's hands never come, on both girls. The spot on the floor is found from the camera every picture. */
+  const o3 = V(), d3 = V(), a3 = V(), b3 = V();
+  function anchor(px) {
+    if (!px) return true; cam.updateMatrixWorld(); o3.setFromMatrixPosition(cam.matrixWorld); d3.set(px[0] * 2 - 1, 1 - px[1] * 2, .5).unproject(cam).sub(o3); if (d3.y > -1e-4) return false; const t = -o3.y / d3.y; if (!(t > 0 && t < 40)) return false;
+    const x = o3.x + d3.x * t, z = o3.z + d3.z * t, per = Math.abs(b3.set(x, 1, z).project(cam).y - a3.set(x, 0, z).project(cam).y) / 2; if (!(per > 1e-4)) return false; A.x = x; A.z = z; A.size = px[2] / per / 1.06; return true;
+  }
+  const QP = k => { const v = (API.Q.get(k) || '').split(',').map(Number); return v.length === 3 ? v : null; };   // ?xpx=x,y,h and ?xjpx= (final dance): only for placing while testing
   const REST = () => ({ arms: [[V(.3, -1, .1), V(.2, -1, .2)], [V(-.3, -1, .1), V(-.2, -1, .2)]], feet: [V(.095, 0, 0), V(-.095, 0, 0)], hip: 1, jump: 0, lean: 0, yaw: 0, roll: 0, hyaw: 0, hpit: 0, x: 0 });
   const copyBody = f => ({ arms: f.arms.map(a => a.map(v => v.clone())), feet: f.feet.map(v => v.clone()), hip: f.hip, jump: 0, lean: f.lean, yaw: f.yaw, roll: f.roll, hyaw: f.hyaw, hpit: f.hpit, x: 0 });
   function enter(beh, o = {}) {
-    A.on = true; A.t = 0; A.beh = beh; A.leave = 0; A.grow = A.growT = 1; A.j = 0; A.jv = calm ? 0 : (o.jump ?? 1.5); A.until = o.until ?? 1e9; A.x = (o.at || AT)[0]; A.z = (o.at || AT)[1]; A.halo = o.halo || null;
-    FR.c.forEach((c, k) => C.U['c' + k].value.set(c)); C.show(true); if (mine && API.level) C.lite(API.level);
-    const isNew = collect() && !A.seen; popId = isNew ? fid : ''; paint(); popId = '';
-    tag.innerHTML = (isNew ? '<small>NEW FRIEND!</small>' : store[fid].n > 1 && !A.seen ? '<small>BACK AGAIN!</small>' : '') + FR.name; A.tagT = API.clock + (isNew ? 3.2 : A.seen ? 0 : 2.2); A.seen = true;
-    ring.visible = true; sfx(isNew ? 'x_new' : 'x_pop', .55); log('enter', fid, o.why || '');
+    A.on = true; A.t = 0; A.beh = beh; A.leave = 0; A.grow = A.growT = 1; A.j = 0; A.jv = calm ? 0 : (o.jump ?? 1.5); A.until = o.until ?? 1e9; A.x = (o.at || AT)[0]; A.z = (o.at || AT)[1]; A.px = QA.length > 1 ? null : QP(o.jam ? 'xjpx' : 'xpx') || o.px || X.px || null; anchor(A.px); A.halo = o.halo || null;
+    FR.c.forEach((c, k) => C.U['c' + k].value.set(c)); C.show(true); if (mine) C.layers(LV() ? 1 : 2);
+    const first = !A.seen, isNew = collect() && first; popId = isNew ? fid : ''; paint(); popId = '';
+    /* a friend the child already knows greets differently on each visit (visit 2: party hat + a wave, 3: crown + a spin, 4: bow + hops in from the side, then round again) */
+    if (first) A.var = isNew || !(store[fid].n > 1) ? -1 : (store[fid].n - 2) % 3; if (mine) C.dress(A.var); A.plain = !!o.plain || calm; A.hi = first; A.hop2 = A.spun = false; A.side = A.x < 0 ? -1 : 1;
+    tag.innerHTML = (isNew ? '<small>NEW FRIEND!</small>' : first && A.var >= 0 ? '<small>' + ['HI AGAIN!', 'TA-DA!', 'MISSED YOU!'][A.var] + '</small>' : '') + FR.name; A.tagT = API.clock + (isNew ? 3.2 : first ? 2.4 : 0); A.seen = true;
+    ring.visible = true; sfx(isNew ? 'x_new' : 'x_pop', .55); log('enter', fid, o.why || '', 'look ' + A.var);
   }
   const leave = () => { if (A.on && A.leave <= 0) { A.leave = LEAVE; sfx('x_bye', .3); log('leave', fid); } };
   function hide() { A.on = false; A.beh = null; C.show(false); ring.visible = false; tag.style.opacity = 0; }
   /* one picture of the friend: what its body does (I) and how it looks (env) */
   function frame(dt, live) {
     A.t += dt; A.jv -= 7.5 * dt; A.j = Math.max(0, A.j + A.jv * dt); if (A.j <= 0 && A.jv < 0) A.jv = 0; A.grow = ez(A.grow, A.growT, 5, dt);
-    if (API.clock > A.until) leave(); const o = A.beh ? A.beh(dt, live) || {} : {}, I = o.I || REST();
+    anchor(A.px); if (API.clock > A.until) leave(); const o = A.beh ? A.beh(dt, live) || {} : {}; let I = o.I || REST(), dx = 0;
+    if (!A.plain && A.var === 0 && A.hi && A.t < 1.5) { const c = Math.sin(A.t * 12), g = -A.side; I = { ...I, arms: I.arms.slice() }; I.arms[g > 0 ? 0 : 1] = [V(g * .55, .8, .2), V(g * (.2 + .35 * c), 1, .15)]; }      // hello: a big wave with the arm on Nova's side
+    if (!A.plain && A.var === 1) { if (A.t < .8) I = { ...I, yaw: (I.yaw || 0) + 2 * PI * ss(A.t / .8) }; else if (!A.spun) { A.spun = true; C.st.yaw -= 2 * PI; } }                                              // ta-da: one full spin
+    if (!A.plain && A.var === 2) { dx = A.side * .4 * (1 - ss(A.t / .5)); if (!A.hop2 && A.t > .42) { A.hop2 = true; A.jv = 1.3; } }                                                                           // hops in from the side
     if (A.leave > 0) { A.leave -= dt; if (A.leave <= 0) { hide(); return { I, env: { x: A.x, z: A.z, size: .01 } }; } }
     const k = A.leave > 0 ? ss(A.leave / LEAVE) : 1;
-    return { I: { ...I, jump: (I.jump || 0) + A.j }, env: { x: A.x, z: A.z, happy: .45, froze: false, lx: A.lx, ly: .05, ice: 0, glow: 0, beat: 0, side: 0, reach: null, rk: 0, ...o.env, size: A.size * A.grow * k } };
+    return { I: { ...I, jump: (I.jump || 0) + A.j }, env: { x: A.x + dx, z: A.z, happy: .45, froze: false, lx: A.lx, ly: .05, ice: 0, glow: 0, beat: 0, side: 0, reach: null, rk: 0, ...o.env, x: A.x + dx, size: A.size * A.grow * k } };
   }
   if (!mine) { const u0 = C.update; C.update = (dt, I, env) => { if (!A.on) return u0(dt, I, env); const f = frame(dt, I); u0(dt, f.I, { ...env, ...f.env }); }; }
   const hv = V(), feet = () => [A.x, .05, A.z + .1], chest = () => [A.x, .34 * A.size, A.z + .12];
@@ -137,7 +213,7 @@ async function build(API) {
     };
     on('streak', d => {
       const n = d.n | 0;
-      if (!A.on) { if (n >= need && API.clock - lastOut > REST_) { grown = false; enter(bounce, { why: 'row of ' + n + (jam() ? ' in the dance' : ''), until: jam() ? 1e9 : API.clock + STAY, at: jam() && X.jamAt ? X.jamAt : AT }); A.jam = jam(); need = NEXT; spray({ n: 16, at: feet(), spread: .12, speed: .5, up: 1.1, life: .8, size: .05, c: ['#ffd23f', '#fff6cf', '#ff9d42'] }); API.burst(10, A.x, .1, A.z + .1, .8); } return; }
+      if (!A.on) { if (n >= need && API.clock - lastOut > REST_) { grown = false; enter(bounce, { why: 'row of ' + n + (jam() ? ' in the dance' : ''), until: jam() ? 1e9 : API.clock + STAY, at: jam() && X.jamAt ? X.jamAt : AT, px: jam() && X.jamPx ? X.jamPx : X.px, jam: jam() }); A.jam = jam(); need = NEXT; spray({ n: 16, at: feet(), spread: .12, speed: .5, up: 1.1, life: .8, size: .05, c: ['#ffd23f', '#fff6cf', '#ff9d42'] }); API.burst(10, A.x, .1, A.z + .1, .8); } return; }
       if (n === 0) A.until = Math.min(A.until, API.clock + 1.6);                      // the row ended: Bop bounces two more counts and hops off. Nothing is said.
       else if (n >= 16 && !grown) { grown = true; A.growT = X.grow ?? 1.18; A.jv = calm ? 0 : 1.8; sfx('x_full', .45); spray({ n: 22, at: chest(), spread: .2, speed: .8, up: .9, life: .9, size: .06, c: ['#ffd23f', '#fff6cf'] }); log('bop grows', n); }
     });
@@ -178,13 +254,13 @@ async function build(API) {
     on('big', d => { if (d.t === 'FREEZE!') begin(); }); on('snd', d => { if (d.n === 'ice') begin(); });   // the engine fires "big" today; "snd" is in the contract but not fired yet (ENGINE-NEEDS)
     const twin = (dt, live) => {
       const ice = A.t < STATUE;
-      if (!ice && !A.cracked) { A.cracked = true; A.jv = calm ? 0 : 1.7; sfx('x_crack', .5); spray({ n: 26, at: chest(), spread: .16, tall: .3, speed: 1.1, up: .9, grav: 2.2, life: .7, size: .05, c: ['#bfe6ff', '#ffffff', '#8fd0ff'] }); log('statue cracks'); }
+      if (!ice && !A.cracked) { A.cracked = true; A.jv = calm ? 0 : 1.7; sfx('x_crack', .5); spray({ n: 20, kind: 1, at: chest(), spread: .17, tall: .34, speed: 1.25, up: 1.0, grav: 2.6, life: .85, size: .085, c: ['#8fd0ff', '#bfe6ff', '#e4f6ff', '#6db8f5'] }); spray({ n: 10, at: chest(), spread: .16, tall: .3, speed: .8, up: .7, grav: 1.2, life: .6, size: .05, c: ['#ffffff', '#bfe6ff'] }); log('statue cracks'); }
       A.ice = ice ? 1 : ez(A.ice, 0, 9, dt); const w = ice ? Math.sin(A.t * 30) * .012 * clamp((A.t - STATUE + .35) / .35) : 0;
-      return { I: ice ? { ...snap, lean: snap.lean + w } : copyBody(live), env: { ice: A.ice, froze: ice, happy: ice ? 0 : .8, glow: ice ? .12 : 0 } };
+      return { I: ice ? { ...snap, lean: snap.lean + w } : copyBody(live), env: { ice: A.ice, crk: ice ? mix(.34, 1, ss((A.t - STATUE + .55) / .5)) : 1, froze: ice, happy: ice ? 0 : .8, glow: 0 } };
     };
     on('big', d => {
       if (d.t !== 'YOU HELD IT!' || !snap || A.on) return;                 // the engine says these words only when the camera (or the robot) measured a still body
-      A.cracked = false; A.ice = 1; enter(twin, { why: 'held freeze ' + part.i, until: API.clock + STAY, jump: 0 }); sfx('x_ice', .4);
+      A.cracked = false; A.ice = 1; enter(twin, { why: 'held freeze ' + part.i, until: API.clock + STAY, jump: 0, plain: true }); sfx('x_ice', .4);
       spray({ n: 14, at: chest(), spread: .22, tall: .4, speed: .15, up: .25, grav: -.1, life: 1.2, size: .04, c: ['#ffffff', '#bfe6ff'] });
     });
     return { before() { if (hold != null && !snap && API.clock - hold > .7) snap = copyBody(API.full); if (part.n !== 'hold' && hold != null && API.clock - hold > 4) hold = null; } };
@@ -221,10 +297,10 @@ async function build(API) {
   return {
     before(dt) { if (game.before) game.before(dt); },
     after(dt) {
-      if (mine && A.on) { const f = frame(dt, API.full); C.update(dt, f.I, f.env); }
+      if (mine && A.on) { const f = frame(dt, API.full); C.U.crk.value = f.env.crk || 0; C.update(dt, f.I, f.env); C.sync(f.env.ice || 0); }
       if (A.on) {
-        const s = A.size * A.grow, pu = .5 + .5 * Math.sin(API.clock * 6); ring.position.set(A.x, .006, A.z + .02); ring.scale.setScalar(s * (.34 + .03 * pu) * (A.leave > 0 ? A.leave / LEAVE : clamp(A.t * 4 + .2, .2, 1))); ring.material.opacity = .5 + .25 * pu;
-        const t = A.tagT - API.clock; if (t > 0) { C.B.head.getWorldPosition(hv); hv.y += .40 * s + .02; hv.project(cam); tag.style.opacity = clamp(t * 3) * clamp(A.t * 6); tag.style.transform = `translate(${((hv.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - hv.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-100%)`; } else tag.style.opacity = 0;
+        const s = A.size * A.grow, pu = .5 + .5 * Math.sin(API.clock * 6); ring.position.set(A.x, .006, A.z + .02); ring.scale.setScalar(s * (.34 + .03 * pu) * (A.leave > 0 ? A.leave / LEAVE : clamp(A.t * 4 + .2, .2, 1))); ring.material.opacity = .8 + .2 * pu;
+        const t = A.tagT - API.clock; if (t > 0) { C.B.head.getWorldPosition(hv); hv.y += .40 * s + .02; hv.project(cam); tag.style.opacity = clamp(t * 3) * clamp(A.t * 6); const tw = tag.offsetWidth / 2 + 4; tag.style.transform = `translate(${clamp((hv.x + 1) / 2 * innerWidth, tw, innerWidth - tw).toFixed(1)}px,${((1 - hv.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-100%)`; } else tag.style.opacity = 0;
       }
       sprites(dt);
       const idle = !API.started || part.n === 'done' && shelfT > 1e8, show = idle || API.clock < shelfT; shelf.style.opacity = show ? 1 : 0; shelf.classList.toggle('big', idle);

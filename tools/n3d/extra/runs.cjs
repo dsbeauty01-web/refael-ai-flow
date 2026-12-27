@@ -27,9 +27,9 @@ exports.stills = async ({ open, begin, fakeCam, shot, OUT, chromium }) => {
   if (only.includes('up')) {
     let { b, p } = await open('uppulse-x', 'good'); await begin(p);
     await until(p, '__n.wv.st.row>=3'); await S(p, 'a1-up-before', 'UP GROOVE · 3 clean lifts in a row: nothing yet');
-    await until(p, 'EXTRA.A.on', .45); await S(p, 'a2-up-enter', '4 in a row → BOP rises beside Nova (new friend!)');
+    await until(p, 'EXTRA.A.on', .45); await S(p, 'a2-up-enter', '4 in a row → BOP pops up in his corner (new friend!)');
     await run(p, 1.5); await S(p, 'a3-up-bounce', 'Bop bounces on the count with them; each lift = a hop');
-    await until(p, 'EXTRA.A.grow>1.1', .9); await S(p, 'a4-up-jam', 'final dance, 16 in a row → Bop GROWS and glows');
+    await until(p, 'EXTRA.A.grow>1.08', .9); await S(p, 'a4-up-jam', 'final dance, 16 in a row → Bop GROWS and glows');
     await b.close(); ({ b, p } = await open('uppulse-x', 'reversed')); await begin(p); await until(p, '(window.COUNTS||[]).length>=8'); await S(p, 'a5-up-wrong', 'WRONG WAY (down on the count): no Bop, no bad words'); await b.close();
     ({ b, p } = await open('groove2-x', 'good')); await begin(p); await until(p, 'EXTRA.A.on', 1.4); await S(p, 'a6-up-new-girl', 'the same on the new girl (groove2-x)'); await b.close();
   }
@@ -63,14 +63,16 @@ exports.stills = async ({ open, begin, fakeCam, shot, OUT, chromium }) => {
     let { b, p } = await open('uppulse-x', 'good'); await p.evaluate('D.draw()'); await S(p, 'e1-friends-first', 'FRIENDS · first visit: four to find'); await b.close();
     ({ b, p } = await open('uppulse-x', 'good', { friends: '{"pip":{"n":2},"mimi":{"n":1},"lumi":{"n":4}}' })); await p.evaluate('D.draw()'); await S(p, 'e2-friends-some', 'a later visit: kept on this phone only');
     await begin(p); await until(p, 'EXTRA.A.on', .5); await S(p, 'e3-friends-new', 'a new one joins the shelf');
-    await b.close(); ({ b, p } = await open('uppulse-x', 'good', { friends: '{"bop":{"n":3}}' })); await begin(p); await until(p, 'EXTRA.A.on', .5); await S(p, 'e4-friends-back', 'a friend you know: BACK AGAIN!'); await b.close();
-    ({ b, p } = await open('uppulse-x', 'good', { page: { reducedMotion: 'reduce' } })); await begin(p); await until(p, 'EXTRA.A.on', .5); await S(p, 'e5-reduced', 'REDUCE MOTION: calm, no hops, few sparks'); await b.close();
+    await b.close(); for (const [n, name, label, more] of [[1, 'e4-visit2', 'visit 2: Bop wears a party hat and waves (HI AGAIN!)', .55], [2, 'e5-visit3', 'visit 3: a crown and a full spin (TA-DA!)', .5], [3, 'e6-visit4', 'visit 4: a bow, he hops in from the side (MISSED YOU!)', .7]]) { ({ b, p } = await open('uppulse-x', 'good', { friends: `{"bop":{"n":${n}}}` })); await begin(p); await until(p, 'EXTRA.A.on', more); await S(p, name, label); await b.close(); }
+    ({ b, p } = await open('nova-x', 'good', { friends: '{"mimi":{"n":2}}' })); await begin(p); await until(p, 'EXTRA.A.on', .7); await S(p, 'e7-visit3-ice', 'the same in Freeze: the ice statue wears the crown'); await b.close();
+    ({ b, p } = await open('uppulse-x', 'good', { q: '&xlv=2' })); await begin(p); await until(p, 'EXTRA.A.on', 1.2); await S(p, 'e8-slow-phone', 'SLOW PHONE (level 2): one short fur layer, fewer sparks'); await b.close();
+    ({ b, p } = await open('uppulse-x', 'good', { page: { reducedMotion: 'reduce' } })); await begin(p); await until(p, 'EXTRA.A.on', .5); await S(p, 'e9-reduced', 'REDUCE MOTION: calm, no hops, few sparks'); await b.close();
   }
   const f = OUT + '/stills/labels.json', old = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : {}; fs.writeFileSync(f, JSON.stringify({ ...old, ...L }, null, 1)); await exports.sheet({ OUT, chromium });
 };
 exports.sheet = async ({ OUT, chromium }) => {
   const L = JSON.parse(fs.readFileSync(OUT + '/stills/labels.json', 'utf8')), b = await chromium.launch(), w = 250, h = Math.round(w * 844 / 390), rows = { a: 'UP GROOVE · Bop', b: 'WAVE · Pip', c: 'FREEZE · Mimi', d: 'ENERGY · Lumi', e: "NOVA'S FRIENDS" };
-  const img = n => 'data:image/jpeg;base64,' + fs.readFileSync(`${OUT}/stills/${n}.jpg`).toString('base64'), p = await b.newPage({ viewport: { width: 7 * (w + 10) + 30, height: 800 } });
+  const img = n => 'data:image/jpeg;base64,' + fs.readFileSync(`${OUT}/stills/${n}.jpg`).toString('base64'), p = await b.newPage({ viewport: { width: 9 * (w + 10) + 30, height: 800 } });
   await p.setContent(`<body style="margin:0;background:#1d1433;font:600 13px/1.25 system-ui,sans-serif;color:#fff;padding:10px 14px"><h1 style="margin:6px 0 2px;font-size:22px">Nova extras (live/mods/extra.js): one earned reward per game · phone size 390x844 · robot players, nothing fired by hand</h1>
    ${Object.keys(rows).map(r => `<h2 style="margin:12px 0 6px;font-size:17px;color:#ffd23f">${rows[r]}</h2><div style="display:flex;gap:10px">${Object.keys(L).filter(n => n[0] === r).sort().map(n => `<figure style="margin:0;width:${w}px;background:#2c2150;border-radius:10px;overflow:hidden"><img src="${img(n)}" style="width:${w}px;height:${h}px;display:block"><figcaption style="padding:6px 8px;height:48px">${L[n].replace(/</g, '&lt;')}</figcaption></figure>`).join('')}</div>`).join('')}</body>`);
   await p.waitForTimeout(500); await p.screenshot({ path: OUT + '/EXTRA-sheet.jpg', type: 'jpeg', quality: 84, fullPage: true }); await b.close(); console.log('sheet', OUT + '/EXTRA-sheet.jpg');

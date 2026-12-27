@@ -17,6 +17,7 @@ const GRADE = {
   good: { core: 1.1, ring: 1.3, n: 8, stop: 0, col: GOLD, star: 1.05, gold: .04, kick: .6, life: .36 },
   ok: { core: .8, ring: 0, n: 4, stop: 0, col: SOFT, star: 0, gold: 0, kick: .25, life: .30 }
 };
+const GOLDCAP = .62;                                // by eye on the win stills (wave-x, nova-x): colours and faces stay readable
 const ANT = .07;                                    // anticipation: the light gathers for 70 ms, so impact still lands inside the 100 ms "chain" (skill: Art of Screenshake)
 const TIER = n => n >= 16 ? 3 : n >= 8 ? 2 : n >= 4 ? 1 : 0;   // streak steps asked in the task: 4, 8, 16
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, k) => a + (b - a) * k;
@@ -171,7 +172,8 @@ function build(API) {
   /* today's games: the engine's own sparkle bursts and big words already get light */
   on('burst', d => {
     if (t - winT < 1.2) return; const pw = clamp(d.pw || 1, .4, 1.8), big = clamp((d.n || 10) / 60, .15, 1.2);
-    pops.push({ at: [d.x, d.y, d.z], bn: null, up: 0, g: { core: 1.2 + 1.6 * big, ring: 1.6 + 2.2 * big, n: Math.round(4 + 8 * big), stop: 0, col: GOLD, star: big > .5 ? 1.6 : 0, gold: 0, kick: .5 * pw, life: .42 }, t: ANT, hit: false, two: false });
+    const near = Math.abs(d.x - P.Hips.x) < sw * 1.6;                                                    // QA 27 Dec: a burst at her body is drawn BEHIND her (it used to flash over her face), smaller and softer (it washed the room white)
+    pops.push({ at: [d.x, d.y, near ? Math.min(d.z, P.Hips.z - .3) : d.z], bn: null, up: 0, g: { core: 1.0 + .8 * big, ring: 1.5 + 1.5 * big, n: Math.round(4 + 8 * big), stop: 0, col: GOLD, star: big > .5 ? 1.3 : 0, gold: 0, kick: .5 * pw, life: .42, soft: .4 }, t: ANT, hit: false, two: false });
     while (pops.length > 8) pops.shift();
   });
   on('big', d => { if (t - winT < 1.2 || t - bulbWave < .5) return; bulbWave = t; if (!calm && String(d.t || '').length > 3) sweeps.push({ t: 0, d: .7, dir: 1, c: /^#bfe6ff/i.test(d.c || '') ? [.75, .9, 1] : HOT, a: .2, y: 1.25, tilt: .32 }); });
@@ -188,8 +190,8 @@ function build(API) {
     const now = t; if (win) winT = now; bulbWave = now; lampK = 1; quiet = 0;
     setGold(win ? .6 : .3); goldAmt = win ? .3 : 0; goldHold = win ? 2.0 : 0; setKick(win ? 1.2 : .8, 1);
     if (calm) return;                                                         // reduced motion: only the warm golden room, nothing flies
-    sweeps.push({ t: 0, d: win ? .9 : .65, dir: 1, c: HOT, a: win ? .22 : .2, y: 1.0, tilt: .35 });
-    if (win) sweeps.push({ t: -.25, d: .9, dir: -1, c: [1, .7, .9], a: .18, y: 1.15, tilt: -.3 });
+    sweeps.push({ t: 0, d: win ? .9 : .65, dir: 1, c: HOT, a: win ? .14 : .13, y: 1.0, tilt: .35 });
+    if (win) sweeps.push({ t: -.25, d: .9, dir: -1, c: [1, .7, .9], a: .12, y: 1.15, tilt: -.3 });
     ripples.push({ t: 0, d: .6, r0: .25, r1: 1.15, c: GOLD, a: .5, follow: 1 }); if (win) ripples.push({ t: -.3, d: .7, r0: .25, r1: 1.4, c: GOLD, a: .4, follow: 1 });
     if (win && lv < 2) { rays.t = 0; rays.d = 3.2; }
     const hx = P.Hips.x, hz = P.Hips.z, pop = (side, m) => { for (let i = 0; i < m; i++) { const a = 1.15 + gauss() * .28, v = 2.5 + Math.random() * 1.5; emit(2, hx + side * (.72 + Math.random() * .1), .28 + Math.random() * .1, hz + .18 + Math.random() * .2, -side * Math.cos(a) * v, Math.sin(a) * v, gauss() * .15, win ? 2.3 : 1.5, .034 + Math.random() * .022, CONFETTI[i % CONFETTI.length], Math.random() * .08); } };
@@ -222,13 +224,14 @@ function build(API) {
     quiet += dt; if (t - lastHit > 12 && tier) { tier = 0; streak = 0; }                              // nobody lifted for a long while: the aura goes to rest
     auraK += (tier * settle - auraK) * (1 - Math.exp(-dt * 3)); tierK = Math.max(0, tierK - dt * 1.6); lampK = Math.max(0, lampK - dt * .5);
     if (goldHold > 0) { goldHold -= dt; setGold(.9 * goldAmt); }
+    if (API.gold > GOLDCAP) API.gold = GOLDCAP;                                                           // QA 27 Dec: at full gold the room, her face and the friends turned white
     const gk = clamp(API.gold), hx = P.Hips.x, hz = P.Hips.z;
 
     /* ===== behind her ===== */
     if (AN) {
       const wave = t - bulbWave, D = AN.ringR * 2;
       spr(TILE.HALO, AN.ring.x, AN.ring.y, AN.ring.z, D * 1.67, D * 1.67, 0, mixc(PINK, GOLD, gk), .04 + .10 * pz + .07 * gk + .05 * tierK, .6);    // bloom around the neon ring
-      if (rays.t < rays.d && !calm) { const k = rays.t / rays.d, a = Math.min(1, k * 8) * (1 - inQuad((k - .6) / .4)) * .2; rays.t += dt; spr(TILE.RAYS, AN.ring.x, AN.ring.y, AN.ring.z + .05, D * 3.3, D * 3.3, t * .35, HOT, a, .75); spr(TILE.RAYS, AN.ring.x, AN.ring.y, AN.ring.z + .06, D * 2.5, D * 2.5, -t * .22 + 1, GOLD, a * .8, .75); }
+      if (rays.t < rays.d && !calm) { const k = rays.t / rays.d, a = Math.min(1, k * 8) * (1 - inQuad((k - .6) / .4)) * .1; rays.t += dt; spr(TILE.RAYS, AN.ring.x, AN.ring.y, AN.ring.z + .05, D * 3.3, D * 3.3, t * .35, HOT, a, .75); spr(TILE.RAYS, AN.ring.x, AN.ring.y, AN.ring.z + .06, D * 2.5, D * 2.5, -t * .22 + 1, GOLD, a * .8, .75); }
       const bs = AN.px * 18;                                                                                                                             // a bulb is 18 picture points wide
       AN.bulbs.forEach((b, i) => {
         const chase = live ? ((beatN + i) % 4 === 0 ? pz : 0) : .25 + .25 * Math.sin(t * (1.1 + i * .13) + i * 2.1), w = wave >= 0 && wave < 1 ? bell((wave * 2.2 - i / 15) * 1.6) : 0;
@@ -263,7 +266,7 @@ function build(API) {
     }
     for (let i = hoops.length - 1; i >= 0; i--) {                                                                                                       // a hoop climbs from her feet to her shoulders (it stops below the face)
       const h = hoops[i]; h.t += dt; if (h.t >= h.d) { hoops.splice(i, 1); continue; }
-      const k = h.t / h.d, y = mix(.04, P.LeftArm.y - .04, outCubic(k)), d = sw * (3.0 - .7 * k) / .78; spr(TILE.RING, hx, y, hz, d, d, 0, h.c, h.a * (1 - inQuad(k)), .8, 1);
+      const k = h.t / h.d, y = mix(.04, Math.min(P.Hips.y + .08, P.LeftArm.y - .25), outCubic(k)), d = sw * (3.0 - .7 * k) / .78; spr(TILE.RING, hx, y, hz, d, d, 0, h.c, h.a * (1 - inQuad(k)), .8, 1);
     }
     /* a lift: what sits behind her (the wide bloom and the ring), then what sits on her (the gathering light, the flash, the star) */
     for (let i = pops.length - 1; i >= 0; i--) {
@@ -276,7 +279,7 @@ function build(API) {
           for (let j = 0; j < m; j++) { const a = (side ? Math.PI / 2 - side * .75 : Math.PI / 2 + (j % 2 ? .8 : -.8)) + gauss() * .55, v = (.55 + Math.random() * .9) * (.7 + g.core * .5); emit(g.star && j % 3 === 0 ? 1 : 0, p.x + Z.x * .13, p.y + Z.y * .13, p.z + Z.z * .13, Math.cos(a) * v, Math.sin(a) * v + .35, 0, .4 + Math.random() * .3, (.045 + Math.random() * .035) * (.75 + g.core * .25), g.col === GOLD ? (j % 5 === 0 ? PINK : j % 2 ? GOLD : HOT) : (j % 2 ? SOFT : LILAC)); } }
       }
       if (u < 0) continue; const bx = p.x - Z.x * .15, by = p.y - Z.y * .15, bz = p.z - Z.z * .15;
-      spr(TILE.GLOW, bx, by, bz, S * g.core * 2.6, S * g.core * 2.6, 0, g.col, .5 * (1 - inQuad(u / .5)), .75);                                           // wide bloom, behind her
+      spr(TILE.GLOW, bx, by, bz, S * g.core * 2.6, S * g.core * 2.6, 0, g.col, .5 * (g.soft || 1) * (1 - inQuad(u / .5)), .75);                                           // wide bloom, behind her
       if (g.ring && w >= 0 && !calm) { const k = w / .45, d = S * mix(.5, g.ring, outExpo(k)) / .78 * 2 * .5; spr(TILE.RING, bx, by, bz, d, d, 0, mixc(g.col, HOT, .4), .85 * (1 - inQuad(k)), .85); }
     }
     /* ===== on her and in front ===== */

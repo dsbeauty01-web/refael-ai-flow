@@ -5,7 +5,7 @@ const [out, cfg, w, h, talk, beats, stills] = process.argv.slice(2), BPS = 100 /
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: w / 2, height: h / 2 }, deviceScaleFactor: 2 });
   p.on('pageerror', e => console.log('PAGE', e.stack.slice(0, 300)));
   await p.route('**/npm/three@0.188.0/**', r => r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync('/dev/shm/t/package/' + r.request().url().split('three@0.188.0/')[1]) }));
-  await p.goto('http://127.0.0.1:8978/site/live.html?film=1&bot=1&voice=off&c=' + cfg); await p.waitForFunction('window.ready', null, { timeout: 90000 });
+  await p.goto('http://127.0.0.1:' + (process.env.PORT || 8978) + '/site/live.html?film=1&bot=1&voice=off&c=' + cfg); await p.waitForFunction('window.ready', null, { timeout: 90000 });
   await p.addStyleTag({ content: '*{transition:none!important} #you,#ui,#hud,#go,#cr,#say{visibility:hidden!important}' });
   await p.evaluate(() => { const n = __n; n.renderer.setPixelRatio(2); dispatchEvent(new Event('resize')); n.pl.seen = false; window.BB = -1; window.DS = [-12, 690, 1010, 440]; const id = n.MV.idle; n.MV.idle = t => { if (BB < -.9) return id(t); const d = n.dance('hype', Math.max(0, BB)); return d; }; });
   const T0 = +talk ? 4.7 : 0, n = Math.round((T0 + beats / BPS) * FPS), f = stills ? null : spawn('ffmpeg', ['-y', '-v', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', '' + FPS, '-i', '-', '-c:v', 'libx264', '-crf', '17', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', out]);

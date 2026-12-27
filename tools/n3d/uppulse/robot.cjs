@@ -15,7 +15,7 @@ const [w, h] = size.split('x').map(Number), OUT = process.env.SHOTS || '/dev/shm
     contentType: 'text/javascript', body: fs.readFileSync('/dev/shm/t/package/' + r.request().url().split('three@0.188.0/')[1])
   }));
   const bot = mode === 'cam' ? 'good' : mode;
-  await p.goto('http://127.0.0.1:8978/site/live.html?film=1&bot=1&c=' + (process.env.CFG || 'uppulse') + '&wb=' + bot);
+  await p.goto('http://127.0.0.1:' + (process.env.PORT || 8978) + '/site/live.html?film=1&bot=1&c=' + (process.env.CFG || 'uppulse') + '&wb=' + bot);
   await p.waitForFunction('window.ready', null, { timeout: 90000 });
   await p.addStyleTag({ content: '*{transition:none!important}' });
   await p.evaluate('begin(false)'); await p.waitForTimeout(400);

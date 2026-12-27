@@ -5,7 +5,7 @@ const [out, binf, FPS, mode] = [process.argv[2], process.argv[3], +process.argv[
   const p = await b.newPage({ viewport: { width: 432, height: 776 }, deviceScaleFactor: 1.25 });
   p.on('pageerror', e => console.log('PAGE', e.message));
   await p.route('**/npm/three@0.188.0/**', r => r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync('/dev/shm/t/package/' + r.request().url().split('three@0.188.0/')[1]) }));
-  await p.goto('http://127.0.0.1:8978/site/live.html?film=1&bot=1&voice=off&c=mocap');
+  await p.goto('http://127.0.0.1:' + (process.env.PORT || 8978) + '/site/live.html?film=1&bot=1&voice=off&c=mocap');
   await p.waitForFunction('window.ready', null, { timeout: 90000 });
   const rest = await p.evaluate(`(()=>{const w=n=>{const v=new __n.T.Vector3();__n.B[n].getWorldPosition(v);return [v.x,v.y,v.z]};return {Hips:w('Hips'),LF:w('LeftFoot'),LU:w('LeftUpLeg'),LL:w('LeftLeg'),LA:w('LeftArm'),RA:w('RightArm'),Head:w('Head')}})()`);
   console.log(JSON.stringify(rest)); if (mode === 'rest') { await b.close(); return; }

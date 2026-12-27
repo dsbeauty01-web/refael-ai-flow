@@ -10,7 +10,7 @@ const out = process.argv[2], mode = process.argv[3] || 'good', FPS = 25;
   await p.route('**/npm/three@0.188.0/**', r => r.fulfill({
     contentType: 'text/javascript', body: fs.readFileSync('/dev/shm/t/package/' + r.request().url().split('three@0.188.0/')[1])
   }));
-  await p.goto('http://127.0.0.1:8978/site/live.html?film=1&bot=1&c=' + (process.env.CFG || 'uppulse') + '&wb=' + mode);
+  await p.goto('http://127.0.0.1:' + (process.env.PORT || 8978) + '/site/live.html?film=1&bot=1&c=' + (process.env.CFG || 'uppulse') + '&wb=' + mode);
   await p.waitForFunction('window.ready', null, { timeout: 90000 });
   await p.evaluate('__n.renderer.setPixelRatio(1.25);dispatchEvent(new Event("resize"));begin(false)');
   await p.waitForTimeout(800); await p.addStyleTag({ content: '*{transition:none!important}' });

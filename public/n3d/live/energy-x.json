@@ -3,8 +3,8 @@
  "assets": "../puppet/",
  "voice": "./voice/",
  "you": {
-  "x": 0.42,
-  "z": -0.1
+  "x": 0.31,
+  "z": 0.0
  },
  "mods": [
   "fx",
@@ -15,16 +15,16 @@
   "friend": "lumi",
   "body": "you",
   "at": [
-   0.42,
-   -0.1
+   0.31,
+   0.0
   ],
-  "size": 0.7,
+  "size": 0.56,
   "parts": [
    "dance",
    "listen"
   ],
-  "e0": 0.8,
-  "e1": 4,
+  "e0": 3,
+  "e1": 9,
   "fill": 7,
   "drain": 18,
   "stay": 6

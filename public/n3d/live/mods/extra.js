@@ -13,7 +13,7 @@ const KEY = 'nova.friends.v1';                     // on this device only: { bop
 const FRIENDS = {                                   // names from the film version (tools/n3d/nova_dance: Bop, Pip, Lumi); Mimi is new (she mimes your statue)
   bop: { name: 'BOP', game: 'up', c: ['#ff9d42', '#fff0d4', '#35c9c0', '#3d2b73'] },
   pip: { name: 'PIP', game: 'wave', c: ['#49c6b6', '#e9fff6', '#ffb02e', '#4b2f78'] },
-  mimi: { name: 'MIMI', game: 'freeze', c: ['#8fb8ff', '#f4fbff', '#ff7fb6', '#2c3f7a'] },
+  mimi: { name: 'MIMI', game: 'freeze', c: ['#ff9ec7', '#fff3f8', '#7c6cf0', '#2c3f7a'] },
   lumi: { name: 'LUMI', game: 'energy', c: ['#c4a6ff', '#fff7ff', '#ffd23f', '#ff6fa8'] }
 };
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ss = x => { x = clamp(x); return x * x * (3 - 2 * x); }, mix = (a, b, k) => a + (b - a) * k, ez = (a, b, k, d) => a + (b - a) * (1 - Math.exp(-k * d)), PI = Math.PI;
@@ -86,13 +86,14 @@ async function build(API) {
   /* ---------- sprites: one draw, only while something flies ---------- */
   const NS = 96, stex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 1, 32, 32, 31); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.22, 'rgba(255,255,255,.8)'); r.addColorStop(.5, 'rgba(255,255,255,.22)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); g.fillStyle = '#fff'; g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * PI / 4, q = i % 2 ? 5 : 30; g[i ? 'lineTo' : 'moveTo'](32 + Math.sin(a) * q, 32 + Math.cos(a) * q); } g.fill(); return new T.CanvasTexture(c); })();
   const spr = new T.InstancedMesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: stex, transparent: true, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }), NS); spr.frustumCulled = false; spr.renderOrder = 8; spr.visible = false; scene.add(spr);
-  const SP = [], m4 = new T.Matrix4(), cq = new T.Quaternion(), q1 = new T.Quaternion(), s3 = V(), col = new T.Color(), ZA = V(0, 0, 1); for (let i = 0; i < NS; i++) { spr.setMatrixAt(i, m4.makeScale(0, 0, 0)); spr.setColorAt(i, col.set('#fff')); }
+  const SP = [], hs = V(), m4 = new T.Matrix4(), cq = new T.Quaternion(), q1 = new T.Quaternion(), s3 = V(), col = new T.Color(), ZA = V(0, 0, 1); for (let i = 0; i < NS; i++) { spr.setMatrixAt(i, m4.makeScale(0, 0, 0)); spr.setColorAt(i, col.set('#fff')); }
   /* o: n, at [x,y,z], spread, speed, up, grav, life, size, colours */
   function spray(o) { const n = Math.max(1, Math.round(o.n * (calm ? .35 : API.level > 1 ? .6 : 1))); for (let i = 0; i < n && SP.length < NS; i++) { const a = Math.random() * PI * 2, e = Math.random(), sp = (o.speed ?? .6) * (.4 + Math.random()), r = (o.spread ?? .1) * Math.sqrt(Math.random()); SP.push({ p: V(o.at[0] + Math.cos(a) * r, o.at[1] + (Math.random() - .5) * (o.tall ?? .1), o.at[2] + Math.sin(a) * r * .5), v: V(Math.cos(a) * sp, (o.up ?? .5) * (.5 + e) , Math.sin(a) * sp * .4), g: o.grav ?? 1.2, t: 0, d: (o.life ?? .8) * (.7 + Math.random() * .6), s: (o.size ?? .05) * (.6 + Math.random() * .8), c: o.c[i % o.c.length], r: Math.random() * 6 }); } }
   function sprites(dt) {
     cam.getWorldQuaternion(cq); let n = 0;
     for (let i = SP.length - 1; i >= 0; i--) { const s = SP[i]; s.t += dt; if (s.t >= s.d) { SP.splice(i, 1); continue; } s.v.y -= s.g * dt; s.v.multiplyScalar(Math.exp(-1.4 * dt)); s.p.addScaledVector(s.v, dt); }
     for (const s of SP) { const k = s.t / s.d, a = Math.sin(Math.min(1, k * 5) * PI / 2) * (1 - k * k); spr.setMatrixAt(n, m4.compose(s.p, q1.setFromAxisAngle(ZA, s.r + s.t * 2).premultiply(cq), s3.setScalar(s.s * (.6 + .4 * a)))); spr.setColorAt(n, col.set(s.c).multiplyScalar(a)); n++; }
+    if (A.on && A.halo && n < NS) { const s = A.size * A.grow * (A.leave > 0 ? A.leave / LEAVE : 1), pu = .85 + .15 * Math.sin(API.clock * 5); spr.setMatrixAt(n, m4.compose(s3.set(A.x, .36 * s, A.z - .12), q1.setFromAxisAngle(ZA, API.clock * .6).premultiply(cq), hs.setScalar(1.9 * s * pu))); spr.setColorAt(n, col.set(A.halo).multiplyScalar(.5 * clamp(A.t * 3))); n++; }
     spr.count = n; spr.visible = n > 0; if (n) { spr.instanceMatrix.needsUpdate = true; spr.instanceColor.needsUpdate = true; }
   }
   const ring = new T.Mesh(new T.RingGeometry(.72, 1, 40), new T.MeshBasicMaterial({ color: '#ffd23f', transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false })); ring.rotation.x = -PI / 2; ring.position.y = .006; ring.renderOrder = 2; ring.visible = false; scene.add(ring);
@@ -100,14 +101,14 @@ async function build(API) {
   /* ---------- the friend: one furry animal (live/creature.js). On pages with the engine's own animal ("you" in the json) that one is used. ---------- */
   const mine = X.body !== 'you'; if (!mine && !API.you) throw new Error('"body":"you" needs "you" in the page json');
   const C = mine ? await (await import('../creature.js')).makeCreature(scene, new URL('../x', import.meta.url).href, { shells: API.phone ? 8 : 11 }) : API.you;
-  const AT = X.at || [.4, -.25], LEAVE = .45;
-  const A = { on: false, t: 0, x: AT[0], z: AT[1], size: X.size || .62, grow: 1, growT: 1, j: 0, jv: 0, leave: 0, beh: null, tagT: 0, until: 1e9, lx: X.look ?? -.2 };
+  const QA = (API.Q.get('xat') || '').split(',').map(Number), AT = QA.length > 1 ? QA : X.at || [.4, -.25], LEAVE = .45;   // ?xat=x,z,size: only for placing the friend while testing
+  const A = { on: false, t: 0, x: AT[0], z: AT[1], size: QA[2] || X.size || .62, grow: 1, growT: 1, j: 0, jv: 0, leave: 0, beh: null, tagT: 0, until: 1e9, lx: X.look ?? -.2 };
   const REST = () => ({ arms: [[V(.3, -1, .1), V(.2, -1, .2)], [V(-.3, -1, .1), V(-.2, -1, .2)]], feet: [V(.095, 0, 0), V(-.095, 0, 0)], hip: 1, jump: 0, lean: 0, yaw: 0, roll: 0, hyaw: 0, hpit: 0, x: 0 });
   const copyBody = f => ({ arms: f.arms.map(a => a.map(v => v.clone())), feet: f.feet.map(v => v.clone()), hip: f.hip, jump: 0, lean: f.lean, yaw: f.yaw, roll: f.roll, hyaw: f.hyaw, hpit: f.hpit, x: 0 });
   function enter(beh, o = {}) {
-    A.on = true; A.t = 0; A.beh = beh; A.leave = 0; A.grow = A.growT = 1; A.j = 0; A.jv = calm ? 0 : (o.jump ?? 1.5); A.until = o.until ?? 1e9; A.x = (o.at || AT)[0]; A.z = (o.at || AT)[1];
+    A.on = true; A.t = 0; A.beh = beh; A.leave = 0; A.grow = A.growT = 1; A.j = 0; A.jv = calm ? 0 : (o.jump ?? 1.5); A.until = o.until ?? 1e9; A.x = (o.at || AT)[0]; A.z = (o.at || AT)[1]; A.halo = o.halo || null;
     FR.c.forEach((c, k) => C.U['c' + k].value.set(c)); C.show(true); if (mine && API.level) C.lite(API.level);
-    const isNew = collect(); popId = isNew ? fid : ''; paint(); popId = '';
+    const isNew = collect() && !A.seen; popId = isNew ? fid : ''; paint(); popId = '';
     tag.innerHTML = (isNew ? '<small>NEW FRIEND!</small>' : store[fid].n > 1 && !A.seen ? '<small>BACK AGAIN!</small>' : '') + FR.name; A.tagT = API.clock + (isNew ? 3.2 : A.seen ? 0 : 2.2); A.seen = true;
     ring.visible = true; sfx(isNew ? 'x_new' : 'x_pop', .55); log('enter', fid, o.why || '');
   }
@@ -136,9 +137,9 @@ async function build(API) {
     };
     on('streak', d => {
       const n = d.n | 0;
-      if (!A.on) { if (n >= need && API.clock - lastOut > REST_) { grown = false; enter(bounce, { why: 'row of ' + n + (jam() ? ' in the dance' : ''), until: jam() ? 1e9 : API.clock + STAY }); A.jam = jam(); need = NEXT; spray({ n: 16, at: feet(), spread: .12, speed: .5, up: 1.1, life: .8, size: .05, c: ['#ffd23f', '#fff6cf', '#ff9d42'] }); API.burst(10, A.x, .1, A.z + .1, .8); } return; }
+      if (!A.on) { if (n >= need && API.clock - lastOut > REST_) { grown = false; enter(bounce, { why: 'row of ' + n + (jam() ? ' in the dance' : ''), until: jam() ? 1e9 : API.clock + STAY, at: jam() && X.jamAt ? X.jamAt : AT }); A.jam = jam(); need = NEXT; spray({ n: 16, at: feet(), spread: .12, speed: .5, up: 1.1, life: .8, size: .05, c: ['#ffd23f', '#fff6cf', '#ff9d42'] }); API.burst(10, A.x, .1, A.z + .1, .8); } return; }
       if (n === 0) A.until = Math.min(A.until, API.clock + 1.6);                      // the row ended: Bop bounces two more counts and hops off. Nothing is said.
-      else if (n >= 16 && !grown) { grown = true; A.growT = 1.28; A.jv = calm ? 0 : 1.8; sfx('x_full', .45); spray({ n: 22, at: chest(), spread: .2, speed: .8, up: .9, life: .9, size: .06, c: ['#ffd23f', '#fff6cf'] }); log('bop grows', n); }
+      else if (n >= 16 && !grown) { grown = true; A.growT = X.grow ?? 1.18; A.jv = calm ? 0 : 1.8; sfx('x_full', .45); spray({ n: 22, at: chest(), spread: .2, speed: .8, up: .9, life: .9, size: .06, c: ['#ffd23f', '#fff6cf'] }); log('bop grows', n); }
     });
     on('lift', d => { if (A.on && !calm) { A.jv = Math.max(A.jv, d.grade === 'perfect' ? 1.25 : .9); spray({ n: d.grade === 'perfect' ? 5 : 3, at: feet(), spread: .1, speed: .35, up: .7, life: .5, size: .035, c: ['#ffd23f', '#fff6cf'] }); } });
     return { before() { if (A.on && A.jam && !jam() && A.until > 1e8) { A.until = API.clock + 1.3; A.jv = calm ? 0 : 1.9; } if (!A.on && A.wasOn) lastOut = API.clock; A.wasOn = A.on; } };
@@ -191,7 +192,7 @@ async function build(API) {
 
   /* ================= ENERGY: the child's movement charges the room; full = a glowing twin that dances their moves ================= */
   function energy() {
-    const E0 = X.e0 ?? .8, E1 = X.e1 ?? 4, FILL = X.fill ?? 7, DRAIN = X.drain ?? 18, STAY = X.stay ?? 6, PARTS = X.parts || ['dance'];
+    const E0 = X.e0 ?? 3, E1 = X.e1 ?? 9, FILL = X.fill ?? 7, DRAIN = X.drain ?? 18, STAY = X.stay ?? 6, PARTS = X.parts || ['dance'];
     let charge = 0, rate = 0, prev = null, e = 0, mote = 0, fulls = 0;
     const mirror = (dt, live) => { const b = API.beat(), L = .5 + .5 * Math.cos(2 * PI * b); return { I: copyBody(live), env: { glow: (calm ? .5 : .55 + .4 * L), happy: .8, beat: L } }; };
     return {
@@ -201,9 +202,9 @@ async function build(API) {
         if (prev && dt > 0) { let d = 0; for (let i = 0; i < v.length; i++) d += Math.abs(v[i] - prev[i]); e = ez(e, d / dt, 6, dt); } prev = v;
         rate = act && pl.seen ? clamp((e - E0) / (E1 - E0)) : 0;
         if (act && !A.on) { charge = clamp(charge + rate * dt / FILL - (rate < .05 ? dt / DRAIN : 0)); if (rate > .05) API.gold = Math.max(API.gold, charge * .4); }
-        if (rate > .05 && !A.on) { mote += dt * rate * (calm ? 4 : 12); while (mote > 1) { mote--; const s = Math.random() < .5 ? -1 : 1; spray({ n: 1, at: [s * (.45 + Math.random() * .5), .05, -.2 - Math.random() * .6], spread: .02, speed: .05, up: .55 + charge * .5, grav: -.25, life: 1.3, size: .035 + .03 * charge, c: ['#ffd23f', '#ff9fdc', '#fff6cf'] }); } }
+        if (rate > .05 && !A.on) { mote += dt * rate * (calm ? 5 : 22); while (mote > 1) { mote--; const s = Math.random() < .5 ? -1 : 1; spray({ n: 1, at: [s * (.45 + Math.random() * .5), .05, -.2 - Math.random() * .6], spread: .02, speed: .05, up: .6 + charge * .6, grav: -.3, life: 1.4, size: .05 + .05 * charge, c: ['#ffd23f', '#ff9fdc', '#fff6cf'] }); } }
         if (charge >= 1 && !A.on) {
-          charge = 0; fulls++; enter(mirror, { why: 'room full (' + fulls + ')', until: API.clock + STAY, jump: 1.8 }); API.gold = 1; API.burst(50, A.x, .5, A.z + .2, 1.4); API.big('FULL POWER!', '#ffd23f', 1.4); sfx('x_full', .6);
+          charge = 0; fulls++; enter(mirror, { why: 'room full (' + fulls + ')', until: API.clock + STAY, jump: 1.8, halo: '#ffe08a' }); API.gold = 1; API.burst(50, A.x, .5, A.z + .2, 1.4); API.big('FULL POWER!', '#ffd23f', 1.4); sfx('x_full', .6);
           spray({ n: 30, at: chest(), spread: .25, tall: .4, speed: 1, up: 1.1, life: 1, size: .06, c: ['#ffd23f', '#fff6cf', '#c4a6ff'] }); if (!API.talking && API.LINES.r_fast) API.say('r_fast');   // "BOOM! So much energy!": true, it was measured
         }
         if (A.on && A.leave > 0 && !A.puff) { A.puff = true; spray({ n: 18, at: chest(), spread: .15, tall: .3, speed: .3, up: 1.2, grav: -.4, life: 1, size: .05, c: ['#c4a6ff', '#ffd23f', '#fff6cf'] }); } if (!A.on) A.puff = false;

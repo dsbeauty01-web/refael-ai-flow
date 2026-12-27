@@ -17,7 +17,7 @@ async function open(cfg, wb = 'good', o = {}) {
   p.on('console', m => /error|warn/i.test(m.type()) && !/GL Driver|GPU stall|KHR_parallel|ReadPixels/.test(m.text()) && (errs.push(m.text()), console.log('CON', m.text().slice(0, 400))));
   await p.addInitScript(f => { let s = 7; Math.random = () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; if (f) try { localStorage.setItem('nova.friends.v1', f); } catch (e) { } }, o.friends || '');
   await p.route('**/npm/three@0.188.0/**', r => r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync('/dev/shm/t/package/' + r.request().url().split('three@0.188.0/')[1]) }));
-  await p.goto(`http://127.0.0.1:${PORT}/site/live.html?film=1${o.nobot ? '' : '&bot=1'}&voice=off&c=${cfg}&wb=${wb}${o.q || ''}`);
+  await p.goto(`http://127.0.0.1:${PORT}/site/live.html?film=1${process.env.QS || ""}${o.nobot ? '' : '&bot=1'}&voice=off&c=${cfg}&wb=${wb}${o.q || ''}`);
   await p.waitForFunction('window.ready', null, { timeout: 300000 }); await p.addStyleTag({ content: '*{transition:none!important}' });
   await p.evaluate(() => {
     const n = __n, R0 = n.renderer.render.bind(n.renderer); let last = '';
@@ -37,7 +37,7 @@ const fakeCam = (p, kind) => p.evaluate(kind => {
   for (const [k, v] of [['videoWidth', 480], ['videoHeight', 640], ['readyState', 4]]) Object.defineProperty(c, k, { value: v });
   const at = (x, y) => ({ x: .5 + x, y, z: 0, visibility: .9 });
   __n.fake(c, { detectForVideo(v, now) {
-      const t = now / 1000, w = kind === 'shake' ? Math.sin(t * 7) : 0, j = () => (Math.random() - .5) * .002, k = Array.from({ length: 33 }, () => at(0, .5));
+      const t = now / 1000, w = kind === 'shake' ? Math.sin(t * 7) : 0, j = () => (Math.random() - .5) * (window.JIT || .002), k = Array.from({ length: 33 }, () => at(0, .5));
       k[0] = at(0, .22); k[7] = at(-.03, .21); k[8] = at(.03, .21); k[11] = at(-.09, .32); k[12] = at(.09, .32);
       k[13] = at(-.17, .30 - .05 * w); k[14] = at(.17, .30 + .05 * w); k[15] = at(-.20, .18 + .06 * w); k[16] = at(.24, .36 - .08 * w);   // one arm up, one arm out: a shape
       k[23] = at(-.06, .56); k[24] = at(.06, .56); k[25] = at(-.06, .72); k[26] = at(.06, .72); k[27] = at(-.06, .88); k[28] = at(.06, .88);
@@ -57,6 +57,8 @@ async function robot(cfg, wb = 'good', cam = 'none', quiet = false) {
 (async () => {
   if (mode === 'robot') await robot(ARG[0], ARG[1], ARG[2]);
   if (mode === 'peek') { const [cfg, wb, cond, name, more = '0', cam = 'none'] = ARG, nobot = cam !== 'none', { b, p } = await open(cfg, wb, { nobot, friends: process.env.FRIENDS }); await begin(p); if (nobot && cam !== 'finger') await fakeCam(p, cam); await p.evaluate(([c, m]) => { D.until(new Function('return ' + c), 400); D.run(+m, 1 / 60); }, [cond, more]); await shot(p, name); console.log(JSON.stringify(await result(p))); await b.close(); }
+  if (mode === 'e') { for (const [cam, jit] of [['none', 0], ['shake', .002], ['still', .002], ['still', .01], ['still', .02]]) { const nobot = cam !== 'none', { b, p } = await open('energy-x', 'good', { nobot }); await begin(p); if (nobot) { await p.evaluate(j => { window.JIT = j; }, jit); await fakeCam(p, cam); }
+      const r = await p.evaluate(() => { const v = []; D.until(() => P.n === 'dance', 60); for (let i = 0; i < 240; i++) { D.tick(1 / 30); v.push(EXTRA.game.e); } v.sort((a, b) => a - b); return { med: +v[120].toFixed(2), p90: +v[216].toFixed(2), max: +v[239].toFixed(2), charge: +EXTRA.game.charge.toFixed(2), on: EXTRA.A.on }; }); console.log(cam, 'jitter', jit, JSON.stringify(r)); await b.close(); } }
   if (mode === 'all') await require('./runs.cjs').all({ robot });
   if (mode === 'stills') await require('./runs.cjs').stills({ open, begin, fakeCam, shot, OUT, chromium });
   if (mode === 'clip') await require('./runs.cjs').clip({ open, begin, fakeCam, OUT, spawn }, ARG[0]);

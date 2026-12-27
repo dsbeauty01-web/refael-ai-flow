@@ -136,8 +136,8 @@ export function makeUpPulse(X) {
     if (v.good) {
       st.n++; st.total++; st.downRun = 0; st.flash = X.clock; st.tGood = X.clock; snd('win', .22);
       for (const f of ['whole', 'soft', 'kneesOnly']) if (v[f]) st.flags[f] = (st.flags[f] || 0) + 1;
-      st.row++; X.fire('lift', { part: st.task.parts === 'all' ? 'all' : st.task.parts[0], grade: Math.abs(v.ph) <= WIN * .5 ? 'perfect' : 'good', n: st.n }); X.fire('streak', { n: st.row });   // events for add-ons (live/mods/README.md)
-    } else { if (st.row) X.fire('streak', { n: 0 }); st.row = 0; if (v.down) { st.downRun++; st.downs++; X.fire('miss', { part: st.task.parts === 'all' ? 'all' : st.task.parts[0], why: 'down' }); } }
+      st.row++; X.fire('lift', { part: st.task.parts === 'all' ? 'hips' : st.task.parts[0], grade: Math.abs(v.ph) <= WIN * .5 ? 'perfect' : 'good', n: st.n }); X.fire('streak', { n: st.row });   // events for add-ons (live/mods/README.md)
+    } else { if (st.row) X.fire('streak', { n: 0 }); st.row = 0; if (v.down) { st.downRun++; st.downs++; X.fire('miss', { part: st.task.parts === 'all' ? 'hips' : st.task.parts[0], why: 'down' }); } }
   }
 
   /* ---------- robots for the tests: good, reversed (down on the count), whole (only bounces), slow, still, next ---------- */

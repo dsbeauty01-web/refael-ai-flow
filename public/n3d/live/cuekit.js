@@ -16,7 +16,7 @@
 import * as T from 'three';
 
 export const PARTS = ['knees', 'hips', 'ribs', 'shoulders', 'head'], PARTS6 = [...PARTS, 'hands'];
-export const GOLD = '#ffd23f', GREEN = '#5dff9a', INK = '#34205f', SOFT = '#fff3d6';
+export const GOLD = '#ffd23f', GREEN = '#5dff9a', INK = '#34205f', SOFT = '#fff3d6', CALM = '#e6f5ff';
 const TAU = Math.PI * 2, cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 export const LEAD = .86, POP = .14;                                     // the ring closes for .86 of a count, lands on the click, pops for .14 of a count
 export const pulse = b => Math.pow(.5 + .5 * Math.cos(TAU * b), 1.5);   // 0..1, its top exactly on every whole count
@@ -60,7 +60,7 @@ void main(){ float d = length(vU), a; vec3 c = vC.rgb; if (d > 1.) discard;
   /* two small real lamps: the part itself turns gold on her body (dark on a slow phone: engine level 2) */
   const lamps = tune.light ? [0, 1].map(() => { const l = new T.PointLight(0xffc247, 0, .7, 2); scene.add(l); return l; }) : [];
   const m4 = new T.Matrix4(), q = new T.Quaternion(), cq = new T.Quaternion(), col = new T.Color(), c = new T.Vector3(), d = new T.Vector3(), s3 = new T.Vector3(), toCam = new T.Vector3(), Z = new T.Vector3(0, 0, 1), v = new T.Vector3(), right = new T.Vector3();
-  const P = SPOT.map(() => new T.Vector3()), R = new Float32Array(N), cG = new T.Color(GOLD), cV = new T.Color(GREEN), cW = new T.Color('#ffffff'), cS = new T.Color(SOFT).multiplyScalar(.82), GD = [1, .80, .22], GR = [.36, 1, .60];
+  const P = SPOT.map(() => new T.Vector3()), R = new Float32Array(N), cG = new T.Color(GOLD), cV = new T.Color(GREEN), cW = new T.Color('#ffffff'), cS = new T.Color(CALM), GD = [1, .80, .22], GR = [.36, 1, .60];
   const amt = Object.fromEntries(PARTS.map(p => [p, 0])); let lastT = 0;
   const scr = w => { v.copy(w).project(cam); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; };
   function update(S) {
@@ -78,7 +78,7 @@ void main(){ float d = length(vU), a; vec3 c = vC.rgb; if (d > 1.) discard;
       toCam.copy(cam.position).sub(c).normalize(); P[i].copy(c); R[i] = s.r * U;
       const calm = !!(S.calm && S.calm[s.p]) && a <= .03 && !hitOn, rise = S.rise && a > .03 ? cl(S.rise[s.p] || 0) : 0, show = a > .03 || done || hitOn || calm, wob = nearAge < NEAR && S.near.part === s.p ? Math.sin(nearAge * 38) * .1 * (1 - nearAge / NEAR) : 0;
       /* the band: tilted a little to the camera so a belt shows as an oval, squashed and stretched on a counted lift, white-hot for a moment on the click */
-      const sq = hitOn ? 1 + .34 * gr * Math.sin(Math.min(1, hitK * 2.2) * Math.PI) * (1 - hitK) : 1, beat = 1 + .10 * L * a + .16 * rise, r = show ? R[i] * (a > .03 || hitOn ? beat * sq * (1 + wob) : calm ? .86 : .92) : 0;
+      const sq = hitOn ? 1 + .34 * gr * Math.sin(Math.min(1, hitK * 2.2) * Math.PI) * (1 - hitK) : 1, beat = 1 + .10 * L * a + .16 * rise, r = show ? R[i] * (a > .03 || hitOn ? beat * sq * (1 + wob) : calm ? .74 : .92) : 0;
       d.addScaledVector(toCam, .34).normalize(); q.setFromUnitVectors(Z, d); band.setMatrixAt(i, m4.compose(c, q, s3.setScalar(r)));
       if (hitOn) col.copy(cV).lerp(cW, .55 * (1 - hitK)); else if (a > .03) col.copy(cG).multiplyScalar(.88 + .12 * L).lerp(cW, pK >= 0 && pK < .45 && S.rings.includes(s.p) ? .7 : 0); else if (calm) col.copy(cS); else col.copy(cV).multiplyScalar(.55);
       band.setColorAt(i, col);
@@ -146,10 +146,10 @@ export function drawYouCues(g, K, S, o = {}) {
   const arc = (rx, ry, a0, a1, w, c, al) => { g.globalAlpha = al; g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.ellipse(0, 0, rx, ry, 0, a0, a1); g.stroke(); };
   for (const p of PARTS) {
     const bd = Bd[p], on = S.parts.includes(p), done = S.done[p] && !S.parts.length, hitOn = hitK >= 0 && (S.hit.part === p || S.hit.part === 'all' && on), calm = !!(S.calm && S.calm[p]) && !on && !hitOn; if (!bd || S.unseen && S.unseen[p] || !(on || done || hitOn || calm)) continue;
-    const rise = on ? cl(S.rise && S.rise[p] || 0) : 0, colr = hitOn ? GREEN : on ? GOLD : calm ? SOFT : GREEN;
-    const sq = hitOn ? 1 + .34 * gr * Math.sin(Math.min(1, hitK * 2.2) * Math.PI) * (1 - hitK) : 1, wob = nearK >= 0 && S.near.part === p ? Math.sin(nearAge * 38) * 2.2 * (1 - nearK) : 0, k = (on ? 1 + .08 * L + .10 * rise : calm ? .86 : .9) * sq;
+    const rise = on ? cl(S.rise && S.rise[p] || 0) : 0, colr = hitOn ? GREEN : on ? GOLD : calm ? CALM : GREEN;
+    const sq = hitOn ? 1 + .34 * gr * Math.sin(Math.min(1, hitK * 2.2) * Math.PI) * (1 - hitK) : 1, wob = nearK >= 0 && S.near.part === p ? Math.sin(nearAge * 38) * 2.2 * (1 - nearK) : 0, k = (on ? 1 + .08 * L + .10 * rise : calm ? .8 : .9) * sq;
     for (const [x, y, rx0, ry0] of bd.at) {
-      const rx = rx0 * k, ry = ry0 * k, w = Math.max(2.6, rx * (bd.at.length > 1 ? .34 : .17)) * (on || hitOn ? 1 : .7);
+      const rx = rx0 * k, ry = ry0 * k, w = Math.max(2.6, rx * (bd.at.length > 1 ? .34 : .17)) * (on || hitOn ? 1 : calm ? .5 : .7);
       g.save(); g.translate(x + wob, y); g.rotate(bd.ang);
       if (on || hitOn) { const R = rx * 1.9 + 7 + 5 * rise, a = hitOn ? cl(.5 + .5 * (1 - hitK) * gr) : .22 + .30 * L + .22 * rise; g.globalCompositeOperation = 'lighter'; g.globalAlpha = a; g.drawImage(GLOW[colr], -R, -R * .82, 2 * R, 1.64 * R); g.globalCompositeOperation = 'source-over'; }
       const hot = on && pK >= 0 && pK < .45 && S.rings.includes(p) && !hitOn;      // the click: white-hot for a moment
@@ -178,7 +178,7 @@ export function drawYouCues(g, K, S, o = {}) {
     }
     const [cx, cy] = bd.c;
     /* ALMOST: a soft dashed ripple, no colour change, nothing negative */
-    if (nearK >= 0 && S.near.part === p && !hitOn) { g.globalAlpha = (1 - nearK) * .9; g.setLineDash([5, 6]); g.strokeStyle = SOFT; g.lineWidth = 3; circ(cx, cy, bd.land + 3 + Math.min(bd.land * .5, 16) * easeOut(nearK)); g.stroke(); g.setLineDash([]); }
+    if (nearK >= 0 && S.near.part === p && !hitOn) { g.globalAlpha = (1 - nearK) * .9; g.setLineDash([5, 6]); g.strokeStyle = SOFT; g.lineWidth = 3; for (const [qx, qy] of p === 'hands' ? bd.at : [[cx, cy]]) { circ(qx, qy, bd.land + 3 + Math.min(bd.land * .5, 16) * easeOut(nearK)); g.stroke(); } g.setLineDash([]); }   // hands are far apart: the ripple goes on each hand, not between them
   }
   g.restore(); g.globalAlpha = 1;
   return Bd;

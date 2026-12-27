@@ -12,11 +12,16 @@ Today it costs $0: the voice service is played by a local stand-in. The real voi
 | `agent.json` | voice, turn-taking, first message, 3 client tools, variables, 10 tests with pass conditions, and why each value |
 | `build-agent.mjs` | makes the final requests and checks prompt, agent, page and mock agree. Sends nothing |
 | `mock-el.cjs` | the stand-in voice service (same messages, sound and letter timings made by code) |
-| `test.cjs` | the Playwright proof: 10 short runs, CHECKS checks, stills. A run that the shared test computer breaks is tried again (up to 3 times) and every try is logged |
+| `public/n3d/live/t-up-talk.json` | page `play.html?c=t-up-talk` = `t-up` + the brain. No address in it yet, so it is `t-up` plus one line for grown-ups |
+| `test.cjs` | the Playwright proof: 13 short runs, 58 checks, stills at 390x844. A run that the shared test computer breaks is tried again (up to 3 times) and every try is logged |
+| `same.cjs` | proof that `t-up-talk` without an address is `t-up` plus one line (same pictures, same lines, nothing opened, nothing kept) |
+| `GO-LIVE.md` | the steps to switch the real voice on, what it costs, the 10-minute test |
+| `QA.md` | the checker's verdict (27 Dec 2026, evening) |
 
 ## Run it ($0)
 ```
-NODE_PATH=/opt/npm-tools/node_modules PORT=8982 node tools/n3d/brain/test.cjs          # all; or one of: talk barge visit second caps cap down mic game auto
+NODE_PATH=/opt/npm-tools/node_modules PORT=8992 MOCK=18992 node tools/n3d/brain/test.cjs   # all; or some of: talk barge visit second caps cap down mic game auto tupno tupyes tupcap
+NODE_PATH=/opt/npm-tools/node_modules PORT=8992 node tools/n3d/brain/same.cjs              # t-up against t-up-talk
 node tools/n3d/brain/test.cjs --merge                                                   # joins single runs into test-log.txt + test-result.json
 node tools/n3d/brain/build-agent.mjs --host=<site host>                                 # or --signed
 node tools/n3d/brain/mock-el.cjs 18982   # then open live.html?c=talk2&brainws=ws://127.0.0.1:18982/v1/convai/conversation?agent_id=mock
@@ -35,7 +40,9 @@ Page settings (`"brain": {...}`): `agentId` · `signedUrl` · `consent` (grown-u
 - **Facts, not scripts.** Every game event becomes a plain fact sent as a `contextual_update` (never interrupts, starts no reply). A fact worth a line (first clean lift, 4 or 8 clean in a row, streak 3/5/10, step done, win, a seen move) also waits in ONE queue and goes out as `[GAME] <fact>` only when she is silent, the child is not speaking and 6 s passed since her last line. A miss never makes her speak. Older than 5 s = dropped.
 - **Lips.** Each chunk's letters are placed at that chunk's own start on the audio clock, and the mouth is re-read from the audio clock on every picture. No letters in a chunk = mouth from loudness.
 - **One voice.** The recorded lines are a different voice (Kokoro). While live voice is on they are kept silent and their words go to her as `[SAY]`. Live voice off = recorded lines as always.
-- **Memory.** `localStorage["nova.brain.v1"]`: first name, visits, best moments (max 5, only real game facts), last game, favourite move. Nothing else. A name is saved only if the child's own words contained it. "Forget me on this device" wipes it.
+- **Memory.** `localStorage["nova.brain.v1"]`: first name, visits, best moments (max 5, only real game facts), last game, favourite move. Nothing else. A name is saved only if the child's own words contained it. It is written only once live voice was really on in that visit. "Forget me on this device" wipes it, the grown-up's yes and the phone number of the day.
+- **On a game page** (`t-up-talk`). No address = the add-on stays out completely: one line for grown-ups on the start screen, nothing else (`same.cjs`). With an address: the guard add-on's grown-up gate (the sum) is the one gate, and the page json must also say `"guard": {"voice": true}` or live voice refuses in red. The game's recorded lines are kept silent and go to her as `[SAY]`; a line she could not say in time is shown as words. Live voice ends by itself at the time cap, after 3 unanswered nudges, when the page is hidden or a break starts (no goodbye over the game; the recorded lines take over), and with one goodbye when the game is finished. No Bye button there.
+- **Where the voice may go.** Only to an `elevenlabs.io` address (or this computer in tests). A signed-address server that answers anything else is refused. An address ending in `/voice/start` is asked with POST and a random phone number of the day (the ready lane's `voice-gate`); "too many today" and "switched off" give a calm line, not a red one.
 - **Safety.** Grown-up check before the microphone. 15 s silence = nudge, 3 nudges = goodbye, 5 min hard cap (on a timer, not on drawn pictures). Page hidden = microphone stops at once, visit closes after 20 s. Any failure = red banner + recorded lines.
 
 ## The protocol, checked on 2026-12-27

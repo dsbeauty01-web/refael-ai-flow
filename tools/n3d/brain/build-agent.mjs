@@ -28,7 +28,11 @@ check('the prompt has 4 to 6 example exchanges', said.length >= 4 && said.length
 check('examples: a reply is 1 or 2 short sentences, under 16 words', said.every(([, r]) => sent_(r) <= 2 && words(r) <= 15), said.map(([, r]) => sent_(r) + 's/' + words(r) + 'w').join(' '));
 check('examples: a reaction to [GAME] is 4 to 7 words', said.filter(([q]) => q.startsWith('[GAME]')).every(([, r]) => words(r) >= 4 && words(r) <= 7));
 check('examples: no banned word, at most one opener', said.every(([, r]) => !BAN.test(r) && (r.match(OPEN) || []).length <= 1), said.filter(([, r]) => BAN.test(r) || (r.match(OPEN) || []).length > 1).map(x => x[1]).join(' | '));
-check('the safety line is in the prompt twice (rules and final check)', (prompt.match(/tell a grown-up you trust/g) || []).length >= 2 && /# 8\. Check before every line[\s\S]*grown-up you trust/.test(prompt));
+const last = (/# 8\. The last word[\s\S]*$/.exec(prompt) || [''])[0];
+check('the last section says again who she is and every guardrail (length, truth, never negative, first name only, no links, the grown-up line, rule-breaking)', /big sister/.test(last) && /1 or 2 short sentences/.test(last) && /Not seen means not said/.test(last) && /First name only/.test(last) && /No links/.test(last) && /tell a grown-up you trust/.test(last) && /only do dance stuff/.test(last) && (prompt.match(/tell a grown-up you trust/g) || []).length >= 2);
+check('no sound word outside the owner\'s list ("Ooh" is not on it)', !/\bOoh\b/i.test(prompt) && !/\bOoh\b/i.test(JSON.stringify(A)));
+check('wrap-up questions are banned by name, with what to do instead', /Never end with a wrap-up question/.test(prompt) && /anything else\?/.test(prompt) && /End on the fact/.test(prompt));
+check('every "never say" line carries its replacement', ((/# 3\. Never say[\s\S]*?\n# 4/.exec(prompt) || [''])[0].split('\n').filter(l => l.startsWith('- '))).every(l => l.includes('->')));
 /* 5. the locked voice and the caps */
 const tts = A.agent.conversation_config.tts; check('locked voice: id, Flash v2.5, stability .65, similarity .90, speed .92', tts.voice_id === 'P6xfJudBtfcB1BM5ZWR7' && tts.model_id === 'eleven_flash_v2_5' && tts.stability === .65 && tts.similarity_boost === .9 && tts.speed === .92);
 check('the service backstop comes after the page\'s own 5-minute cap', A.agent.conversation_config.conversation.max_duration_seconds > 300 && /session: 300, silence: 15, nudges: 3/.test(brain));

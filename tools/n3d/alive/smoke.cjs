@@ -3,7 +3,7 @@ const [page, cfg, size = '1280x720', shot = ''] = process.argv.slice(2), [w, h] 
 (async () => { const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); const p = await b.newPage({ viewport: { width: w, height: h } }); const err = [];
   p.on('pageerror', e => err.push(e.message.slice(0, 160))); p.on('console', m => m.type() === 'error' && !/GL Driver/.test(m.text()) && err.push(m.text().slice(0, 160)));
   await p.route('**/npm/three@0.188.0/**', r => r.fulfill({ contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync('/dev/shm/t/package/' + r.request().url().split('three@0.188.0/')[1]) }));
-  await p.goto(`http://127.0.0.1:8978/site/${page}.html?film=1&bot=1&voice=off&c=${cfg}`); await p.waitForFunction('window.ready', null, { timeout: 90000 }).catch(() => err.push('NOT READY'));
+  await p.goto(`http://127.0.0.1:${process.env.PORT || 8978}/site/${page}.html?film=1&bot=1&voice=off&c=${cfg}`); await p.waitForFunction('window.ready', null, { timeout: 90000 }).catch(() => err.push('NOT READY'));
   await p.evaluate('begin(false)').catch(e => err.push('begin ' + e.message.slice(0, 80)));
   const r = await p.evaluate(s => { const R0 = __n.renderer.render; __n.renderer.render = () => { }; for (let i = 0; i < s * 30; i++) step(1 / 30); __n.renderer.render = R0; step(1 / 60); return [P.n, __n.MODS.length, !!window.banner && document.querySelectorAll('#nb-boot div').length]; }, 14).catch(e => 'run ' + e.message.slice(0, 100));
   if (shot) await p.screenshot({ path: shot, type: 'jpeg', quality: 80 });

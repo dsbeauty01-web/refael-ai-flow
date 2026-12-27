@@ -8,7 +8,7 @@ const [mode = 'good', CFG = 't-up', PAGE = 'play.html'] = process.argv.slice(2);
   p.on('console', m => /error/i.test(m.text()) && !/GL Driver/.test(m.text()) && console.log(m.text().slice(0, 400)));
   await p.addInitScript(() => { let s = 7; Math.random = () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; });
   await p.route('**/npm/three@0.188.0/**', r => r.fulfill({ contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync('/dev/shm/t/package/' + r.request().url().split('three@0.188.0/')[1]) }));
-  await p.goto(`http://127.0.0.1:8978/site/${PAGE}?film=1&bot=1&voice=off&c=${CFG}&wb=${mode === 'still' ? 'still' : 'good'}`);
+  await p.goto(`http://127.0.0.1:${process.env.PORT || 8978}/site/${PAGE}?film=1&bot=1&voice=off&c=${CFG}&wb=${mode === 'still' ? 'still' : 'good'}`);
   await p.waitForFunction('window.ready', null, { timeout: 90000 });
   await p.addStyleTag({ content: '*{transition:none!important}' });
   await p.evaluate('begin(false)'); await p.waitForTimeout(400);

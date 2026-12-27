@@ -139,10 +139,10 @@ export async function make(API) {
     /* C. listening */
     const Lt = !talk && S.still > .35 && O.wait.includes(pn) && !calm ? 1 : 0; if (Lt && S.L < .02) S.tiltS = -S.side; S.L = ez(S.L, Lt, Lt ? 1.5 : 3.2, dt);
     const l = S.L * O.listen * (quietPart ? .6 : 1) * (1 - les);
-    if (l > .002) { body(p, 0, .05 * l, 0, .25); hip(p, 0, -.004 * l, .010 * l); turn(p, 5, Z, .085 * l * S.tiltS); turn(p, 4, Z, .035 * l * S.tiltS); turn(p, 5, X, .02 * l);
+    if (l > .002) { body(p, 0, .05 * l, 0, .25); hip(p, 0, -.004 * l, .010 * l); turn(p, 5, Z, .11 * l * S.tiltS); turn(p, 4, Z, .04 * l * S.tiltS); turn(p, 5, X, .02 * l);
       if (restful && !quietPart) for (const j of [7, 8, 10, 11]) turn(p, j, X, -.10 * l); }
     /* A2. the lesson's own stance holds the arms out; while she is NOT showing a part they hang relaxed like the rest of the time */
-    let any = false; for (const L of [1, 0]) { S.ra[L] = ez(S.ra[L], quietPart ? 1 - lesArm(L) : 0, 4, dt); if (S.ra[L] > .002) any = true; }
+    let any = false; for (const L of [1, 0]) { S.ra[L] = ez(S.ra[L], quietPart ? 1 - lesArm(L) : top === 'watch' ? S.L : 0, 4, dt); if (S.ra[L] > .002) any = true; }
     if (any && O.rest) { const r = rest(); for (const L of [1, 0]) { const k = ss(S.ra[L]) * O.rest; if (k < .002) continue; for (let j = L ? 6 : 9, e = j + 3; j < e; j++) { getq(p, j, q1); q1.slerp(getq(r, j, q2), k); putq(p, j, q1); } const c = L ? CL : CR; p[c] = mix(p[c], r[c], k); } }
     /* B. talking hands */
     S.g = ez(S.g, restful && !calm ? O.talk * (1 - les) * (quietPart ? .85 : 1) : 0, 5, dt);

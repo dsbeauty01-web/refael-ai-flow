@@ -173,11 +173,16 @@ void main(){if(vK.x<.5){float a=texture2D(map,vU).a;gl_FragColor=vec4(vC*a,0.);}
     if (!px) return true; cam.updateMatrixWorld(); o3.setFromMatrixPosition(cam.matrixWorld); d3.set(px[0] * 2 - 1, 1 - px[1] * 2, .5).unproject(cam).sub(o3); if (d3.y > -1e-4) return false; const t = -o3.y / d3.y; if (!(t > 0 && t < 40)) return false;
     const x = o3.x + d3.x * t, z = o3.z + d3.z * t, per = Math.abs(b3.set(x, 1, z).project(cam).y - a3.set(x, 0, z).project(cam).y) / 2; if (!(per > 1e-4)) return false; A.x = x; A.z = z; A.size = px[2] / per / 1.06; return true;
   }
+  /* [cues-2 lane, 27 Dec late] a wide screen (a laptop): "pxWide" / "jamPxWide" = the friend's place there, "pxDesk" = its place in desk play (the player sits close, her camera
+     is close too). Before: the phone place was used; in her close shot that screen point has no floor behind it, so the friend fell back to a fixed spot on the floor and
+     stood large between her and the You box. With these keys a place without floor slides down to the first one that has floor. Without the keys nothing changes. */
+  const anchor0 = anchor, pxNow = () => { if (!A.px || !(X.pxWide || X.pxDesk) || innerWidth <= innerHeight) return A.px; const g = API.game, desk = g && g.st && g.st.desk; return desk && X.pxDesk || (A.jam ? X.jamPxWide : X.pxWide) || A.px; };
+  const anchorW = () => { const px = pxNow(); if (!px || px === A.px) return anchor0(px); if (anchor0(px)) return true; for (let y = px[1] + .03; y < 1; y += .03) if (anchor0([px[0], y, px[2]])) return true; return anchor0([px[0], .998, px[2]]); };
   const QP = k => { const v = (API.Q.get(k) || '').split(',').map(Number); return v.length === 3 ? v : null; };   // ?xpx=x,y,h and ?xjpx= (final dance): only for placing while testing
   const REST = () => ({ arms: [[V(.3, -1, .1), V(.2, -1, .2)], [V(-.3, -1, .1), V(-.2, -1, .2)]], feet: [V(.095, 0, 0), V(-.095, 0, 0)], hip: 1, jump: 0, lean: 0, yaw: 0, roll: 0, hyaw: 0, hpit: 0, x: 0 });
   const copyBody = f => ({ arms: f.arms.map(a => a.map(v => v.clone())), feet: f.feet.map(v => v.clone()), hip: f.hip, jump: 0, lean: f.lean, yaw: f.yaw, roll: f.roll, hyaw: f.hyaw, hpit: f.hpit, x: 0 });
   function enter(beh, o = {}) {
-    A.on = true; A.t = 0; A.beh = beh; A.leave = 0; A.grow = A.growT = 1; A.j = 0; A.jv = calm ? 0 : (o.jump ?? 1.5); A.until = o.until ?? 1e9; A.x = (o.at || AT)[0]; A.z = (o.at || AT)[1]; A.px = QA.length > 1 ? null : QP(o.jam ? 'xjpx' : 'xpx') || o.px || X.px || null; anchor(A.px); A.halo = o.halo || null;
+    A.on = true; A.t = 0; A.beh = beh; A.leave = 0; A.grow = A.growT = 1; A.j = 0; A.jv = calm ? 0 : (o.jump ?? 1.5); A.until = o.until ?? 1e9; A.x = (o.at || AT)[0]; A.z = (o.at || AT)[1]; A.px = QA.length > 1 ? null : QP(o.jam ? 'xjpx' : 'xpx') || o.px || X.px || null; A.jam = !!o.jam; anchorW(); A.halo = o.halo || null;
     FR.c.forEach((c, k) => C.U['c' + k].value.set(c)); C.show(true); if (mine) C.layers(LV() ? 1 : 2);
     const first = !A.seen, isNew = collect() && first; popId = isNew ? fid : ''; paint(); popId = '';
     /* a friend the child already knows greets differently on each visit (visit 2: party hat + a wave, 3: crown + a spin, 4: bow + hops in from the side, then round again) */
@@ -190,7 +195,7 @@ void main(){if(vK.x<.5){float a=texture2D(map,vU).a;gl_FragColor=vec4(vC*a,0.);}
   /* one picture of the friend: what its body does (I) and how it looks (env) */
   function frame(dt, live) {
     A.t += dt; A.jv -= 7.5 * dt; A.j = Math.max(0, A.j + A.jv * dt); if (A.j <= 0 && A.jv < 0) A.jv = 0; A.grow = ez(A.grow, A.growT, 5, dt);
-    anchor(A.px); if (API.clock > A.until) leave(); const o = A.beh ? A.beh(dt, live) || {} : {}; let I = o.I || REST(), dx = 0;
+    anchorW(); if (API.clock > A.until) leave(); const o = A.beh ? A.beh(dt, live) || {} : {}; let I = o.I || REST(), dx = 0;
     if (!A.plain && A.var === 0 && A.hi && A.t < 1.5) { const c = Math.sin(A.t * 12), g = -A.side; I = { ...I, arms: I.arms.slice() }; I.arms[g > 0 ? 0 : 1] = [V(g * .55, .8, .2), V(g * (.2 + .35 * c), 1, .15)]; }      // hello: a big wave with the arm on Nova's side
     if (!A.plain && A.var === 1) { if (A.t < .8) I = { ...I, yaw: (I.yaw || 0) + 2 * PI * ss(A.t / .8) }; else if (!A.spun) { A.spun = true; C.st.yaw -= 2 * PI; } }                                              // ta-da: one full spin
     if (!A.plain && A.var === 2) { dx = A.side * .4 * (1 - ss(A.t / .5)); if (!A.hop2 && A.t > .42) { A.hop2 = true; A.jv = 1.3; } }                                                                           // hops in from the side

@@ -12,6 +12,10 @@ export async function make(API) {
   const LN = Object.assign({ remind: 'a_you', gone: 'r_none', help: 'a_watch', l2: 'r_fast', win: 'c_wow', end: 'end', end0: 'u_end0' }, C.lines);
   const ez = (a, b, k, d) => a + (b - a) * (1 - Math.exp(-k * d)), calm = matchMedia('(prefers-reduced-motion: reduce)').matches, STILL = API.BOT && Q.get('wb') === 'still';
   const S = { on: false, e: 0, rate: 0, level: 0, charge: 0, moved: 0, t: 0, idle: 0, desk: false, pts: 0, result: null, shown: 0 }; window.ENERGY = S;
+  /* [cues-2 lane, 27 Dec late] with the cue add-on on the page ("cues" in the page json; "energy": {"beat": false} turns it off): a full level waits for the next beat of the
+     music, so the level-up lands ON the beat with the closing ring of the cue kit (at most 1.2 s); a player who moves softly (seen moving, but under the bar that fills)
+     gets the event near {part: 'energy'} = "you're moving, more!" (never a verdict). API.energy = this state (live = the movement now, 0..1 of full speed; due; of). */
+  const CUE = !!CFG.cues && C.beat !== false, SOFT0 = C.soft ?? .17, SOFTSEC = C.softSec ?? 2.5, SOFTGAP = C.softGap ?? 7; let lastB = 0, softAt = -99; API.energy = S; S.of = C.levels; S.due = 0; S.live = 0; S.soft = 0;
 
   /* ---------- seeing ---------- */
   const JP = [0, 11, 12, 13, 14, 15, 16], F = {}, SL = {}; let lastK = null, lastT = 0, hipT = 0, prevSm = null, seenUp = 0, seenDuck = 0, lean0 = 0, lean1 = 0;
@@ -67,7 +71,7 @@ export async function make(API) {
     if (!API.talking) { if (n === 1) { const k = seenUp > .55 ? 'r_high' : seenDuck > .6 ? 'r_low' : lean1 - lean0 > .4 ? 'r_lean' : ''; if (k && API.LINES[k]) API.say(k); } else line(LN.l2); }
   }
   function* step() {
-    Object.assign(S, { on: true, level: 0, charge: 0, moved: 0, t: 0, idle: 0, result: null, e: 0, helped: 0, reminded: 0 }); seenUp = seenDuck = 0; lean0 = lean1 = 0; stars.forEach(s => s.classList.remove('pop')); res.style.opacity = 0; paint();
+    Object.assign(S, { on: true, level: 0, charge: 0, moved: 0, t: 0, idle: 0, result: null, e: 0, helped: 0, reminded: 0, due: 0, soft: 0 }); seenUp = seenDuck = 0; lean0 = lean1 = 0; stars.forEach(s => s.classList.remove('pop')); res.style.opacity = 0; paint();
     API.P('dance', 1); API.shot = 'dance'; API.play(); API.go(API.mover('groove'), .4); API.smile = .8; API.big('MOVE!', '#ffd23f', 1.4); text('Move your body. Fill the light, 3 stars!', 6); API.fire('step', { id: 'level 1', i: 0, of: N });
     let said = 0, lastWord = 0, lastLevel = 0, nudges = 0;
     while (S.level < N && S.t < C.max && S.idle < C.moveon) {
@@ -103,7 +107,11 @@ export async function make(API) {
       S.rate = S.on && pl.seen ? Math.pow(clamp((S.e * gain - e0) / (C.e1 - e0)), 1.5) : 0;
       if (S.on) { S.t += dt; const mv = S.rate > .15; if (mv) { S.moved += dt; S.idle = Math.max(0, S.idle - 2 * dt); /* a short twitch does not count as an answer to her invitation */ S.charge += S.rate * dt / C.fill; API.gold = Math.max(API.gold, .25 * S.charge); } else { S.idle += dt; S.charge = Math.max(0, S.charge - dt / C.drain); }
         seenUp = Math.max(seenUp, (sm.arms[0][0][1] + sm.arms[0][1][1]) / 2, (sm.arms[1][0][1] + sm.arms[1][1][1]) / 2); seenDuck = Math.max(seenDuck, sm.duck); lean0 = Math.min(lean0, sm.lean); lean1 = Math.max(lean1, sm.lean);
-        if (S.charge >= 1 && S.level < N) levelUp(); paint(); }
+        if (!CUE) { if (S.charge >= 1 && S.level < N) levelUp(); }
+        else if ((S.charge >= 1 || S.due) && S.level < N) { S.charge = 1; if (!S.due) S.due = API.clock; const b = API.beat(); if (Math.floor(b) !== Math.floor(lastB) || API.clock - S.due > 1.2) { S.due = 0; levelUp(); } }
+        paint(); }
+      lastB = API.beat(); S.live = pl.seen ? clamp(S.e * gain / C.e1) : 0;
+      if (CUE && S.on && pl.seen && S.level < N) { if (S.rate <= .15 && S.e * gain > SOFT0) S.soft += dt; else S.soft = Math.max(0, S.soft - dt); if (S.soft > SOFTSEC && API.clock - softAt > SOFTGAP) { softAt = API.clock; S.soft = 0; API.fire('near', { part: 'energy', live: +S.live.toFixed(2) }); } } else S.soft = 0;
       en.style.opacity = S.on || (part.n === 'dance' && S.level >= N) ? 1 : 0; note.style.opacity = API.clock < noteT ? 1 : 0;
     }
   };

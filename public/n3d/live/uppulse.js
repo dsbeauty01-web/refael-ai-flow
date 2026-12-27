@@ -43,7 +43,7 @@ export function signals(y) {
 }
 
 export function makeUpPulse(X) {
-  const { B: BONE, MV, hip, turn, scene, cam, pl, part, P, say, snd, burst, go, $, CFG, dance, blend, blendArms } = X;
+  const { B: BONE, MV, hip, turn, scene, cam, pl, part, P, say: say0, snd, burst, go, $, CFG, dance, blend, blendArms } = X;
   const W = CFG.uppulse, BOT = Q.get('wb') || 'good', KID = (W.mode || 'kid') === 'kid';
   const M = W[KID ? 'kid' : 'pro'], CT = 60 / M.tempo, SIZE = M.size;            // seconds per count, how big she moves
   const WIN = M.window * 360, DOWN = 110, LATB = (W.latency ?? .1) / CT;         // degrees of a count; camera lateness in counts
@@ -54,6 +54,23 @@ export function makeUpPulse(X) {
   const kit = W.cues === 2 ? makeNovaCues(X, W.cue) : null, C2 = !!kit, BLIND = W.blindAfter || 25;
   if (W.cues === 2 && !kit) console.warn('uppulse: cues 2 needs the standard skeleton, old lights are used');
   if (C2) CFG.fx = Object.assign({ pop: .3 }, CFG.fx);                    // the light-effects add-on keeps its sparks, its pop on the lifted part gets quiet: the band itself answers
+  /* [cues-2 lane, 27 Dec late] THE SIGNS SPEAK: a six year old cannot read them, so every honest sign has her recorded line (voice-up, u_s*; made by tools/n3d/cues2/voice).
+     One mouth: a sign line starts only when she is silent, and her next game line waits until it has ended (say() below). Said when the sign appears;
+     the "I can't see you" kinds come again while she waits (14 s, then 18 s apart, three times at most), the others once a game (knees twice). Settings: "uppulse": {"signVoice": false} = text only, as before. */
+  const SVO = { finger: 'u_sFinger', nobody: 'u_sNobody', dark: 'u_sDark', close: 'u_sClose', far: 'u_sFar', knees: 'u_sKnees', desk: 'u_sTop', blind: 'u_sAlong' };
+  const SV = { on: C2 && W.signVoice !== false, until: -9, quiet: -9, last: -9, n: {}, at: {}, cur: '', defer: null, log: [] }; window.SIGNV = SV;
+  const sLine = k => SV.on && SVO[k] && X.LINES[SVO[k]] ? SVO[k] : '';
+  const say = n => { const l = X.LINES[n], d = l ? l.d : 0; if (!SV.on || SV.until <= X.clock) { SV.quiet = X.clock + d + .3; return say0(n); } const w = SV.until - X.clock + .1; SV.defer = { n, at: X.clock + w }; SV.quiet = X.clock + w + d + .3; return w + d; };
+  function signVoice(k) {
+    if (!SV.on) return; const t = X.clock;
+    if (SV.defer && t >= SV.defer.at) { const n = SV.defer.n; SV.defer = null; say0(n); }
+    const ln = k && SVO[k]; if (!ln) return;
+    if (!X.LINES[ln]) { if (!SV.miss) { SV.miss = true; redBanner('Sign voice line missing: ' + ln + ' (the signs are text only)'); } return; }
+    const n = SV.n[k] || 0, again = k === 'nobody' || k === 'dark' || k === 'close' ? n < 3 && t - SV.at[k] > 10 + 4 * n : k === 'knees' ? n < 2 && t - SV.at[k] > 30 : false;
+    if (n && !again || SV.defer || X.talking || t < SV.quiet || t - SV.last < 6) return;
+    const d = say0(ln); SV.n[k] = n + 1; SV.at[k] = SV.last = t; SV.cur = k; SV.until = t + d + .25; SV.log.push([+t.toFixed(2), k, ln]); note('says ' + k);
+  }
+  function redBanner(msg) { let b = document.getElementById('xerr'); if (!b) { b = document.createElement('div'); b.id = 'xerr'; b.setAttribute('role', 'alert'); b.style.cssText = 'position:fixed;left:8px;right:8px;top:8px;z-index:99;background:#c81e3a;color:#fff;font:700 14px/1.3 system-ui,sans-serif;padding:10px 14px;border-radius:12px;text-align:center'; document.body.appendChild(b); } b.textContent = msg; }
   /* her framing with cues 2: a little higher on a phone (the You box is bigger), to the left on a wide screen (the You box stands beside her), closer in desk play */
   const SH = CFG.shots, SW = CFG.shotsWide;
   if (C2 && SH && SH.teach) { SH.teachC = [SH.teach[0], SH.teach[1] + 250, SH.teach[2], SH.teach[3]]; SH.jamC = SH.jam || SH.teach; SH.deskC = SH.teachC; }
@@ -283,7 +300,7 @@ export function makeUpPulse(X) {
     let t = X.clock, gap = 1.2, n = 0; const t0 = X.clock;
     while (!here() && !st.skip) {
       if (C2 && X.clock - t0 > BLIND) { st.blind = true; note('blind'); return; }                         // nobody is left waiting for ever: she goes on, honestly ("I can't see you, dance along")
-      if (X.clock - t > gap) { if (!C2 || st.why !== 'dark') say('u_back'); t = X.clock; gap = Math.min(20, 9 + n++ * 4); } st.away += .05; yield .05; }
+      if (X.clock - t > gap) { if (!C2 || st.why !== 'dark' && !sLine(st.why || 'nobody')) say('u_back'); t = X.clock; gap = Math.min(20, 9 + n++ * 4); } st.away += .05; yield .05; }
   }
   const big = (t, c, d) => { X.big(t, c, d); if (t.length > 6) $('big').style.fontSize = 'clamp(26px,9vw,72px)'; };
   const log = (...a) => (window.STEPS = window.STEPS || []).push(a);
@@ -635,7 +652,7 @@ export function makeUpPulse(X) {
     if (!pl.seen || !pl.pts) return luma < (W.darkBelow || 42) ? 'dark' : 'nobody';
     if (!seenY) return luma < (W.darkBelow || 42) ? 'dark' : 'close';
     if (swS && swS < (W.farBelow || .046)) return 'far';                    // the engine's ruler stops at .04 of the picture height
-    if (st.desk) return X.clock - (api.deskT || (api.deskT = X.clock)) < (W.deskSign || 7) ? 'desk' : '';   // said once, then it goes: it must not sit on the player's chest
+    if (st.desk) { const dT = X.clock - (api.deskT || (api.deskT = X.clock)); return dT < (W.deskSign || 7) || sLine('desk') && dT < 20 && (!SV.n.desk || SV.cur === 'desk' && X.clock < SV.until) ? 'desk' : ''; }   /* [cues-2] it stays until its line was spoken (at most 20 s) */   // said once, then it goes: it must not sit on the player's chest
     const t = st.task; if (t && !st.jam && t.parts !== 'all' && t.parts.includes('knees') && !(okS[25] && okS[26] && pl.pts[25].y < 1 && pl.pts[26].y < 1)) return 'knees';
     return '';
   }
@@ -644,7 +661,7 @@ export function makeUpPulse(X) {
     if (w !== whyC) { whyC = w; whyT = X.clock; }
     const hold = w === 'desk' || w === 'finger' || w === 'blind' ? .2 : 1.2;                                      // a blink of the tracker is not a sign
     const now = X.clock - whyT >= (w ? hold : .4) ? w : shown;
-    if (now === shown) return; const was = shown; shown = st.why = now || '';
+    signVoice(shown); if (now === shown) return; const was = shown; shown = st.why = now || '';
     sgE.hidden = !shown; sgE.textContent = SIGN[shown] || ''; sgE.className = shown === 'desk' ? 'calm' : '';
     const pt = k => k === 'knees' ? 'knees' : 'body';
     const hard = k => !!k && k !== 'desk' && k !== 'far'; if (hard(was) && !(hard(shown) && pt(was) === pt(shown))) X.fire('found', { part: pt(was) }); if (hard(shown) && !(hard(was) && pt(was) === pt(shown))) X.fire('lost', { part: pt(shown), why: shown }); if (shown) note('sign ' + shown);
@@ -731,7 +748,7 @@ body.uc2 #uui{justify-content:flex-start;gap:14px;bottom:max(18px,3vh)}body.uc2 
       ui.hidden = pick.hidden = later.hidden = true; $('you').classList.remove('ubig', 'uhide'); $('you').style.boxShadow = '';
       api.deskShot = undefined; api.backT = 0; api.deskT = 0; fr.on = false; for (const k in KS) delete KS[k];
       window.STEPS = []; window.NOTES = []; delete window.JAM; window.COUNTS = []; delete window.UP;
-      for (const k in turnOf) delete turnOf[k]; for (const k in said) delete said[k];
+      for (const k in turnOf) delete turnOf[k]; for (const k in said) delete said[k]; Object.assign(SV, { until: -9, quiet: -9, last: -9, n: {}, at: {}, cur: '', defer: null, log: [], miss: false });
     },
     input() { if (pl.src === 'bot') botIn(); },
     before(dt) {

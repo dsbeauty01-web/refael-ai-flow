@@ -349,7 +349,15 @@
   "u_jamSoft",
   "u_end",
   "u_end0",
-  "u_back"
+  "u_back",
+  "u_sNobody",
+  "u_sDark",
+  "u_sClose",
+  "u_sFar",
+  "u_sAlong",
+  "u_sKnees",
+  "u_sFinger",
+  "u_sTop"
  ],
  "motions": true,
  "shape": {

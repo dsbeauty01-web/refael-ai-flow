@@ -82,3 +82,19 @@ All of it is switched on by page-json keys (on in t-wave, t-freeze, t-energy). P
   It adds to the bones and the face after the pose, like alive.js; no draw calls, no voice lines.
 - `fx.js`: new setting `"fx": {"pop": 0..1}` = how strong its own pop on a lifted body part is (1 = as before). A game with the cue kit sets .3 itself (the band answers; the sparks stay).
 - Test handle: set `window.CUE = {}` before the game starts and the kit writes every light's place there each picture (`CUE.nova` screen pixels, `CUE.you` You-box pixels, `CUE.flash`).
+## cues.js: the cue language for Freeze and Energy; the signs speak (27 Dec 2026, late, cues-2 lane)
+- `cues.js` (`"mods": [..., "react", "cues", ...]`, `"cues": {"game": "freeze" | "energy"}`): the Up Groove You box (big, follows the player in any camera shape) and the
+  cue kit's bands on the player's own body and on Nova, for the two games without a game file. Freeze: dance bands, three dots + one closing ring that lands on "Freeze!",
+  thin calm bands in the hold, a gold band on a part that moves, green burst + YOU HELD IT on the judge's answer. Energy: bands on shoulders and hands that grow with the
+  player's own movement, a gold glow that grows with the meter, the meter beside the You box, the closing ring before a level and the level-up ON the beat, MORE! for a soft mover.
+  It judges nothing: the freeze judge stays in engine.js (`"freeze"`), the meter in energy.js. Settings: `signVoice` (false = text only), `voice` (folder of the sign lines),
+  `move0`, `move1` (hold light: starts at half the judge's bar, full at the bar), `ring` (part of a level from which the ring shows). Debug: `window.CUES2`.
+- Events it fires: `cue {part, parts, at, mode}`, `lost {part: 'body', why}`, `found {part}`, and `say {n, t, d, by: 'sign'}` for a spoken sign.
+- energy.js with `cues` on the page: a full level waits for the next beat (at most 1.2 s), `near {part: 'energy'}` for a soft mover, `API.energy` = its state (`live`, `due`, `of`).
+  `"energy": {"beat": false}` = as before.
+- The signs speak: `voice-up/u_sNobody, u_sDark, u_sClose, u_sFar, u_sAlong, u_sKnees, u_sFinger, u_sTop, u_sMore` (made by `tools/n3d/cues2/voice`, each read back by Whisper).
+  Up Groove says them itself (`"uppulse": {"signVoice": false}` = text only); a page with a `"say"` list must name them. One mouth: a sign line starts only when she is
+  silent; in Up Groove her next game line waits for it, in cues.js a game line that starts cuts it.
+- cuekit.js: the head's ring is a flat halo (a full circle covered her face on a wide screen); new, optional: the sixth part `hands`, `S.calm`, `S.aura`, `S.rise` on her, `youFrame()`.
+- extra.js: `"pxWide"`, `"jamPxWide"`, `"pxDesk"` = the friend's place on a wide screen / in desk play (before: hidden behind the You box, or large between her and the box).
+- Tests: `tools/n3d/cues2/a.cjs stills|signs` (Up Groove), `tools/n3d/cues2/lab2.cjs shots|timing|fall|perf|clip freeze|energy` (drawn pretend players), `sheet2.py`.

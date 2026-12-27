@@ -49,7 +49,11 @@ lift, soft brows and a small smile on near, joy that grows with the streak, a le
 | Knees cut off | "I can't see your knees. Take a small step back!" | normal | playable: no knee bands on the player, the lift is read from the hips |
 | Too far (shoulders under 4.6% of the picture) | "You're far away. Come a little closer!" | normal | playable |
 | Slow phone | nothing changes on screen | normal | playable: same judging (even grid), the two small lamps on her body are off at level 2 |
-Signs are marked text, not her voice: there are no recorded lines for them (QUESTION for the owner: record them?).
+The signs SPEAK (27 Dec, late): a six year old cannot read them. Lines in `live/voice-up/`: `u_sFinger, u_sNobody, u_sDark, u_sClose, u_sFar, u_sKnees, u_sTop` (top half),
+`u_sAlong` (the dance-along after 25 s), `u_sMore` (Energy). Rules: said when the sign appears; only when she is silent; her next game line waits until it has ended
+(Up Groove) or the sign line waits for a quiet stretch of the script (Freeze, Energy); "I can't see you / too dark / too close" come again while she waits (14 s, then 18 s
+later, three times at most), the others once a game; a missing line = a red banner, never a silent text. Made with the free local pipeline, each read back by Whisper
+(`tools/n3d/cues2/voice`). Nothing in them is negative. Check: `tools/n3d/cues2/a.cjs signs` (every fallback: which sign, which line, no two lines at once).
 
 ## Test recipe (no person needed)
 ```
@@ -67,7 +71,27 @@ ring within 1 picture of the click · flash in the decision's picture · every f
 The pretend player is drawn (head, shirt, legs) from the same points the tracker gets, and the lab measures against the DRAWN body through
 the place where the game really put the camera picture, so a wrong crop, mirror or zoom shows up as distance.
 
-## For the other games (wave, freeze, energy)
+## Freeze and Energy speak the same language (`live/mods/cues.js`, 27 Dec late)
+A sixth part, `hands` (a band on each wrist), and two quiet states were added to the kit; nothing else is new.
+| Moment | On the player's own body (You box) and on Nova | Word in the box |
+|---|---|---|
+| Freeze: dance | gold bands on knees, hips, shoulders, hands, beating | DANCE! |
+| Freeze: count-down | three dots fill on the last three counts (two soft ticks); one ring closes on the belt (at a desk: the shoulders) and lands on "Freeze!" | |
+| Freeze: the moment | the ring pops white, the third dot is the stop square, her "Freeze!" | FREEZE! |
+| Freeze: hold | thin ice-white bands = still. A part that moves gets its gold band back, bigger the more it moves, with a dashed ripple; calm again .4 s after it stops | HOLD STILL + a bar that fills to the end |
+| Freeze: held | every band jumps green, one burst and one tick mark, in the picture of the judge's answer | YOU HELD IT! |
+| Freeze: moved | a dashed ripple on the part that moved most (the "almost" of the kit), no colour, no cross | SO CLOSE! |
+| Energy: moving | gold bands on shoulders and hands that grow with the player's movement in the same camera picture; a gold glow around the body grows with the meter | three stars + YOUR ENERGY |
+| Energy: nearly a level | from 72% of a level the ring closes on the shoulders on every beat | |
+| Energy: level-up | waits for the next beat (at most 1.2 s), then green burst, tick mark, the star pops | LEVEL 1! / FULL POWER! |
+| Energy: soft mover | seen moving, but under the bar that fills, for 2.5 s: dashed ripple, once the line "I see you moving! Give me a little more!" | MORE! |
+The hold light uses the judge's own measure (how far a point travels, in shoulder widths, over the last .4 s) and starts at HALF the judge's bar, so it can only
+show where the judge could also say "moved", and a still player sees no light (bench: `games/bench.cjs freeze` prints `hold-light` for every hold).
+The meter of Energy stands beside the You box (it was at the far left of the screen, next to nothing of the player).
+Calm colour: ice white (#e6f5ff). It is not an action colour; gold stays the only one, green still only means "counted".
+Test: `tools/n3d/cues2/lab2.cjs` (drawn pretend players that dance, stop and hold; the same distance measure; timing; fallbacks; cost; clips), tables in `tools/n3d/cues2/README.md`.
+
+## For the other games (wave)
 Import `cuekit.js`, hand it a state every picture (`{t, b, parts, rings, done, cue, hit, near}`), fire the events above, list `react` after `alive`.
 Give every cue a body part and a click. If a cue has no body part the camera can name, redesign the cue (skill movement-tracking, rule 7).
 Sources: skills game-cues-lights, game-vfx-juice, movement-tracking, performance-feedback-ai, lexi-ux-patterns; osu! hit circle (approach ring);

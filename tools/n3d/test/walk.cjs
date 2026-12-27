@@ -10,7 +10,7 @@ try { if (fs.readFileSync((process.env.TMPDIR || '/dev/shm/tmp-qa') + '/walk-ski
 const game = GAME[c] || 'any', tag = `${c}-${size}-${scene}`; let n = 0; const shots = [];
 const S = P => ({ P, p: P.p,
   go: (sec, dt) => P.p.evaluate(([s, d]) => QA.run(s, d || 1 / 30), [sec, dt]),
-  until: (f, max = 400) => P.p.evaluate(([f, m]) => QA.until(f, m), [f, max]),
+  until: (f, max = 400) => P.p.evaluate(([f, m]) => QA.until(f, m), [typeof f === 'function' ? '(' + f.toString() + ')()' : f, max]),
   async shot(label = '') { const i = await P.p.evaluate('[QA.t, P.n]'), f = `${DIR}/${tag}-${String(n++).padStart(2, '0')}-${Math.round(i[0])}s-${i[1]}${label ? '-' + label : ''}.jpg`; await L.still(P, f); shots.push(f); return f; },
   async film(sec, every, label) { const end = (await P.p.evaluate('QA.t')) + sec; while ((await P.p.evaluate('QA.t')) < end - 1e-3 && (await P.p.evaluate('P.n')) !== 'done') { await this.go(every); await this.shot(label); } },
   click: sel => P.p.evaluate(s => { const e = document.querySelector(s); if (!e) return 'no ' + s; const st = getComputedStyle(e); if (e.hidden || e.disabled || st.display === 'none' || (e.parentNode && e.parentNode.hidden)) return 'hidden ' + s; e.click(); return 'ok'; }, sel),
@@ -70,8 +70,8 @@ const SCENES = {
   /* every chat button, a still after each, in the middle of the game */
   async chatall() { const P = await L.open({ c, size, bot: false, port }), s = S(P), res = []; await L.begin(P); await cam(P, 'good'); await s.go(c === 'home' ? 6 : 14); await s.click('#copen'); await s.go(.2); await s.shot('chat-open'); res.push(['open', (await s.info()).covers]);
     const btns = await P.p.evaluate(() => [...document.querySelectorAll('#cq button')].map(b => b.dataset.i)); await P.p.evaluate(() => { window.__doorGo = u => { window.WENT = (window.WENT || '') + ' ' + u; }; });
-    for (const b of btns) { await s.click(`#cq button[data-i=${b}]`); await s.go(.5); const f = await s.shot('chat-' + b), i = await s.info(); res.push([b, (await P.p.evaluate('CHAT.lines.slice(-1)[0]')), i.covers.filter(k => /cbox|face/.test(k))]); await s.go(4); }
-    for (const t of ['hello nova', 'i dont get it', 'faster!!', 'מה עושים', 'bye', 'asdf', 'up', '<b>x</b>']) { await P.p.fill('#cin', t); await s.click('#csend'); await s.go(.4); res.push(['typed ' + t, await P.p.evaluate('CHAT.lines.slice(-1)[0]')]); await s.go(3); } await s.shot('chat-typed'); await s.go(6); await s.shot('later');
+    for (const b of btns) { if (await P.p.evaluate('cbox.hidden')) await s.click('#copen'); await s.click(`#cq button[data-i=${b}]`); await s.go(.5); const f = await s.shot('chat-' + b), i = await s.info(); res.push([b, (await P.p.evaluate('CHAT.lines.slice(-1)[0]')), i.covers.filter(k => /cbox|face/.test(k))]); await s.go(4); }
+    for (const t of ['hello nova', 'i dont get it', 'faster!!', 'מה עושים', 'bye', 'asdf', 'up', '<b>x</b>']) { if (await P.p.evaluate('P.n === "done" || cbox.hidden')) break; await P.p.fill('#cin', t); await s.click('#csend'); await s.go(.4); res.push(['typed ' + t, await P.p.evaluate('CHAT.lines.slice(-1)[0]')]); await s.go(3); } await s.shot('chat-typed'); await s.go(6); await s.shot('later');
     await end(P, { chatRuns: res, went: await P.p.evaluate('window.WENT || ""') }); },
   /* the camera is refused: the page's own camera call fails. What does the child see? */
   async nocam() { const P = await L.open({ c, size, bot: false, port, args: ['--use-fake-device-for-media-stream', '--deny-permission-prompts'] }), s = S(P); await s.shot('start-screen'); await P.p.evaluate(() => { begin(true); }); await P.p.waitForTimeout(2500); const a = await P.p.evaluate(() => ({ started: __n.api.started, src: __n.pl.src, go: !document.getElementById('go').hidden, cam: document.getElementById('cam').textContent }));

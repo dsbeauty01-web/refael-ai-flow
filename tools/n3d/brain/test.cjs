@@ -24,7 +24,7 @@ function inject() {
 }
 async function open(name, { profile, brain = {}, flags = [], page = 'talk2', mutate, realMic, init } = {}) {
   const dir = profile || fs.mkdtempSync(path.join(TMP, 'brain-prof-'));
-  const ctx = await chromium.launchPersistentContext(dir, { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', ...flags], viewport: { width: 390, height: 760 }, deviceScaleFactor: 1, permissions: realMic ? ['microphone'] : [] });
+  const ctx = await chromium.launchPersistentContext(dir, { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', ...flags], viewport: { width: 390, height: +(process.env.VH || 844) }, deviceScaleFactor: 1, permissions: realMic ? ['microphone'] : [] });
   LIVE.push(() => ctx.close()); const p = ctx.pages()[0] || await ctx.newPage(), errs = []; p.setDefaultTimeout(300000); p.on('pageerror', e => { errs.push(e.message); say('  PAGE ERROR', e.message, (e.stack || '').split('\n').slice(0, 3).join(' | ')); });
   if (realMic) await ctx.addInitScript(() => { window.__realMic = 1; }); if (init) await ctx.addInitScript(init); await ctx.addInitScript(inject);
   await p.route('**/npm/three@0.188.0/**', r => r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync('/dev/shm/t/package/' + r.request().url().split('three@0.188.0/')[1]) }));

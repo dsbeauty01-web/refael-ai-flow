@@ -56,6 +56,5 @@ Cut made: her head and hair no longer go into the shadow pass (`look.headShadow:
 
 Still weak
 - 222,000 triangles is still heavy for a cheap phone; t-wave with the furry "you" animal draws 350,000. The real cut is a lighter model. The engine itself drops the shadow on slow phones (level 2: 130,000 on t-up).
-- Speed was not measured on a phone. The times above come from a busy shared computer.
-- Streaks of 8 and 16 on t-wave and the hand-fired shots were made on a standing pose, not in play.
+- Speed was not measured on a phone. The times above come from a busy shared computer. Streaks of 8 and 16 on t-wave and the hand-fired shots were made on a standing pose, not in play.
 - The big word ("91 LIFTS!") sits over her raised hands at the win. That is the game's own text, not the effects.

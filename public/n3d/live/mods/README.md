@@ -98,3 +98,10 @@ All of it is switched on by page-json keys (on in t-wave, t-freeze, t-energy). P
 - cuekit.js: the head's ring is a flat halo (a full circle covered her face on a wide screen); new, optional: the sixth part `hands`, `S.calm`, `S.aura`, `S.rise` on her, `youFrame()`.
 - extra.js: `"pxWide"`, `"jamPxWide"`, `"pxDesk"` = the friend's place on a wide screen / in desk play (before: hidden behind the You box, or large between her and the box).
 - Tests: `tools/n3d/cues2/a.cjs stills|signs` (Up Groove), `tools/n3d/cues2/lab2.cjs shots|timing|fall|perf|clip freeze|energy` (drawn pretend players), `sheet2.py`.
+
+## One mouth, pause, truth (27 Dec 2026, fix lane; details: `tools/n3d/fix/README.md`)
+- `API.say(name, priority = 1, extra)`: the ONLY way her voice starts. A new line waits for the one before (returns wait + length). priority 2 = cannot wait (fades the old line),
+  priority 0 = only into a free mouth (returns 0 when not said). `extra`: `{free: true}` (a sign: only into a free mouth, never cut), `{t, m, d, buf, by}` (a line of your own folder: you
+  give text, mouth cues, length and the decoded sound; no bubble), `{buf}` (your own sound for a line that is in LINES). `API.shh()` fades the line and forgets what waits.
+- New events: `saycut {n, at}`, `pause {}`, `resume {}` (hidden tab), `camlost {}`. `say` now carries `by` ('chat', 'sign' or nothing). `held` carries `danced`.
+- `API.away` = 1 or 2 while the page is paused. Do not start sounds of your own with `createBufferSource` for her voice: it would be a second mouth.

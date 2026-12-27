@@ -21,7 +21,6 @@ Bench: 36 pretend players through the page's real camera path (real MediaPipe po
 | Child, small moves (half size) | 0, 2, 12 | 9 / 3 / 0, 30 |
 | Child, dim room (tracker unsure) | 7, 30, 5 | 8 / 2 / 1, 39 |
 Usual time for one round: before 10 to 24 s (many never ended), after 7 to 12 s. Nobody needs NEXT any more.
-
 ## Must NOT pass
 | Player | BEFORE: rounds passed by mistake, game length | AFTER: rounds passed by mistake, game length |
 |---|---|---|

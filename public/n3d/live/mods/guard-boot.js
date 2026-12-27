@@ -20,11 +20,14 @@
   var NB = window.NovaBoot = { show: show, seen: [], off: false, file: file, short: short };
   addEventListener('error', function (e) {
     var t = e.target;
-    if (t && t !== window && t.tagName) show('A file did not load: ' + file(t.src || t.href || t.tagName));
-    else show('Nova could not start: ' + short(e.error || e.message));
+    if (t && t !== window && t.tagName) show(t.tagName === 'SCRIPT' ? 'A code file did not load, or was changed: ' + file(t.src) + ' (or a library it uses)' : 'A file did not load: ' + file(t.src || t.href || t.tagName));
+    else if (e.error || !/^Script error/.test(e.message || '')) show('Nova could not start: ' + short(e.error || e.message));
+    else if (!count) show('Nova could not start. A file is missing, or the internet is off.');
   }, true);
   addEventListener('unhandledrejection', function (e) { show('Nova could not start: ' + short(e.reason)); });
   document.addEventListener('securitypolicyviolation', function (e) { show('Blocked by the safety rules: ' + (file(e.blockedURI) || e.violatedDirective)); });
+  /* a file the page asks for while loading and does not get: name it (the answer itself is passed on untouched) */
+  var f0 = window.fetch; if (f0) window.fetch = function (u) { var n = file(u && u.url || u); return f0.apply(this, arguments).then(function (r) { if (!r.ok) show('A file is missing: ' + n + ' (' + r.status + ')'); return r; }, function (e) { show('A file did not load. Is the internet on? (' + n + ')'); throw e; }); };
   /* the engine catches its own load failure and only changes the button text: say why, in red */
   var ce = console.error; console.error = function () { if (!window.ready) last = arguments[0]; return ce.apply(console, arguments); };
   addEventListener('DOMContentLoaded', function () {

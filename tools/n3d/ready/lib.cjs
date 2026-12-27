@@ -1,5 +1,6 @@
 // Shared helpers for the READY lane tests (Playwright, software GL). PORT = test server port (default 8985).
-const { chromium } = require('/opt/npm-tools/node_modules/playwright'), fs = require('fs'), path = require('path');
+process.env.TMPDIR = process.env.TMPDIR || '/dev/shm/tmp';   /* the main disk is full: browser profiles go to memory */
+const { chromium } = require('/opt/npm-tools/node_modules/playwright'), fs = require('fs'), path = require('path'); fs.mkdirSync(process.env.TMPDIR, { recursive: true });
 const PORT = process.env.PORT || 8985, OUT = process.env.OUT || '/dev/shm/out/ready', PINS = require('./pins.cjs');
 const THREE = process.env.THREE_DIR || '/dev/shm/t/package/', MP = process.env.MP_DIR || '/dev/shm/ready-node/package/';
 const TYPE = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json' };
@@ -11,6 +12,7 @@ async function open(c, o = {}) {
   const { film = true, bot = true, cam = false, deny = false, extra = '', w = 390, h = 844 } = o;
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', ...(cam ? ['--use-fake-device-for-media-stream', deny ? '--deny-permission-prompts' : '--use-fake-ui-for-media-stream'] : [])] });
   const ctx = await b.newContext({ viewport: { width: w, height: h }, permissions: cam && !deny ? ['camera', 'microphone'] : [] });
+  BROWSERS.push(b); ctx.setDefaultTimeout(300000); ctx.setDefaultNavigationTimeout(300000);
   const p = await ctx.newPage(), log = { errors: [], console: [], req: [], ws: [] };
   p.on('pageerror', e => log.errors.push(e.message.slice(0, 300)));
   p.on('console', m => { if (m.type() === 'error' && !/GL Driver|GPU stall/.test(m.text())) log.console.push(m.text().slice(0, 300)); });
@@ -33,8 +35,9 @@ async function open(c, o = {}) {
   if (o.wait !== false) await until(p, 'window.ready === true', 300000);
   return { b, p, log, ctx };
 }
+const BROWSERS = [], closeAll = async () => { for (const b of BROWSERS.splice(0)) await b.close().catch(() => { }); };
 const shot = (p, name) => p.screenshot({ path: `${OUT}/shots/${name}.png` }).then(() => `${OUT}/shots/${name}.png`);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 // wait for a condition without eval inside the page (works under the safety policy)
 async function until(p, expr, ms = 60000, every = 150) { const t = Date.now(); for (;;) { if (await p.evaluate(expr)) return true; if (Date.now() - t > ms) throw new Error('timeout waiting for ' + expr); await sleep(every); } }
-module.exports = { open, shot, sleep, until, OUT, PORT, fs, PINS };
+module.exports = { open, shot, sleep, until, closeAll, OUT, PORT, fs, PINS };

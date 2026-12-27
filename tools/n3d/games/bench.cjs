@@ -1,11 +1,12 @@
 // Games bench: pretend players in front of the camera, pushed through the page's real camera path. Wave, Freeze, Energy.
 //   NODE_PATH=/opt/npm-tools/node_modules PORT=8983 node bench.cjs <wave|freeze|energy> [part of a player's name ...] [--md out.md] [--json out.json]
 //   --old <git commit>: judge with the engine, game files and page json of that commit (the "before" table)
-//   --shots <folder>: one still of every player near the end      --size 1280x720 (default 390x844)
+//   --shots <folder>: one still of every player near the end      --size 1280x720 (default 390x844)      --at 12,30 [--stop]: stills at these game seconds
 // Players are in PLAYERS below (kind: yes = must get through / get the reward, no = must not). Page side: bench_page.js. Points: lm/ (lm_bake.py).
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const HERE = __dirname, argv = process.argv.slice(2), flag = n => { const i = argv.indexOf('--' + n); return i < 0 ? null : argv.splice(i, 2)[1]; };
 const OLD = flag('old'), MD = flag('md'), JS = flag('json'), SHOTS = flag('shots'), [VW, VH] = (flag('size') || '390x844').split('x').map(Number), CAP = +(flag('cap') || 600);
+const AT = (flag('at') || '').split(',').filter(Boolean).map(Number), STOP = argv.includes('--stop') && argv.splice(argv.indexOf('--stop'), 1);   // --at 12,30 = stills at these game seconds (to --shots); --stop = end the run after the last still
 const GAME = argv.shift() || 'wave', PORT = process.env.PORT || 8983, CFG = process.env.CFG || { wave: 't-wave', freeze: 't-freeze', energy: 't-energy' }[GAME], PAGE = process.env.PAGE || 'play.html';
 const old = f => require('child_process').execSync(`git -C ${HERE} show ${OLD}:public/n3d/${f}`, { maxBuffer: 1e8 });
 const V4 = ['mid', 'far', 'desk2', 'desk'], VN = { mid: 'phone 2.3 m', far: 'phone 3 m', desk2: 'laptop, leaning back', desk: 'laptop, close' };
@@ -73,7 +74,8 @@ const PLAYERS = {
       __n.api.on('big', d => BIG.push([+TT.toFixed(1), d.t])); __n.api.on('say', d => BIG.push([+TT.toFixed(1), '"' + d.n + '"']));
       window.runTo = (to, cap) => { __n.renderer.render = () => { }; while (TT < to && P.n !== 'done' && TT < cap) { step(1 / 30); TT += 1 / 30; } __n.renderer.render = R0; return P.n === 'done' || TT >= cap; };
     }, [spec, need, GAME]);
-    let t = 0, end = false; while (!end) { t += 40; end = await p.evaluate(([x, c]) => runTo(x, c), [t, CAP]); }
+    if (AT.length) { fs.mkdirSync(SHOTS || '/dev/shm/o', { recursive: true }); for (const at of AT) { await p.evaluate(([x, c]) => runTo(x, c), [at, CAP]); await p.evaluate(() => { BP.paint(); step(1 / 60); }); await p.screenshot({ path: path.join(SHOTS || '/dev/shm/o', `${GAME}_${VW}_${spec.view}_${name.replace(/[^a-z0-9]+/gi, '_').slice(0, 28)}_${at}.jpg`), type: 'jpeg', quality: 80 }); } }
+    let t = AT.length ? AT[AT.length - 1] : 0, end = false; while (!end && !(AT.length && STOP)) { t += 40; end = await p.evaluate(([x, c]) => runTo(x, c), [t, CAP]); }
     if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await p.evaluate(() => { BP.paint(); step(1 / 60); }); await p.screenshot({ path: path.join(SHOTS, name.replace(/[^a-z0-9]+/gi, '_') + '.jpg'), type: 'jpeg', quality: 80 }); }
     const r = await p.evaluate(() => { const n = k => EV.filter(e => e[1] === k);
       return { end: +TT.toFixed(0), at: P.n, win: n('win').length, lifts: n('lift').length, miss: n('miss').length, stepsDone: n('stepdone').length, steps: (window.STEPS || []).map(x => `${x[0]}:${x[1]}`), WAVE: window.WAVE || null,

@@ -45,7 +45,7 @@ export async function make(API) {
 #enr .s{font:800 clamp(38px,11vw,56px)/1 system-ui,sans-serif;letter-spacing:.06em;color:#d9d3ea}#enr .s u{text-decoration:none;color:#ffb300}
 #enr .h{font-weight:800;font-size:clamp(20px,5.6vw,28px);line-height:1.1;margin-top:6px}#enr .p{font-weight:700;font-size:clamp(14px,3.9vw,18px);line-height:1.25;margin-top:4px;color:#5b4a8a}
 @media (min-aspect-ratio:1/1){#en{left:max(4vw,36px);top:22%;height:50vh;width:38px}#en .st{left:46px;font-size:30px}#en b{font-size:14px}
- #you.ebig{right:max(3vw,24px);width:min(24vw,calc(46vh*.75));bottom:max(90px,16vh)}#ent{top:max(64px,9vh);font-size:18px}#enr{top:12%}#big.ewide{top:5%;font-size:clamp(40px,9vh,84px)!important}}
+ #you.ebig{right:max(4vw,52px);width:min(22vw,calc(44vh*.75));bottom:auto;top:max(8vh,44px)}#ent{top:max(64px,9vh);font-size:18px}#enr{left:27%;top:30%}#big.ewide{top:5%;font-size:clamp(40px,9vh,84px)!important}}
 @media (prefers-reduced-motion: reduce){#en .st.pop{animation:none}}`; document.head.append(css);
   const el = (id, html = '') => { const e = document.createElement('div'); e.id = id; e.innerHTML = html; document.body.append(e); return e; };
   const N = C.levels, en = el('en', '<div class="bar"><i></i></div>' + Array.from({ length: N }, (_, i) => `${i < N - 1 ? `<div class="mk" style="bottom:${(100 * (i + 1) / N).toFixed(1)}%"></div>` : ''}<span class="st" style="bottom:calc(${(100 * (i + 1) / N).toFixed(1)}% - 14px)">★</span>`).join('') + '<b>ENERGY</b>');
@@ -74,7 +74,7 @@ export async function make(API) {
       if (S.idle > C.remind && !S.reminded && !API.talking) { S.reminded = 1; API.fire('miss', { part: 'energy', why: pl.seen ? 'still' : 'gone' }); line(pl.seen ? LN.remind : LN.gone); text(pl.seen ? 'Wiggle, wave, bounce: anything counts!' : 'Come into the picture', 5); }
       if (S.idle > C.help && !S.helped && !API.talking) { S.helped = 1; API.fire('help', {}); line(LN.help); API.go(API.mover('sky'), .4); text('Copy Nova: hands up, side to side!', 6); said = API.clock; }
       if (S.helped && said && API.clock - said > 7) { said = 0; API.go(API.mover(S.level > 1 ? 'big' : S.level ? 'jam' : 'groove'), .5); }
-      if (S.idle === 0) S.reminded = 0;                                  // moved again: the next quiet spell gets its own invitation
+      if (S.idle < 1) S.reminded = 0;                                  // moved again: the next quiet spell gets its own invitation
     }
     const win = S.level >= N; S.on = false;
     if (win) {                                   // the win: only a full meter
@@ -97,7 +97,7 @@ export async function make(API) {
       if (pl.src === 'cam') seeCam(); else seeSimple(dt);
       S.e = ez(S.e, pl.seen ? S.raw || 0 : 0, 2.5, dt); const gain = S.desk ? C.deskGain : 1, e0 = C.e0 + .05 * (S.far || 0);
       S.rate = S.on && pl.seen ? Math.pow(clamp((S.e * gain - e0) / (C.e1 - e0)), 1.5) : 0;
-      if (S.on) { S.t += dt; const mv = S.rate > .15; if (mv) { S.moved += dt; S.idle = 0; S.charge += S.rate * dt / C.fill; API.gold = Math.max(API.gold, .25 * S.charge); } else { S.idle += dt; S.charge = Math.max(0, S.charge - dt / C.drain); }
+      if (S.on) { S.t += dt; const mv = S.rate > .15; if (mv) { S.moved += dt; S.idle = Math.max(0, S.idle - 2 * dt); /* a short twitch does not count as an answer to her invitation */ S.charge += S.rate * dt / C.fill; API.gold = Math.max(API.gold, .25 * S.charge); } else { S.idle += dt; S.charge = Math.max(0, S.charge - dt / C.drain); }
         seenUp = Math.max(seenUp, (sm.arms[0][0][1] + sm.arms[0][1][1]) / 2, (sm.arms[1][0][1] + sm.arms[1][1][1]) / 2); seenDuck = Math.max(seenDuck, sm.duck); lean0 = Math.min(lean0, sm.lean); lean1 = Math.max(lean1, sm.lean);
         if (S.charge >= 1 && S.level < N) levelUp(); paint(); }
       en.style.opacity = S.on || (part.n === 'dance' && S.level >= N) ? 1 : 0; note.style.opacity = API.clock < noteT ? 1 : 0;

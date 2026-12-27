@@ -120,8 +120,11 @@ function build(API) {
   let sw = clamp(P.LeftArm.distanceTo(P.RightArm), .16, .5);                 // the ruler: her shoulder width (skill: scale by body)
   const SPOT = { knees: [['LeftLeg', 0], ['RightLeg', 0]], hips: [['Hips', 0]], ribs: [['Spine2', .02]], shoulders: [['LeftArm', .02], ['RightArm', .02]], head: [['Head', top + .04]] }; // same bones as the game's dots; the head pop sits ABOVE her head
   /* a sprite in front of her fades out as it nears her face (distance measured flat to the screen) */
+  /* QA 27 Dec: the ruler of the face guard is her HEAD when it is bigger than her shoulders. Old Nova: shoulders .135 m, big head, so the guard covered under half of her face
+     and paper and sparks crossed her chin and cheeks. The girl this was tuned on (shoulders .263, top .24) keeps the same numbers. */
+  const fr = Math.max(sw, top * 1.1);
   const FACE0 = .5, FACE1 = .82;                                             // in shoulder widths, by eye
-  function guard(x, y, z) { tmp.set(x - face.x, y - face.y, z - face.z); const d = tmp.addScaledVector(Z, -tmp.dot(Z)).length() / sw; return d >= FACE1 ? 1 : d <= FACE0 ? 0 : (d - FACE0) / (FACE1 - FACE0); }
+  function guard(x, y, z) { tmp.set(x - face.x, y - face.y, z - face.z); const d = tmp.addScaledVector(Z, -tmp.dot(Z)).length() / fr; return d >= FACE1 ? 1 : d <= FACE0 ? 0 : (d - FACE0) / (FACE1 - FACE0); }
 
   /* ---------- the room picture: lights that are painted on it get real glow (only for the standard room) ---------- */
   const BULBS = [[192, 273], [280, 299], [364, 310], [533, 271], [619, 297], [705, 308], [790, 297], [876, 270], [962, 296], [1048, 306], [1135, 295], [1222, 268], [1395, 305], [1483, 293], [1571, 266]]; // measured on plate_w.jpg (1707x1500)

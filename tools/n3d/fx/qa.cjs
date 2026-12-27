@@ -49,16 +49,17 @@ const MODES = {
     const { b, p } = await open(page), res = []; await p.evaluate('begin(false)'); await p.waitForTimeout(300);
     /* play on (no drawing) to the next event that fits; false when the game is over or the time is up */
     const to = (f, max = 400) => p.evaluate(([f, max]) => { const fit = new Function('e', 'return ' + f); Q.quiet(); let hit = null; for (let t = 0; t < max && !hit && P.n !== 'done'; t += 1 / 30) { step(1 / 30); for (; Q.seen < Q.ev.length; Q.seen++) if (!hit && fit(Q.ev[Q.seen])) hit = Q.ev[Q.seen]; } Q.loud(); return hit; }, [f, max]);
-    const after = async (sec, name, ev) => { await p.evaluate(s => Q.run(s, 1 / 60), sec); res.push(await pair(p, `${page}_${name}`, { ev })); };
-    let e;
-    if (e = await to("e[0]==='beat'", 120)) await after(.03, '1-beat', e); else console.log('no beat event in 120 s');
-    if (e = await to("e[0]==='lift'", 200)) { await after(.12, '2-lift', e); await after(.15, '2-lift-later', e); } else console.log('no lift');
-    for (const s of [4, 8, 16]) { if (e = await to(`e[0]==='streak'&&e[1].n>=${s}`, 200)) { await after(.2, `3-streak${s}`, e); await after(1.2, `3-streak${s}-hold`, e); } else console.log('the robot game gave no streak of', s); }
+    const after = async (sec, name, ev) => { await p.evaluate(s => Q.run(s, 1 / 60), sec); res.push(await pair(p, `${page}_${name}`, { ev, secAfterEvent: typeof ev[2] === 'number' ? +(await p.evaluate('__n.now') - ev[2]).toFixed(2) : null })); };
+    /* the first time each of these happens in the real game, in whatever order the game brings them */
+    const WANT = { '1-beat': ["e[0]==='beat'", [.03]], '2-lift': ["e[0]==='lift'", [.12, .15]], '3-streak4': ["e[0]==='streak'&&e[1].n>=4", [.2, 1.2]], '3-streak8': ["e[0]==='streak'&&e[1].n>=8", [.2, 1.2]], '3-streak16': ["e[0]==='streak'&&e[1].n>=16", [.2, 1.2]], '4-stepdone': ["e[0]==='stepdone'", [.25, .35]], '5-win': ["e[0]==='win'", [.3, .7, 1.2]] };
+    for (let left = Object.keys(WANT); left.length;) {
+      const e = await to(left.map(k => `(${WANT[k][0]})`).join('||'), 900); if (!e) { console.log('the robot game ended without: ' + left.join(', ') + '; part ' + await p.evaluate('P.n')); break; }
+      const k = left.find(k => new Function('e', 'return ' + WANT[k][0])(e)); left = left.filter(x => x !== k); let i = 0;
+      for (const d of WANT[k][1]) await after(d, k + (i++ ? '-later' + (i - 1) : ''), e);
+    }
     const got = await p.evaluate("Q.ev.filter(e=>e[0]==='streak').reduce((m,e)=>Math.max(m,e[1].n),0)");
-    if (e = await to("e[0]==='stepdone'", 300)) { await after(.25, '4-stepdone', e); await after(.6, '4-stepdone-later', e); } else console.log('no stepdone');
-    if (e = await to("e[0]==='win'", 900)) { await after(.3, '5-win', e); await after(.7, '5-win-1s', e); await after(1.2, '5-win-2s', e); } else console.log('no win event; the game ended in part', await p.evaluate('P.n'));
     /* what the real game did not reach is fired by hand, on her standing pose, so every asked moment has a still */
-    for (const s of [4, 8, 16]) if (got < s || true) { await p.evaluate(s => { __n.fire('lift', { part: 'hips', grade: 'perfect', n: s }); __n.fire('streak', { n: s }); }, s); await after(.2, `6-hand-streak${s}`, ['hand', { n: s }]); await after(1.3, `6-hand-streak${s}-hold`, ['hand', { n: s }]); }
+    for (const s of [4, 8, 16]) { await p.evaluate(s => { __n.fire('lift', { part: 'hips', grade: 'perfect', n: s }); __n.fire('streak', { n: s }); }, s); await after(.2, `6-hand-streak${s}`, ['hand', { n: s }]); await after(1.3, `6-hand-streak${s}-hold`, ['hand', { n: s }]); }
     await p.evaluate("__n.fire('lift',{part:'head',grade:'perfect',n:17})"); await after(.14, '6-hand-lift-head', ['hand']);
     await p.evaluate("__n.fire('lift',{part:'shoulders',grade:'perfect',n:18})"); await after(.14, '6-hand-lift-shoulders', ['hand']);
     await p.evaluate("__n.fire('win',{})"); await after(.3, '6-hand-win', ['hand']); await after(.7, '6-hand-win-1s', ['hand']);
@@ -77,8 +78,8 @@ const MODES = {
       for (const off of [true, false]) {
         /* the same moment for both: a streak of 16 and a perfect lift are on screen; counts from one real picture; the time is the best of 3 runs of 300 step() calls (game moves, nothing is drawn) */
         const r = await p.evaluate(([off, level]) => { FX.off = false; FX.level = level; if (off) { __n.fire('streak', { n: 16 }); __n.fire('lift', { part: 'hips', grade: 'perfect', n: 16 }); Q.run(.3); } FX.off = off; Q.draw(); const s = { ...stats }, sprites = FX.n;
-          let best = 1e9; Q.quiet(); for (let k = 0; k < 3; k++) { const t0 = performance.now(); for (let i = 0; i < 300; i++) { if (i % 20 === 0) __n.fire('lift', { part: ['knees', 'hips', 'ribs', 'shoulders', 'head'][i / 20 % 5 | 0], grade: 'perfect', n: i }); step(1e-4); } best = Math.min(best, performance.now() - t0); } Q.loud();
-          return { calls: s.calls, tri: s.tri, geo: s.geo, tex: s.tex, sprites: off ? 0 : sprites, ms300steps: +best.toFixed(1) }; }, [off, level]);
+          const best = [1e9, 1e9]; Q.quiet(); for (let k = 0; k < 8; k++) { FX.off = !(k % 2); const t0 = performance.now(); for (let i = 0; i < 300; i++) { if (i % 20 === 0) __n.fire('lift', { part: ['knees', 'hips', 'ribs', 'shoulders', 'head'][i / 20 % 5 | 0], grade: 'perfect', n: i }); step(1e-4); } best[k % 2] = Math.min(best[k % 2], performance.now() - t0); } Q.loud(); FX.off = false;   /* off, on, off, on ... so warm-up and the machine's mood hit both the same */
+          return { calls: s.calls, tri: s.tri, geo: s.geo, tex: s.tex, sprites: off ? 0 : sprites, ms300steps: +best[off ? 0 : 1].toFixed(1) }; }, [off, level]);
         rows.push({ level, fx: off ? 'off' : 'on', ...r }); console.log(JSON.stringify(rows[rows.length - 1]));
       }
     }

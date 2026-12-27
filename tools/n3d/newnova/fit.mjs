@@ -1,10 +1,14 @@
 // MetaPerson "Humanoid model with facial rig" GLB (172 MB) -> phone-size GLB for live/engine.js
 // node fit.mjs in.glb out.glb [bodyTris faceTris scale]   (NODE_PATH-free: run from a folder with @gltf-transform/* and meshoptimizer)
+// LOOK='{"head":1.2,"eye":1.25}' node fit.mjs ...  = the improved look (nova3.glb): bigger head and eyes like the approved picture, and the
+// colour picture repainted by paint.mjs (brown eyes with sparkle, violet hoodie, peach skin, hot pink hair). Without LOOK the file is as before.
 import { NodeIO, Document } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { prune, dedup, meshopt, textureCompress, weld } from '@gltf-transform/functions';
 import { MeshoptEncoder, MeshoptDecoder, MeshoptSimplifier as MS } from 'meshoptimizer';
 import sharp from 'sharp';
+import { paint } from './paint.mjs';
+const LOOK = process.env.LOOK ? JSON.parse(process.env.LOOK) : null;
 const [IN, OUT, BT = '34000', FT = '22000', SC = '.70'] = process.argv.slice(2), S = +SC;
 await MeshoptEncoder.ready; await MeshoptDecoder.ready; await MS.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
@@ -31,6 +35,13 @@ const SW = new Float32Array(n), skinJ = R.listSkins()[0].listJoints().map(j => j
   const wk = new Map(), id = new Int32Array(n); for (let i = 0; i < n; i++) { const k = key(i); if (!wk.has(k)) wk.set(k, wk.size); id[i] = wk.get(k); } let a = new Float32Array(wk.size); for (let i = 0; i < n; i++) a[id[i]] = Math.max(a[id[i]], SW[i]);
   for (let q = 0; q < 8; q++) { const s = new Float32Array(a.length), c = new Float32Array(a.length); for (let t = 0; t < I.length; t += 3) for (let e = 0; e < 3; e++) { const p0 = id[I[t + e]], p1 = id[I[t + (e + 1) % 3]]; s[p0] += a[p1]; s[p1] += a[p0]; c[p0]++; c[p1]++; } for (let i = 0; i < a.length; i++) if (c[i]) a[i] = (a[i] + s[i] / c[i]) / 2; } let h = 0; const hb = skinJ.indexOf('Head'), hw = new Float32Array(a.length); for (let i = 0; i < n; i++) { let v = 0; for (let c = 0; c < 4; c++) if (J[i * 4 + c] === hb) v += W[i * 4 + c]; hw[id[i]] = v; } /* the hood hangs on the back bones: it stays */
   for (let i = 0; i < n; i++) { const v = Math.min(1, Math.max(0, (hw[id[i]] - .45) / .45)); SW[i] = a[id[i]] * v; if (SW[i] > .02) h++; } console.log('hair points', h); }
+if (LOOK) { /* kid proportions, as in the approved picture: her head is 1/5 of her height there, the maker gave 1/6 and small eye openings.
+     Eyes: everything near an eye (ball, lids, lashes, brow) grows around the eye; head: every point grows around the head bone by its head weight. Face shapes grow with their points. */
+  const sc = new Float32Array(n).fill(1), sm = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); }, hb = skinJ.indexOf('Head'), hp = R.listSkins()[0].listJoints()[hb].getWorldTranslation();
+  if (LOOK.eye) for (const ex of [.0498, -.0497]) { const c = [ex, 1.6909 + (LOOK.eyeY || 0), .085], r0 = .032, r1 = LOOK.eyeR || .072; for (let i = 0; i < n; i++) { const d = Math.hypot(P[i * 3] - c[0], P[i * 3 + 1] - c[1], P[i * 3 + 2] - c[2]); if (d >= r1) continue; const k = 1 + (LOOK.eye - 1) * sm((r1 - d) / (r1 - r0)); for (let q = 0; q < 3; q++) P[i * 3 + q] = c[q] + (P[i * 3 + q] - c[q]) * k; sc[i] *= k; } }
+  if (LOOK.head) for (let i = 0; i < n; i++) { let w = 0; for (let c = 0; c < 4; c++) if (J[i * 4 + c] === hb) w += W[i * 4 + c]; if (!w) continue; const k = 1 + (LOOK.head - 1) * w; for (let q = 0; q < 3; q++) P[i * 3 + q] = hp[q] + (P[i * 3 + q] - hp[q]) * k; sc[i] *= k; }
+  for (const k in M) { const m = M[k]; for (let i = 0; i < n; i++) if (sc[i] !== 1) { m[i * 3] *= sc[i]; m[i * 3 + 1] *= sc[i]; m[i * 3 + 2] *= sc[i]; } }
+  const t = pr.getMaterial().getBaseColorTexture(); t.setImage(new Uint8Array(await paint(Buffer.from(t.getImage()), LOOK.paint || {}))).setMimeType('image/png'); console.log('look', JSON.stringify(LOOK)); }
 const buf = R.listBuffers()[0], mat = pr.getMaterial(); mesh.removePrimitive(pr); const node = R.listNodes().find(o => o.getMesh() === mesh), skin = node.getSkin();
 const make = (nm, idx, morph) => { const map = new Map(), v = []; const ix = Uint32Array.from(idx, i => { let k = map.get(i); if (k === undefined) { k = v.length; map.set(i, k); v.push(i); } return k; }); const pick = (a, c, T = Float32Array, s = 1) => { const o = new T(v.length * c); v.forEach((i, k) => { for (let q = 0; q < c; q++) o[k * c + q] = a[i * c + q] * s; }); return o; }, ac = (a, t) => doc.createAccessor().setArray(a).setType(t).setBuffer(buf);
   const p = doc.createPrimitive().setMaterial(mat).setIndices(ac(ix, 'SCALAR')).setAttribute('POSITION', ac(pick(P, 3, Float32Array, S), 'VEC3')).setAttribute('NORMAL', ac(pick(Nn, 3), 'VEC3')).setAttribute('TEXCOORD_0', ac(pick(U, 2), 'VEC2')).setAttribute('_SWAY', ac(pick(SW, 1), 'SCALAR')).setAttribute('JOINTS_0', ac(pick(J, 4, Uint8Array), 'VEC4')).setAttribute('WEIGHTS_0', ac(pick(W, 4), 'VEC4'));

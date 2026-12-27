@@ -1,0 +1,1 @@
+{"title": "Candidate rain", "assets": "../puppet/", "model": "../x-rain.glb", "voice": "./voice-up/", "motions": true, "start": "auto", "show": [{"part": "dance", "shot": "dance", "move": "idle", "smile": 0.7}], "credit": "Rain rig (CC-BY) Blender Studio | studio.blender.org \u00b7 moves: mocap.cs.cmu.edu"}

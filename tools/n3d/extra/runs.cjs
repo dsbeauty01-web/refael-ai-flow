@@ -29,7 +29,7 @@ exports.stills = async ({ open, begin, fakeCam, shot, OUT, chromium }) => {
     await until(p, '__n.wv.st.row>=3'); await S(p, 'a1-up-before', 'UP GROOVE · 3 clean lifts in a row: nothing yet');
     await until(p, 'EXTRA.A.on', .45); await S(p, 'a2-up-enter', '4 in a row → BOP rises beside Nova (new friend!)');
     await run(p, 1.5); await S(p, 'a3-up-bounce', 'Bop bounces on the count with them; each lift = a hop');
-    await until(p, 'EXTRA.A.grow>1.2', .5); await S(p, 'a4-up-jam', 'final dance, 16 in a row → Bop GROWS and glows');
+    await until(p, 'EXTRA.A.grow>1.1', .9); await S(p, 'a4-up-jam', 'final dance, 16 in a row → Bop GROWS and glows');
     await b.close(); ({ b, p } = await open('uppulse-x', 'reversed')); await begin(p); await until(p, '(window.COUNTS||[]).length>=8'); await S(p, 'a5-up-wrong', 'WRONG WAY (down on the count): no Bop, no bad words'); await b.close();
     ({ b, p } = await open('groove2-x', 'good')); await begin(p); await until(p, 'EXTRA.A.on', 1.4); await S(p, 'a6-up-new-girl', 'the same on the new girl (groove2-x)'); await b.close();
   }

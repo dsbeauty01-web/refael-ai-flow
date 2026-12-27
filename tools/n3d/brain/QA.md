@@ -4,7 +4,7 @@ Checked by a second agent that did not build it. Everything ran against the loca
 
 ## Verdict
 **Ready for the first paid test on the talk page (`talk2`). Not ready to sell on a game page.**
-The page side works and is safe: 56 of 56 checks pass in 13 short runs (no run needed a second try), and `t-up-talk` without an address is `t-up` plus one line (14 of 14, 0 pixels differ). What nobody knows yet is everything the real service decides: her real voice, the real delay, whether the model obeys the prompt. On a beat game that delay is the open risk.
+The page side works and is safe: 58 of 58 checks pass in 13 short runs (no run needed a second try), and `t-up-talk` without an address is `t-up` plus one line (14 of 14, 0 pixels differ). What nobody knows yet is everything the real service decides: her real voice, the real delay, whether the model obeys the prompt. On a beat game that delay is the open risk.
 
 ## What I measured myself (stills read at 390x844)
 | Asked | Result | Proof |
@@ -34,11 +34,11 @@ The page side works and is safe: 56 of 56 checks pass in 13 short runs (no run n
 5. **After the game finished the line stayed open** until the cap. Now: one goodbye, then closed.
 6. **Memory was written before a grown-up said yes** (visit count, best moments). Now only once live voice is really on.
 7. **"Forget me" kept the grown-up's yes.** Now it wipes that too.
-8. **The signed-address server could send the microphone anywhere.** Now only an `elevenlabs.io` address is accepted; the request has a time limit and fits the ready lane's `voice-gate`.
+8. **The signed-address server could send the microphone anywhere.** Now only an `elevenlabs.io` address is accepted; the request has a time limit and fits the ready lane's `voice-gate` (tested: POST with a random number of the day; "enough for today" gives a calm line).
 9. **Barge-in trusted one field** (`event_id`). The official client (1.45.0) reads it too, but one docs page shows only `reason`. Without an id, all sound heard so far now counts as old.
 10. **The page json could make a visit longer than 5 minutes.** Now it can only make it shorter.
 11. **A game line kept silent that she could not say in time vanished.** Now its words go on the screen.
-12. **Prompt** (v2): "Ooh" was used 9 times and is not on the owner's list (now "Ohh") · "Wanna do another?" after every move fought "do not ask" and was a trailing question · wrap-up questions banned by name with what to do instead · praise for what the child "is" banned with its replacement · `[SAY]` can no longer carry a banned word · examples now cover nothing-seen and goodbye, every one counted · the last section restates persona and all guardrails. `build-agent.mjs` checks these (18 of 18).
+12. **Prompt** (v2): "Ooh" was used 8 times (prompt, agent tests, stand-in) and is not on the owner's list (now "Ohh") · "Wanna do another?" after every move fought "do not ask" and was a trailing question · wrap-up questions banned by name with what to do instead · praise for what the child "is" banned with its replacement · `[SAY]` can no longer carry a banned word · examples now cover nothing-seen and goodbye, every one counted · the last section restates persona and all guardrails. `build-agent.mjs` checks these (18 of 18).
 
 ## Still weak (plainly)
 - **No real call was ever made.** Voice, delay (ElevenLabs is measured near 1.4 s), turn-taking with a real child, and prompt obedience are untested. The 10 written agent tests have not run.

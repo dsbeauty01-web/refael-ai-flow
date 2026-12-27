@@ -192,6 +192,8 @@ async function down() {
   b = await open('grown-up says no', { brain: { ws: WS } }); ({ p, until, still, ev } = b); await p.click('#nocam'); await until('document.getElementById("bok")', 8000); await p.click('#bokN'); await until('__brain.S.mode === "fallback"', 8000); await sleep(400);
   st = await ev(() => ({ banner: bx.textContent, cls: bx.className, sock: __sock, gum: __gum, ok: localStorage.getItem('nova.voice.ok'), rec: window.LOG.map(l => l[1]) }));
   check('a grown-up says no: no microphone, no socket, a calm note, recorded lines', st.gum === 0 && st.sock === 0 && st.cls === 'info' && /A grown-up chose the recorded lines/.test(st.banner) && st.ok === null && st.rec.includes('u_hi'), st.banner); await still('12-grownup-said-no.jpg', 'a grown-up said no: calm note, recorded lines'); await b.close();
+  { const m2 = startMock({ port: MOCK, gate429: true }); await m2.ready; b = await open('gate says enough for today', { brain: { signedUrl: `http://127.0.0.1:${MOCK}/voice/start`, consent: false } }); ({ p, until, ev } = b); await p.click('#nocam'); await until('__brain.S.mode === "fallback"', 10000); st = await ev(() => ({ banner: bx.textContent, cls: bx.className, sock: __sock, gum: __gum }));
+    check('our server says "enough for today": a calm line (not red), no microphone, no socket', st.cls === 'info' && /Live voice has had its turns for today/.test(st.banner) && st.sock === 0 && st.gum === 0, st.banner); await b.close(); await m2.close(); }
   const mock = startMock({ port: MOCK }); await mock.ready; b = await open('microphone blocked', { brain: { ws: WS, consent: false }, init: () => { window.__micBlocked = 1; } }); ({ p, until, ev } = b); await p.click('#nocam'); await until('__brain.S.mode === "fallback"', 10000); st = await ev(() => ({ banner: bx.textContent, sock: __sock }));
   check('microphone blocked: she says so in the banner and does not connect (she would ask and not hear)', /the microphone is blocked, so Nova cannot hear/.test(st.banner) && st.sock === 0 && mock.conns === 0, st.banner); await b.close(); await mock.close();
 }
@@ -205,9 +207,10 @@ async function mic() {
 
 /* ===== run 8: a page that starts by itself (no start button) and the old girl: a "Talk with Nova" button, then live ===== */
 async function auto() {
-  const mock = startMock({ port: MOCK, kid: [], script: false }); await mock.ready; const b = await open('auto-start page, old girl', { page: 'greeter', brain: { ws: WS, consent: false, caps: { silence: 100 } } }), { p, until, still, ev } = b;
+  const mock = startMock({ port: MOCK, kid: [], script: false }); await mock.ready; const b = await open('auto-start page, old girl', { page: 'greeter', brain: { signedUrl: `http://127.0.0.1:${MOCK}/voice/start`, consent: false, caps: { silence: 100 } } }), { p, until, still, ev } = b;
   const btn = await until('document.getElementById("btap") && !btap.hidden', 8000, 'Talk with Nova button'), before = await ev(() => ({ sock: __sock, gum: __gum })); await p.click('#btap'); const live = await until('__brain.S.mode === "live"', 15000); await ev(() => __sampOn()); await until('__brain.S.lines > 0 && !__brain.line', 12000, 'hello done');
   const s = await ev(() => window.__samp.slice()), mx = Math.max(0, ...s.map(x => x[2]));
+  { const g = mock.find('http_voice_start')[0] || {}; check('the address of our own small server (voice-gate shape) is asked with POST and a random phone number of the day, and its signed address is used', live && g.method === 'POST' && g.device_ok && /conversation_signature/.test(mock.conn.url), JSON.stringify(g)); }
   check('a page that starts by itself gets a "Talk with Nova" button; nothing opens before the tap; the old girl\'s mouth moves too', btn && before.sock === 0 && before.gum === 0 && live && mx > .25 && b.errs.length === 0, `mouth peak ${mx}`); await b.close(); await mock.close();
 }
 

@@ -13,7 +13,7 @@ Today it costs $0: the voice service is played by a local stand-in. The real voi
 | `build-agent.mjs` | makes the final requests and checks prompt, agent, page and mock agree. Sends nothing |
 | `mock-el.cjs` | the stand-in voice service (same messages, sound and letter timings made by code) |
 | `public/n3d/live/t-up-talk.json` | page `play.html?c=t-up-talk` = `t-up` + the brain. No address in it yet, so it is `t-up` plus one line for grown-ups |
-| `test.cjs` | the Playwright proof: 13 short runs, 56 checks, stills at 390x844. A run that the shared test computer breaks is tried again (up to 3 times) and every try is logged |
+| `test.cjs` | the Playwright proof: 13 short runs, 58 checks, stills at 390x844. A run that the shared test computer breaks is tried again (up to 3 times) and every try is logged |
 | `same.cjs` | proof that `t-up-talk` without an address is `t-up` plus one line (same pictures, same lines, nothing opened, nothing kept) |
 | `GO-LIVE.md` | the steps to switch the real voice on, what it costs, the 10-minute test |
 | `QA.md` | the checker's verdict (27 Dec 2026, evening) |

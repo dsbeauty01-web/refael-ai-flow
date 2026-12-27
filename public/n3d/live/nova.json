@@ -21,7 +21,8 @@
      "say": {
       "cam": "hello",
       "bot": "hello",
-      "finger": "hello2"
+      "finger": "hello2",
+      "nobody": "hello2"
      },
      "smile": 0.8,
      "pad": 0.5

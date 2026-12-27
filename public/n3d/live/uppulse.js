@@ -446,6 +446,7 @@ export function makeUpPulse(X) {
     $('you').classList.remove('ubig'); later.hidden = false; go(X.mover('wave'), .35); yield 2; go(X.mover('idle'), .5); P('done');
     window.UP = { lifts: st.total, downs: st.downs, parts: PARTS.filter(p => st.done[p]).length, away: +st.away.toFixed(1), jam: window.JAM };
   }
+  X.on('resume', () => { if (st.task && st.task.mode !== 'jam') st.again = true; });   /* [fix lane] back from a hidden tab: she shows the step again, and the count starts clean */
   const DO = { part: practice, choose, all, jam, locked: function* () { } };
   function* step() {
     yield* intro();

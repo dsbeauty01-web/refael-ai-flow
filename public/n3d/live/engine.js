@@ -161,7 +161,7 @@ function player(dt) {
 /* ---------- sound ---------- */
 let SG = Object.assign({ off: 2, len: 16, bps: 2, id: 'song' }, CFG.song); const SG1 = SG; let AC, buf = {}, song = null, songAt = 0, songOff = SG.off, mouth = null; const LOG = window.LOG = [];
 const tnow = () => FILM ? clock : AC ? AC.currentTime : clock, beat = () => song ? (tnow() - songAt + songOff) * SG.bps : (clock * 2);
-function snd(n, g = 1) { LOG.push([+clock.toFixed(3), n, g]); if (FILM || !AC || !buf[n]) return null; const s = AC.createBufferSource(), v = AC.createGain(); s.buffer = buf[n]; v.gain.value = g; s.connect(v).connect(AC.destination); s.start(); return s; }
+function snd(n, g = 1) { LOG.push([+clock.toFixed(3), n, g]); fire('snd', { n, g }); if (FILM || !AC || !buf[n]) return null; const s = AC.createBufferSource(), v = AC.createGain(); s.buffer = buf[n]; v.gain.value = g; s.connect(v).connect(AC.destination); s.start(); return s; }
 function play() { if (song) return; songAt = tnow(); LOG.push([+clock.toFixed(3), SG.id + '+', songOff]); song = { stop() { } }; if (!FILM && AC && buf[SG.id]) { const s = AC.createBufferSource(), v = AC.createGain(); s.buffer = buf[SG.id]; s.loop = true; s.loopStart = SG.off; s.loopEnd = SG.off + SG.len; v.gain.value = .85; s.connect(v).connect(AC.destination); s.start(0, songOff); song = { stop() { v.gain.setTargetAtTime(0, AC.currentTime, .03); s.stop(AC.currentTime + .2); } }; } }
 function halt() { if (!song) return; songOff = SG.off + ((tnow() - songAt + songOff - SG.off) % SG.len); song.stop(); song = null; LOG.push([+clock.toFixed(3), 'song-']); }
 /* another song with its own tempo (null = the first one again) */
@@ -188,8 +188,8 @@ function* answerStep(o) { const n = o.beats || 8; for (let r = 1; r <= (o.rounds
     P('ask', r); yield say(got ? 'a_got' : 'a_watch') + .05; while ((beat() % 4) > .25) yield .02;
     P('reply', r); big('MY TURN', '#ffb3e6', n / 2); if (got) { pb = { d: rec.slice(), b0: beat(), n }; go(mover('groove'), .3); flwT = 1; } else go(mover('jam'), .3); smileT = .9; yield n / 2; pb = null; flwT = 0; }
   P('ask'); go(mover('cheer'), .25); gold = 1; burst(40, nx, 1.0, nz + .35, 1.2); snd('win', .7); smileT = 1; yield say('a_end') + .2; }
-function* freezeStep(o) { halt(); P('hold', o.i || 1); holds++; { const fr = fin.slice(); froze = fr; cur.f = () => fr; cur.k = 1; lay = 0; } iceT = 1; wob = 1; big('FREEZE!', '#bfe6ff', 1.6); say('freeze'); snd('ice', .7); const since = performance.now() + 550; yield o.freeze; const m = moved(since), good = m === null ? null : m < .22; iceT = 0; froze = null;
-  if (good !== false) { score++; gold = 1; burst(46, nx, 1.0, nz + .35, 1.25); snd('win', .8); go(mover('cheer'), .22); smileT = 1; big(good ? 'YOU HELD IT!' : 'YES!', '#ffd23f', 1.4); if (good) say('held'); yield 1.935; } else { go(mover('idle'), .4); smileT = .5; say('moved'); yield 1.8; } }
+function* freezeStep(o) { halt(); P('hold', o.i || 1); holds++; { const fr = fin.slice(); froze = fr; cur.f = () => fr; cur.k = 1; lay = 0; } iceT = 1; wob = 1; fire('freeze', { i: o.i || 1 }); big('FREEZE!', '#bfe6ff', 1.6); say('freeze'); snd('ice', .7); const since = performance.now() + 550; yield o.freeze; const m = moved(since), good = m === null ? null : m < .22; iceT = 0; froze = null;
+  fire('held', { i: o.i || 1, good, m }); if (good !== false) { score++; gold = 1; burst(46, nx, 1.0, nz + .35, 1.25); snd('win', .8); go(mover('cheer'), .22); smileT = 1; big(good ? 'YOU HELD IT!' : 'YES!', '#ffd23f', 1.4); if (good) say('held'); yield 1.935; } else { go(mover('idle'), .4); smileT = .5; say('moved'); yield 1.8; } }
 function* run(steps) { for (const s of steps) {
     if (s.sec && AT > s.sec) continue;
     if (s.part) P(s.part, s.i || 0); if (s.shot) shot = s.shot; if (s.music === 'on') play(); if (s.music === 'off') halt();

@@ -1,6 +1,6 @@
 /* Pretend players for FREEZE and ENERGY (cues-2 lane, 27 Dec 2026), page side. Load after ../cues/player.js.
    makeDancer(kind) sets window.LABPOSE, so the drawn person of player.js (head, shirt, arms, legs) dances, stops and holds; the tracker points are the same person.
-   Freeze kinds: good (stops .3 s after "Freeze!") · late (.75 s) · moves (keeps dancing) · arm (body still, one arm keeps waving) · still (never dances)
+   Freeze kinds: good (stops .3 s after "Freeze!") · late (.75 s) · moves (keeps dancing) · arm (body still, one arm keeps waving) · twitch (still, but one arm waves from 1.5 to 2.0 s into the hold) · still (never dances)
    Energy kinds: big · soft (small slow arms) · still · late (stands 25 s, then dances big)
    The body keeps its shape when it stops (the clocks of the limbs stop), like a child who freezes in a pose. */
 window.makeDancer = kind => {
@@ -14,12 +14,12 @@ window.makeDancer = kind => {
     else if (kind === 'big') sp = n === 'dance' ? 1 : 0;
     else if (kind === 'soft') { sp = n === 'dance' ? .6 : 0; sz = .34; }
     else if (kind === 'lateE') sp = n === 'dance' && t0 !== null && t - t0 > 25 ? 1 : 0;
-    else { const stop = kind === 'late' ? .75 : .3, d = t - tF; sp = inHold ? (kind === 'moves' ? 1 : cl(1 - (d - stop) / .15)) : n === 'dance' ? 1 : 0; if (kind === 'arm' && inHold && d > stop) armOnly = 1; }
+    else { const stop = kind === 'late' ? .75 : .3, d = t - tF; sp = inHold ? (kind === 'moves' ? 1 : cl(1 - (d - stop) / .15)) : n === 'dance' ? 1 : 0; if (kind === 'arm' && inHold && d > stop) armOnly = 1; if (kind === 'twitch' && inHold && d > 1.5 && d < 2.0) armOnly = 1; } D.arm = armOnly;
     size += ((sz * (sp > 0 || inHold || kind === 'soft' && n === 'dance' ? 1 : .0)) - size) * (inHold ? 0 : 1 - Math.exp(-dt * 4)); D.sp = sp; D.size = size;
     ph.a += dt * TAU * 1.15 * sp; ph.f += dt * TAU * 1.7 * sp; ph.b += dt * TAU * 2 * sp; ph.s += dt * TAU * .6 * sp; ph.arm += dt * TAU * 1.4 * armOnly;
     const bounce = .5 - .5 * Math.cos(ph.b), sway = .16 * size * Math.sin(ph.s), hip = B.leg - .10 * size * bounce, chest = hip + B.torso, sh = chest, ear = chest + B.neck, nose = ear - .06;
     const arm = (sgn, th, fo) => { const sx = sgn * .5 + sway, el = [sx + sgn * Math.sin(th) * B.armU, sh - Math.cos(th) * B.armU], wr = [el[0] + sgn * Math.sin(th + fo) * B.armL, el[1] - Math.cos(th + fo) * B.armL]; return [el, wr]; };
-    const [elL, wrL] = arm(1, .12 + size * (.85 + .8 * Math.sin(ph.a)) + (armOnly ? .5 * Math.sin(ph.arm) : 0) * (kind === 'arm' ? 1 : 0), size * (.5 + .5 * Math.sin(ph.f)) + (kind === 'arm' ? .5 * Math.sin(ph.arm * 1.3) : 0) * armOnly);
+    const [elL, wrL] = arm(1, .12 + size * (.85 + .8 * Math.sin(ph.a)) + (armOnly ? .5 * Math.sin(ph.arm) : 0) * 1, size * (.5 + .5 * Math.sin(ph.f)) + .5 * Math.sin(ph.arm * 1.3) * armOnly);
     const [elR, wrR] = arm(-1, .12 + size * (.85 + .8 * Math.sin(ph.a + 2.2)), size * (.5 + .5 * Math.sin(ph.f + 1.3)));
     const kneeOut = .05 + .08 * size * bounce;
     const Pp = { nose: [sway, nose], earL: [.2 + sway, ear], earR: [-.2 + sway, ear], shL: [.5 + sway, sh], shR: [-.5 + sway, sh], elL, elR, wrL, wrR,

@@ -73,11 +73,11 @@ async function timing(kind) {
         await p.evaluate(i => runUntil(`P.n==='dance'&&P.i===${i}&&P.t>FRD[${i}]-1.6`, 200), i);
         out.push(await p.evaluate(() => { const L = []; __n.renderer.render = () => { }; let n0 = EVL.length;
           for (let k = 0; k < 60 * 7.5; k++) { step(1 / 60); TT += 1 / 60; const ev = EVL.slice(n0).map(e => e[1]); n0 = EVL.length; const r = CUEM2.rings(), S = CUES2.S;
-            L.push({ ev, you: r.you, nova: r.nova, flash: !!(window.CUE && CUE.flash), hands: S.parts.includes('hands') && CUES2.phase === 'hold', arm: DANCER.kind === 'arm' && window.LABARM, phase: CUES2.phase, dots: CUES2.dots, word: __n.api.clock - CUES2.wordT < .05 ? CUES2.word : '' }); }
-          __n.renderer.render = R0; const at = n => L.findIndex(x => x.ev.includes(n)), fz = at('freeze'), hd = at('held'); let min = 1e9, j = -1; for (let k = Math.max(0, fz - 40); k <= fz + 8; k++) for (const key of ['you']) if (L[k][key] != null && L[k][key] < min - 1e-9) { min = L[k][key]; j = k; }
-          let jn = -1, mn = 1e9; for (let k = Math.max(0, fz - 40); k <= fz + 8; k++) if (L[k].nova != null && L[k].nova < mn - 1e-9) { mn = L[k].nova; jn = k; }
+            L.push({ ev, you: r.you, nova: r.nova, flash: !!(window.CUE && CUE.flash), hands: (S.rise.hands || 0) > 0 && CUES2.phase === 'hold', armOn: !!DANCER.arm, arm: DANCER.kind === 'arm' && window.LABARM, phase: CUES2.phase, dots: CUES2.dots, word: __n.api.clock - CUES2.wordT < .05 ? CUES2.word : '' }); }
+          __n.renderer.render = R0; const at = n => L.findIndex(x => x.ev.includes(n)), fz = at('freeze'), hd = at('held'); let fz0 = fz; let j = -1; for (let k = Math.max(0, fz - 12); k <= fz + 8 && j < 0; k++) if (L[k].you === 0) j = k;   /* the picture on which the ring has landed (0), near the freeze */
+          let jn = -1; for (let k = Math.max(0, fz - 12); k <= fz + 8 && jn < 0; k++) if (L[k].nova === 0) jn = k; const before = [L[fz - 2] && L[fz - 2].you, L[fz - 1] && L[fz - 1].you].map(x => x == null ? null : +x.toFixed(3));
           const fl = L.findIndex((x, k) => k >= hd && x.flash), wd = L.findIndex((x, k) => k >= fz && x.word === 'FREEZE!'), d3 = L.findIndex(x => x.dots === 3), lit = L.findIndex((x, k) => k > fz && x.hands);
-          return { ringYou: j - fz, ringNova: jn - fz, dot3: d3 - fz, wordFreeze: wd - fz, heldToFlash: fl < 0 ? null : fl - hd, heldWord: L[hd] && L.slice(hd, hd + 3).map(x => x.word).find(Boolean), firstHandLight: lit < 0 ? null : lit - fz, holds: CUES2.holds.slice(-1)[0] }; }));
+          const a0 = L.findIndex((x, k) => k > fz + 60 && x.armOn), a1 = L.findIndex((x, k) => k > a0 && !x.armOn), l0 = L.findIndex((x, k) => k >= a0 && x.hands), l1 = L.findIndex((x, k) => k >= a1 && !x.hands); const calm = a0 < 0 ? -1 : l1, moveToLight = a0 < 0 || l0 < 0 ? null : +((l0 - a0) / 60).toFixed(2); if (a0 >= 0) fz0 = a1; return { ringBefore: before, moveToLight, stopToCalm: calm < 0 ? null : +((calm - fz0) / 60).toFixed(2), ringYou: j - fz, ringNova: jn - fz, dot3: d3 - fz, wordFreeze: wd - fz, heldToFlash: fl < 0 ? null : fl - hd, heldWord: L[hd] && L.slice(hd, hd + 3).map(x => x.word).find(Boolean), holds: CUES2.holds.slice(-1)[0] }; }));
       }
       console.log(`timing freeze (${kind || 'good'}), pictures of 1/60 s, minus = before: ` + JSON.stringify(out) + ' errs ' + errs.length);
     } else {
@@ -95,7 +95,7 @@ async function timing(kind) {
 }
 const stand = PLAYERS.stand, FALL = {
   finger: [PHONE, null], nobody: [PHONE, { ...stand, gone: [[0, 1e9]] }], left: [PHONE, { ...stand, gone: [[24, 40]] }], dark: [PHONE, { ...stand, vis: 'veryDark' }],
-  close: [PHONE, { ...stand, sw: 1.25, shY: .8, vview: 'desk' }], tooFar: [PHONE, { ...stand, sw: .028, shY: .46 }], desk: [LAP, PLAYERS.desk43], deskPhone: [PHONE, { ...stand, sw: .30, shY: .60, vview: 'desk' }]
+  close: [PHONE, { ...stand, sw: .75, shY: .95, vview: 'desk' }], tooFar: [PHONE, { ...stand, sw: .028, shY: .46 }], desk: [LAP, PLAYERS.desk43], deskPhone: [PHONE, { ...stand, sw: .30, shY: .60, vview: 'desk' }]
 };
 async function fall(name, out) {
   const [view, spec] = FALL[name], { b, p, errs } = await open(view), kind = GAME === 'freeze' ? 'good' : 'big';
@@ -116,7 +116,9 @@ async function perf(size, site) {
     await p.evaluate(g => runUntil(g === 'freeze' ? `P.n==='dance'&&P.t>1` : `ENERGY.on&&ENERGY.t>2`, 150), GAME);
     const r = await p.evaluate(() => { const I = __n.renderer.info; let calls = 0, tri = 0, n = 0; __n.renderer.render = () => { }; const t0 = performance.now(); for (let i = 0; i < 240; i++) step(1 / 60); const ms = (performance.now() - t0) / 240;
       __n.renderer.render = function (...a) { R0.apply(this, a); calls += I.render.calls; tri += I.render.triangles; }; for (let i = 0; i < 5; i++) { step(1 / 60); n++; } __n.renderer.render = R0;
-      return { calls: calls / n, tri: Math.round(tri / n), msNoDraw: +ms.toFixed(2), part: P.n }; });
+      /* the add-on's own time a picture (its after-hook, which also paints the You box): measured alone, because the whole step time swings with the machine's load */
+      const m = __n.MODS.find(q => q.after && /kit\.update/.test(String(q.after))); let own = null; if (m) { const f0 = m.after; let sum = 0; m.after = function (...a) { const t = performance.now(); const r = f0.apply(this, a); sum += performance.now() - t; return r; }; __n.renderer.render = () => { }; for (let i = 0; i < 300; i++) step(1 / 60); __n.renderer.render = R0; m.after = f0; own = +(sum / 300).toFixed(3); }
+      return { calls: calls / n, tri: Math.round(tri / n), msNoDraw: +ms.toFixed(2), cuesAddOnMs: own, part: P.n }; });
     console.log('perf', GAME, site || 'site', view.join('x'), JSON.stringify(r)); } finally { await b.close().catch(() => { }); }
 }
 async function clip(name, out, secs = 14) {

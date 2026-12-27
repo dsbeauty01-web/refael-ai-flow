@@ -1,1 +1,0 @@
-{"title": "Candidate vgirl", "assets": "../puppet/", "model": "../vgirl.glb", "voice": "./voice-up/", "motions": true, "start": "auto", "show": [{"part": "dance", "shot": "dance", "move": "idle", "smile": 0.7}], "credit": "pixiv three-vrm sample \u00b7 moves: mocap.cs.cmu.edu"}

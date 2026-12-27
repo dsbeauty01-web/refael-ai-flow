@@ -1,1 +1,0 @@
-{"title": "Candidate shino", "assets": "../puppet/", "model": "../shino.glb", "voice": "./voice-up/", "motions": true, "start": "auto", "show": [{"part": "dance", "shot": "dance", "move": "idle", "smile": 0.7}], "credit": "VRoid sample (CC0) \u00b7 moves: mocap.cs.cmu.edu"}

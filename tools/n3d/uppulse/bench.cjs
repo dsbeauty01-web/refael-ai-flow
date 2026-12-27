@@ -92,7 +92,7 @@ async function run(pl, shots) {
 
 /* one line of plain facts for a run */
 function sum(pl, r) {
-  const rounds = r.steps.filter(s => s[1] === 'with' || s[1] === 'alone'), pass = rounds.filter(s => s[2] === 'done'), sec = pass.map(s => s[3]).sort((a, b) => a - b);
+  const rounds = r.steps.filter(s => s[1] === 'with' || s[1] === 'alone' || s[1] === 'skip'), pass = rounds.filter(s => s[2] === 'done'), sec = pass.map(s => s[3]).sort((a, b) => a - b);
   const G = (r.counts.match(/G/g) || []).length, N = r.counts.replace(/w/g, '').length;
   return {
     name: pl.name, kind: pl.kind, lifts: rounds.reduce((a, s) => a + (+s[4] || 0), 0), pass: pass.length, of: rounds.length || 12, helped: rounds.filter(s => s[2] === 'helped').length, moved: rounds.filter(s => s[2] === 'moved').length,

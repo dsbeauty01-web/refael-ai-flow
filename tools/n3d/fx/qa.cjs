@@ -2,7 +2,7 @@
 //   PORT=8993 node tools/n3d/fx/qa.cjs stills t-up     a real robot game; at beat, lift, streak 4/8/16, step done, win: one still WITH and one WITHOUT the add-on
 //   PORT=8993 node tools/n3d/fx/qa.cjs perf t-up       draw calls, triangles, time of 300 step() calls, with and without, at level 0 and 2; what the triangles are made of
 //   PORT=8993 node tools/n3d/fx/qa.cjs odd t-up        strange event data and 200 lifts in 5 seconds
-//   PORT=8993 node tools/n3d/fx/qa.cjs leak t-up       2,000 pictures of a robot game with extra events; geometries and textures must stay flat
+//   PORT=8993 node tools/n3d/fx/qa.cjs leak t-up       2,000 pictures (BLOCKS=20 for 4,000) of a robot game with extra events; geometries and textures must stay flat
 // Results: $OUT/fxqa_<mode>_<page>.json, stills in $OUT/fx/. Then: python3 tools/n3d/fx/qa_read.py $OUT (measures face, wash-out).
 // Software graphics here: it proves the look and the counts, not a phone's speed.
 process.env.TMPDIR = process.env.TMPDIR || '/dev/shm/tmp';
@@ -114,10 +114,11 @@ const MODES = {
   async leak() {
     const { b, p } = await open(page); await p.evaluate('begin(false)'); await p.waitForTimeout(300);
     const rows = [];
-    for (let k = 0; k < 10; k++) rows.push(await p.evaluate(k => { const PARTS = ['knees', 'hips', 'ribs', 'shoulders', 'head']; for (let i = 0; i < 200; i++) { const j = k * 200 + i; if (j % 10 === 9) Q.loud(); else Q.quiet();     /* every tenth picture is really drawn (software graphics); all 2,000 run the game and the add-ons */
+    const NB = +(process.env.BLOCKS || 10); for (let k = 0; k < NB; k++) rows.push(await p.evaluate(k => { const PARTS = ['knees', 'hips', 'ribs', 'shoulders', 'head']; for (let i = 0; i < 200; i++) { const j = k * 200 + i; if (j % 10 === 9) Q.loud(); else Q.quiet();     /* every tenth picture is really drawn (software graphics); all 2,000 run the game and the add-ons */
         if (j % 25 === 0) { __n.fire('lift', { part: PARTS[j / 25 % 5 | 0], grade: 'perfect', n: j / 25 }); __n.fire('streak', { n: j / 25 % 20 }); } if (j % 400 === 399) __n.fire('stepdone', {}); if (j % 1000 === 999) __n.fire('win', {}); step(1 / 30); }
       Q.draw(); const i = __n.renderer.info; return { pictures: (k + 1) * 200, part: P.n, geo: i.memory.geometries, tex: i.memory.textures, programs: i.programs.length, calls: stats.calls, tri: stats.tri, sprites: FX.n, nodes: document.getElementsByTagName('*').length, heapMB: performance.memory ? +(performance.memory.usedJSHeapSize / 1048576).toFixed(1) : null }; }, k)), console.log(JSON.stringify(rows[rows.length - 1]));
-    const a = rows[1], z = rows[9], flat = a.geo === z.geo && a.tex === z.tex; console.log((flat ? 'pass ' : 'FAIL ') + page + ` geometries ${a.geo} -> ${z.geo}, textures ${a.tex} -> ${z.tex}, programs ${a.programs} -> ${z.programs}, page nodes ${a.nodes} -> ${z.nodes}, heap ${a.heapMB} -> ${z.heapMB} MB; errors ${JSON.stringify(ERR)}`);
+    /* flat = the same counts through the whole second half. One step up earlier is the friend (extras add-on) coming on stage for the first time: 5 objects, 4 pictures, once. */
+    const a = rows[NB >> 1], z = rows[NB - 1], flat = rows.slice(NB >> 1).every(r => r.geo === z.geo && r.tex === z.tex && r.programs === z.programs); console.log((flat ? 'pass ' : 'FAIL ') + page + ` geometries ${a.geo} -> ${z.geo}, textures ${a.tex} -> ${z.tex}, programs ${a.programs} -> ${z.programs}, page nodes ${a.nodes} -> ${z.nodes}, heap ${a.heapMB} -> ${z.heapMB} MB; errors ${JSON.stringify(ERR)}`);
     await p.screenshot({ path: `${OUT}/fx/${page}_leak_end.jpg`, type: 'jpeg', quality: 90 });
     fs.writeFileSync(`${OUT}/fxqa_leak_${page}.json`, JSON.stringify({ page, flat, rows, errors: ERR }, null, 1)); await b.close();
   }

@@ -1,5 +1,7 @@
 # READY lane: safety add-on, tests, safety headers, live-voice plan (27 Dec 2026)
 
+**Update, same evening:** the guarded page is now `play.html` (boot script + integrity hashes); `live.html` is the old page, untouched. The tests open `play.html` by default (`PAGE=live.html` for the old one, `PORT` default 8993). New: `node play.cjs` = the published page `t-up` at 390x844 (gate, cap, hidden tab, red banners, real load from the library host, every request of a full robot game). Where the text below says `live.html`, read `play.html`.
+
 Owner summary: `tools/n3d/READY.md`. Rules and sources: `RULES.md` (this folder).
 
 ## What was added

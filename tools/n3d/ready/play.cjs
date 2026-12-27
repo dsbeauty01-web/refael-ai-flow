@@ -109,6 +109,9 @@ const CASES = {
     T('FULL GAME: every request is a plain download (GET, no body)', n.bad.length === 0, n.n + ' requests; ' + n.bad.join(' | '));
     T('FULL GAME: only this site and the code library host', outside.every(h => h === 'cdn.jsdelivr.net'), JSON.stringify(n.hosts));
     T('FULL GAME: no socket, no peer link, no recorder, no beacon, no camera call', s.out.length === 0 && log.ws.length === 0 && s.gum === 0, JSON.stringify(s.out));
+    const kept = await p.evaluate(() => JSON.stringify(Object.fromEntries(Object.entries(localStorage))) + (document.cookie ? ' cookie!' : '') + (sessionStorage.length ? ' session!' : ''));
+    T('FULL GAME: kept on the phone = time played (guard) and which friends were found (friends add-on), nothing else', await p.evaluate(() => Object.keys(localStorage).sort().join() === 'nova.friends.v1,nova.guard.v1' && !document.cookie && !sessionStorage.length && Object.values(JSON.parse(localStorage['nova.friends.v1'])).every(v => Object.keys(v).join() === 'n')), kept);
+    T('the grown-up card says the same', /friends were found/.test(await p.evaluate('__n.CFG.guard.text.kept')));
     T('FULL GAME: no page errors, no red banner, nothing blocked by the safety headers', !log.errors.length && !s.banners.length && !(await p.evaluate('__csp.length')), log.errors.concat(s.banners).join(' | ')); await b.close();
   }
 };

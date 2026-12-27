@@ -10,11 +10,29 @@ const AT = (flag('at') || '').split(',').filter(Boolean).map(Number), STOP = arg
 const GAME = argv.shift() || 'wave', PORT = process.env.PORT || 8983, CFG = process.env.CFG || { wave: 't-wave', freeze: 't-freeze', energy: 't-energy' }[GAME], PAGE = process.env.PAGE || 'play.html';
 const old = f => require('child_process').execSync(`git -C ${HERE} show ${OLD}:public/n3d/${f}`, { maxBuffer: 1e8 });
 const V4 = ['mid', 'far', 'desk2', 'desk'], VN = { mid: 'phone 2.3 m', far: 'phone 3 m', desk2: 'laptop, leaning back', desk: 'laptop, close' };
+const SIT = { base: 'bear', baseWin: [1.5, 3.7] };
 const each = (name, kind, spec, views = V4) => views.map(v => [`${name} · ${VN[v]}`, kind, { ...spec, view: v }]);
 const PLAYERS = {
   wave: [
-    ...each('child, clear wave', 'yes', { amp: .8 }, ['mid', 'far', 'desk2']),
-    ...each('child, small wave (half size)', 'yes', { amp: .45 }, ['mid', 'far', 'desk2']),
+    ...each('child, clear wave', 'yes', { amp: .8 }, ['mid', 'far']),
+    ...each('child, small wave (half size)', 'yes', { amp: .45 }, ['mid', 'far']),
+    /* desk play (the wave lane, 27 Dec): sitting at a laptop she teaches the small BENT-arm wave. bent = the child does that one: arms from wave.js's own bent-arm picture with the real shake of bent arms held up in the same view.
+       The body (head, shoulders) is real too: SIT = the real film of a person holding still (the bear shape, 1.5 to 3.7 s), the nearest thing here to a child on a chair; "rocks" = the standing film that sways and bobs all the time. */
+    ...each('DESK child, small bent-arm wave (half size)', 'yes', { amp: .45, bent: true, ...SIT }, ['desk2', 'desk']),
+    ...each('DESK child, clear bent-arm wave', 'yes', { amp: .8, bent: true, ...SIT }, ['desk2', 'desk']),
+    ...each('DESK child, bent-arm wave, slow (thinks 5 s)', 'yes', { amp: .8, bent: true, wb: 'slow', ...SIT }, ['desk']),
+    ...each('DESK child, bent-arm wave, shaky tracker (x2)', 'yes', { amp: .8, bent: true, noise: 2, ...SIT }, ['desk']),
+    ...each('DESK child, bent-arm wave, 10 pictures/s, 10% lost', 'yes', { amp: .8, bent: true, fps: 10, drop: .1, ...SIT }, ['desk2']),
+    ...each('DESK child, clear bent-arm wave, rocks and sways all the time', 'soft', { amp: .8, bent: true }, ['desk2', 'desk']),
+    ...each('DESK one bent arm held up, still', 'no', { bent: true, kind: 'armout', wb: 'still', ...SIT }, ['desk2', 'desk']),
+    ...each('DESK one bent arm held up, still, rocks and sways', 'no', { bent: true, kind: 'armout', wb: 'still' }, ['desk2', 'desk']),
+    ...each('DESK one bent arm held up, still, shaky tracker (x2.5)', 'no', { bent: true, kind: 'armout', wb: 'still', noise: 2.5, ...SIT }, ['desk']),
+    ...each('DESK flailing bent arms (big hello, elbows pump)', 'no', { bent: true, kind: 'flail', ...SIT }, ['desk2', 'desk']),
+    ...each('DESK flailing bent arms, rocks and sways', 'no', { bent: true, kind: 'flail' }, ['desk']),
+    ...each('DESK both bent arms together (no wave)', 'no', { amp: .8, bent: true, wb: 'both', ...SIT }, ['desk']),
+    ...each('DESK real film: both arms held up, still (bear shape)', 'no', { film: 'bear', win: [1.5, 3.7] }, ['desk2', 'desk']),
+    ...each('child keeps the arm STRETCHED while she teaches the bent arm, clear wave', 'soft', { amp: .8 }, ['desk2']),
+    ...each('child keeps the arm STRETCHED while she teaches the bent arm, small wave', 'soft', { amp: .45 }, ['desk2']),
     ...each('child, slow (thinks 5 s)', 'yes', { amp: .8, wb: 'slow' }, ['mid']),
     ...each('child, clear wave, shaky tracker (x2)', 'yes', { amp: .8, noise: 2 }, ['far']),
     ...each('child, clear wave, 10 pictures/s, 10% lost', 'yes', { amp: .8, fps: 10, drop: .1 }, ['mid']),
@@ -25,7 +43,7 @@ const PLAYERS = {
     ...each('one arm held out, still', 'no', { kind: 'armout', wb: 'still' }, ['mid', 'far', 'desk2']),
     ...each('one arm held out, still, shaky tracker (x2.5)', 'no', { kind: 'armout', wb: 'still', noise: 2.5 }, ['mid', 'far']),
     ...each('dancing film (arms fly about)', 'no', { film: 'hype' }),
-    ...each('shifting weight film', 'no', { film: 'walk' }, ['mid', 'desk']),
+    ...each('shifting weight film', 'no', { film: 'walk' }, ['mid', 'desk2', 'desk']),
     ...each('both arms together (no wave)', 'no', { amp: .8, wb: 'both' }, ['mid']),
     ...each('never picks a side, never taps', 'no', { kind: 'stand', tapPick: false }, ['mid']),
     ...each('walks away after 12 s', 'no', { kind: 'gone' }, ['mid']),

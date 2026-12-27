@@ -28,6 +28,9 @@ const PLAYERS = {
   childLap:   { view: LAP, vw: 640, vh: 480, sw: .125, shY: .50, cx: .62, build: 'child', note: 'child standing back from a laptop, a bit to the side, 4:3' },
 };
 for (const k in PLAYERS) { const p = PLAYERS[k]; p.plan = miss; if (p.vd) p.vview = "desk"; }
+/* extra players, not in 'all': one who stops, and two clean ones for the films */
+PLAYERS.deskStop = { ...PLAYERS.desk169, plan: { ribs: [[2, 'good'], [7, 'still']] }, note: 'sitting, stops after two lifts' };
+PLAYERS.show = { ...PLAYERS.stand, plan: {}, note: 'adult standing 2.5 m, phone, every lift on the click (for the film)' }; PLAYERS.showDesk = { ...PLAYERS.desk169, plan: {}, note: 'sitting at a laptop, every lift on the click (for the film)' };
 const W = '__n.wv', frac = `(${W}.beat-Math.floor(${W}.beat))`, on = `${W}.st.task&&${W}.st.from<1e8`;
 const mid = `${frac}>.55&&${frac}<.62`, pm = p => [`p-${p}`, `${on}&&${W}.st.task.parts[0]==='${p}'&&${W}.st.task.parts.length===1&&${W}.st.n>=1&&${mid}`, 0];
 const MOMENTS = [
@@ -87,12 +90,12 @@ async function shots(name, out, cfg) {
     }
     for (const [m] of MOMENTS) if (!res.moments[m]) res.moments[m] = null;
     await p.evaluate(() => runUntil('false', 400, 0));
-    Object.assign(res, await p.evaluate(() => ({ end: +TT.toFixed(1), at: P.n, UP: window.UP, notes: (window.NOTES || []).join(','), steps: (window.STEPS || []).map(x => x.slice(0, 5).join(' ')), ev: EVL, det: window.DETLOG.length, counts: (window.COUNTS || []).join('') })));
+    Object.assign(res, await p.evaluate(() => ({ end: +TT.toFixed(1), at: P.n, UP: window.UP, notes: (window.NOTES || []).join(','), steps: (window.STEPS || []).map(x => x.slice(0, 5).join(' ')), ev: EVL, det: window.DETLOG.length, counts: (window.COUNTS || []).join(''), early: (window.COUNTS || []).filter(c => c[0] === 'E').length, sure: (window.COUNTS || []).filter(c => c[0] === 'G').length })));
     res.errs = errs;
   } finally { await b.close().catch(() => { }); }
   fs.writeFileSync(path.join(out, name + '.json'), JSON.stringify(res));
   const rows = Object.entries(res.moments).filter(([, v]) => v).map(([m, v]) => m + ' you:' + Object.entries(v.you.lights || {}).map(([k, l]) => `${k} ${l.pct}%`).join(' ') + ' | nova:' + Object.entries(v.nova.lights || {}).map(([k, l]) => `${k} ${l.pct}%`).join(' ') + (v.you.sign ? ' | sign: ' + v.you.sign : ''));
-  console.log(`== ${name} (${spec.note}) end ${res.end}s at ${res.at} UP ${JSON.stringify(res.UP)} errs ${errs.length ? errs[0] : 0}\n   steps: ${res.steps.join(' | ')}\n   ` + rows.join('\n   ') + '\n   missing: ' + Object.entries(res.moments).filter(([, v]) => !v).map(x => x[0]).join(','));
+  console.log(`== ${name} (${spec.note}) end ${res.end}s at ${res.at} UP ${JSON.stringify(res.UP)} lifts shown at once ${res.early}, after the sure look ${res.sure} errs ${errs.length ? errs[0] : 0}\n   steps: ${res.steps.join(' | ')}\n   ` + rows.join('\n   ') + '\n   missing: ' + Object.entries(res.moments).filter(([, v]) => !v).map(x => x[0]).join(','));
 }
 
 /* does the closing cue land on the click, and how soon after a counted lift does the player see it? stepped at 60 pictures a second */
@@ -129,8 +132,9 @@ async function perf(cfg, size) {
     await start(p, PLAYERS[view[0] > view[1] ? 'desk43' : 'stand']);
     await p.evaluate(([c]) => runUntil(c, 150, 0), [`${on}&&${W}.st.n>=1`]);
     const r = await p.evaluate(() => { const g = __n.wv, I = __n.renderer.info; let calls = 0, tri = 0, n = 0; const t0 = performance.now(); __n.renderer.render = () => { };
-      for (let i = 0; i < 300; i++) step(1 / 30); const ms = (performance.now() - t0) / 300; __n.renderer.render = R0; I.autoReset = false;
-      for (let i = 0; i < 5; i++) { I.reset(); step(1 / 30); calls += I.render.calls; tri += I.render.triangles; n++; } I.autoReset = true;
+      for (let i = 0; i < 300; i++) step(1 / 30); const ms = (performance.now() - t0) / 300;
+      __n.renderer.render = function (...a) { R0.apply(this, a); calls += I.render.calls; tri += I.render.triangles; };        // a picture is several render calls: add them up
+      for (let i = 0; i < 5; i++) { step(1 / 30); n++; } __n.renderer.render = R0;
       const y0 = performance.now(), yc = document.getElementById('yc').getContext('2d'); for (let i = 0; i < 300; i++) g.drawYou(yc, PLY.video); const you = (performance.now() - y0) / 300;
       return { calls: calls / n, tri: Math.round(tri / n), msNoDraw: +ms.toFixed(2), youMs: +you.toFixed(3), mods: __n.MODS.length }; });
     console.log('perf', cfg, view.join('x'), JSON.stringify(r)); return r;
@@ -163,7 +167,21 @@ async function fall(name, out, cfg) {
   console.log(`== fall ${name} (${F.note}) ends ${res.end}s at "${res.part}" UP ${JSON.stringify(res.UP)} notes ${res.notes} errs ${errs.length ? errs[0] : 0}\n   ` + Object.entries(res.at).map(([t, v]) => `${t}s ${JSON.stringify(v)}`).join('\n   ') + `\n   steps: ${res.steps.join(' | ')}\n   ev: ${(res.ev || []).join(', ')}`);
 }
 
+/* a short film from page pictures (the clock is stepped, so it is exact): node lab.cjs clip <player> <out.mp4> [cfg] [seconds=15] ["start test"] */
+async function clip(name, out, cfg, secs = 15, from) {
+  const spec = PLAYERS[name], { b, p, errs } = await open(spec.view, cfg), dir = out.replace(/\.mp4$/, '') + '_frames'; fs.mkdirSync(dir, { recursive: true });
+  try {
+    await start(p, spec);
+    await p.evaluate(() => { window.AUTO = () => { const k = document.getElementById('upick'); if (k && !k.hidden && __n.wv.st.picks.length < 2 && __n.wv.clock - __n.wv.st.taskT > 1.5) for (const b of k.querySelectorAll('button')) if (['RIBS', 'SHOULDERS'].includes(b.textContent.trim()) && !b.classList.contains('on')) b.click(); }; });
+    await p.evaluate(([c]) => runUntil(c, 300, 0), [from || `${W}.st.task&&${W}.st.cin===1`]);
+    for (let i = 0; i < secs * 30; i++) { await p.evaluate(() => { step(1 / 30); TT += 1 / 30; if (window.AUTO) AUTO(); }); await p.screenshot({ path: path.join(dir, String(i).padStart(4, '0') + '.jpg'), type: 'jpeg', quality: 86 }); }
+  } finally { await b.close().catch(() => { }); }
+  require('child_process').execSync(`ffmpeg -y -loglevel error -framerate 30 -i ${dir}/%04d.jpg -vf "pad=ceil(iw/2)*2:ceil(ih/2)*2" -c:v libx264 -pix_fmt yuv420p -crf 21 ${out}`);
+  console.log('clip', out, fs.statSync(out).size, 'bytes, page errors', errs.length);
+}
+
 (async () => {
+  if (cmd === 'clip') return clip(a1, a2, a3 || 't-up', +(process.argv[6] || 15), process.argv[7]);
   if (cmd === 'shots') { fs.mkdirSync(a2, { recursive: true }); for (const n of a1 === 'all' ? Object.keys(PLAYERS) : a1.split(',')) await shots(n, a2, a3 || 't-up'); }
   else if (cmd === 'timing') for (const n of a1.split(',')) await timing(n, process.argv[4] || 't-up');
   else if (cmd === 'perf') await perf(a1 === 'all' ? 't-up' : a1, process.argv[4]);

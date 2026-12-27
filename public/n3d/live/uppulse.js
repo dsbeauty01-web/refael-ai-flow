@@ -57,7 +57,7 @@ export function makeUpPulse(X) {
   /* her framing with cues 2: a little higher on a phone (the You box is bigger), to the left on a wide screen (the You box stands beside her), closer in desk play */
   const SH = CFG.shots, SW = CFG.shotsWide;
   if (C2 && SH && SH.teach) { SH.teachC = [SH.teach[0], SH.teach[1] + 250, SH.teach[2], SH.teach[3]]; SH.jamC = SH.jam || SH.teach; SH.deskC = SH.teachC; }
-  if (C2 && SH && SH.teach && SW && SW.teach) { SW.teachC = W.shotC || [215, SW.teach[1], SW.teach[2]]; SW.deskC = W.shotDesk || [150, 585, 560]; SW.jamC = [215, (SW.jam || SW.teach)[1], (SW.jam || SW.teach)[2]]; }
+  if (C2 && SH && SH.teach && SW && SW.teach) { SW.teachC = W.shotC || [120, SW.teach[1], SW.teach[2]]; SW.deskC = W.shotDesk || [110, 610, 640]; SW.jamC = [120, (SW.jam || SW.teach)[1], (SW.jam || SW.teach)[2]]; }
   const shotOf = n => C2 && SH && SH[n + 'C'] ? n + 'C' : n === 'desk' ? 'teach' : n;
 
   const st = {
@@ -235,7 +235,7 @@ export function makeUpPulse(X) {
     if (st.calib || !st.task || !pl.seen || !seenY || k < st.from || st.n >= st.need && !st.jam) return;
     const v = verdict(st.task.parts, F, P0, P1), m = marks[marks.length - 1];
     if (!v.good || v.grade === 'ok' || !(m && m.b === k - 1 && m.good)) return;   // the early look never starts a row and never takes loose timing: it only carries a pulse the sure look has just confirmed
-    earlyK = k; earlyV = v; credit(v, st.task.parts === 'all' ? 'hips' : st.task.parts[0]); note('early');
+    earlyK = k; earlyV = v; credit(v, st.task.parts === 'all' ? 'hips' : st.task.parts[0]);
   }
   function onCount(k) {
     const F = cycle(k), P0 = lastF && lastF.k === k - 1 ? lastF : null, P1 = P0 && P0.p && P0.p.k === k - 2 ? P0.p : null; if (!F) return; F.p = P0; if (P0) P0.p = null; lastF = F;

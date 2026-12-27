@@ -35,7 +35,7 @@ export async function make(API) {
       const gz = Math.sin(cl(S.gaze * 1.6) * PI / 2) * O.gaze, gr = Math.sin(cl(S.grin) * PI) * S.grinA * O.grin, al = Math.sin(cl(S.almost) * PI) * O.almost, joy = S.joy * O.joy, at = S.attend * O.attend;
       /* face */
       if (gr > .01) { add('smileSoft', gr * .55); add('cheekSquintLeft', gr * .4); add('cheekSquintRight', gr * .4); if (S.grinA > .9) { add('browOuterUpLeft', gr * .45); add('browOuterUpRight', gr * .45); add('eyeWideLeft', gr * .2); add('eyeWideRight', gr * .2); } }
-      if (al > .01) { add('browInnerUp', al * .6); add('smileSoft', al * .3); add('eyeWideLeft', al * .15); add('eyeWideRight', al * .15); }
+      if (al > .01) { add('browInnerUp', al * .5); add('smileSoft', al * .55); add('cheekSquintLeft', al * .2); add('cheekSquintRight', al * .2); add('eyeWideLeft', al * .12); add('eyeWideRight', al * .12); }
       if (joy > .02) { add('smileSoft', joy * .4); add('cheekSquintLeft', joy * .25); add('cheekSquintRight', joy * .25); }
       if (at > .02) { add('eyeWideLeft', at * .35); add('eyeWideRight', at * .35); add('browInnerUp', at * .3); add('browOuterUpLeft', at * .25); add('browOuterUpRight', at * .25); }
       if (S.relief > .01) add('smileSoft', S.relief * .35);

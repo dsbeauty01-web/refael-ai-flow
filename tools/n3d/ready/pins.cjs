@@ -7,7 +7,7 @@
 // The policy is NOT written into live.html: Playwright's waitForFunction (used by every robot tool) is blocked by it.
 // The tests in this folder send it as a real header instead (lib.cjs), so it is proven on every page.
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), zlib = require('zlib'), { execSync } = require('child_process');
-const HTML = path.join(__dirname, '../../../public/n3d/live.html'), CDN = 'https://cdn.jsdelivr.net/npm/';
+const HTML = path.join(__dirname, '../../../public/n3d/' + (process.env.PAGE || 'play.html')), CDN = 'https://cdn.jsdelivr.net/npm/';
 const THREE = process.env.THREE_DIR || '/dev/shm/t/package/', MP = process.env.MP_DIR || '/dev/shm/ready-node/package/';
 const PKG = [
   { name: 'three@0.188.0', dir: THREE, licence: 'MIT', sri: true, files: ['build/three.module.js', 'build/three.core.js', 'examples/jsm/loaders/GLTFLoader.js', 'examples/jsm/utils/BufferGeometryUtils.js', 'examples/jsm/utils/SkeletonUtils.js', 'examples/jsm/libs/meshopt_decoder.module.js', 'examples/jsm/environments/RoomEnvironment.js'] },

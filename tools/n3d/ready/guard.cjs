@@ -147,7 +147,7 @@ const CASES = {
     await o.p.evaluate('begin(false)'); await sleep(1500); let s = await state(o.p); await shot(o.p, 'banner_file');
     T('MISSING FILE after load: red banner with the file name', s.banners.some(x => /A file is missing: u_hi\.mp3 \(404\)/.test(x)), s.banners.join(' | '));
     await o.p.evaluate(() => { const a = document.createElement('a'); a.href = 'https://example.com/'; a.id = 'x'; a.textContent = 'out'; a.style.cssText = 'position:fixed;left:0;top:300px;z-index:99;font-size:40px'; document.body.append(a); }); await o.p.locator('#x').click(); await sleep(500);
-    T('LINKS: a tap on a link does not leave the game', /live\.html\?c=safe2/.test(o.p.url()) && await o.p.evaluate('GUARD.linkStops === 1 && window.open("https://example.com") === null && GUARD.links === 0'), o.p.url().split('/').pop());
+    T('LINKS: a tap on a link does not leave the game', /(live|play)\.html\?c=safe2/.test(o.p.url()) && await o.p.evaluate('GUARD.linkStops === 1 && window.open("https://example.com") === null && GUARD.links === 0'), o.p.url().split('/').pop());
     await o.b.close();
     o = await open('nope', { wait: false }); await sleep(4000); let seen = await o.p.evaluate('NovaBoot.seen.join(" | ")'); await shot(o.p, 'banner_boot_page');
     T('LOAD: a page that does not exist shows a red banner (before: "Loading Nova…" for ever)', /A file is missing: nope\.json \(404\)/.test(seen), seen); await o.b.close();

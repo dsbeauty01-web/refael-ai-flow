@@ -6,11 +6,11 @@ f=lambda s,b=True: ImageFont.truetype(F if b else Fr,s)
 T=[ # tag, name, files, maker/price, faces, licence, how, colour of the licence line
  ('1','OLD NOVA  (girl)','C','Blender Studio "Ellie" · free','Face shapes: YES','Licence: OK (CC-BY, credit line)','We have her. Working pick now.',(120,255,170)),
  ('2','NEW NOVA, face fixed (girl)','B2','Refael\'s MetaPerson girl · free','Face shapes: YES','Licence: OK (his MetaPerson export)','New eyes, bigger head, by code today.',(120,255,170)),
- ('3','VIVI  (little girl)','K_vivi','pixiv VRoid sample · free','Face shapes: YES','Licence: listed CC0, confirm first','Loaded today from the sample set.',(255,220,110)),
+ ('3','VIVI  (little girl)','K_vivi','pixiv VRoid sample · free','Face shapes: YES','Licence: OK (CC0, written in her file)','Loaded today from the sample set.',(120,255,170)),
  ('4','SHINO  (girl)','K_shino','pixiv VRoid sample · free','Face shapes: YES','Licence: OK (CC0)','In our repo, already pink + purple.',(120,255,170)),
  ('5','FUMIRIYA  (BOY)','K_fumi','pixiv VRoid sample · free','Face shapes: YES','Licence: OK (CC0)','Loaded today. Teen, school look.',(120,255,170)),
- ('6','SAMPLE C  (BOY)','K_sc','pixiv VRoid sample · free','Face shapes: YES','Licence: special terms, check first','Loaded today. Street clothes.',(255,220,110)),
- ('7','SAMPLE A  (girl)','K_sa','pixiv VRoid sample · free','Face shapes: YES','Licence: special terms, check first','Loaded today. Hoodie look.',(255,220,110)),
+ ('6','SAMPLE C  (BOY)','K_sc','pixiv VRoid sample · free','Face shapes: YES','Licence: paid use allowed, pixiv terms','Loaded today. Street clothes.',(255,220,110)),
+ ('7','SAMPLE A  (girl)','K_sa','pixiv VRoid sample · free','Face shapes: YES','Licence: paid use allowed, pixiv terms','Loaded today. Hoodie look.',(255,220,110)),
  ('8','VGIRL  (girl)','K_vgirl','pixiv three-vrm sample · free','Face shapes: YES','Licence: OK (VRoid Hub terms)','In our repo, already pink + purple.',(120,255,170)),
  ('9','RAIN  (girl)','K_rain','Blender Studio · free','Face shapes: YES','Licence: OK (CC-BY, credit line)','In our repo. Skin and clothes unfinished.',(120,255,170)),
 ]

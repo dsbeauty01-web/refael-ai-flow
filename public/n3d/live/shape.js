@@ -11,8 +11,13 @@ export function reshape(root, S) {
     for (const [a, b, k] of [['Arm', 'ForeArm', S.arm], ['ForeArm', 'Hand', S.arm], ['UpLeg', 'Leg', S.leg], ['Leg', 'Foot', S.leg], ['Shoulder', 'Arm', S.shoulder]])
       F[s + a] = { k: k || 1, d: old.get(by[s + b]).clone().sub(old.get(by[s + a])).normalize() };
   }
-  const rule = b => F[b.name] || { k: inside(b, 'Head') ? S.head || 1 : inside(b, 'LeftHand') || inside(b, 'RightHand') ? S.hand || 1 : 1, d: null };
-  const grow = (r, v) => r.d ? v.addScaledVector(r.d, (r.k - 1) * v.dot(r.d)) : v.multiplyScalar(r.k);
+  /* optional, 27 Dec 2026 (pages without these keys are untouched): legT / armT = how thick legs and arms are (across the bone),
+     hip = how wide the hips are (the thigh tops move out with them), waist = width of the lower spine */
+  for (const s of ['Left', 'Right']) { for (const n of ['UpLeg', 'Leg']) F[s + n].t = S.legT || 1; for (const n of ['Arm', 'ForeArm']) F[s + n].t = S.armT || 1; }
+  if (by.LeftUpLeg && S.legTop) for (const s of ['Left', 'Right']) F[s + 'UpLeg'].t = S.legTop;
+  const wide = { Hips: S.hip || 1, Spine: S.waist || 1 };
+  const rule = b => F[b.name] || (wide[b.name] && wide[b.name] !== 1 ? { k: 1, d: null, w: wide[b.name] } : { k: inside(b, 'Head') ? S.head || 1 : inside(b, 'LeftHand') || inside(b, 'RightHand') ? S.hand || 1 : 1, d: null });
+  const grow = (r, v) => { if (r.w) { v.x *= r.w; v.z *= 1 + (r.w - 1) * .5; return v; } if (!r.d) return v.multiplyScalar(r.k); const a = v.dot(r.d); if (r.t && r.t !== 1) v.addScaledVector(r.d, -a).multiplyScalar(r.t).addScaledVector(r.d, a); return v.addScaledVector(r.d, (r.k - 1) * a); };
   const foot = old.get(by.LeftFoot), up = old.get(by.LeftUpLeg), lift = (up.y - foot.y) * ((S.leg || 1) - 1);          // longer legs: she stands taller
   for (const b of bones) { const p = b.parent.isBone ? b.parent : null; now.set(b, p ? grow(rule(p), old.get(b).clone().sub(old.get(p))).add(now.get(p)) : old.get(b).clone().add(new T.Vector3(0, lift, 0))); }
   const move = (b, v) => grow(rule(b), v.sub(old.get(b))).add(now.get(b));

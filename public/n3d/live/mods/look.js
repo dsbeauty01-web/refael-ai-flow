@@ -10,7 +10,7 @@ export async function make(API) {
   const O = { lamp: [[1, .98, .94], [1.7, 1.45, 1.2], [.5, .72, .56], [.58, .55, .42]],   /* her answer to: main lamp, front fill, pink back lamp, blue back lamp */
     wrap: .32,                /* how far light wraps round her (0 = hard) */
     edge: [1, .95, .88, .5],  /* light edge: colour and strength */
-    sat: 1.05, tint: 1.14, env: .45, eye: .42,
+    sat: 1.05, tint: 1.14, env: .45, eye: .42,   /* tint, env: null = leave her materials' own (old Nova) */
     shadow: 'none',           /* shadows she takes from herself: 'all' as before, 'body' (face clean), 'none' */
     eyes: [.8057, 0, 1, .2563], /* where the eyeballs sit in her colour picture (u0, v0, u1, v1), nova3.glb */
     smirk: .16, jump: 1,
@@ -26,7 +26,7 @@ export async function make(API) {
   const undo = [];
   for (const m of mats) {
     const prev = m.onBeforeCompile, key = m.customProgramCacheKey, c0 = m.color.clone(), e0 = m.envMapIntensity; undo.push(() => { m.onBeforeCompile = prev; m.customProgramCacheKey = key; m.color.copy(c0); m.envMapIntensity = e0; m.needsUpdate = true; });
-    m.color.setScalar(O.tint); m.envMapIntensity = O.env;
+    if (O.tint != null) m.color.setScalar(O.tint); if (O.env != null) m.envMapIntensity = O.env;
     m.onBeforeCompile = (h, r) => { if (prev) prev.call(m, h, r); Object.assign(h.uniforms, U);
       h.fragmentShader = h.fragmentShader
         .replace('#include <common>', '#include <common>\nuniform vec3 uLk[ 8 ];uniform vec4 uEdge;uniform vec4 uLook;uniform vec4 uEyes;float lkEye=0.;')

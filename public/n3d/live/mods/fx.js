@@ -120,9 +120,19 @@ function build(API) {
   let sw = clamp(P.LeftArm.distanceTo(P.RightArm), .16, .5);                 // the ruler: her shoulder width (skill: scale by body)
   const SPOT = { knees: [['LeftLeg', 0], ['RightLeg', 0]], hips: [['Hips', 0]], ribs: [['Spine2', .02]], shoulders: [['LeftArm', .02], ['RightArm', .02]], head: [['Head', top + .04]] }; // same bones as the game's dots; the head pop sits ABOVE her head
   /* a sprite in front of her fades out as it nears her face (distance measured flat to the screen) */
+  /* QA 27 Dec: the ruler of the face guard is her HEAD when it is bigger than her shoulders. Old Nova: shoulders .135 m, big head, so the guard covered under half of her face
+     and paper and sparks crossed her chin and cheeks. The girl this was tuned on (shoulders .263, top .24) keeps the same numbers. */
+  const fr = Math.max(sw, top * 1.1);
   const FACE0 = .5, FACE1 = .82;                                             // in shoulder widths, by eye
-  function guard(x, y, z) { tmp.set(x - face.x, y - face.y, z - face.z); const d = tmp.addScaledVector(Z, -tmp.dot(Z)).length() / sw; return d >= FACE1 ? 1 : d <= FACE0 ? 0 : (d - FACE0) / (FACE1 - FACE0); }
+  function guard(x, y, z) { tmp.set(x - face.x, y - face.y, z - face.z); const d = tmp.addScaledVector(Z, -tmp.dot(Z)).length() / fr; return d >= FACE1 ? 1 : d <= FACE0 ? 0 : (d - FACE0) / (FACE1 - FACE0); }
 
+  /* QA 27 Dec: the engine's own star sparkles (its "burst": "16 IN A ROW", the win) start at her chest and flew over her eyes and mouth, on the old pages too.
+     The engine is not ours to edit, so on pages with this add-on its sparkle material gets one extra line: a star fades out near her face on the screen. */
+  const sparkM = (scene.children.find(o => o.isInstancedMesh && o.material && o.material.isMeshBasicMaterial && o.material.blending === T.AdditiveBlending && o.geometry && o.geometry.type === 'ShapeGeometry') || {}).material;
+  const FPX = new T.Vector4(-9999, -9999, 0, 1), dbs = new T.Vector2();
+  if (sparkM) { sparkM.onBeforeCompile = sh => { if (!sh.fragmentShader.includes('#include <opaque_fragment>')) return console.warn('fx: other sparkle shader, sparkles left as they are'); sh.uniforms.uFace = { value: FPX };
+    sh.fragmentShader = 'uniform vec4 uFace;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.a *= smoothstep(uFace.z, uFace.w, distance(gl_FragCoord.xy, uFace.xy));'); }; sparkM.needsUpdate = true; }
+  else console.info('fx: the engine sparkles were not found, they stay as they are');
   /* ---------- the room picture: lights that are painted on it get real glow (only for the standard room) ---------- */
   const BULBS = [[192, 273], [280, 299], [364, 310], [533, 271], [619, 297], [705, 308], [790, 297], [876, 270], [962, 296], [1048, 306], [1135, 295], [1222, 268], [1395, 305], [1483, 293], [1571, 266]]; // measured on plate_w.jpg (1707x1500)
   let AN = null;
@@ -154,10 +164,11 @@ function build(API) {
 
   /* ---------- events ---------- */
   const on = (name, f) => API.on(name, d => { try { f(d || {}); } catch (e) { console.warn('fx', name, e); } });
+  const own = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k) ? o[k] : undefined;
   on('beat', d => { beatT = 0; beatN = d.n | 0; if (d.bps) bps = d.bps; if (!calm && beatN % 4 === 0 && settle > .8) ripples.push({ t: 0, d: .6, r0: .28, r1: 1.0, c: PINK, a: .16, follow: 1 }); });
   on('snd', d => { if (d.n === 'tick' && beatT > .25) { beatT = 0; beatN++; } });                                  // her teaching click counts as a beat when the engine tells us about it
   on('lift', d => {
-    const g = GRADE[d.grade] || GRADE.good, sp = SPOT[d.part] || (B[d.part] ? [[d.part, 0]] : SPOT.ribs);
+    const g = own(GRADE, d.grade) || GRADE.good, sp = own(SPOT, d.part) || (own(B, d.part) && B[d.part].isObject3D ? [[d.part, 0]] : SPOT.ribs);   // QA 27 Dec: a part called "toString" or "constructor" found the object's own machinery; now only real names count
     for (const [bn, up] of sp) pops.push({ bn, up, g, t: 0, hit: false, two: sp.length > 1 });
     while (pops.length > 8) pops.shift(); lastHit = t; quiet = 0;
   });
@@ -211,11 +222,12 @@ function build(API) {
 
   /* ---------- every picture ---------- */
   function after(dt) {
-    if (S_.off) { geo.instanceCount = 0; mesh.visible = rmesh.visible = false; backLight(0, 0); return; }                 // test switch: the page as it is without the add-on
+    if (S_.off) { geo.instanceCount = 0; mesh.visible = rmesh.visible = false; backLight(0, 0); FPX.set(-9999, -9999, 0, 1); return; }                 // test switch: the page as it is without the add-on
     dt = Math.min(dt, .1); t += dt; lv = S_.level != null ? S_.level : API.level | 0; dk = calm ? .4 : [1, .6, .35][lv] || .35; n = 0;
     const e = cam.matrixWorld.elements; R.set(e[0], e[1], e[2]); U.set(e[4], e[5], e[6]); Z.set(e[8], e[9], e[10]); mat.uniforms.cr.value.copy(R); mat.uniforms.cu.value.copy(U);
     for (const k of NEED) P[k].setFromMatrixPosition(B[k].matrixWorld);
     face.copy(P.Head); face.y += top * .46; face.addScaledVector(Z, .05);
+    if (sparkM) { API.renderer.getDrawingBufferSize(dbs); tmp.copy(face).project(cam); const cx = (tmp.x * .5 + .5) * dbs.x, cy = (tmp.y * .5 + .5) * dbs.y; tmp.copy(face).addScaledVector(U, fr).project(cam); const px = Math.abs((tmp.y * .5 + .5) * dbs.y - cy); FPX.set(cx, cy, px * FACE0, px * FACE1); }   // her face on the screen, in picture points
     if (!AN) AN = anchors();
     /* the beat: a sharp little swell that dies before the next one (same law as the engine's ring: exp(-5 x beat part)); no beat = a slow breath */
     beatT += dt; const live = beatT < 1.6 / bps; settleT = Math.max(0, settleT - dt); settle += ((settleT > 0 ? .4 : 1) - settle) * (1 - Math.exp(-dt * (settleT > 0 ? 5 : 1.6)));

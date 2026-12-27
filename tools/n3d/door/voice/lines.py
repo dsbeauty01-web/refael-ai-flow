@@ -1,0 +1,30 @@
+# Door page lines (27 Dec 2026). Same free local pipeline as voice-up: ref.py + ref2.py (made-up speaker), batch.py, pack.py.
+# She cannot say a child's name in a recorded voice, so no line needs one.
+L=dict(
+d_hi="Yo! Hi! I'm Nova. What's your name?",
+d_hi2="I'd love to know your name. You can type it right here.",
+d_hi3="No rush. Tell me your name when you're ready.",
+d_name="Ohh, I love that name! I'm so happy you're here.",
+d_name2="Whoa, cool name! Okay, I'll remember it.",
+d_skip="Okay okay! No name today. You're my dance buddy.",
+d_games="So, what do you want to play? Up Groove, Wave, Freeze, or Energy?",
+d_games2="Which one looks fun? Tap any game you like.",
+d_games3="Take your time. I'm right here. Pick one when you're ready.",
+d_games4="Hmm, they're all fun. You choose!",
+d_up="Ohh, the Up Groove! Let's bounce!",
+d_wave="The Wave! Ohh yes, let's go!",
+d_freeze="Freeze! I love that one. Let's go!",
+d_energy="Energy! Boom, let's fill the room!",
+d_back="Hey, you're back! What do we play now?",
+# chat add-on lines (mods/chat.js): honest answers to the quick buttons
+k_hi="Hey! I'm right here.",
+k_cant="I can't hear you yet. Use the buttons, or type to me.",
+k_dunno="Hmm, I didn't get that one. Try a button!",
+k_slow="I can't go slower yet. But I'll show it again.",
+k_help="Watch me first, then copy me. Tap again to see it once more.",
+k_help2="Just move with me. Any way you like!",
+k_door="Pick a game, and we play!",
+k_stop="Okay! Rest time. Come back whenever, I'll be here.",
+k_back="Okay! Back to the games.",
+k_none="Hmm, not right now. Keep going with me!",
+)

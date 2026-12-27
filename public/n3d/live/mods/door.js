@@ -154,7 +154,7 @@ export async function make(API) {
     if (live()) { step('askGame'); return; }                             /* her live voice reacts; the buttons are simply there */
     S.q.length = 0; step('gotName'); say(n ? lineOf(LN.name) : LN.skip, () => { step('offer'); say(LN.games, () => step('askGame')); }, { smile: 1 }); });
   on('pick', d => { const g = byId[d && d.game]; if (!g || S.step === 'picked' || S.step === 'idle') return note('pick refused', String(d && d.game));
-    S.q.length = 0; step('picked'); panel('games'); ui.grid.dataset.pick = g.id; for (const b of ui.grid.children) b.classList.toggle('on', b.dataset.g === g.id); W.pick = g.id; S.pickAt = API.clock; S.calm = 0; note('pick', g.id + ' (' + (d.by || 'button') + ')');
+    S.q.length = 0; step('picked'); panel('games'); ui.grid.dataset.pick = g.id; for (const b of ui.grid.children) b.classList.toggle('on', b.dataset.g === g.id); W.pick = g.id; S.pickAt = API.clock; S.calm = 0; S.sawTalk = API.talking; note('pick', g.id + ' (' + (d.by || 'button') + ')');
     W.mem.played = ''; save(W.mem); API.burst(30, 0, 1.2, .3, 1.1); API.snd('win', .5);
     if (!live()) say(lineOf(LN.pick[g.id] || LN.pick.up), () => go(g.page), { move: 'cheer', smile: 1, pad: .45 }); });
   on('heard', d => { const t = String(d && d.text || '').slice(0, 120), f = !!(d && d.final); ui.heard.dataset.f = f ? '1' : '0'; ui.heard.innerHTML = '<b>You said</b>'; ui.heard.appendChild(document.createTextNode(t || '…')); ui.heard.style.opacity = 1; S.heardUntil = API.clock + (f ? 4 : 2.5); W.heard = t; if (f) note('heard', t); });
@@ -168,7 +168,7 @@ export async function make(API) {
       if (S.moveBack && c >= S.moveBack && !busy()) { S.moveBack = 0; if (!live()) { API.go(API.mover('idle'), .5); API.smile = .7; } }
       if (S.step === 'hold') return;
       if (live()) {                                                                             /* live voice: no line, no timer from the door. After a pick the game opens when her line is over */
-        if (S.step === 'picked' && !W.going) { const t = c - S.pickAt; S.calm = API.talking ? 0 : S.calm + dt; if ((t > 1.2 && S.calm > .7) || t > 8) go(byId[W.pick].page); }
+        if (S.step === 'picked' && !W.going) { const t = c - S.pickAt; if (API.talking) S.sawTalk = true; S.calm = API.talking ? 0 : S.calm + dt; if ((S.sawTalk && t > .8 && S.calm > .6) || t > 6) go(byId[W.pick].page); }   /* [CLI-FILL] she gets up to 6 s to say her line about the pick; the game opens .6 s after her last word */
         return; }
       /* a finished line hands over to what comes next */
       if (S.cur && !busy()) { const it = S.cur; S.cur = null; if (it.then) it.then(); }

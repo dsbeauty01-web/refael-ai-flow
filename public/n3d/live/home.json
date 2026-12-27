@@ -57,7 +57,8 @@
   "look",
   "fx",
   "alive",
-  "door"
+  "door",
+  "chat"
  ],
  "look": {
   "tint": null,
@@ -115,5 +116,9 @@
    ]
   }
  },
- "credit": "Ellie Rig (CC) Blender Foundation | studio.blender.org \u00b7 moves: mocap.cs.cmu.edu"
+ "credit": "Ellie Rig (CC) Blender Foundation | studio.blender.org \u00b7 moves: mocap.cs.cmu.edu",
+ "chat": {
+  "at": "top",
+  "help": "k_door"
+ }
 }

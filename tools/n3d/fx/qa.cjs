@@ -75,10 +75,10 @@ const MODES = {
     for (const level of [0, 2]) {
       if (level === 2) await p.evaluate(() => { __n.renderer.setPixelRatio(1); __n.api.lights.key.castShadow = false; dispatchEvent(new Event('resize')); });   // what the engine itself does on a slow phone (engine.js, level 1 and 2)
       for (const off of [true, false]) {
-        const r = await p.evaluate(([off, level]) => { FX.off = off; FX.level = level; __n.fire('streak', { n: 16 }); __n.fire('lift', { part: 'hips', grade: 'perfect', n: 16 }); Q.run(.3); Q.draw(); const s = { ...stats };
-          Q.quiet(); let t0 = performance.now(); for (let i = 0; i < 300; i++) { if (i % 20 === 0) __n.fire('lift', { part: ['knees', 'hips', 'ribs', 'shoulders', 'head'][i / 20 % 5 | 0], grade: 'perfect', n: i }); step(1 / 60); } const js = performance.now() - t0;
-          Q.loud(); t0 = performance.now(); for (let i = 0; i < 60; i++) step(1 / 60); const drawn = performance.now() - t0; __n.renderer.getContext().finish();
-          return { calls: s.calls, tri: s.tri, geo: s.geo, tex: s.tex, sprites: FX.n, ms300_noDraw: +js.toFixed(1), ms60_drawn: +drawn.toFixed(0) }; }, [off, level]);
+        /* the same moment for both: a streak of 16 and a perfect lift are on screen; counts from one real picture; the time is the best of 3 runs of 300 step() calls (game moves, nothing is drawn) */
+        const r = await p.evaluate(([off, level]) => { FX.off = false; FX.level = level; if (off) { __n.fire('streak', { n: 16 }); __n.fire('lift', { part: 'hips', grade: 'perfect', n: 16 }); Q.run(.3); } FX.off = off; Q.draw(); const s = { ...stats }, sprites = FX.n;
+          let best = 1e9; Q.quiet(); for (let k = 0; k < 3; k++) { const t0 = performance.now(); for (let i = 0; i < 300; i++) { if (i % 20 === 0) __n.fire('lift', { part: ['knees', 'hips', 'ribs', 'shoulders', 'head'][i / 20 % 5 | 0], grade: 'perfect', n: i }); step(1e-4); } best = Math.min(best, performance.now() - t0); } Q.loud();
+          return { calls: s.calls, tri: s.tri, geo: s.geo, tex: s.tex, sprites: off ? 0 : sprites, ms300steps: +best.toFixed(1) }; }, [off, level]);
         rows.push({ level, fx: off ? 'off' : 'on', ...r }); console.log(JSON.stringify(rows[rows.length - 1]));
       }
     }

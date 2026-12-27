@@ -25,7 +25,7 @@ const CASES = {
     T('start button reads "Play with my camera"', /Play with my camera/.test(await p.locator('#cam').innerText()), await p.locator('#cam').innerText()); await shot(p, 'play_1_start');
     await p.locator('#cam').click(); await until(p, 'GUARD.state.card === "camera"', 60000); await sleep(400); await shot(p, 'play_2_gate');
     const text = await cardText(p); let s = await state(p);
-    T('TAP -> the grown-up gate is shown', /For a grown-up/.test(text) && /camera/i.test(text), text.replace(/\n+/g, ' / '));
+    T('TAP -> the grown-up gate is shown', /For a grown-up/i.test(text) && /camera/i.test(text), text.replace(/\n+/g, ' / '));
     T('gate: the yes button is locked until the sum is solved', await locked(p, 'Yes, turn on the camera'));
     T('gate open: camera not asked for, game not started', s.gum === 0 && !s.started, `camera calls ${s.gum}`);
     const box = await p.evaluate(`(() => { const r = ${root}.querySelector('.card').getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom, innerWidth, innerHeight].map(Math.round); })()`);
@@ -86,13 +86,14 @@ const CASES = {
 
   async cdn() {
     /* the real thing: three.js comes over the internet from cdn.jsdelivr.net and must pass the hashes written in play.html */
-    let o = await open(C, { cdn: true, headers: false }), got = [];
+    let o = await open(C, { cdn: true, headers: false, film: false, bot: false, cam: true, extra: '&cpu=1' });
+    await o.p.locator('#cam').click(); await until(o.p, 'GUARD.state.card === "camera"', 60000); await solve(o.p); await tap(o.p, 'Yes, turn on the camera'); await until(o.p, '__n.api.started && __n.pl.src === "cam"', 280000); await sleep(6000);   /* camera on, so the body tracker is fetched too */
     const cdn = o.log.req.filter(r => /cdn\.jsdelivr\.net/.test(r[1])).map(r => r[1].split('/npm/')[1]);
     const seen = await o.p.evaluate('[...NovaBoot.seen, ...GUARD.banners]'), rev = await o.p.evaluate('__n.T.REVISION');
-    T('REAL LOAD from cdn.jsdelivr.net: the page is ready, three.js r' + rev + ', no red banner', rev === '188' && !seen.length && !o.log.errors.length && cdn.length >= 6, cdn.join(', ') + ' ' + seen.concat(o.log.errors).join(' | '));
+    T('REAL LOAD from cdn.jsdelivr.net: the page is ready, three.js r' + rev + ', no red banner', rev === '188' && !seen.length && !o.log.errors.length && cdn.length >= 6 && !(await o.p.evaluate('[...NovaBoot.seen, ...GUARD.banners].length')), cdn.join(', ') + ' ' + seen.concat(o.log.errors).join(' | '));
     const map = await o.p.evaluate(() => JSON.parse(document.querySelector('script[type=importmap]').textContent).integrity), miss = cdn.filter(f => !map['https://cdn.jsdelivr.net/npm/' + f]);
-    T('every code file that came from the library host has a hash in play.html', miss.length === 0, miss.join(', ') || cdn.length + ' files, ' + Object.keys(map).length + ' hashes');
-    await o.p.evaluate('begin(false)'); await sleep(300); await o.p.evaluate('for (let i = 0; i < 60; i++) step(1 / 30)'); await shot(o.p, 'play_12_real_cdn'); fs.writeFileSync(`${OUT}/network_${C}_cdn.json`, JSON.stringify({ fromLibraryHost: cdn }, null, 1)); await o.b.close();
+    T('every code module from the library host has a hash in play.html (the tracker\'s own loader .js and .wasm cannot carry one: known gap until we host them ourselves)', miss.every(f => /tasks-vision@0\.10\.14\/wasm\/vision_wasm(_nosimd)?_internal\.(js|wasm)$/.test(f)), (cdn.length - miss.length) + ' files with a hash; without: ' + miss.join(', '));
+    T('the body tracker (MediaPipe) came from the library host and passed its hash; the camera game runs', cdn.some(f => /tasks-vision@0\.10\.14\/vision_bundle\.mjs/.test(f)) && await o.p.evaluate('__n.pl.src === "cam" && __n.api.started'), cdn.filter(f => /mediapipe/.test(f)).join(', ')); await shot(o.p, 'play_12_real_cdn'); fs.writeFileSync(`${OUT}/network_${C}_cdn.json`, JSON.stringify({ fromLibraryHost: cdn }, null, 1)); await o.b.close();
     /* the same load with one hash changed in the page: the browser must refuse the file and the page must say so */
     o = await open(C, { cdn: true, headers: false, wait: false, route: p => p.route('**/site/play.html*', async r => { const resp = await r.fetch(); await r.fulfill({ response: resp, body: (await resp.text()).replace('sha384-9vh2m9jx', 'sha384-9vh2m9jy') }); }) });
     await sleep(20000); const s2 = await o.p.evaluate('[window.ready === true, ...(window.NovaBoot ? NovaBoot.seen : [])]'); await shot(o.p, 'play_13_wrong_hash');

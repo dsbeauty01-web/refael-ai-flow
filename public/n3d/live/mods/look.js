@@ -45,6 +45,9 @@ export async function make(API) {
   }
   /* cap and hair threw grey patches on her face, and a clean face next to a shadowed neck showed a line: by default she takes no shadow from herself (she still throws hers on the floor) */
   if (O.shadow !== 'all') for (const o of meshes) if (O.shadow === 'none' || o.morphTargetDictionary) { const r0 = o.receiveShadow; o.receiveShadow = false; undo.push(() => { o.receiveShadow = r0; }); }
+  /* QA 27 Dec: "headShadow": false = her head and hair stop throwing a shadow. Measured on t-up, t-wave, t-freeze, t-energy (8 moments each): that part of the shadow
+     never shows on the floor in the phone picture, and it cost 22,800 triangles with 70 face shapes each picture. Default: as before. */
+  if (O.headShadow === false) for (const o of meshes) if (o.morphTargetDictionary && o.castShadow) { o.castShadow = false; undo.push(() => { o.castShadow = true; }); }
   /* if a phone cannot build the changed material: say so in red and give her first look back */
   const d0 = renderer.debug.onShaderError; let bad = false; renderer.debug.onShaderError = (...a) => { if (!bad) { bad = true; banner('LOOK add-on: this phone could not build her new material. She is shown as she came.'); undo.forEach(f => f()); } else if (d0) d0(...a); };
 

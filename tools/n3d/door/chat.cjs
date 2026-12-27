@@ -43,7 +43,7 @@ const R = { size, checks: [] }, check = (name, ok, detail = '') => { R.checks.pu
 
   /* ---- the up groove: the count dots and the big You box ---- */
   await load('t-up'); await p.evaluate('begin(false)'); await run(30); await p.click('#copen'); await run(.1); await overlap('up groove', ['face', 'you', 'dots', 'game0', 'game1']); await still('04-up-chat-open');
-  await p.click('#cq button[data-i=hi]'); await run(.2); c = await C(); check('Hi Nova: she answers', /right here/.test(c.lines.slice(-1)[0][1]), `"${c.lines.slice(-1)[0][1]}"`);
+  await p.click('#cq button[data-i=hi]'); await run(.2); c = await C(); /* [fix lane] her own game lines also land in the open box (by design), so one of them can come right after her answer: the answer is looked for in the last three lines, not only the last */ check('Hi Nova: she answers', c.lines.slice(-3).some(l => /right here/.test(l[1])), `"${c.lines.slice(-3).map(l => l[1]).join(' | ')}"`);
   /* ---- freeze has no AGAIN / NEXT: she says so, she does not pretend ---- */
   await load('t-freeze'); await p.evaluate('begin(false)'); await run(8); await p.click('#copen'); await run(.4); await p.click('#cq button[data-i=again]'); await run(.2); c = await C();
   check('freeze game, Again: nothing to repeat, and she says so (no pretending)', /not right now/.test(c.lines.slice(-1)[0][1]), `"${c.lines.slice(-1)[0][1]}"`); await overlap('freeze game', ['face', 'you']); await still('05-freeze-chat-open');

@@ -51,6 +51,8 @@ export async function make(API) {
 @media (min-aspect-ratio:1/1){#en{left:max(4vw,36px);top:22%;height:50vh;width:38px}#en .st{left:46px;font-size:30px}#en b{font-size:14px}
  #you.ebig{right:max(4vw,52px);width:min(22vw,calc(44vh*.75));bottom:auto;top:max(8vh,44px)}#ent{top:max(64px,9vh);font-size:18px}#enr{left:27%;top:30%}#big.ewide{top:5%;font-size:clamp(40px,9vh,84px)!important}}
 @media (max-aspect-ratio:1/1){body.chat #ent{top:calc(max(8px,env(safe-area-inset-top)) + 190px)}}   /* QA 27 Dec: on a phone with the chat row the note was written across the badges and the big word; now under both */
+/* [fix lane] the result card was written across her face: on a phone it sits low (over her legs, above the You box), on a wide screen in the free column left of her */
+@media (max-aspect-ratio:1/1){#enr{top:auto;bottom:calc(var(--yb,0px) + var(--yw,25vh)*1.3333 + 12px)}}@media (min-aspect-ratio:1/1){#enr{left:22%;top:58%}}
 @media (prefers-reduced-motion: reduce){#en .st.pop{animation:none}}`; document.head.append(css);
   const el = (id, html = '') => { const e = document.createElement('div'); e.id = id; e.innerHTML = html; document.body.append(e); return e; };
   const N = C.levels, en = el('en', '<div class="bar"><i></i></div>' + Array.from({ length: N }, (_, i) => `${i < N - 1 ? `<div class="mk" style="bottom:${(100 * (i + 1) / N).toFixed(1)}%"></div>` : ''}<span class="st" style="bottom:calc(${(100 * (i + 1) / N).toFixed(1)}% - 14px)">★</span>`).join('') + '<b>ENERGY</b>');
@@ -68,13 +70,13 @@ export async function make(API) {
     if (top) { API.big('FULL POWER!', '#ffd23f', 1.8); return; }
     API.big('LEVEL ' + n + '!', '#ffd23f', 1.3); API.fire('step', { id: 'level ' + (n + 1), i: n, of: N }); API.go(API.mover(n === 1 ? 'jam' : 'big'), .4);
     /* her words name what the camera really saw (truth gate); level 2 = "BOOM! So much energy!", measured */
-    if (!API.talking) { if (n === 1) { const k = seenUp > .55 ? 'r_high' : seenDuck > .6 ? 'r_low' : lean1 - lean0 > .4 ? 'r_lean' : ''; if (k && API.LINES[k]) API.say(k, 0); } else line(LN.l2); }
+    if (!API.talking) { if (n === 1) { const k = fing() ? '' /* [fix lane] by finger she sees no arms: no word about them */ : seenUp > .55 ? 'r_high' : seenDuck > .6 ? 'r_low' : lean1 - lean0 > .4 ? 'r_lean' : ''; if (k && API.LINES[k]) API.say(k, 0); } else line(LN.l2); }
   }
   /* [fix lane] truth: "Come closer! I want to see you" is only said when the camera is on and nobody is seen. Without a camera she never asks to come closer. */
   const gone = () => pl.src === 'cam' && !pl.seen, fing = () => pl.src === 'finger';
   function* step() {
     Object.assign(S, { on: true, level: 0, charge: 0, moved: 0, t: 0, idle: 0, result: null, e: 0, helped: 0, reminded: 0, due: 0, soft: 0 }); seenUp = seenDuck = 0; lean0 = lean1 = 0; stars.forEach(s => s.classList.remove('pop')); res.style.opacity = 0; paint();
-    API.P('dance', 1); API.shot = 'dance'; API.play(); API.go(API.mover('groove'), .4); API.smile = .8; API.big('MOVE!', '#ffd23f', 1.4); text('Move your body. Fill the light, 3 stars!', 6); API.fire('step', { id: 'level 1', i: 0, of: N });
+    API.P('dance', 1); API.shot = 'dance'; API.play(); API.go(API.mover('groove'), .4); API.smile = .8; yield .8; /* [fix lane] the camera moves to the dance framing first: the big word no longer pops up across her face */ API.big('MOVE!', '#ffd23f', 1.4); text('Move your body. Fill the light, 3 stars!', 6); API.fire('step', { id: 'level 1', i: 0, of: N });
     let said = 0, lastWord = 0, lastLevel = 0, nudges = 0;
     while (S.level < N && S.t < C.max && S.idle < C.moveon) {
       yield .05;

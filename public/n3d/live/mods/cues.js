@@ -63,7 +63,9 @@ body.c2g #enr{left:27%}body.c2g #ent{bottom:auto;top:max(64px,9vh);font-size:18p
   /* ---------- the honest signs, spoken ---------- */
   const SIGN = { finger: 'No camera, so I can\u2019t see you. Dance along with me!', nobody: 'I can\u2019t see you. Step into the picture!', dark: 'It\u2019s too dark for me to see you. Can you turn on a light?',
     close: 'You\u2019re too close. Take a small step back!', far: 'You\u2019re far away. Come a little closer!', desk: 'I can see your top half. Let\u2019s play with your chest, shoulders, and head!' };
-  const SVO = { finger: 'u_sFinger', nobody: 'u_sNobody', dark: 'u_sDark', close: 'u_sClose', far: 'u_sFar', desk: 'u_sTop', more: 'u_sMore' };
+  /* [fix lane] no camera: Freeze and Energy are real finger games now, so the sign says how the finger plays (shown and spoken; lines u_sFingerF, u_sFingerE) */
+  SIGN.finger = GAME === 'freeze' ? 'No camera, so slide your finger to dance. Hold it still to freeze!' : GAME === 'energy' ? 'No camera, so slide your finger, big and fast, to fill the light!' : SIGN.finger;
+  const SVO = { finger: GAME === 'freeze' ? 'u_sFingerF' : GAME === 'energy' ? 'u_sFingerE' : 'u_sFinger', nobody: 'u_sNobody', dark: 'u_sDark', close: 'u_sClose', far: 'u_sFar', desk: 'u_sTop', more: 'u_sMore' };
   const VO = new URL(C.voice, new URL('../', import.meta.url)).href, vbuf = {}, SV = { until: -9, quiet: -9, last: -9, n: {}, at: {}, cur: '', src: null }; let LN = null, loading = null;
   const loadVoice = () => loading || (loading = (async () => {
     try { LN = await fetch(VO + 'lines.json').then(r => { if (!r.ok) throw 0; return r.json(); }); } catch (e) { LN = {}; }

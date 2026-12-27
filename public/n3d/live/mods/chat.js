@@ -35,7 +35,7 @@ const CSS = `
 #copen{margin-left:auto;border:0;display:flex;align-items:center;gap:6px;padding:8px 13px 8px 10px;border-radius:999px;background:#ffd23f;color:#34205f;font-family:inherit;font-weight:800;font-size:15px;line-height:1;box-shadow:0 3px 0 #34205f40;cursor:pointer}
 #cbox{position:fixed;left:8px;right:8px;bottom:282px;z-index:6;background:#2a1b52f2;border-radius:20px;padding:10px;display:flex;flex-direction:column;gap:8px;box-shadow:0 6px 0 #1c123866;max-height:236px}
 #cbox[hidden]{display:none}#cbox[data-at=top]{bottom:auto;top:calc(max(8px,env(safe-area-inset-top)) + 128px);max-height:206px}#clog div{flex:none}#chint{display:flex;align-items:center;gap:6px;color:#fff;font:600 12.5px/1.2 system-ui,sans-serif;opacity:.9}#chint[hidden]{display:none}
-#cbox[data-c="1"] #cq{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#cbox[data-c="1"] #cq button{flex:none}#cbox[data-c="1"] #clog div:not(:last-child){display:none}#cbox[data-c="1"] #clog div:last-child{white-space:nowrap}#cbox[data-c="1"]{max-height:146px}
+#cbox[data-c="1"] #cq{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#cbox[data-c="1"] #cq button{flex:none}#cbox[data-c="1"] #clog div:not(:last-child){display:none}#cbox[data-c="1"] #clog div:last-child{white-space:nowrap}#cbox[data-c="1"]{max-height:146px}#cbox[data-s="1"] #chint,#cbox[data-s="1"] #clog{display:none}
 #cform{display:flex;gap:6px}#cin{flex:1;min-width:0;border:0;border-radius:14px;padding:10px 13px;font:700 17px/1.1 inherit;font-family:inherit;color:#34205f;background:#fff;outline:none;-webkit-user-select:text;user-select:text}#cin:focus{box-shadow:0 0 0 3px #ffd23f}
 #cbox button{font-family:inherit;border:0;cursor:pointer}#csend{border-radius:14px;padding:0 14px;font-weight:800;font-size:16px;background:#ffd23f;color:#34205f;min-height:42px}#cx{border-radius:50%;width:42px;height:42px;background:#ffffff26;color:#fff;font:800 18px/1 system-ui,sans-serif;flex:none}
 #cq{display:flex;flex-wrap:wrap;gap:6px}#cq button{border-radius:999px;padding:9px 13px;font-weight:800;font-size:15px;line-height:1;background:#fff;color:#34205f;min-height:38px}#cq button[data-i=back],#cq button[data-i=tired]{background:#ece8f7}
@@ -54,7 +54,17 @@ body.door #cbox[data-at=top]{top:calc(max(10px,env(safe-area-inset-top)) + 92px)
  body.door.chat #say,body.door.chat #bcap,body.door.chat #dtxt{top:max(14px,env(safe-area-inset-top))}body.door.chat #big{top:10%}
 }
 /* QA 27 Dec: on an upright phone the big words (YOUR TURN, UP!, 1 2 3) were drawn across the badge row; they now start under it. On a wide screen a long line in the bubble ran under the Chat button and the You box; it now wraps between them. */
-@media (max-aspect-ratio:1/1){body.chat:not(.door) #big{top:calc(max(8px,env(safe-area-inset-top)) + 128px)}}
+@media (max-aspect-ratio:1/1){body.chat:not(.door) #big{top:var(--cb,calc(max(8px,env(safe-area-inset-top)) + 128px))}}
+/* [fix lane 27 Dec] one layout for every game. Phone: the bubble is made to fit above the badge row (fitSay), the big word starts under the row whatever its height (--cb),
+   the open chat is a strip just above the You box (place()), under her face. Wide screen: the bubble sits between the chat row and the You box, the big word stands in the free
+   column left of her (never on her face, the row or the bubble), the open chat is a strip at the bottom left. */
+@media (max-aspect-ratio:1/1){body.chat:not(.door) #big{transform-origin:50% 0}body.chat:not(.door) #cmic:not([data-short="1"]){max-width:none;font-size:11.5px;white-space:nowrap}body.chat.copen #ent{visibility:hidden}}   /* the word pops in bigger for a moment: it grows downwards, not up into the badge row */
+@media (max-aspect-ratio:1/1){body.chat:not(.door) #cbox{bottom:var(--cy,282px);top:var(--ct,auto)!important;max-height:var(--ch,236px);overflow:hidden}}
+@media (min-aspect-ratio:1/1){
+ body.chat:not(.door):not(.wfair) #big{left:1%!important;right:65%!important;top:17%!important;font-size:clamp(28px,4.6vw,64px)!important;white-space:normal;line-height:1.02}
+ body.chat:not(.door) #cbox,body.chat:not(.door) #cbox[data-at=top]{left:var(--cl,150px);top:auto;bottom:10px;width:min(30vw,340px);max-height:150px}
+ body.door #cbox,body.door #cbox[data-at=top]{width:min(22vw,290px)}
+}
 @media (min-aspect-ratio:1/1){body.chat:not(.door) #say{max-width:min(88vw,calc(100vw - 620px))}}
 @media (prefers-reduced-motion:reduce){#cq.nudge button{animation:none}}`;
 const MIC = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M3 3l18 18"/></svg>';
@@ -72,7 +82,7 @@ export async function make(API) {
   const hint = el('div', 'chint', MIC + '<span>I can\'t hear you yet. Use the buttons or type.</span>', box), quick = el('div', 'cq', '', box), logEl = el('div', 'clog', '', box), red = el('div', 'cred'); red.hidden = true; red.setAttribute('role', 'alert'); logEl.setAttribute('aria-live', 'polite');
   for (const k of BTN) { const b = el('button', '', LABEL[k], quick); b.type = 'button'; b.dataset.i = k; b.onclick = () => input(k, LABEL[k], 'button'); }
   const inp = form.querySelector('#cin');
-  const setOpen = v => { W.open = v; box.hidden = !v; open.setAttribute('aria-expanded', String(v)); open.lastChild.textContent = v ? 'Close' : 'Chat'; if (v && !API.phone && matchMedia('(hover:hover)').matches) inp.focus({ preventScroll: true }); };
+  const setOpen = v => { W.open = v; box.hidden = !v; document.body.classList.toggle('copen', v); if (v) queueMicrotask(() => place()); open.setAttribute('aria-expanded', String(v)); open.lastChild.textContent = v ? 'Close' : 'Chat'; if (v && !API.phone && matchMedia('(hover:hover)').matches) inp.focus({ preventScroll: true }); };
   open.onclick = () => setOpen(!W.open); form.querySelector('#cx').onclick = () => setOpen(false);
   mic.onclick = () => { setOpen(true); answer('k_cant', { voice: true }); };
   form.addEventListener('submit', e => { e.preventDefault(); const t = inp.value.trim().slice(0, 80); if (!t) return; inp.value = ''; input('', t, 'typed'); });
@@ -126,6 +136,22 @@ export async function make(API) {
   }
   W.input = input; W.match = match;
 
+  /* [fix lane] the layout keepers (see the CSS note). Her face on the screen comes from her head bone. */
+  const seenEl = e => { if (!e || e.hidden) return null; const c = getComputedStyle(e); if (c.display === 'none' || c.visibility === 'hidden' || +c.opacity < .05) return null; const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2 ? r : null; };
+  const faceBox = () => { try { const h = API.B.Head; if (!h) return null; const a = h.getWorldPosition(v1), t = v2.copy(a); t.y += .2; a.project(API.cam); t.project(API.cam); const y = (1 - a.y) / 2 * innerHeight, r = Math.abs(y - (1 - t.y) / 2 * innerHeight) * .9, x = (a.x + 1) / 2 * innerWidth; return { left: x - r, right: x + r, top: y - r * 1.3, bottom: y + r * .6 }; } catch (e) { return null; } };
+  function fitSay() { const e = $('say'); if (isDoor || !e) return; e.style.fontSize = ''; e.style.left = ''; e.style.maxWidth = ''; if (!e.textContent || bar.hidden) return; const rows = [badge, mic, open, $('dhome')].map(seenEl).filter(Boolean); if (!rows.length) return;
+    if (innerWidth <= innerHeight) { const lim = Math.min(...rows.map(r => r.top)) - 4; let f = parseFloat(getComputedStyle(e).fontSize) || 20; e.style.maxWidth = '94vw'; while (e.getBoundingClientRect().bottom > lim && f > 12) { f -= 1; e.style.fontSize = f + 'px'; } }
+    else { const L = Math.max(...rows.map(r => r.right)) + 14, y = seenEl($('you')), R = (y && y.top < 120 ? y.left : innerWidth) - 14; if (R - L > 200) { e.style.left = (L + R) / 2 + 'px'; e.style.maxWidth = (R - L) + 'px'; } } }
+  function place() { if (isDoor) return; const st = document.body.style, tall = innerWidth <= innerHeight, br = bar.hidden ? null : bar.getBoundingClientRect(); if (tall && br) st.setProperty('--cb', Math.round(Math.max(...[badge, mic, open].map(seenEl).filter(Boolean).map(r => r.bottom), br.top) + 6) + 'px'); else st.removeProperty('--cb');
+    if (!W.open) return;
+    if (!tall) { /* wide: a strip at the bottom left, to the right of whatever stands there (the game's own buttons, the energy meter) */ box.dataset.c = '1'; const band = innerHeight - 176, ob = [...document.querySelectorAll('#uui button,#ui button,#wb button,#en')].map(seenEl).filter(r => r && r.bottom > band && r.left < innerWidth * .3); st.setProperty('--cl', Math.round(Math.max(10, ...ob.map(r => r.right + (r.width < 60 ? 40 : 14)))) + 'px'); return; }
+    /* phone: the strip sits just above the You box (or above the game's own buttons when there is no You box), under her face. In a close-up, when there is no room under her face,
+       it sits above it, under the badge row. It never lies on her face, the You box or the game's buttons. */
+    const y = seenEl($('you')), btn = [...document.querySelectorAll('#uui button,#ui button,#wb button')].map(seenEl).filter(Boolean), f = faceBox(), bottomY = Math.min(y ? y.top : innerHeight, ...(y ? [] : btn.map(r => r.top)), innerHeight - 4) - 8, rowB = br ? Math.max(br.bottom, ...[badge, mic, open].map(seenEl).filter(Boolean).map(r => r.bottom)) + 6 : 8;
+    const under = bottomY - Math.max(f ? f.bottom + 22 : 0, rowB), over = f ? f.top - 12 - rowB : 0, up = under < 104 && over > under;
+    st.setProperty('--ct', up ? Math.round(rowB) + 'px' : 'auto'); st.setProperty('--cy', up ? 'auto' : Math.round(innerHeight - bottomY) + 'px'); const room = up ? over : under; st.setProperty('--ch', Math.round(Math.max(96, Math.min(236, room))) + 'px'); box.dataset.c = room < 232 ? '1' : '0'; box.dataset.s = room < 150 ? '1' : '0'; }
+  on('big', () => { if (mic.dataset.short === '0' && API.clock - W.t0 > 3) { mic.dataset.short = '1'; place(); } });   /* a big game word needs the room under the row: the long sentence has had its seconds, the crossed microphone stays */
+  on('say', () => fitSay()); addEventListener('resize', () => { fitSay(); place(); });
   on('start', () => { bar.hidden = false; loadVoice(); W.t0 = API.clock; mic.dataset.short = '0'; });
   on('done', () => { bar.hidden = true; setOpen(false); });
   on('voice', d => { W.mode = d && d.on ? 'live' : 'script'; if (W.mode === 'live') { line('Nova', 'Live voice is on. I can hear you now.', '', true); } });
@@ -137,13 +163,11 @@ export async function make(API) {
     before() {
       if (!API.started) return; const c = API.clock, B = window.__brain, live = W.mode === 'live';
       const s = live && B && B.S ? (B.S.state || 'Listening') : API.talking ? 'Talking' : API.pl.src === 'finger' ? 'Camera off' : API.pl.seen ? 'Watching' : 'Looking for you';
-      if (s !== W.state) { W.state = s; badge.dataset.s = s; badge.lastChild.textContent = s; }
+      if (s !== W.state) { W.state = s; badge.dataset.s = s; badge.lastChild.textContent = s; if (innerWidth > innerHeight) fitSay(); }
       mic.hidden = live; if (!live && mic.dataset.short === '0' && c - W.t0 > 12 && !W.open) mic.dataset.short = '1';   /* the whole sentence for the first seconds, and inside the open box; otherwise the crossed microphone stays */
       if (W.open) mic.dataset.short = '1'; hint.hidden = live;
       if (leaveAt && c >= leaveAt) { leaveAt = 0; leave(); }
-      /* the open box keeps off her face: her head is found on the screen, and the box takes the place (under the badge row, or above the You box) that leaves it free */
-      if (W.open && !isDoor && !C.fixed && (tick++ % 6 === 0) && API.B.Head && !matchMedia('(min-aspect-ratio:1/1)').matches) { const hp = API.B.Head.getWorldPosition(v1), tp = v2.copy(hp); tp.y += .2; hp.project(API.cam); tp.project(API.cam); const fy = (1 - hp.y) / 2 * innerHeight, r = Math.abs(fy - (1 - tp.y) / 2 * innerHeight), f0 = fy - r * 1.3, f1 = fy + r * .6, hh = box.offsetHeight, m0 = innerHeight - 282 - hh, t0 = bar.getBoundingClientRect().bottom + 6;
-        const full = box.dataset.c === '1' ? W.fullH || 220 : (W.fullH = hh), midOk = f1 < innerHeight - 282 - full - 4, topOk = f0 > t0 + 150, want = (C.at === 'top' ? (topOk || !midOk) : !midOk && topOk) ? 'top' : 'mid'; if (box.dataset.at !== want) { box.dataset.at = want; box.dataset.c = want === 'top' ? '1' : '0'; } box.style.top = want === 'top' ? t0 + 'px' : ''; }   /* up there the box is small: one row of buttons to slide, one line of talk */
+      if (W.open || tick++ % 6 === 0) place();   /* open: every picture (she moves), closed: now and then */
     }
   };
 }

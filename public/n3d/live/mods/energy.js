@@ -46,6 +46,7 @@ export async function make(API) {
 #enr .h{font-weight:800;font-size:clamp(20px,5.6vw,28px);line-height:1.1;margin-top:6px}#enr .p{font-weight:700;font-size:clamp(14px,3.9vw,18px);line-height:1.25;margin-top:4px;color:#5b4a8a}
 @media (min-aspect-ratio:1/1){#en{left:max(4vw,36px);top:22%;height:50vh;width:38px}#en .st{left:46px;font-size:30px}#en b{font-size:14px}
  #you.ebig{right:max(4vw,52px);width:min(22vw,calc(44vh*.75));bottom:auto;top:max(8vh,44px)}#ent{top:max(64px,9vh);font-size:18px}#enr{left:27%;top:30%}#big.ewide{top:5%;font-size:clamp(40px,9vh,84px)!important}}
+@media (max-aspect-ratio:1/1){body.chat #ent{top:calc(max(8px,env(safe-area-inset-top)) + 190px)}}   /* QA 27 Dec: on a phone with the chat row the note was written across the badges and the big word; now under both */
 @media (prefers-reduced-motion: reduce){#en .st.pop{animation:none}}`; document.head.append(css);
   const el = (id, html = '') => { const e = document.createElement('div'); e.id = id; e.innerHTML = html; document.body.append(e); return e; };
   const N = C.levels, en = el('en', '<div class="bar"><i></i></div>' + Array.from({ length: N }, (_, i) => `${i < N - 1 ? `<div class="mk" style="bottom:${(100 * (i + 1) / N).toFixed(1)}%"></div>` : ''}<span class="st" style="bottom:calc(${(100 * (i + 1) / N).toFixed(1)}% - 14px)">★</span>`).join('') + '<b>ENERGY</b>');
@@ -68,13 +69,16 @@ export async function make(API) {
   function* step() {
     Object.assign(S, { on: true, level: 0, charge: 0, moved: 0, t: 0, idle: 0, result: null, e: 0, helped: 0, reminded: 0 }); seenUp = seenDuck = 0; lean0 = lean1 = 0; stars.forEach(s => s.classList.remove('pop')); res.style.opacity = 0; paint();
     API.P('dance', 1); API.shot = 'dance'; API.play(); API.go(API.mover('groove'), .4); API.smile = .8; API.big('MOVE!', '#ffd23f', 1.4); text('Move your body. Fill the light, 3 stars!', 6); API.fire('step', { id: 'level 1', i: 0, of: N });
-    let said = 0;
+    let said = 0, lastWord = 0, lastLevel = 0, nudges = 0;
     while (S.level < N && S.t < C.max && S.idle < C.moveon) {
       yield .05;
       if (S.idle > C.remind && !S.reminded && !API.talking) { S.reminded = 1; API.fire('miss', { part: 'energy', why: pl.seen ? 'still' : 'gone' }); line(pl.seen ? LN.remind : LN.gone); text(pl.seen ? 'Wiggle, wave, bounce: anything counts!' : 'Come into the picture', 5); }
       if (S.idle > C.help && !S.helped && !API.talking) { S.helped = 1; API.fire('help', {}); line(LN.help); API.go(API.mover('sky'), .4); text('Copy Nova: hands up, side to side!', 6); said = API.clock; }
       if (S.helped && said && API.clock - said > 7) { said = 0; API.go(API.mover(S.level > 1 ? 'big' : S.level ? 'jam' : 'groove'), .5); }
       if (S.idle < 1) S.reminded = 0;                                  // moved again: the next quiet spell gets its own invitation
+      /* QA 27 Dec: a player who moves a little (sitting at a laptop) kept the quiet clock near zero, so she said nothing for up to 75 s. No star and no word from her for C.quiet seconds = she invites again (same true lines, no praise). */
+      if (S.t - lastWord > (C.quiet || 14) && !API.talking && S.idle < C.remind) {   /* a fully still player already gets the remind / help / move-on lines above */ lastWord = S.t; nudges++; if (nudges % 2) { line(pl.seen ? LN.remind : LN.gone); text(pl.seen ? 'Bigger! Wiggle, wave, bounce: anything counts!' : 'Come into the picture', 5); } else { line(LN.help); API.go(API.mover('sky'), .4); text('Copy Nova: hands up, side to side!', 6); said = API.clock; S.helped = 1; } }
+      if (API.talking || S.level !== lastLevel) { lastWord = S.t; lastLevel = S.level; }
     }
     const win = S.level >= N; S.on = false;
     if (win) {                                   // the win: only a full meter

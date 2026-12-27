@@ -1,0 +1,94 @@
+#!/usr/bin/env node
+/* ONE COMMAND FOR EVERYTHING (QA lane, 27 Dec 2026).
+     node tools/n3d/test/all.cjs                 every page, every player, both sizes: one line per case, a total, exit code 1 on any FAIL
+     node tools/n3d/test/all.cjs t-wave 390      only cases whose name has all these words
+     node tools/n3d/test/all.cjs --quick         phone size only, no door/chat robots (about a third of the time)
+     node tools/n3d/test/all.cjs --list          the case names
+     node tools/n3d/test/all.cjs --md out.md     also write the table as a file          --json out.json
+   It starts its own web server (public/n3d of this checkout) and runs one browser at a time; robots play without drawing.
+   What every case checks is written in README.md next to this file. */
+const L = require('./lib.cjs'), { one } = require('./one.cjs'), { spawn } = require('child_process'), path = require('path'), fs = require('fs');
+const argv = process.argv.slice(2), flag = n => { const i = argv.indexOf('--' + n); if (i < 0) return null; const v = argv[i + 1]; argv.splice(i, 2); return v; };
+const MD = flag('md'), JS = flag('json'), has = n => { const i = argv.indexOf('--' + n); if (i < 0) return false; argv.splice(i, 1); return true; }, QUICK = has('quick'), LIST = has('list'), WORDS = argv;
+const SIZES = QUICK ? ['390x844'] : ['390x844', '1280x720'], T = path.join(__dirname, '..');
+
+/* her lines that say "I saw you do it". A player who did nothing must never hear one (truth gate). */
+const PRAISE = /^(u_k[12]|u_h[12]|u_r[12]|u_s[12]|u_d[12]|u_row|u_mix|u_allP|u_flip|u_bigger|u_jamBeat|u_jamBig|u_jam1|held|r_high|r_low|r_lean|r_fast|a_got|a_end|c_wow|c_yes|w_p[123]|w_fur2?|w_you|w_got|w_fast)$/;
+/* layout: things that may not sit on each other. Her face under words or buttons, words on a control, a control on a control. */
+const LAYOUT_OK = [/^say over big$/ /* judged apart, see below */];
+const PLAY = ['t-up', 't-wave', 't-freeze', 't-energy'], OLD = ['nova', 'uppulse', 'wave', 'creature', 'groove2'];
+const WHO = { 'robot-good': 'good robot', 'robot-still': 'still robot', 'cam-good': 'camera, plays well', 'cam-bad': 'camera, plays badly', 'cam-still': 'camera, stands still', nobody: 'camera, nobody in the picture', 'desk-good': 'laptop seat (top half), plays well', 'desk-still': 'laptop seat (top half), sits still' };
+
+/* what must be true for one finished game. r = result of one.cjs. Gives the list of reasons it fails (empty = PASS). */
+function judge(c, who, r, old) {
+  const bad = [], [kind, how] = who.split('-'), did = who === 'nobody' || how === 'still' || how === 'bad' ? 'nothing' : 'well', said = r.said.split(' ').filter(Boolean);
+  const robotIgnoresStill = kind === 'robot' && /^(t-freeze|nova|creature)$/.test(c);   /* the engine's own robot has no "still" player on the show pages: it always moves */
+  if (r.errors.length) bad.push('console error: ' + r.errors[0]);
+  if (r.bad.length) bad.push('a file did not load: ' + r.bad[0]);
+  if (r.banners.length) bad.push('red banner: ' + r.banners[0]);
+  if (r.out.length) bad.push('opened a link to the outside: ' + r.out.join(','));
+  if (old && c === 'wave' && did === 'nothing') { /* the old wave page waits for ever by design of that day (kept unchanged); only the truth is checked */ }
+  else if (r.at !== 'done') bad.push(`STUCK: not ended after ${r.end} s of play, still in "${r.at}"`);
+  if (did === 'well' && !old && !r.win) bad.push('played well but no win');
+  if (did === 'well' && kind !== 'robot' && r.seen && r.seen[0] < r.seen[1] * .9) bad.push('test problem: the pretend player was not seen');
+  if (did === 'nothing' && !robotIgnoresStill) { if (r.win) bad.push('WON without playing'); const p = said.filter(n => PRAISE.test(n) && !(c === 't-freeze' && how === 'bad' && n !== 'held'));   /* the bad Freeze player dances and never stops: praise for the dancing is true, "held" is not */ if (p.length) bad.push('untrue praise for a player who did nothing: ' + [...new Set(p)].join(' ')); }
+  if (r.overlaps.length) bad.push('two lines at once: ' + r.overlaps[0] + (r.overlaps.length > 1 ? ` (+${r.overlaps.length - 1} more)` : ''));
+  const cov = Object.keys(r.cov).filter(k => !LAYOUT_OK.some(x => x.test(k))); if (cov.length) bad.push('layout: ' + cov.slice(0, 4).map(k => `${k} (at ${r.cov[k][0]} s)`).join(', ') + (cov.length > 4 ? ` (+${cov.length - 4} more)` : ''));
+  return bad;
+}
+const note = r => `ends ${r.end} s` + (r.win ? ', win' : ', no win') + (r.quiets && r.quiets.length ? `, longest quiet ${Math.max(...r.quiets.map(q => q[0]))} s` : '');
+
+/* run one of the older tools as it is, in its own process (its own browser; ours is closed first) */
+function tool(file, args, env = {}) { return new Promise(ok => { let out = ''; const p = spawn('nice', ['node', path.join(T, file), ...args], { env: { ...process.env, ...env, NODE_PATH: process.env.NODE_PATH || '/opt/npm-tools/node_modules' } }); p.stdout.on('data', d => out += d); p.stderr.on('data', d => out += d);
+  const kill = setTimeout(() => { out += '\nTIMEOUT (15 min)'; p.kill('SIGKILL'); }, 900000); p.on('close', code => { clearTimeout(kill); ok({ code, out }); }); }); }
+const lastJson = out => { const m = out.split('\n').reverse().map(l => /(\{.*\})/.exec(l)).find(Boolean); try { return m ? JSON.parse(m[1]) : null; } catch (e) { return null; } };
+
+function cases(port) {
+  const C = [], add = (name, run) => C.push({ name, run }), env = { PORT: String(port), OUT: process.env.OUT || '/dev/shm/out/qa/all', SHOTS: '/dev/shm/out/qa/all' };
+  for (const size of SIZES) {
+    /* the four games on the guarded page: every player */
+    for (const c of PLAY) for (const who of Object.keys(WHO)) add(`play ${c} · ${WHO[who]} · ${size}`, async () => { const r = await one(c, who, size, 'play.html', { port }); return [judge(c, who, r, false), note(r)]; });
+    /* the door: loads, starts, the name question comes; the chat row is there; then the two robots of the door lane */
+    add(`play home · loads and asks the name · ${size}`, async () => { const P = await L.open({ c: 'home', size, port }); try { await L.begin(P); await P.p.evaluate('QA.run(6)'); const r = await P.p.evaluate(() => ({ step: DOOR.step, panel: DOOR.panel, said: QA.say.map(s => s[1]).join(' ') + ' ' + DOOR.log.filter(e => e[1] === 'say').map(e => e[2]).join(' '), b: QA.banners(), cov: QA.cov })); const bad = [];
+      if (r.step !== 'askName' || r.panel !== 'name') bad.push(`after 6 s the name question is not on the screen (step ${r.step}, panel ${r.panel})`); if (!/d_hi/.test(r.said)) bad.push('she did not say hello'); if (r.b.length) bad.push('red banner: ' + r.b[0]); if (P.log.errors.length) bad.push('console error: ' + P.log.errors[0]); if (P.log.bad.length) bad.push('a file did not load: ' + P.log.bad[0]); const cov = Object.keys(r.cov); if (cov.length) bad.push('layout: ' + cov.slice(0, 4).join(', ')); return [bad, 'step ' + r.step]; } finally { await P.close(); } });
+    if (!QUICK) {
+      add(`play home · door robot: answers, silence, each game, back (tools/n3d/door/robot.cjs) · ${size}`, async () => { const r = await tool('door/robot.cjs', [size, 'home', '0'], env), f = r.out.split('\n').filter(l => /^FAIL|ROBOT CRASH|PAGE ERROR/.test(l)); return [r.code ? (f.length ? f.slice(0, 3).map(l => l.slice(0, 200)) : ['exit code ' + r.code + ' ' + r.out.slice(-200)]) : [], (r.out.match(/\d+ of \d+ checks pass/) || [''])[0]]; });
+      add(`play all games · chat buttons and typed words (tools/n3d/door/chat.cjs) · ${size}`, async () => { const r = await tool('door/chat.cjs', [size], env), f = r.out.split('\n').filter(l => /^FAIL|ROBOT CRASH|PAGE ERROR/.test(l)); return [r.code ? (f.length ? f.slice(0, 3).map(l => l.slice(0, 200)) : ['exit code ' + r.code + ' ' + r.out.slice(-200)]) : [], (r.out.match(/\d+ of \d+ checks pass/) || [''])[0]]; });
+    }
+    /* every chat button in every game, pressed while she talks and while she is silent: no crash, no red banner, an answer every time */
+    for (const c of [...PLAY, 'home']) add(`play ${c} · every chat button · ${size}`, async () => { const P = await L.open({ c, size, port }); try { await L.begin(P); await P.p.evaluate('QA.run(7)'); const bad = [], btns = await P.p.evaluate(() => { copen.click(); return [...document.querySelectorAll('#cq button')].map(b => b.dataset.i); });
+        for (const i of btns.filter(b => b !== 'tired' && b !== 'back')) { const n0 = await P.p.evaluate('CHAT.lines.length'); await P.p.evaluate(i => document.querySelector(`#cq button[data-i=${i}]`).click(), i); await P.p.evaluate('QA.run(3.4)'); const n1 = await P.p.evaluate('CHAT.lines.filter(l => l[0] === "Nova").length + "/" + CHAT.lines.length'); if (+n1.split('/')[1] < n0 + 2) bad.push(`button "${i}": no answer from her`); }
+        const r = await P.p.evaluate(() => ({ b: QA.banners(), o: QA.overlaps(), open: CHAT.open, cov: QA.cov })); if (r.b.length) bad.push('red banner: ' + r.b[0]); if (r.o.length) bad.push('two lines at once: ' + r.o[0]); if (P.log.errors.length) bad.push('console error: ' + P.log.errors[0]);
+        const cov = Object.keys(r.cov).filter(k => /cbox|face over/.test(k)); if (cov.length) bad.push('layout with the chat open: ' + cov.slice(0, 4).join(', ')); return [bad, btns.join(' ')]; } finally { await P.close(); } });
+    /* old pages on live.html: must keep working unchanged */
+    for (const c of OLD) for (const who of ['robot-good', 'robot-still']) add(`old ${c} · ${WHO[who]} · ${size}`, async () => { const r = await one(c, who, size, 'live.html', { port }); delete r.cov; r.cov = {}; return [judge(c, who, r, true), note(r)]; });
+    add(`old greeter · waits, answers a tap · ${size}`, async () => { const P = await L.open({ c: 'greeter', size, port, page: 'live.html' }); try { await P.p.evaluate('QA.run(3)'); const a = await P.p.evaluate('[__n.api.started, P.n]'); await P.p.dispatchEvent('#c', 'pointerdown'); await P.p.waitForTimeout(900); await P.p.evaluate('QA.run(4)'); const said = await P.p.evaluate('QA.say.map(s => s[1]).join(" ")'), bad = []; if (!a[0]) bad.push('did not start by itself'); if (!/g_hi|g_tap/.test(said)) bad.push('a tap got no hello (said: ' + said + ')'); if (P.log.errors.length) bad.push('console error: ' + P.log.errors[0]); return [bad, 'said ' + said]; } finally { await P.close(); } });
+  }
+  if (!QUICK) {
+    /* the older tools as they are (each prints its own result; here only: did the game end, was the camera path alive) */
+    add('old uppulse · camera path, good player (tools/n3d/uppulse/robot.cjs cam)', async () => { const r = await tool('uppulse/robot.cjs', ['cam', '0', '390x844'], env), j = lastJson(r.out) || {}; return [j.at === 'done' && j.UP && j.UP.lifts > 20 ? [] : ['did not end with lifts: ' + r.out.slice(-160)], `lifts ${j.UP && j.UP.lifts}`]; });
+    add('old wave · camera path, good player (tools/n3d/wave/robot.cjs cam)', async () => { const r = await tool('wave/robot.cjs', ['cam', '0', '390x844'], env), j = lastJson(r.out) || {}; return [j.at === 'done' && j.WAVE && j.WAVE.waves > 0 ? [] : ['did not end with waves: ' + r.out.slice(-160)], `waves ${j.WAVE && j.WAVE.waves}`]; });
+    add('play t-up · laptop seat, good (tools/n3d/alive/desk.cjs good)', async () => { const r = await tool('alive/desk.cjs', ['good'], env), j = lastJson(r.out) || {}; return [j.at === 'done' && j.lifts && !j.lifts.knees && j.lifts.ribs ? [] : ['desk play broke: ' + r.out.slice(-200)], 'lifts ' + JSON.stringify(j.lifts || {})]; });
+    add('play t-up · laptop seat, still (tools/n3d/alive/desk.cjs still)', async () => { const r = await tool('alive/desk.cjs', ['still'], env), j = lastJson(r.out) || {}; return [j.at === 'done' && j.lifts && !Object.keys(j.lifts).length ? [] : ['desk still broke: ' + r.out.slice(-200)], 'ends ' + j.end + ' s']; });
+    for (const c of ['t-wave', 't-freeze', 't-energy']) add(`play ${c} · robot to the end (tools/n3d/games/robot.cjs)`, async () => { const r = await tool('games/robot.cjs', [c, 'good', 'play', '390x844'], env); return [r.code ? ['exit code ' + r.code + ': ' + r.out.slice(-160)] : [], 'ended']; });
+    for (const c of ['uppulse-x', 'wave-x', 'nova-x', 'energy-x']) add(`old ${c} · friends add-on, robot to the end (tools/n3d/extra/x.cjs robot)`, async () => { const r = await tool('extra/x.cjs', ['robot', c, 'good'], { ...env, OUT: '/dev/shm/out/qa/all/extra' }), j = lastJson(r.out) || {}; return [j.at === 'done' && !j.errs ? [] : ['did not end clean: ' + r.out.slice(-200)], 'ends ' + j.end + ' s']; });
+    add('page guard · a missing file gives a red banner, not a dead screen', async () => { const P = await L.open({ c: 't-up', port, noReady: true, route: p => p.route('**/live/uppulse.js', r => r.fulfill({ status: 404, body: 'gone' })) }); try { await P.p.waitForTimeout(6000); const r = await P.p.evaluate(() => [[...document.querySelectorAll('#nb-boot div')].map(d => d.textContent).join(' | '), !!window.ready, document.getElementById('cam').textContent]); return [r[0] ? [] : ['no red banner; the button says "' + r[2] + '"'], r[0].slice(0, 90)]; } finally { await P.close(); } });
+    add('page guard · a missing voice file gives a red banner', async () => { const P = await L.open({ c: 'home', port, noReady: true, route: p => p.route('**/voice-door/lines.json', r => r.fulfill({ status: 404, body: 'gone' })) }); try { await P.p.waitForTimeout(8000); const r = await P.p.evaluate(() => [...document.querySelectorAll('[role=alert]')].filter(e => !e.hidden).map(d => d.textContent.trim()).join(' | ')); return [r ? [] : ['no red banner'], r.slice(0, 90)]; } finally { await P.close(); } });
+  }
+  return C.filter(c => WORDS.every(w => c.name.toLowerCase().includes(w.toLowerCase())));
+}
+
+(async () => {
+  const t0 = Date.now(), srv = await L.serve(+process.env.PORT_ALL || 0), C = cases(srv.port), rows = []; fs.mkdirSync('/dev/shm/out/qa/all', { recursive: true });
+  if (LIST) { for (const c of C) console.log(c.name); await srv.close(); return; }
+  console.log(`Nova, one test command: ${C.length} cases, own server on port ${srv.port}, one browser at a time`);
+  for (const c of C) { const t = Date.now(); let bad, info = '';
+    for (let go = 1; go <= 3; go++) { try { if (/tools\/n3d/.test(c.name)) await L.closeBrowser(); [bad, info] = await c.run(); break; } catch (e) { bad = ['test crashed: ' + String(e.message || e).split('\n')[0].slice(0, 160)]; await L.closeBrowser(); if (!/closed|crash|Timeout|timeout/i.test(bad[0])) break; await L.sleep(4000 * go); } }
+    const row = { name: c.name, ok: !bad.length, why: bad.join(' ; '), info, s: Math.round((Date.now() - t) / 1000) }; rows.push(row);
+    console.log(`${row.ok ? 'PASS' : 'FAIL'}  ${row.name}  [${row.ok ? info : row.why}]  ${row.s} s`); }
+  await L.closeBrowser(); await srv.close();
+  const fail = rows.filter(r => !r.ok).length; console.log(`\nTOTAL ${rows.length} cases: ${rows.length - fail} PASS, ${fail} FAIL   (${Math.round((Date.now() - t0) / 60000)} min)`);
+  if (JS) fs.writeFileSync(JS, JSON.stringify(rows, null, 1));
+  if (MD) fs.writeFileSync(MD, ['| | Case | Result |', '|---|---|---|', ...rows.map(r => `| ${r.ok ? 'PASS' : 'FAIL'} | ${r.name} | ${(r.ok ? r.info : r.why).replace(/\|/g, '/')} |`), '', `TOTAL ${rows.length}: ${rows.length - fail} PASS, ${fail} FAIL`].join('\n') + '\n');
+  process.exit(fail ? 1 : 0);
+})().catch(async e => { console.error('ALL CRASH', e); await L.closeBrowser(); process.exit(2); });

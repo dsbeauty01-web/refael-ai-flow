@@ -30,6 +30,15 @@
   var f0 = window.fetch; if (f0) window.fetch = function (u) { var n = file(u && u.url || u); return f0.apply(this, arguments).then(function (r) { if (!r.ok) show('A file is missing: ' + n + ' (' + r.status + ')'); return r; }, function (e) { show('A file did not load. Is the internet on? (' + n + ')'); throw e; }); };
   /* the engine catches its own load failure and only changes the button text: say why, in red */
   var ce = console.error; console.error = function () { if (!window.ready) last = arguments[0]; return ce.apply(console, arguments); };
+  /* QA 27 Dec: the graphics can crash in the middle of a game (a phone under memory pressure). The engine keeps the page alive but the picture is dead:
+     say so in red, also after the page is ready, and take the banner away when the picture comes back. Pages with the guard add-on show their own. */
+  addEventListener('DOMContentLoaded', function () {
+    var cv = document.getElementById('c'); if (!cv) return; var lostBox = null;
+    cv.addEventListener('webglcontextlost', function () { if (NB.off || window.GUARD || lostBox) return; lostBox = document.createElement('div'); lostBox.id = 'nb-lost'; lostBox.setAttribute('role', 'alert');
+      lostBox.textContent = 'The picture stopped (the graphics of this device crashed). Close other apps and load the page again.'; NB.seen.push(lostBox.textContent);
+      lostBox.style.cssText = 'position:fixed;left:10px;right:10px;top:max(10px,env(safe-area-inset-top));z-index:90;background:#c62828;color:#fff;padding:12px 14px;border-radius:14px;border:2px solid #fff;box-shadow:0 4px 14px #0006;font:700 16px/1.3 system-ui,sans-serif'; document.body.appendChild(lostBox); });
+    cv.addEventListener('webglcontextrestored', function () { if (lostBox) { lostBox.remove(); lostBox = null; } });
+  });
   addEventListener('DOMContentLoaded', function () {
     var c = document.getElementById('cam'); if (!c || !window.MutationObserver) return;
     new MutationObserver(function () { if (/cannot show/i.test(c.textContent)) show('Nova could not load: ' + short(last)); }).observe(c, { childList: true, characterData: true, subtree: true });

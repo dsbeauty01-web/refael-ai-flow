@@ -53,6 +53,9 @@ body.door #cbox[data-at=top]{top:calc(max(10px,env(safe-area-inset-top)) + 92px)
  body.door #cbar{left:12px;right:auto;top:calc(max(10px,env(safe-area-inset-top)) + 50px);max-width:26vw}body.door #cbox,body.door #cbox[data-at=top]{top:calc(max(10px,env(safe-area-inset-top)) + 140px);width:min(26vw,320px)}
  body.door.chat #say,body.door.chat #bcap,body.door.chat #dtxt{top:max(14px,env(safe-area-inset-top))}body.door.chat #big{top:10%}
 }
+/* QA 27 Dec: on an upright phone the big words (YOUR TURN, UP!, 1 2 3) were drawn across the badge row; they now start under it. On a wide screen a long line in the bubble ran under the Chat button and the You box; it now wraps between them. */
+@media (max-aspect-ratio:1/1){body.chat:not(.door) #big{top:calc(max(8px,env(safe-area-inset-top)) + 128px)}}
+@media (min-aspect-ratio:1/1){body.chat:not(.door) #say{max-width:min(88vw,calc(100vw - 620px))}}
 @media (prefers-reduced-motion:reduce){#cq.nudge button{animation:none}}`;
 const MIC = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M3 3l18 18"/></svg>';
 const BUB = '<svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H10l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></svg>';
@@ -83,11 +86,13 @@ export async function make(API) {
   let LN = null, buf = {}, loading = null;
   const loadVoice = () => loading || (loading = (async () => { try { LN = await fetch(VO + 'lines.json').then(r => { if (!r.ok) throw 0; return r.json(); }); } catch (e) { LN = {}; redSay('Chat voice lines are missing (' + (C.voice || './voice-chat/') + 'lines.json). Her chat answers are text only.'); }
     const AC = API.AC; if (!AC || API.FILM) return; await Promise.all(Object.keys(LN).map(n => fetch(VO + n + '.mp3').then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(b => { buf[n] = b; }).catch(() => { }))); })());
-  let voiceUntil = 0;
+  let voiceUntil = 0, cur = null;
+  /* one voice: a game line that starts while a chat answer is still sounding ends the chat answer (a short fade); its words stay in the box */
+  on('say', () => { if (API.clock < voiceUntil - .05) { (W.cut = W.cut || []).push(+API.clock.toFixed(2)); voiceUntil = API.clock; if (cur && API.AC) { try { cur.g.gain.setTargetAtTime(0, API.AC.currentTime, .03); cur.s.stop(API.AC.currentTime + .15); } catch (e) { } } cur = null; } });
   /* her answer: always as text; with her recorded voice only when she is silent, live voice is off and this answer started no game action */
   function answer(key, o = {}) { const t = TEXT[key] || key; let tag = ''; const l = LN && LN[key];
     if (o.voice && W.mode !== 'live') { if (!l) { if (LN && key.startsWith('k_')) { tag = 'text only'; redSay('Chat voice line missing: ' + key + '.'); } }
-      else if (!API.talking && API.clock >= voiceUntil) { API.setMouth(l.m, l.d); voiceUntil = API.clock + l.d + .2; if (!API.MUTE && !API.FILM && API.AC && buf[key]) { const s = API.AC.createBufferSource(), g = API.AC.createGain(); s.buffer = buf[key]; g.gain.value = 1.15; s.connect(g).connect(API.AC.destination); s.start(); } else if (!API.MUTE && !API.FILM && !buf[key]) { tag = 'text only'; redSay('Chat voice file missing: ' + key + '.mp3.'); } W.spoke = key; }
+      else if (!API.talking && API.clock >= voiceUntil) { API.setMouth(l.m, l.d); voiceUntil = API.clock + l.d + .2; if (!API.MUTE && !API.FILM && API.AC && buf[key]) { const s = API.AC.createBufferSource(), g = API.AC.createGain(); s.buffer = buf[key]; g.gain.value = 1.15; s.connect(g).connect(API.AC.destination); s.start(); cur = { s, g }; } else if (!API.MUTE && !API.FILM && !buf[key]) { tag = 'text only'; redSay('Chat voice file missing: ' + key + '.mp3.'); } W.spoke = key; }
       else tag = ''; }
     line('Nova', t, tag); W.last = key; return l ? l.d : Math.max(1.2, t.length * .06); }
 

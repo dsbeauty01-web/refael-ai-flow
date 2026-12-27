@@ -36,3 +36,15 @@ No address and no `brain.fallback` lines = it stays out of the page (one line fo
 - uppulse.js desk play: hips out of the picture for 2 s with a sure head and shoulders (sitting at a laptop) = the top half only. Knees, hips and the whole-body step are left out (she never praises what she cannot see); chest, shoulders, head, the choice and the dance stay. `"uppulse": {"desk": false}` turns it off. Before this the game waited for ever with "take a small step back".
 - engine.js: `"shotsWide": { teach: [x, y, height], ... }` in the page json = the framing on a wide screen (a laptop). Without it nothing changes. uppulse.js puts the You box on the right on a wide screen.
 - Tests: `tools/n3d/alive/desk.cjs good|still|far` (a seated pretend player; far = standing, unchanged), `alive.cjs` (stills: hand, wave, gone, back), `smoke.cjs <play|live> <page> [WxH]`.
+## Cue kit, new events, react.js (27 Dec 2026, night, cues lane)
+- `live/cuekit.js` (not an add-on, a game imports it): the one light language. The same gold band on the same body part on her (3D, on her bones) and on the player
+  (2D, on the camera picture), a ring that closes and lands on the click, green burst + tick mark for a counted lift, a dashed ripple for "almost".
+  Rules, sizes, timings and the test recipe: `tools/n3d/CUES.md`. Up Groove uses it when the page json says `"uppulse": {"cues": 2}` (on in t-up and uppulse-x).
+- New events from `uppulse.js` (fired always, also without cues 2): `near {part}` = a small rise on the count that did not count yet ("almost"),
+  `still {part}` = three counts in a row with no lift. Only with cues 2: `cue {part, parts, at, mode}` = a round's first judged count is `at`,
+  `lost {part: 'body'|'knees', why: 'nobody'|'dark'|'close'|'knees'|'finger'|'blind'}` and `found {part}` = the honest sign came or went.
+- `react.js`: her live answer to those events (eyes and head to the cued part, grin on a lift, the "almost" face on `near`, joy that grows with `streak`,
+  attention on `still` / `lost`, relief on `found`). List it after `alive`. Settings `"react": { gaze, grin, almost, joy, attend }` (0 = off). Debug: `window.REACT`.
+  It adds to the bones and the face after the pose, like alive.js; no draw calls, no voice lines.
+- `fx.js`: new setting `"fx": {"pop": 0..1}` = how strong its own pop on a lifted body part is (1 = as before). A game with the cue kit sets .3 itself (the band answers; the sparks stay).
+- Test handle: set `window.CUE = {}` before the game starts and the kit writes every light's place there each picture (`CUE.nova` screen pixels, `CUE.you` You-box pixels, `CUE.flash`).

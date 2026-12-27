@@ -1,0 +1,72 @@
+# CUES: how a child knows WHERE, WHEN and DID IT COUNT (27 Dec 2026)
+For every Nova movement game. Code: `public/n3d/live/cuekit.js` (the lights), `live/mods/react.js` (her face), used by `live/uppulse.js`
+when the page json says `"uppulse": {"cues": 2}`. Lab: `tools/n3d/cues/`. Numbers marked [look] were tuned on stills, the rest has a source.
+
+## The language (one sentence each)
+1. WHERE = a gold band ON the body part. The same band on Nova (3D, on her bones, her body hides its far side) and on the player
+   (drawn on the camera picture in the You box). Knees: a band on each knee. Hips: a belt. Ribs: a chest hoop. Shoulders: a band on each
+   shoulder. Head: a crown on top of the head, never on the face. The shape differs by part, so colour is not the only signal.
+2. WHEN = one ring closes on every lit band and touches it exactly on the click, then pops white. It is there on the two count-in clicks too,
+   so the first judged click is the third time the child sees it land. Three dots fill on those clicks; the third is green with an up arrow.
+3. COUNTED = within one picture of the game's decision: the band jumps green, a ring bursts out with rays, a tick mark, a word in the top band
+   (PERFECT / GREAT / GOOD), the win sound. Bigger and louder for a better grade. Her band does the same in the same picture.
+4. ALMOST = a small rise on the click that did not count yet: a soft dashed ripple and the small word ALMOST. No colour change, no sound, never a cross.
+5. NOT SEEN = no light. A part the camera cannot see surely gets no band, and one kind line says why (list below).
+6. Gold is the only action colour, green only means "counted". Nothing red, nothing on the face, at most one ring per band, one word at a time.
+
+## Sizes
+- By the body, with limits: a band on the player is .25 (knee), .21 (shoulder), .60 (chest), hip width + .24 (belt), .30 (crown) of the
+  shoulder width in the picture, never under 9 and never over 22 (pairs) or 49 (belts) You-box pixels (box = 240 wide). [look]
+- On Nova: band radius .125 (knee), .115 (shoulder), .30 (belt), .285 (chest), .21 (crown) of her hips-to-head length. [look]
+- The ring starts 1.6 band radii out (1.0 for belts; at most 44 box pixels on the player) and lands at 1.32 radii = touching the band. [look]
+- Lines have a dark edge (ink #34205f): her room is bright, added light alone does not show on it (measured on stills: old rings vanished on the wall).
+- You box: 56% of a phone's width (was 38%), 30% of a laptop's width and beside her (was 26%, far right). The picture follows the player:
+  any camera shape, the body fills the box under a 23% band for the word. Measured body height in the box: 196 px on a 390 phone (was 113).
+
+## Timings (76 counts a minute: one count = .79 s)
+- Ring: closes for .86 of a count, lands on the click (measured: within 1 picture at 60 a second; before: 2-3 pictures early), pops for .14.
+- Counted flash: in the same picture as the decision. The decision comes .1 of a count + the camera delay after the click (about .14 s; before .30 s):
+  the count is read from .9 before the click to .1 after (`uppulse.judge`, old value -.7).
+- Before any decision the band already answers the player's own rise (bigger, brighter): feedback inside one camera picture.
+- Lives: counted burst .5 s, almost ripple .42 s, word .75 s (skill game-vfx-juice: hits 250-450 ms, labels 700).
+- Signs wait 1.2 s before they show (a tracker blink is not a sign) and .4 s before they go.
+
+## Events a game fires (add-ons listen; `live/mods/README.md`)
+`cue {part, parts, at, mode}` · `lift {part, grade, n}` · `near {part}` · `miss {part, why}` · `streak {n}` · `still {part}` ·
+`lost {part, why}` · `found {part}` · `step`, `stepdone`, `win`. Her answers (react.js + alive.js): eyes and head to the cued part, nod + grin on a
+lift, soft brows and a small smile on near, joy that grows with the streak, a lean-in when the player stops or is lost, relief when found.
+
+## Fallbacks (each: what the player sees · what she says · can they play)
+| When | Sign in the You box | Voice | Game |
+|---|---|---|---|
+| No camera (finger) | "No camera, so I can't see you. Dance along with me!" | her normal teaching lines | dance-along: she shows each part 8 counts, nothing judged, nothing praised, ends with the "come back" line |
+| Camera, nobody / walked out | "I can't see you. Step into the picture!" | `u_back` now and then | paused; after 25 s it goes on as a dance-along; judging returns when she sees the player again |
+| Too dark | "It's too dark for me to see you. Can you turn on a light?" | none (no recorded line fits) | same as nobody |
+| Too close, head or shoulders cut | "You're too close. Take a small step back!" | `u_back` | paused, then dance-along |
+| Top half only (desk, or close to a phone) | "Top half game: chest, shoulders, head. Stand 2 m back for knees and hips." for 7 s | normal | playable: knees, hips and whole body are left out |
+| Knees cut off | "I can't see your knees. Take a small step back!" | normal | playable: no knee bands on the player, the lift is read from the hips |
+| Too far (shoulders under 4.6% of the picture) | "You're far away. Come a little closer!" | normal | playable |
+| Slow phone | nothing changes on screen | normal | playable: same judging (even grid), the two small lamps on her body are off at level 2 |
+Signs are marked text, not her voice: there are no recorded lines for them (QUESTION for the owner: record them?).
+
+## Test recipe (no person needed)
+```
+export NODE_PATH=/opt/npm-tools/node_modules PORT=<your port> TMPDIR=/dev/shm/tmp
+node tools/n3d/cues/lab.cjs shots all <out>        # 16 pretend players you can SEE, 14 moments each, light-to-body distance
+python3 -I tools/n3d/cues/sheet.py <out> <out>/sheets   # one sheet per player + table.md   READ THE SHEETS
+node tools/n3d/cues/lab.cjs timing stand            # ring against the click, flash against the decision
+node tools/n3d/cues/lab.cjs fall all <out>          # the eight fallbacks to the end of the game
+node tools/n3d/cues/lab.cjs perf t-up 390x844       # draw calls, ms a picture
+PAGE=play.html CFG=t-up node tools/n3d/uppulse/bench.cjs   # 36 players: must pass / must not pass
+```
+Targets: every light under 6% of the body's height in the picture from its part · ring within 1 picture of the click · flash in the
+decision's picture · every fallback ends by itself · bench not worse than `uppulse/AFTER.md` · about +4 draw calls, +2 ms.
+The pretend player is drawn (head, shirt, legs) from the same points the tracker gets, and the lab measures against the DRAWN body through
+the place where the game really put the camera picture, so a wrong crop, mirror or zoom shows up as distance.
+
+## For the other games (wave, freeze, energy)
+Import `cuekit.js`, hand it a state every picture (`{t, b, parts, rings, done, cue, hit, near}`), fire the events above, list `react` after `alive`.
+Give every cue a body part and a click. If a cue has no body part the camera can name, redesign the cue (skill movement-tracking, rule 7).
+Sources: skills game-cues-lights, game-vfx-juice, movement-tracking, performance-feedback-ai, lexi-ux-patterns; osu! hit circle (approach ring);
+Just Dance (word above the dancer, glow before a gold move, sound + effect on it); CMU ETC "Designing innovative rhythm games" (look-ahead,
+confirm every input in two senses, say how well); Hülsmann et al. 2019/2021 virtual mirror (the model shown on the learner's own image helps).

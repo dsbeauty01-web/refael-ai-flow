@@ -112,8 +112,10 @@ async function timing(name, cfg) {
     /* ring: the picture where it is smallest (landed), against the picture of the click */
     const clicks = r.map((x, i) => x.click ? i : -1).filter(i => i > 0), out = { ringYou: [], ringNova: [], fb: [], verdictAfterClick: [] };
     for (const key of ['you', 'nova']) for (const c of clicks) {
-      let j = c; for (let i = Math.max(0, c - 40); i <= Math.min(r.length - 1, c + 12); i++) if (r[i][key] != null && (r[j][key] == null || r[i][key] < r[j][key] - 1e-6)) j = i;
-      if (r[j][key] != null) out[key === 'you' ? 'ringYou' : 'ringNova'].push(j - c);
+      const lo = Math.max(0, c - 30), hi = Math.min(r.length - 1, c + 12); let min = 1e9, j = -1;
+      for (let i = lo; i <= hi; i++) if (r[i][key] != null && r[i][key] < min) min = r[i][key];
+      for (let i = lo; i <= hi; i++) if (r[i][key] != null && r[i][key] <= min + 1e-6) { j = i; break; }           // the first picture on which the ring is as small as it gets
+      if (j >= 0) out[key === 'you' ? 'ringYou' : 'ringNova'].push(j - c);
     }
     r.forEach((x, i) => { if (x.ev === 'lift') { let j = i; while (j < r.length && !r[j].fb) j++; out.fb.push(j - i); out.verdictAfterClick.push(+((x.b - Math.round(x.b - .3)) * (r[1].t - r[0].t) / (r[1].b - r[0].b)).toFixed(3)); } });
     console.log(`timing ${name}: pictures are 1/60 s. ring lands (pictures before(-)/after(+) the click) You ${JSON.stringify(out.ringYou)} Nova ${JSON.stringify(out.ringNova)} | counted lift -> flash on the body (pictures) ${JSON.stringify(out.fb)} | verdict after the click (s) ${JSON.stringify(out.verdictAfterClick)} errs ${errs.length}`);
@@ -143,7 +145,7 @@ const FALL = {
   dim:      { view: PHONE, spec: { ...PLAYERS.stand, vis: 'dark' }, at: [20, 60], note: 'dim room' },
   close:    { view: PHONE, spec: { ...PLAYERS.stand, sw: .30, shY: .60, vview: 'desk' }, at: [9, 30], note: 'standing too close to the phone: only the top half' },
   tooFar:   { view: PHONE, spec: { ...PLAYERS.stand, sw: .028, shY: .46 }, at: [9, 30], note: 'much too far: a tiny body' },
-  noKnees:  { view: PHONE, spec: { ...PLAYERS.stand, sw: .135, shY: .50 }, at: [9, 22, 40], note: 'hips in the picture, knees and feet cut off' },
+  noKnees:  { view: PHONE, spec: { ...PLAYERS.stand, sw: .24, shY: .42 }, at: [9, 22, 40], note: 'hips in the picture, knees and feet cut off' },
   desk:     { view: LAP, spec: PLAYERS.desk43, at: [9, 22, 40], note: 'laptop: top half only (desk play)' },
   finger:   { view: PHONE, spec: null, at: [9, 22, 40], note: 'no camera: finger mode' },
 };

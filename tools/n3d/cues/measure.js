@@ -26,7 +26,7 @@ window.CUEM = (() => {
       const A = T[p].map(PLY.toBox); out['t_' + p] = A[0].map(r1);
       if (!L[p] || !L[p].length) continue;
       const ds = L[p].map(l => near([l.x, l.y], p === 'knees' || p === 'shoulders' ? [A[0]].concat([]) && A : A)), dd = p === 'knees' || p === 'shoulders' ? Math.max(...L[p].map(l => Math.min(...A.map(a => d2([l.x, l.y], a))))) : Math.max(...ds);
-      out.lights[p] = { px: r1(dd), pct: r1(dd / bodyH * 100), r: r1(L[p][0].r * k), ring: L[p][0].ring != null ? r1(L[p][0].ring) : null, n: L[p].length, on: !!L[p][0].on, col: L[p][0].col, partInBox: A.some(vis), lightInBox: L[p].every(l => vis([l.x, l.y])), at: L[p].map(l => [r1(l.x), r1(l.y)]) };
+      out.lights[p] = { px: r1(dd), pct: r1(dd / bodyH * 100), r: r1(L[p][0].r * k), ring: L[p][0].ring != null ? +(+L[p][0].ring).toFixed(4) : null, n: L[p].length, on: !!L[p][0].on, col: L[p][0].col, partInBox: A.some(vis), lightInBox: L[p].every(l => vis([l.x, l.y])), at: L[p].map(l => [r1(l.x), r1(l.y)]) };
     }
     return out;
   }

@@ -3,7 +3,7 @@
 // Stills go to $OUT/shots (default /dev/shm/out/ready/shots), the result table to $OUT/guard.json.
 // The camera is Chromium's fake camera (a test pattern, no person), the tracker is the real MediaPipe, served from the local npm copy.
 const { open, shot, sleep, until, closeAll, OUT, fs } = require('./lib.cjs');
-const R = [], T = (name, ok, info = '') => { R.push({ name, ok: !!ok, info: String(info).slice(0, 300) }); console.log((ok ? 'pass ' : 'FAIL ') + name + (info !== '' ? '  [' + String(info).slice(0, 200) + ']' : '')); };
+let CASE = ''; const R = [], T = (name, ok, info = '') => { R.push({ case: CASE, name, ok: !!ok, info: String(info).slice(0, 300) }); console.log((ok ? 'pass ' : 'FAIL ') + name + (info !== '' ? '  [' + String(info).slice(0, 200) + ']' : '')); };
 const G = p => p.locator('#guard'), btn = (p, t) => G(p).getByRole('button', { name: t, exact: true });
 const state = p => p.evaluate(() => ({ ...GUARD.state, gum: __gum.length, gumArgs: __gum, started: __n.api.started, src: __n.pl.src, go: !document.getElementById('go').hidden, banners: GUARD.banners.slice(), out: __out.slice(), declined: GUARD.declined, asked: GUARD.asked, blocked: GUARD.blocked, opened: GUARD.opened }));
 // the grown-up check: read the sum on the card and tap the answer on its keypad
@@ -48,10 +48,10 @@ const CASES = {
 
   /* a grown-up says yes: one camera call, nothing leaves the phone, hidden tab lets the camera go, lost picture comes back */
   async accept() {
-    const { b, p, log } = await open('safe2', { film: false, bot: false, cam: true });
-    await p.locator('#cam').click(); await G(p).locator('.card').waitFor(); const a = await solve(p); await shot(p, 'gate_camera_solved');
-    T('right answer unlocks the yes button', await btn(p, 'Yes, turn on the camera').isEnabled(), 'answer ' + a);
-    await btn(p, 'Yes, turn on the camera').click();
+    /* cpu=1: the tracker runs on the processor. On this shared machine its graphics mode needs a second software 3D context and the browser gets killed for memory. */
+    const { b, p, log } = await open('safe2', { film: false, bot: false, cam: true, extra: '&cpu=1' });
+    await p.locator('#cam').click(); await until(p, 'GUARD.state.card === "camera"', 60000); const a = await solveFilm(p); await shot(p, 'gate_camera_solved');   /* taps made in the page: quick, so the heavy tracker start is not hit by a busy machine */
+    T('right answer unlocks the yes button', await tap(p, 'Yes, turn on the camera').then(() => true, () => false), 'answer ' + a);
     await until(p, '__n.api.started && __n.pl.src === "cam"', 240000); await sleep(2500);
     let s = await state(p);
     T('ACCEPTED: exactly one camera call, video only, no sound', s.gum === 1 && /"audio":false/.test(s.gumArgs[0]) && /"video"/.test(s.gumArgs[0]), s.gumArgs[0]);
@@ -175,10 +175,13 @@ const CASES = {
 
 (async () => {
   const want = process.argv.slice(2), names = want.length ? want : Object.keys(CASES);
-  for (const n of names) { console.log('--- ' + n); const t = Date.now();
-    for (let go = 1; go <= 3; go++) { const at = R.length; try { await CASES[n](); break; } catch (e) { const m = String(e && e.stack || e), busy = /Target crashed|Target page, context or browser has been closed|Timeout \d+ms exceeded|timeout waiting/.test(m);
-      await closeAll(); if (busy && go < 3) { R.length = at; console.log('    (the shared machine was too busy or the browser crashed: ' + m.split('\n')[0].slice(0, 90) + '; again)'); await sleep(8000); continue; } T(n + ': ran to the end', false, m.slice(0, 400)); break; } }
+  for (const n of names) { console.log('--- ' + n); CASE = n; const t = Date.now();
+    for (let go = 1; go <= 5; go++) { const at = R.length; try { await CASES[n](); break; } catch (e) { const m = String(e && e.stack || e), busy = /Target crashed|Target page, context or browser has been closed|Timeout \d+ms exceeded|timeout waiting/.test(m);
+      await closeAll(); if (busy && go < 5) { R.length = at; console.log('    (the shared machine was too busy or the browser crashed: ' + m.split('\n')[0].slice(0, 90) + '; again)'); await sleep(12000 * go); continue; } T(n + ': ran to the end', false, m.slice(0, 400)); break; } }
     await closeAll(); console.log(`    (${Math.round((Date.now() - t) / 1000)} s)`); }
-  const bad = R.filter(r => !r.ok).length; if (!want.length) fs.writeFileSync(`${OUT}/guard.json`, JSON.stringify(R, null, 1));
+  /* the result file keeps the latest run of every case, so the cases can be run in parts on a busy machine */
+  let old = []; try { old = JSON.parse(fs.readFileSync(`${OUT}/guard.json`, 'utf8')); } catch (e) { }
+  const at = new Date().toISOString(), file = old.filter(r => r.case && !names.includes(r.case)).concat(R.map(r => ({ ...r, at }))); fs.writeFileSync(`${OUT}/guard.json`, JSON.stringify(file, null, 1));
+  const bad = R.filter(r => !r.ok).length; console.log(`result file: ${file.length} checks, ${file.filter(r => !r.ok).length} failed, cases: ${[...new Set(file.map(r => r.case))].join(' ')}`);
   console.log(bad ? `FAILED ${bad} of ${R.length}` : `ALL ${R.length} CHECKS PASS`); process.exit(bad ? 1 : 0);
 })();

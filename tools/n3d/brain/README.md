@@ -15,8 +15,12 @@ Today it costs $0: the voice service is played by a local stand-in. The real voi
 | `public/n3d/live/t-up-talk.json` | page `play.html?c=t-up-talk` = `t-up` + the brain. No address in it yet, so it is `t-up` plus one line for grown-ups |
 | `test.cjs` | the Playwright proof: 13 short runs, 58 checks, stills at 390x844. A run that the shared test computer breaks is tried again (up to 3 times) and every try is logged |
 | `same.cjs` | proof that `t-up-talk` without an address is `t-up` plus one line (same pictures, same lines, nothing opened, nothing kept) |
+| `door.cjs` | the proof of the live door conversation on `home-talk` against the stand-in: off as shipped, name / interruption / pick by voice, silence, typed name and tapped game |
 | `GO-LIVE.md` | the steps to switch the real voice on, what it costs, the 10-minute test |
 | `QA.md` | the checker's verdict (27 Dec 2026, evening) |
+
+## The door conversation (added 27 Dec 2026, night; mock only)
+`play.html?c=home-talk` = the door page with the brain as its live voice (`"brain": {"page": "door"}`), shipped with an empty address = OFF. Live: the agent asks the name, waits, reacts, offers the games, waits, and calls `set_name {name}` / `pick_game {game}`; the page checks each call (a name must have been said; a pick needs the child to have said something after the name; unknown games are refused) and then fires the same `name` / `pick` events the buttons fire. A typed name or a tapped game goes to her as a `[DOOR]` note. Every finished sentence of the child is fired as `heard {text, final}` and shown as text; her own words as `told {text}`. Typed chat text goes in as the child's turn (`user_message`). Silence: her nudges invite again (1, 2, 3), then live voice ends and the recorded door carries on waiting. She never picks. Proof: `door.cjs` (4 runs, 30 checks). **Adults only, see GO-LIVE.md.**
 
 ## Run it ($0)
 ```

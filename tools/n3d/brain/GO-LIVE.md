@@ -1,10 +1,12 @@
 # Switching Nova's real voice on (for the lead, after the owner's OK)
 
+**READ FIRST: live listening is NOT for children.** ElevenLabs' privacy policy appears to forbid sending them voice data of anyone under 18 (QUESTION: have it read by a lawyer before any use with a family). So live voice is for the owner's own ADULT test only. It ships OFF on every page (`home.json` has no brain at all; `home-talk.json` and `t-up-talk.json` have an empty agent address). Do not fill an address on a page that children open. For children the door works with her recorded voice, buttons, a typed name and the chat box, and nothing leaves the phone.
+
 Nothing here has been done yet. Today every test ran against a local stand-in, cost $0. Do the steps in order.
 
 ## A. Make the agent (about 15 minutes, costs nothing)
 1. Run `node tools/n3d/brain/build-agent.mjs --host=<site host>` (first test) or `--signed` (selling). It must print "0 to fix". It writes `agent-request.json`, `agent-tools.json`, `agent-tests.json` to `/dev/shm/out/brain` and sends nothing.
-2. In ElevenLabs Agents: create the 3 client tools from `agent-tools.json` (remember, start_game, cheer). Create the agent from `agent-request.json`. Attach the 3 tools. Keep the built-in `end_call`.
+2. In ElevenLabs Agents: create the client tools from `agent-tools.json` (set_name, pick_game, remember, start_game, cheer). Create the agent from `agent-request.json`. Attach all of them. Keep the built-in `end_call`.
 3. Voice: id `P6xfJudBtfcB1BM5ZWR7`, model Flash v2.5, stability 0.65, similarity 0.90, speed 0.92, output `pcm_16000`. Check them on the Voice tab after creating.
 4. Model: `claude-sonnet-5-5` if the list has it (QUESTION). Never one that fails tests 3, 4, 8, 9 (stage notes).
 5. By hand in the dashboard: guardrails on (sexual, violence, self-harm, harassment, prompt injection, focus) · every override OFF · do NOT add the language-detection tool · voice recording off, audio deleted, text kept 3 days.
@@ -22,6 +24,13 @@ Nothing here has been done yet. Today every test ran against a local stand-in, c
 1. Site safety header (`tools/n3d/ready/pins.cjs`, `connect-src`): add `wss://api.elevenlabs.io` and the gate's address. Without this the browser blocks the voice.
 2. Start with the talk page: in `live/talk2.json` fill `agentId` or `signedUrl`. Only when that is good, the game page: in `live/t-up-talk.json` fill the same AND set `"guard": {"voice": true}` (without it the page refuses and says why in red).
 3. To switch off again: empty both fields. The page is then `t-up` plus one line for grown-ups.
+
+## D2. The door conversation live (`home-talk`, adult test only)
+1. `build-agent.mjs` now writes 5 client tools (set_name, pick_game, remember, start_game, cheer), 2 more variables (`page`, `games`) and 14 tests. Create all of them; run all 14 tests (11 to 14 are the door: name, pick, silence is never a choice, typed name).
+2. In `live/home-talk.json` fill `brain.agentId` (or `signedUrl`) AND set `"guard": {"voice": true}`. Leave `"page": "door"` as it is.
+3. Test as an adult: say a name (it must appear on the screen) · stay silent (she invites again, never picks) · talk over her (she stops) · say a game (it opens after her short line) · type in the chat box (she answers aloud and as text).
+4. Switch off again: empty the address. `home.json` is never touched by any of this.
+Not tested with the real service: whether the model calls `set_name` / `pick_game` at the right moment, the real delay before her line after a pick (the page waits up to 6 s, then opens the game anyway), and typed text (`user_message`) arriving while she speaks.
 
 ## E. What it costs (ElevenLabs pages read on 27 Dec 2026)
 - [Agents pricing](https://elevenlabs.io/pricing/agents): $0.08 a minute of talk on every plan. Included minutes: Free 15, Starter 75, Creator 275, Pro 1,238. Over the at-once limit: $0.16 a minute.

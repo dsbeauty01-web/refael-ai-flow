@@ -1,0 +1,143 @@
+/* CHAT add-on (27 Dec 2026, owner: "I'm talking to her, she is not listening. Add along the whole game a chat box and some buttons").
+   Page json: "mods": [..., "chat"], optional "chat": { "at": "mid" | "top", "buttons": [...], "help": "k_help2", "voice": "./voice-chat/" }.
+   What it puts on the page, through every game:
+   1. A state badge near her: Talking / Watching / Listening, and, while nobody listens, the honest line "I can't hear you yet. Use the buttons or type."
+   2. A chat button. Open = quick buttons (Again, Slower, Skip, What do I do?, I'm tired, Hi Nova, All games), a box to type in, and the last lines of the talk.
+   Two layers, same box:
+   A. script layer (default, $0, nothing leaves the phone). The buttons are real controls: Again and Skip press the game's own AGAIN and NEXT
+      buttons (the games are not edited), "I'm tired" and "All games" go back to the door. Typed words are matched to the same buttons by a short
+      word list (English, a little Hebrew). No match = she says kindly that she did not get it and points at the buttons. She never pretends.
+      Her answers are text in the box; a recorded line is added only when she is silent and no game action was started (one voice).
+   B. live layer (the brain add-on is live, event voice {on:true}): typed text goes to her live brain as the child's words (event chat {text}),
+      heard speech (event heard) and her answers (event told) show as text. No recorded line and no word list then: the voice service is the one boss.
+   Events fired: chat {intent, text, by: 'button' | 'typed'}.  Events read: voice {on}, heard {text, final}, told {text}, start, done.
+   A missing chat voice file = red banner, the answer stays as text marked "text only". Debug handle: window.CHAT. */
+const DKEY = 'nova.door.v1';
+const WORDS = {   /* [CLI-FILL] the word list: the owner's seven buttons, plus the plain words a child would type for them */
+  again: /\b(again|repeat|one more|once more|replay)\b|עוד פעם|שוב|חזור|תחזרי/i,
+  slow: /\b(slow|slower|slowly|too fast)\b|לאט|מהר מדי|יותר לאט/i,
+  skip: /\b(skip|next|pass)\b|הבא|דלג|תדלגי|לדלג/i,
+  help: /\b(help|how|what do i do|what now|don'?t (get|understand|know)|confused|show me)\b|\?$|מה עושים|עזרה|לא הבנתי|איך|מה לעשות/i,
+  tired: /\b(tired|stop|enough|bye|goodbye|quit|rest|done)\b|עייף|עייפה|די|מספיק|להפסיק|ביי|נמאס/i,
+  hi: /\b(hi|hello|hey|yo|hiya)\b|שלום|היי|אהלן/i,
+  back: /\b(back|games|menu|home|other game|another game)\b|חזרה|משחקים|תפריט|משחק אחר/i };
+const ORDER = ['back', 'tired', 'again', 'slow', 'skip', 'help', 'hi'];
+const LABEL = { again: 'Again', slow: 'Slower', skip: 'Skip', help: 'What do I do?', tired: "I'm tired", hi: 'Hi Nova', back: 'All games' };
+const TEXT = { k_hi: "Hey! I'm right here.", k_cant: "I can't hear you yet. Use the buttons, or type to me.", k_dunno: "Hmm, I didn't get that one. Try a button!", k_slow: "I can't go slower yet. But I'll show it again.",
+  k_help: 'Watch me first, then copy me. Tap again to see it once more.', k_help2: 'Just move with me. Any way you like!', k_door: 'Pick a game, and we play!', k_stop: "Okay! Rest time. Come back whenever, I'll be here.", k_back: 'Okay! Back to the games.', k_none: 'Hmm, not right now. Keep going with me!',
+  t_again: 'Okay okay! One more time.', t_skip: 'Okay, next one!', t_slow0: "I can't go slower yet." };
+const CSS = `
+#cbar{position:fixed;left:56px;right:8px;top:calc(max(8px,env(safe-area-inset-top)) + 84px);display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px;z-index:5;pointer-events:none}
+#cbar>*{pointer-events:auto}#cst{display:flex;align-items:center;gap:7px;padding:8px 12px 8px 10px;border-radius:999px;background:#fffffff2;color:#34205f;font-weight:800;font-size:15px;line-height:1;box-shadow:0 3px 0 #34205f40;white-space:nowrap}
+#cst i{width:12px;height:12px;border-radius:50%;background:#8f86b8;flex:none}#cst[data-s=Talking] i{background:#19a35b}#cst[data-s=Listening] i{background:#ff5c8a}#cst[data-s=Thinking] i{background:#ffb020}#cst[data-s=Watching] i{background:#4b8bff}
+#cmic{border:0;display:flex;align-items:center;gap:6px;padding:6px 11px 6px 8px;border-radius:14px;background:#34205fe6;color:#fff;font:600 12px/1.2 system-ui,sans-serif;text-align:left;cursor:pointer;max-width:250px;order:3}#cmic svg{flex:none}
+#cmic[data-short="1"] span{display:none}#cmic[data-short="1"]{padding:8px;border-radius:50%;order:0}
+#copen{margin-left:auto;border:0;display:flex;align-items:center;gap:6px;padding:8px 13px 8px 10px;border-radius:999px;background:#ffd23f;color:#34205f;font-family:inherit;font-weight:800;font-size:15px;line-height:1;box-shadow:0 3px 0 #34205f40;cursor:pointer}
+#cbox{position:fixed;left:8px;right:8px;bottom:282px;z-index:6;background:#2a1b52f2;border-radius:20px;padding:10px;display:flex;flex-direction:column;gap:8px;box-shadow:0 6px 0 #1c123866;max-height:236px}
+#cbox[hidden]{display:none}#cbox[data-at=top]{bottom:auto;top:calc(max(8px,env(safe-area-inset-top)) + 128px);max-height:206px}#clog div{flex:none}#chint{display:flex;align-items:center;gap:6px;color:#fff;font:600 12.5px/1.2 system-ui,sans-serif;opacity:.9}#chint[hidden]{display:none}
+#cbox[data-c="1"] #cq{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#cbox[data-c="1"] #cq button{flex:none}#cbox[data-c="1"] #clog div:not(:last-child){display:none}#cbox[data-c="1"] #clog div:last-child{white-space:nowrap}#cbox[data-c="1"]{max-height:146px}
+#cform{display:flex;gap:6px}#cin{flex:1;min-width:0;border:0;border-radius:14px;padding:10px 13px;font:700 17px/1.1 inherit;font-family:inherit;color:#34205f;background:#fff;outline:none;-webkit-user-select:text;user-select:text}#cin:focus{box-shadow:0 0 0 3px #ffd23f}
+#cbox button{font-family:inherit;border:0;cursor:pointer}#csend{border-radius:14px;padding:0 14px;font-weight:800;font-size:16px;background:#ffd23f;color:#34205f;min-height:42px}#cx{border-radius:50%;width:42px;height:42px;background:#ffffff26;color:#fff;font:800 18px/1 system-ui,sans-serif;flex:none}
+#cq{display:flex;flex-wrap:wrap;gap:6px}#cq button{border-radius:999px;padding:9px 13px;font-weight:800;font-size:15px;line-height:1;background:#fff;color:#34205f;min-height:38px}#cq button[data-i=back],#cq button[data-i=tired]{background:#ece8f7}
+#cq.nudge button{animation:cpulse .9s ease-in-out 2}@keyframes cpulse{50%{transform:scale(1.07);background:#ffd23f}}
+#clog{display:flex;flex-direction:column;gap:3px;overflow:hidden;font:600 14px/1.25 system-ui,sans-serif;color:#fff;min-height:0}#clog div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#clog div:last-child{white-space:normal}
+#clog b{font-weight:800;color:#ffd23f}#clog .me b{color:#8df5c8}#clog em{font-style:normal;font-size:11px;color:#ffb3b3;margin-left:6px}#clog .dim{opacity:.6;font-style:italic}
+#cred{pointer-events:none;position:fixed;left:8px;right:8px;bottom:8px;background:#c8102e;color:#fff;font:700 13px/1.3 system-ui,sans-serif;padding:8px 12px;border-radius:12px;text-align:center;z-index:9}
+#cbar button:focus-visible,#cbox button:focus-visible{outline:3px solid #fff}body.chat #bb{display:none!important}body.chat #bkid{display:none}
+body.door #cbar{left:10px;right:84px;top:calc(max(10px,env(safe-area-inset-top)) + 48px)}body.door.dred #cbar{top:calc(max(10px,env(safe-area-inset-top)) + 100px)}
+body.door.chat #say,body.door.chat #bcap,body.door.chat #dtxt{top:calc(max(10px,env(safe-area-inset-top)) + 138px)}body.door.chat.dred #say,body.door.chat.dred #bcap,body.door.chat.dred #dtxt{top:calc(max(10px,env(safe-area-inset-top)) + 190px)}body.door.chat #big{top:27%}
+body.door #cbox[data-at=top]{top:calc(max(10px,env(safe-area-inset-top)) + 92px)}
+@media (min-aspect-ratio:1/1){
+ #cbar{left:58px;right:auto;top:max(8px,env(safe-area-inset-top));max-width:30vw;flex-wrap:wrap}#copen{margin-left:0}#cmic{max-width:210px}
+ #cbox,#cbox[data-at=top]{left:10px;right:auto;width:min(30vw,340px);top:calc(max(8px,env(safe-area-inset-top)) + 92px);bottom:auto;max-height:min(52vh,300px)}
+ body.door #cbar{left:12px;right:auto;top:calc(max(10px,env(safe-area-inset-top)) + 50px);max-width:26vw}body.door #cbox,body.door #cbox[data-at=top]{top:calc(max(10px,env(safe-area-inset-top)) + 140px);width:min(26vw,320px)}
+ body.door.chat #say,body.door.chat #bcap,body.door.chat #dtxt{top:max(14px,env(safe-area-inset-top))}body.door.chat #big{top:10%}
+}
+@media (prefers-reduced-motion:reduce){#cq.nudge button{animation:none}}`;
+const MIC = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M3 3l18 18"/></svg>';
+const BUB = '<svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H10l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></svg>';
+
+export async function make(API) {
+  const { $, CFG, on, fire } = API, C = CFG.chat || {}, isDoor = !!(CFG.door && CFG.door.home), st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); document.body.classList.add('chat');
+  const el = (tag, id, html = '', parent = document.body) => { const e = document.createElement(tag); if (id) e.id = id; e.innerHTML = html; parent.appendChild(e); return e; };
+  const W = window.CHAT = { mode: 'script', open: false, log: [], lines: [], did: [], state: '' }, VO = new URL(C.voice || './voice-chat/', new URL('../', import.meta.url)).href;   /* like the page's own "voice": a folder next to the page json */
+  const BTN = (C.buttons || ['again', 'slow', 'skip', 'help', 'tired', 'hi', 'back']).filter(k => LABEL[k] && !(isDoor && (k === 'back' || k === 'again' || k === 'slow' || k === 'skip')));
+  const bar = el('div', 'cbar'), badge = el('div', 'cst', '<i></i><span></span>', bar), mic = el('button', 'cmic', MIC + '<span>I can\'t hear you yet. Use the buttons or type.</span>', bar), open = el('button', 'copen', BUB + '<span>Chat</span>', bar);
+  badge.setAttribute('role', 'status'); mic.setAttribute('aria-label', "Nova can't hear you yet. Use the buttons or type."); open.setAttribute('aria-expanded', 'false'); bar.hidden = true;
+  const box = el('div', 'cbox'); box.hidden = true; box.dataset.at = C.at || 'mid'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Chat with Nova');
+  const form = el('form', 'cform', '<input id="cin" type="text" maxlength="80" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-label="Type to Nova" placeholder="Type to Nova"><button id="csend" type="submit">Send</button><button id="cx" type="button" aria-label="Close the chat">✕</button>', box); form.autocomplete = 'off';
+  const hint = el('div', 'chint', MIC + '<span>I can\'t hear you yet. Use the buttons or type.</span>', box), quick = el('div', 'cq', '', box), logEl = el('div', 'clog', '', box), red = el('div', 'cred'); red.hidden = true; red.setAttribute('role', 'alert'); logEl.setAttribute('aria-live', 'polite');
+  for (const k of BTN) { const b = el('button', '', LABEL[k], quick); b.type = 'button'; b.dataset.i = k; b.onclick = () => input(k, LABEL[k], 'button'); }
+  const inp = form.querySelector('#cin');
+  const setOpen = v => { W.open = v; box.hidden = !v; open.setAttribute('aria-expanded', String(v)); open.lastChild.textContent = v ? 'Close' : 'Chat'; if (v && !API.phone && matchMedia('(hover:hover)').matches) inp.focus({ preventScroll: true }); };
+  open.onclick = () => setOpen(!W.open); form.querySelector('#cx').onclick = () => setOpen(false);
+  mic.onclick = () => { setOpen(true); answer('k_cant', { voice: true }); };
+  form.addEventListener('submit', e => { e.preventDefault(); const t = inp.value.trim().slice(0, 80); if (!t) return; inp.value = ''; input('', t, 'typed'); });
+  if (window.visualViewport) { const vv = visualViewport, fit = () => { const k = Math.max(0, innerHeight - vv.height - vv.offsetTop), wide = matchMedia('(min-aspect-ratio:1/1)').matches; box.style.marginBottom = !wide && box.dataset.at !== 'top' && k > 274 ? (k - 274) + 'px' : ''; }; vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); }
+  const redSay = t => { if (!red.textContent.includes(t)) red.textContent = (red.textContent ? red.textContent + ' ' : '') + t; red.hidden = false; };
+
+  /* ---------- the talk, as text (the last lines) ---------- */
+  function line(who, text, tag = '', dim = false) { W.lines.push([who, text, tag]); if (W.lines.length > 40) W.lines.shift(); const d = document.createElement('div'); if (who === 'You') d.className = 'me'; if (dim) d.classList.add('dim'); const b = document.createElement('b'); b.textContent = who + ': '; d.appendChild(b); d.appendChild(document.createTextNode(text)); if (tag) { const e = document.createElement('em'); e.textContent = tag; d.appendChild(e); } logEl.appendChild(d); while (logEl.children.length > 3) logEl.firstChild.remove(); return d; }
+
+  /* ---------- her recorded chat lines: an own small folder, so every page has them ---------- */
+  let LN = null, buf = {}, loading = null;
+  const loadVoice = () => loading || (loading = (async () => { try { LN = await fetch(VO + 'lines.json').then(r => { if (!r.ok) throw 0; return r.json(); }); } catch (e) { LN = {}; redSay('Chat voice lines are missing (' + (C.voice || './voice-chat/') + 'lines.json). Her chat answers are text only.'); }
+    const AC = API.AC; if (!AC || API.FILM) return; await Promise.all(Object.keys(LN).map(n => fetch(VO + n + '.mp3').then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(b => { buf[n] = b; }).catch(() => { }))); })());
+  let voiceUntil = 0;
+  /* her answer: always as text; with her recorded voice only when she is silent, live voice is off and this answer started no game action */
+  function answer(key, o = {}) { const t = TEXT[key] || key; let tag = ''; const l = LN && LN[key];
+    if (o.voice && W.mode !== 'live') { if (!l) { if (LN && key.startsWith('k_')) { tag = 'text only'; redSay('Chat voice line missing: ' + key + '.'); } }
+      else if (!API.talking && API.clock >= voiceUntil) { API.setMouth(l.m, l.d); voiceUntil = API.clock + l.d + .2; if (!API.MUTE && !API.FILM && API.AC && buf[key]) { const s = API.AC.createBufferSource(), g = API.AC.createGain(); s.buffer = buf[key]; g.gain.value = 1.15; s.connect(g).connect(API.AC.destination); s.start(); } else if (!API.MUTE && !API.FILM && !buf[key]) { tag = 'text only'; redSay('Chat voice file missing: ' + key + '.mp3.'); } W.spoke = key; }
+      else tag = ''; }
+    line('Nova', t, tag); W.last = key; return l ? l.d : Math.max(1.2, t.length * .06); }
+
+  /* ---------- real game controls: the games' own AGAIN and NEXT buttons (uppulse.js #uui, wave.js #ui). Not there = she says so. ---------- */
+  const gameBtn = next => { for (const id of ['uui', 'ui']) { const u = $(id); if (u && !u.hidden && getComputedStyle(u).display !== 'none') { const b = u.querySelector(next ? 'button.n' : 'button:not(.n)'); if (b) return b; } } return null; };
+  const doorPage = () => { let d = ''; try { d = (JSON.parse(sessionStorage.getItem(DKEY)) || {}).door || ''; } catch (e) { } return /^[a-z0-9-]{1,30}$/.test(d) ? d : (CFG.door && CFG.door.back) || 'home'; };
+  const leave = () => { try { const m = JSON.parse(sessionStorage.getItem(DKEY)) || {}; m.played = API.Q.get('c') || ''; sessionStorage.setItem(DKEY, JSON.stringify(m)); } catch (e) { } const q = new URLSearchParams(location.search); q.set('c', doorPage()); const u = location.pathname + '?' + q.toString(); W.going = u; if (window.__doorGo) return window.__doorGo(u); location.assign(u); };
+  let leaveAt = 0, tick = 0; const v1 = new API.T.Vector3(), v2 = new API.T.Vector3();
+  const match = t => { for (const k of ORDER) if (WORDS[k].test(t)) return k; return ''; };
+
+  function act(intent) { W.did.push(intent);
+    switch (intent) {
+      case 'again': { const b = gameBtn(false); if (b) { b.click(); return answer('t_again'); } return answer('k_none', { voice: true }); }
+      case 'skip': { const b = gameBtn(true); if (b) { b.click(); return answer('t_skip'); } return answer('k_none', { voice: true }); }
+      case 'slow': { const b = gameBtn(false); if (b) { const d = answer('k_slow', { voice: true }); setTimeout(() => { const x = gameBtn(false); if (x) x.click(); }, API.FILM ? 0 : d * 1000); return d; } return answer('t_slow0'); }   /* honest: no speed control exists yet; she shows it once more when the game can */
+      case 'help': { const b = gameBtn(false); if (b) { const d = answer('k_help', { voice: true }); setTimeout(() => { const x = gameBtn(false); if (x) x.click(); }, API.FILM ? 0 : d * 1000); return d; } return answer(C.help || (isDoor ? 'k_door' : 'k_help2'), { voice: true }); }
+      case 'hi': if (isDoor && !API.talking) API.go(API.mover('wave'), .3), setTimeout(() => { if (!API.talking) API.go(API.mover('idle'), .5); }, 1500); return answer('k_hi', { voice: true });
+      case 'tired': { const d = answer('k_stop', { voice: true }); if (!isDoor) leaveAt = API.clock + d + .4; return d; }
+      case 'back': { if (isDoor) return answer('k_door', { voice: true }); const d = answer('k_back', { voice: true }); leaveAt = API.clock + d + .3; return d; }
+    } }
+  function input(intent, text, by) {
+    line('You', text); fire('chat', { intent, text, by }); W.log.push([+API.clock.toFixed(2), by, intent || text]);
+    if (W.mode === 'live') { if (by === 'button' && (intent === 'again' || intent === 'skip' || intent === 'back' || intent === 'tired')) { if (intent === 'again' || intent === 'skip') { const b = gameBtn(intent === 'skip'); if (b) b.click(); } else leaveAt = API.clock + 4; } return; }   /* live: her brain answers; only the real controls still act */
+    if (by === 'typed') { const D = window.DOOR;
+      if (isDoor && D && D.mode === 'home') {   /* on the door a typed word can be the answer to her question: a game, or the name */
+        const g = (CFG.door.games || []).find(g => new RegExp('\\b' + g.label.toLowerCase().split(' ')[0] + '\\b|\\b' + g.id + '\\b', 'i').test(text)); if (g && D.step !== 'idle') { fire('pick', { game: g.id, by: 'typed' }); return; }
+        if (D.step === 'askName') { const m = /(?:my name is|i am|i'm|im|call me|it's|קוראים לי|שמי|אני)\s+([\p{L}'-]{2,16})/iu.exec(text), n = m ? m[1] : (/^[\p{L}'-]{2,16}$/u.test(text) && !match(text) ? text : ''); if (n) { fire('name', { name: n, by: 'typed' }); return; } } }
+      intent = match(text); if (!intent) { quick.classList.remove('nudge'); void quick.offsetWidth; quick.classList.add('nudge'); W.did.push('unknown'); return answer('k_dunno', { voice: true }); } }
+    return act(intent);
+  }
+  W.input = input; W.match = match;
+
+  on('start', () => { bar.hidden = false; loadVoice(); W.t0 = API.clock; mic.dataset.short = '0'; });
+  on('done', () => { bar.hidden = true; setOpen(false); });
+  on('voice', d => { W.mode = d && d.on ? 'live' : 'script'; if (W.mode === 'live') { line('Nova', 'Live voice is on. I can hear you now.', '', true); } });
+  on('heard', d => { if (d && d.final && d.text) line('You', d.text, 'voice'); });
+  on('told', d => { if (d && d.text) line('Nova', d.text); });
+  on('say', d => { if (W.open && d && d.t && d.d) line('Nova', d.t, '', true); });   /* her own game lines also land in the open box, so the talk reads as one */
+
+  return {
+    before() {
+      if (!API.started) return; const c = API.clock, B = window.__brain, live = W.mode === 'live';
+      const s = live && B && B.S ? (B.S.state || 'Listening') : API.talking ? 'Talking' : API.pl.src === 'finger' ? 'Camera off' : API.pl.seen ? 'Watching' : 'Looking for you';
+      if (s !== W.state) { W.state = s; badge.dataset.s = s; badge.lastChild.textContent = s; }
+      mic.hidden = live; if (!live && mic.dataset.short === '0' && c - W.t0 > 12 && !W.open) mic.dataset.short = '1';   /* the whole sentence for the first seconds, and inside the open box; otherwise the crossed microphone stays */
+      if (W.open) mic.dataset.short = '1'; hint.hidden = live;
+      if (leaveAt && c >= leaveAt) { leaveAt = 0; leave(); }
+      /* the open box keeps off her face: her head is found on the screen, and the box takes the place (under the badge row, or above the You box) that leaves it free */
+      if (W.open && !isDoor && !C.fixed && (tick++ % 6 === 0) && API.B.Head && !matchMedia('(min-aspect-ratio:1/1)').matches) { const hp = API.B.Head.getWorldPosition(v1), tp = v2.copy(hp); tp.y += .2; hp.project(API.cam); tp.project(API.cam); const fy = (1 - hp.y) / 2 * innerHeight, r = Math.abs(fy - (1 - tp.y) / 2 * innerHeight), f0 = fy - r * 1.3, f1 = fy + r * .6, hh = box.offsetHeight, m0 = innerHeight - 282 - hh, t0 = bar.getBoundingClientRect().bottom + 6;
+        const full = box.dataset.c === '1' ? W.fullH || 220 : (W.fullH = hh), midOk = f1 < innerHeight - 282 - full - 4, topOk = f0 > t0 + 150, want = (C.at === 'top' ? (topOk || !midOk) : !midOk && topOk) ? 'top' : 'mid'; if (box.dataset.at !== want) { box.dataset.at = want; box.dataset.c = want === 'top' ? '1' : '0'; } box.style.top = want === 'top' ? t0 + 'px' : ''; }   /* up there the box is small: one row of buttons to slide, one line of talk */
+    }
+  };
+}

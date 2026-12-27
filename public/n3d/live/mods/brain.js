@@ -61,7 +61,7 @@ body.bxon #bcap,body.bxon #say{top:calc(max(8px,env(safe-area-inset-top)) + 74px
 
 export async function make(API) {
   const $ = API.$, CF = API.CFG.brain || {}, DEBUG = API.Q.has('brainlog'), local = LOCAL.test(location.hostname);
-  const hasAddr = !!(CF.agentId || CF.signedUrl || CF.ws || (local && API.Q.get('brainws'))), GP = !!API.game, GD = () => window.NovaGuard || null;   /* GP: a page whose own game runs the show */
+  const hasAddr = !!(CF.agentId || CF.signedUrl || CF.ws || (local && API.Q.get('brainws'))), DOOR = CF.page === 'door', GP = !!API.game || DOOR,   /* DOOR: the door add-on runs this page's script; the brain is its live voice and steps out the same way as on a game page */ GAMES = DOOR ? ((API.CFG.door || {}).games || []).filter(g => g && g.id && g.label) : [], say1 = (n, d) => API.fire(n, d), GD = () => window.NovaGuard || null;   /* GP: a page whose own game runs the show */
   /* Not set up, and the page has no talk of its own to fall back to (a game page): the brain stays out completely. The page is the same as without
      the add-on, plus ONE line for grown-ups on the start screen. No badge, no button, no memory, no timers, no listeners. */
   if (!hasAddr && !Object.keys(CF.fallback || {}).length) {
@@ -93,8 +93,8 @@ export async function make(API) {
   const saveMem = () => { if (!S.tLive) return;   /* nothing is written before live voice was really on in this visit */ try { localStorage.setItem(MEM_KEY, JSON.stringify(M)); } catch (e) { L('MEM', 'cannot save', String(e)); } };
   const moment = s => { s = cleanFact(s); if (!s) return; M.best = [s, ...M.best.filter(x => x !== s)].slice(0, 5); saveMem(); L('MEM', 'moment', s); };
   const forget = () => { try { localStorage.removeItem(MEM_KEY); localStorage.removeItem(OK_KEY); localStorage.removeItem(DEV_KEY); } catch (e) { } M = blank(); L('MEM', 'forgot'); if (ui.fg) ui.fg.hidden = true; };
-  const helloLine = () => !M.name ? "Yo! Hi! I'm Nova! What should I call you?" : M.best[0] ? `Yo, ${M.name}! You came back! Last time ${M.best[0]}.` : `Yo, ${M.name}! You came back! Ready to move?`;
-  const vars = () => ({ child_name: M.name || 'unknown', visits: M.visits, returning: M.visits > 1 ? 'yes' : 'no', last_game: M.lastGame || 'none', favourite_move: M.favouriteMove || 'unknown', best_moments: M.best.join('; ') || 'none', camera: API.pl.src === 'cam' ? 'on' : 'off', hello_line: helloLine() });
+  const helloLine = () => !M.name ? "Yo! Hi! I'm Nova! What should I call you?" : DOOR ? `Yo, ${M.name}! You're back! Which game do we play?` : M.best[0] ? `Yo, ${M.name}! You came back! Last time ${M.best[0]}.` : `Yo, ${M.name}! You came back! Ready to move?`;
+  const vars = () => ({ child_name: M.name || 'unknown', visits: M.visits, returning: M.visits > 1 ? 'yes' : 'no', last_game: M.lastGame || 'none', favourite_move: M.favouriteMove || 'unknown', best_moments: M.best.join('; ') || 'none', camera: API.pl.src === 'cam' ? 'on' : 'off', hello_line: helloLine(), page: DOOR ? 'door' : API.game ? 'game' : 'talk', games: GAMES.map(g => g.label).join(', ') || 'none' });
 
   /* ---------- small screen parts ---------- */
   const ui = {}; { const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
@@ -153,7 +153,7 @@ export async function make(API) {
       for (let i = 0; i < n; i++) { const s0 = pos + i * r, k1 = Math.min(a.length, Math.ceil(s0 + r)); let sum = 0, c = 0; for (let k = Math.floor(s0); k < k1; k++) { sum += a[k]; c++; } const v = c ? sum / c : 0; e += v * v; out[i] = Math.max(-32768, Math.min(32767, Math.round(v * 32767))); }
       const used = pos + n * r, keep = Math.floor(used); carry = a.slice(keep); pos = used - keep; if (!n) return; const rms = Math.sqrt(e / n);
       /* is the child speaking? for the badge, the nods and the cue queue only; the service alone decides turns. [CLI-FILL] 3x the quiet level, at least .012 */
-      floor = rms < floor ? rms : floor + (rms - floor) * .002; if (rms > Math.max(.012, floor * 3) && !line) { const t = now(); if (t > S.kidUntil) S.kidSince = t; S.kidUntil = t + .45; active(); }
+      floor = rms < floor ? rms : floor + (rms - floor) * .002; if (rms > Math.max(.012, floor * 3) && !line) { const t = now(); if (t > S.kidUntil) { S.kidSince = t; say1('heard', { text: '', final: false }); }   /* the service sends words only when a sentence is finished; until then the page shows that she is listening */ S.kidUntil = t + .45; active(); }
       if (send({ user_audio_chunk: b64(new Uint8Array(out.buffer)) })) S.sent.audio++; };
     try { const url = URL.createObjectURL(new Blob([WORKLET], { type: 'text/javascript' })); await AC.audioWorklet.addModule(url); URL.revokeObjectURL(url); node = new AudioWorkletNode(AC, 'nova-mic'); node.port.onmessage = e => feed(e.data); }
     catch (e) { node = AC.createScriptProcessor(2048, 1, 1); node.onaudioprocess = ev => feed(ev.inputBuffer.getChannelData(0).slice(0)); L('VOICE', 'mic: old audio path', String(e)); }
@@ -184,7 +184,7 @@ export async function make(API) {
         ws.onopen = () => { send({ type: 'conversation_initiation_client_data', dynamic_variables: vars() }); L('VOICE', 'socket open, sent the memory', vars()); };
         ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } if (m.type === 'conversation_initiation_metadata') { const e = m.conversation_initiation_metadata_event || {}; outRate = pcmRate(e.agent_output_audio_format); inRate = pcmRate(e.user_input_audio_format || 'pcm_16000'); if (!outRate || !inRate) { clearTimeout(to); return bad(new Error('the voice service sent a sound format this page cannot play (' + e.agent_output_audio_format + ')')); } open = true; clearTimeout(to); S.conv = e.conversation_id; ok(); } else onMsg(m); };
         ws.onerror = () => { }; ws.onclose = ev => { clearTimeout(to); L('VOICE', 'socket closed', { code: ev.code, reason: ev.reason }); if (!open) return bad(new Error(ev.reason || 'the voice service refused the connection')); if (S.mode !== 'live') return; if (S.ending || ev.code === 1000) { S.ending = S.ending || 'agent'; if (mic) { mic.stop(); mic = null; } ws = null; if (line) { S.byeSent = true; S.byeBy = now() + 12; } else end(S.ending); } else fallback('the connection dropped', 'err', true); }; });
-      S.mode = 'live'; mic.on = true; S.tLive = now(); active(); saveMem(); ui.bye.hidden = GP; banner(''); L('VOICE', 'live', { conv: S.conv, outRate, inRate });
+      S.mode = 'live'; mic.on = true; S.tLive = now(); active(); saveMem(); ui.bye.hidden = GP; banner(''); L('VOICE', 'live', { conv: S.conv, outRate, inRate }); say1('voice', { on: true }); if (M.name) say1('name', { name: M.name, by: 'memory' });
     } catch (e) { if (S.mode === 'connecting') fallback(e.message || String(e), e && e.calm ? 'info' : 'err'); }   /* ended while connecting (page hidden, break): nothing to report */
   }
   function closeLive() { if (mic) { mic.stop(); mic = null; } if (ws) { const w = ws; ws = null; w.onclose = w.onmessage = null; try { w.close(1000, 'page ended the talk'); } catch (e) { } } }
@@ -193,8 +193,8 @@ export async function make(API) {
       case 'ping': if (send({ type: 'pong', event_id: m.ping_event.event_id })) S.sent.pongs++; break;
       case 'audio': { const e = m.audio_event || {}; if (!e.audio_base_64) break; if (e.event_id < staleBelow) { S.stale = (S.stale || 0) + 1; L('VOICE', 'old sound after a barge-in: dropped', e.event_id); break; } lastAudioId = Math.max(lastAudioId, +e.event_id || 0); const u = unb64(e.audio_base_64); playChunk(new Int16Array(u.buffer, 0, u.length >> 1), e.alignment, e.event_id); break; }
       case 'interruption': { const t = performance.now(); const ie = +(m.interruption_event || {}).event_id; staleBelow = ie > 0 ? ie : lastAudioId + 1;   /* the official client reads event_id; one docs page shows only a reason, so without an id everything heard so far counts as old */ const had = !!line; hush('barge-in'); S.int = { at: t, had, ms: +(performance.now() - t).toFixed(2), fade: 30 }; S.kidUntil = now() + .6; setBadge('Listening'); L('VOICE', 'barge-in: sound and mouth stopped', S.int); break; }
-      case 'user_transcript': { const t = (m.user_transcription_event || {}).user_transcript || ''; S.heard.push([now(), t]); if (S.heard.length > 8) S.heard.shift(); S.nudges = 0; active(); S.think = now(); ui.kid.textContent = t; ui.kid.style.opacity = t && !inGame() ? 1 : 0; S.kidShow = now() + 2.5; L('VOICE', 'child said', t); break; }
-      case 'agent_response': { const t = (m.agent_response_event || {}).agent_response || ''; L('VOICE', 'she said', t); break; }
+      case 'user_transcript': { const t = (m.user_transcription_event || {}).user_transcript || ''; S.heard.push([now(), t]); if (S.heard.length > 8) S.heard.shift(); S.nudges = 0; active(); S.think = now(); ui.kid.textContent = t; ui.kid.style.opacity = t && !inGame() ? 1 : 0; S.kidShow = now() + 2.5; L('VOICE', 'child said', t); if (t) say1('heard', { text: t, final: true }); break; }
+      case 'agent_response': { const t = (m.agent_response_event || {}).agent_response || ''; L('VOICE', 'she said', t); if (t) say1('told', { text: t }); break; }
       case 'agent_response_correction': L('VOICE', 'cut short to', (m.agent_response_correction_event || {}).corrected_agent_response); break;
       case 'vad_score': if (((m.vad_score_event || {}).vad_score || 0) > .6 && !line) { const t = now(); if (t > S.kidUntil) S.kidSince = t; S.kidUntil = t + .45; } break;
       case 'internal_tentative_agent_response': case 'agent_tool_request': S.think = now(); break;
@@ -208,7 +208,7 @@ export async function make(API) {
      A fact worth a line also waits in ONE queue and is handed over as a tagged stage note only when she is silent and the child is not speaking. ---------- */
   let noteBuf = [], noteAt = 0, q = null;
   const note = text => { if (S.mode !== 'live') return; noteBuf.push(text); if (!noteAt) noteAt = now() + .3; };
-  const PRI = { BYE: 4, SAY: 3, NUDGE: 2, GAME: 1 };
+  const PRI = { BYE: 4, SAY: 3, DOOR: 3, NUDGE: 2, GAME: 1 };
   /* a game line that was kept silent and that she could not say in time must not vanish: its words go on the screen (no silent loss) */
   const lostSay = text => { S.lostSay = (S.lostSay || 0) + 1; ui.cap.textContent = text; ui.cap.style.opacity = 1; capUntil = now() + 2.5; };
   function cue(tag, text, life = cfg.cueLife) { if (S.mode !== 'live') return; if (tag === 'GAME' && !cfg.cue) return; if (q && PRI[q.tag] > PRI[tag]) return; if (q && q.tag === 'SAY' && tag === 'SAY') lostSay(q.text); q = { tag, text, t: now(), life }; }
@@ -246,12 +246,19 @@ export async function make(API) {
         if (!heard(n)) return 'Not saved: the child did not say that name. Ask once more, kindly.'; M.name = n; saveMem(); L('MEM', 'name', n); return 'Saved. Call the child ' + n + '.'; }
       if (kind === 'favourite_move') { const v = cleanFact(p.value).slice(0, 24); if (!v || !heard(v)) return 'Not saved: the child did not say that.'; M.favouriteMove = v; saveMem(); L('MEM', 'favourite move', v); return 'Saved.'; }
       return 'Not saved: only "name" and "favourite_move" can be remembered.'; },
-    async start_game(p) { const g = String(p.game || ''); if (API.game) return 'The game on this page runs by itself. Do not start another one.'; if (!MOVES[g]) return 'No such game. Use hands_high, one_hand_high or go_low.'; if (move) return 'A game is already running: ' + move.id + '. Wait for its [GAME] note.';
+    /* the door conversation: the service proposes, the page checks against what the child really said, then fires the SAME events the buttons fire */
+    async set_name(p) { const n = cleanName(p.name); if (!n) return 'Not saved: that is not a first name. Ask once more, kindly.'; for (const end = now() + 1.5; !heard(n) && now() < end;) await new Promise(r => setTimeout(r, 100));
+      if (!heard(n)) return 'Not saved: the child did not say that name. Ask once more, kindly.'; M.name = n; S.nameAt = now(); saveMem(); L('MEM', 'name', n); say1('name', { name: n, by: 'voice' }); return 'Saved. Call the child ' + n + '.' + (DOOR ? ' Now offer the games: ' + GAMES.map(g => g.label).join(', ') + '.' : ''); },
+    async pick_game(p) { if (!DOOR) return 'This page has no games to open. Do not call pick_game here.'; const g = GAMES.find(x => x.id === String(p.game || '')); if (!g) return 'No such game. Use one of: ' + GAMES.map(x => x.id).join(', ') + '.';
+      for (const end = now() + 1.5; !saidLately(20) && now() < end;) await new Promise(r => setTimeout(r, 100));   /* the written words can arrive after the tool call */
+      if (!saidLately(20)) return 'Not opened: the child has not answered yet. Wait for the child to choose. Never choose for the child.'; L('SCRIPT', 'door pick', g.id); say1('pick', { game: g.id, by: 'voice' }); return 'Opening ' + g.label + ' now. Say one short happy line about it, no question.'; },
+    async start_game(p) { const g = String(p.game || ''); if (DOOR) return 'This page opens the big games. Use pick_game when the child has chosen one.'; if (API.game) return 'The game on this page runs by itself. Do not start another one.'; if (!MOVES[g]) return 'No such game. Use hands_high, one_hand_high or go_low.'; if (move) return 'A game is already running: ' + move.id + '. Wait for its [GAME] note.';
       if (API.pl.src !== 'cam') return 'The camera is off, so you cannot see moves. Do not pretend to see. Just chat, or ask the child to tap "Play with my camera" next time.';
       move = { id: g, t0: now(), hold: 0 }; M.lastGame = 'move play'; active(); L('SCRIPT', 'move game on', g); return 'Started: ' + g + '. Wait. A [GAME] note will tell you what the camera saw. Say nothing about the result before it.'; },
     async cheer(p) { if (now() - (S.cheerAt || -9) < 6) return 'Too soon after the last cheer.';                       /* skill live-avatar-v2v-lips: cheer gaps >= 6 s */
       const big = p.size === 'big'; S.cheerAt = now(); cheerT = 1.9; API.go(API.mover('cheer'), .22); API.smile = 1; API.gold = 1; API.burst(big ? 46 : 20, 0, 1.0, .35, big ? 1.25 : .9); API.snd('win', big ? .8 : .4); return 'Done.'; }   /* engine.js freezeStep: 46 sparks, power 1.25, 1.9 s */
   };
+  const saidLately = s => { const t = now(); return S.heard.some(([at, x]) => t - at < s && at > (S.nameAt || 0) && /\p{L}/u.test(x)); };   /* the child said something (anything) in the last s seconds. No word list: only "did the child answer at all" */
   const heard = v => { const t = now(), w = v.toLowerCase(); return S.heard.some(([at, s]) => t - at < 40 && s.toLowerCase().split(/[^\p{L}'-]+/u).includes(w)) || (/\s/.test(w) && S.heard.some(([at, s]) => t - at < 40 && s.toLowerCase().includes(w))); };
   async function runTool(c) { const f = TOOLS[c.tool_name]; let result, is_error = false; try { if (!f) throw new Error('This page has no tool called ' + c.tool_name + '.'); result = await f(c.parameters || {}); } catch (e) { result = String(e.message || e); is_error = true; } L('SCRIPT', 'tool ' + c.tool_name, { p: c.parameters, result, is_error }); send({ type: 'client_tool_result', tool_call_id: c.tool_call_id, result: String(result), is_error }); }
   const busyBody = () => cheerT > 0 || !!API.game, frame = wide => { const n = wide ? cfg.shotWide : cfg.shotTalk; if (n && S.shot !== n) { S.shot = n; API.shot = n; } };
@@ -261,9 +268,9 @@ export async function make(API) {
 
   /* ---------- the visit: start, caps, nudges, goodbye, fallback ---------- */
   async function begin() {
-    if (S.mode === 'live' && S.ending) end('again'); if (S.mode === 'connecting' || S.mode === 'live') return; if (API.MUTE) { S.mode = 'off'; L('VOICE', 'voice=off in the address bar: the brain stays off'); return; }
+    if (S.mode === 'live' && S.ending) end('again'); if (S.mode === 'connecting' || S.mode === 'live') return; if (API.MUTE) { S.mode = 'off'; L('VOICE', 'voice=off in the address bar: the brain stays off'); say1('voice', { on: false, why: 'voice=off' }); return; }
     AC = API.AC; if (!AC) return fallback('this browser gave no sound');
-    hookRecorded(); Object.assign(S, { t0: now(), tLive: 0, nudges: 0, ending: '', endAt: 0, byeSent: false, byeBy: 0, fbHi: false, lines: 0, think: 0, heard: [], int: null }); Object.assign(G, { step: '', row: {}, clean: {}, tries: 0, missRow: 0, first: {} }); staleBelow = 0; lastLineEnd = -9; lastAudioId = 0; recUntil = 0; active(); M = loadMem(); M.visits++;   /* this visit counts, and is written down, only once live voice is really on (a no at the gate leaves nothing on the phone) */ if (ui.fg) ui.fg.hidden = true; if (ui.tap) ui.tap.hidden = true; banner('');
+    hookRecorded(); Object.assign(S, { t0: now(), tLive: 0, nudges: 0, ending: '', endAt: 0, byeSent: false, byeBy: 0, fbHi: false, lines: 0, think: 0, heard: [], int: null }); Object.assign(G, { step: '', row: {}, clean: {}, tries: 0, missRow: 0, first: {} }); staleBelow = 0; lastLineEnd = -9; lastAudioId = 0; recUntil = 0; active(); M = loadMem(); if (pendName && !M.name) M.name = pendName; M.visits++;   /* this visit counts, and is written down, only once live voice is really on (a no at the gate leaves nothing on the phone) */ if (ui.fg) ui.fg.hidden = true; if (ui.tap) ui.tap.hidden = true; banner('');
     if (!cfg.agentId && !cfg.signedUrl && !cfg.ws && !(local && API.Q.get('brainws'))) return fallback('it is not set up on this page');
     /* with the guard add-on on the page, its grown-up gate (a sum a young child cannot do) is THE gate, and its lock sits on the microphone itself */
     if (GD()) { if (!(API.CFG.guard && API.CFG.guard.voice === true)) return fallback('the grown-up screen of this page still says the microphone is off ("guard": {"voice": true} is missing)'); if (!(await GD().ask('voice'))) return fallback('A grown-up chose the recorded lines', 'info'); }
@@ -272,9 +279,9 @@ export async function make(API) {
   }
   function fallback(why, kind = 'err', mid = false) { closeLive(); if (line) hush('fallback'); q = null; noteBuf = [];
     if (GP) { /* a game page speaks its own recorded lines: the brain steps out, says why once (red for a failure), and changes nothing else */
-      S.mode = 'off'; S.offWhy = why; ui.badge.hidden = ui.bye.hidden = true; ui.cap.style.opacity = ui.kid.style.opacity = 0; L('VOICE', 'live voice off on a game page', why);
+      S.mode = 'off'; S.offWhy = why; say1('voice', { on: false, why }); ui.badge.hidden = ui.bye.hidden = true; ui.cap.style.opacity = ui.kid.style.opacity = 0; L('VOICE', 'live voice off on a game page', why);
       if (kind !== 'info') { const text = 'Live voice is off: ' + why + '. Nova is using her recorded lines.'; if (GD()) { GD().banner(text); L('VOICE', 'banner', text); } else banner(text); } return; }
-    S.mode = 'fallback'; ui.badge.hidden = false; ui.bye.hidden = false; setBadge('Watching');
+    S.mode = 'fallback'; say1('voice', { on: false, why }); ui.badge.hidden = false; ui.bye.hidden = false; setBadge('Watching');
     banner(kind === 'info' ? why + '. Nova is using her recorded lines.' : 'Live voice is off: ' + why + '. Nova is using her recorded lines.', kind);
     const f = cfg.fallback, n = mid ? pick(f.back) : !S.fbHi && pick(f.hi); S.fbHi = true; if (n) sayRec(n); else if (!mid && !API.game && !f.hi) banner(ui.banner.textContent + ' This page has no recorded hello.', kind); }
   function bye(why) { if (S.ending || S.mode === 'done' || S.mode === 'off') return; S.ending = why; L('SCRIPT', 'goodbye', why);
@@ -284,6 +291,7 @@ export async function make(API) {
   function end(why) { if (S.mode === 'done' || S.mode === 'off') return; const was = S.mode; closeLive(); if (line) hush('end'); q = null; move = null; S.mode = 'done'; S.ended = why;
     const top = Object.entries(G.clean).sort((a, b) => b[1] - a[1])[0]; if (!M.favouriteMove && top && top[1] >= 4) M.favouriteMove = top[0] + ' lifts'; saveMem();          /* her best part today, unless the child named a favourite */
     ui.badge.hidden = ui.bye.hidden = true; ui.cap.style.opacity = ui.kid.style.opacity = 0; if (talkMove) { talkMove = false; if (!busyBody()) API.go(API.mover('idle'), .5); } L('SCRIPT', 'visit over', { why, was, s: +(now() - S.t0).toFixed(1) });
+    say1('voice', { on: false, why });
     if (GP) { S.mode = 'off'; return; }   /* the game owns its own start screen and its own end */
     if (API.CFG.start !== 'auto' && $('go')) { $('go').hidden = false; $('cam').textContent = 'Play again'; $('cam').disabled = false; if ($('nocam')) $('nocam').hidden = true; if (ui.fg) ui.fg.hidden = false; } else if (ui.tap) ui.tap.hidden = false; }
   /* the clock that must not stop with the pictures: caps and the hidden page are checked on a timer, not on drawn frames */
@@ -300,6 +308,14 @@ export async function make(API) {
   const timer = setInterval(safety, 200);
   addEventListener('pagehide', () => { clearInterval(timer); closeLive(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) L('VOICE', 'page hidden: microphone paused'); });
+  /* what the child did with a finger: the same events, told to her as facts (a typed name or a tapped game is true, so she may react to it) */
+  let pendName = '';
+  API.on('name', d => { if (!d || d.by === 'voice' || d.by === 'memory') return; const n = cleanName(d.name); if (d.by === 'session') { pendName = n; return; } if (S.mode !== 'live') return;
+    if (n) { M.name = n; saveMem(); cue('DOOR', `The child typed their name: ${n}. React to the name in one short line, then offer the games.`, 8); } else cue('DOOR', 'The child chose to give no name today. Say that is fine in one short line, then offer the games.', 8); });
+  API.on('pick', d => { if (!d || d.by === 'voice' || S.mode !== 'live') return; const g = GAMES.find(x => x.id === d.game); if (g) cue('DOOR', `The child tapped the game button: ${g.label}. It opens now. Say one short happy line about it, no question.`, 4); });
+  API.on('chat', d => { if (!d || S.mode !== 'live') return; active(); S.nudges = 0;
+    if (d.by === 'typed' && d.text) { const t = String(d.text).slice(0, 80); S.heard.push([now(), t]); if (S.heard.length > 8) S.heard.shift(); S.think = now(); if (send({ type: 'user_message', text: t })) L('VOICE', 'child typed', t); }   /* typed words are the child's own turn, like speech */
+    else if (d.intent) note('The child tapped the button "' + cleanFact(d.text) + '".'); });
   API.on('start', () => begin().catch(e => fallback(String(e && e.message || e))));
   API.on('done', () => { if (GP && S.mode === 'live') bye('done'); });                                   /* the game is over: one goodbye, then the voice closes (no open line that costs money) */
   if (GD()) GD().on('pause', () => { if (S.mode === 'live' || S.mode === 'connecting') { L('VOICE', 'the guard paused the page: live voice closed'); end('paused'); } });   /* hidden tab or break: the guard lets the microphone go, so the talk ends too */

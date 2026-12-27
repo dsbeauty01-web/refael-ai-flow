@@ -2,7 +2,7 @@
 /* Builds the ElevenLabs requests for Nova's live agent from agent.json + PROMPT-nova.md, and checks that the prompt, the agent
    settings, the page (live/mods/brain.js) and the mock agree with each other. It sends NOTHING anywhere and costs nothing.
    Run:  node tools/n3d/brain/build-agent.mjs [--out=/dev/shm/out/brain] [--host=your.site.host] [--signed]
-   Out:  agent-request.json (the body for "create agent"), agent-tools.json (3 client tools to create and attach), agent-tests.json */
+   Out:  agent-request.json (the body for "create agent"), agent-tools.json (the client tools to create and attach), agent-tests.json */
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url)), arg = n => (process.argv.find(a => a.startsWith('--' + n + '=')) || '').split('=')[1], OUT = arg('out') || '/dev/shm/out/brain';
 const A = JSON.parse(fs.readFileSync(path.join(here, 'agent.json'), 'utf8')), md = fs.readFileSync(path.join(here, 'PROMPT-nova.md'), 'utf8'), brain = fs.readFileSync(path.join(here, '../../../public/n3d/live/mods/brain.js'), 'utf8'), mock = fs.readFileSync(path.join(here, 'mock-el.cjs'), 'utf8');
@@ -36,7 +36,12 @@ check('every "never say" line carries its replacement', ((/# 3\. Never say[\s\S]
 /* 5. the locked voice and the caps */
 const tts = A.agent.conversation_config.tts; check('locked voice: id, Flash v2.5, stability .65, similarity .90, speed .92', tts.voice_id === 'P6xfJudBtfcB1BM5ZWR7' && tts.model_id === 'eleven_flash_v2_5' && tts.stability === .65 && tts.similarity_boost === .9 && tts.speed === .92);
 check('the service backstop comes after the page\'s own 5-minute cap', A.agent.conversation_config.conversation.max_duration_seconds > 300 && /session: 300, silence: 15, nudges: 3/.test(brain));
-check('10 tests, each with a pass condition', A.tests.length === 10 && A.tests.every(t => t.pass_condition && t.chat_history.length && Object.keys(t.dynamic_variables).length === place.length));
+check('at least 10 tests, each with a pass condition', A.tests.length >= 10 && A.tests.every(t => t.pass_condition && t.chat_history.length && Object.keys(t.dynamic_variables).length === place.length));
+/* 6. the door conversation: tools, tag and games agree between the agent, the page and the door page's settings */
+{ const pg = A.client_tools.find(t => t.name === 'pick_game'), ids = pg ? pg.parameters.properties.game.enum : [], home = JSON.parse(fs.readFileSync(path.join(here, '../../../public/n3d/live/home-talk.json'), 'utf8')), hid = ((home.door || {}).games || []).map(g => g.id);
+  check('pick_game offers exactly the games of the door page (home-talk.json)', same(ids, hid), 'agent: ' + ids.join(', ') + ' · page: ' + hid.join(', '));
+  check('the door page ships with live voice OFF (no agent address in home-talk.json, and no brain on home.json)', !home.brain.agentId && !home.brain.signedUrl && !home.brain.ws && home.brain.page === 'door' && !(JSON.parse(fs.readFileSync(path.join(here, '../../../public/n3d/live/home.json'), 'utf8')).mods || []).includes('brain'));
+  check('the prompt has the door section and says silence is never a choice', /# 5b\. The door/.test(prompt) && /Never choose for the child/.test(prompt) && /\{\{page\}\}/.test(prompt) && /\{\{games\}\}/.test(prompt)); }
 /* build */
 const body = JSON.parse(JSON.stringify(A.agent)); body.conversation_config.agent.prompt.prompt = prompt;
 if (arg('host')) body.platform_settings.auth.allowlist = [{ hostname: arg('host') }]; if (process.argv.includes('--signed')) body.platform_settings.auth = { enable_auth: true, allowlist: [] };

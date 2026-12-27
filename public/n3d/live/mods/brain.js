@@ -90,7 +90,7 @@ export async function make(API) {
   const logs = [], L = (tag, msg, d) => { const e = [+(performance.now() / 1000).toFixed(3), tag, msg, d]; logs.push(e); if (logs.length > 800) logs.shift(); if (DEBUG) console.log('[' + tag + '] ' + msg, d === undefined ? '' : JSON.stringify(d)); };
   const now = () => performance.now() / 1000;
   let M = loadMem();
-  const saveMem = () => { try { localStorage.setItem(MEM_KEY, JSON.stringify(M)); } catch (e) { L('MEM', 'cannot save', String(e)); } };
+  const saveMem = () => { if (!S.tLive) return;   /* nothing is written before live voice was really on in this visit */ try { localStorage.setItem(MEM_KEY, JSON.stringify(M)); } catch (e) { L('MEM', 'cannot save', String(e)); } };
   const moment = s => { s = cleanFact(s); if (!s) return; M.best = [s, ...M.best.filter(x => x !== s)].slice(0, 5); saveMem(); L('MEM', 'moment', s); };
   const forget = () => { try { localStorage.removeItem(MEM_KEY); localStorage.removeItem(OK_KEY); localStorage.removeItem(DEV_KEY); } catch (e) { } M = blank(); L('MEM', 'forgot'); if (ui.fg) ui.fg.hidden = true; };
   const helloLine = () => !M.name ? "Yo! Hi! I'm Nova! What should I call you?" : M.best[0] ? `Yo, ${M.name}! You came back! Last time ${M.best[0]}.` : `Yo, ${M.name}! You came back! Ready to move?`;
@@ -184,7 +184,7 @@ export async function make(API) {
         ws.onopen = () => { send({ type: 'conversation_initiation_client_data', dynamic_variables: vars() }); L('VOICE', 'socket open, sent the memory', vars()); };
         ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } if (m.type === 'conversation_initiation_metadata') { const e = m.conversation_initiation_metadata_event || {}; outRate = pcmRate(e.agent_output_audio_format); inRate = pcmRate(e.user_input_audio_format || 'pcm_16000'); if (!outRate || !inRate) { clearTimeout(to); return bad(new Error('the voice service sent a sound format this page cannot play (' + e.agent_output_audio_format + ')')); } open = true; clearTimeout(to); S.conv = e.conversation_id; ok(); } else onMsg(m); };
         ws.onerror = () => { }; ws.onclose = ev => { clearTimeout(to); L('VOICE', 'socket closed', { code: ev.code, reason: ev.reason }); if (!open) return bad(new Error(ev.reason || 'the voice service refused the connection')); if (S.mode !== 'live') return; if (S.ending || ev.code === 1000) { S.ending = S.ending || 'agent'; if (mic) { mic.stop(); mic = null; } ws = null; if (line) { S.byeSent = true; S.byeBy = now() + 12; } else end(S.ending); } else fallback('the connection dropped', 'err', true); }; });
-      S.mode = 'live'; mic.on = true; S.tLive = now(); active(); ui.bye.hidden = GP; banner(''); L('VOICE', 'live', { conv: S.conv, outRate, inRate });
+      S.mode = 'live'; mic.on = true; S.tLive = now(); active(); saveMem(); ui.bye.hidden = GP; banner(''); L('VOICE', 'live', { conv: S.conv, outRate, inRate });
     } catch (e) { if (S.mode === 'connecting') fallback(e.message || String(e), e && e.calm ? 'info' : 'err'); }   /* ended while connecting (page hidden, break): nothing to report */
   }
   function closeLive() { if (mic) { mic.stop(); mic = null; } if (ws) { const w = ws; ws = null; w.onclose = w.onmessage = null; try { w.close(1000, 'page ended the talk'); } catch (e) { } } }
@@ -263,7 +263,7 @@ export async function make(API) {
   async function begin() {
     if (S.mode === 'live' && S.ending) end('again'); if (S.mode === 'connecting' || S.mode === 'live') return; if (API.MUTE) { S.mode = 'off'; L('VOICE', 'voice=off in the address bar: the brain stays off'); return; }
     AC = API.AC; if (!AC) return fallback('this browser gave no sound');
-    hookRecorded(); Object.assign(S, { t0: now(), nudges: 0, ending: '', endAt: 0, byeSent: false, byeBy: 0, fbHi: false, lines: 0, think: 0, heard: [], int: null }); Object.assign(G, { step: '', row: {}, clean: {}, tries: 0, missRow: 0, first: {} }); staleBelow = 0; lastLineEnd = -9; lastAudioId = 0; recUntil = 0; active(); M.visits++; saveMem(); if (ui.fg) ui.fg.hidden = true; if (ui.tap) ui.tap.hidden = true; banner('');
+    hookRecorded(); Object.assign(S, { t0: now(), tLive: 0, nudges: 0, ending: '', endAt: 0, byeSent: false, byeBy: 0, fbHi: false, lines: 0, think: 0, heard: [], int: null }); Object.assign(G, { step: '', row: {}, clean: {}, tries: 0, missRow: 0, first: {} }); staleBelow = 0; lastLineEnd = -9; lastAudioId = 0; recUntil = 0; active(); M = loadMem(); M.visits++;   /* this visit counts, and is written down, only once live voice is really on (a no at the gate leaves nothing on the phone) */ if (ui.fg) ui.fg.hidden = true; if (ui.tap) ui.tap.hidden = true; banner('');
     if (!cfg.agentId && !cfg.signedUrl && !cfg.ws && !(local && API.Q.get('brainws'))) return fallback('it is not set up on this page');
     /* with the guard add-on on the page, its grown-up gate (a sum a young child cannot do) is THE gate, and its lock sits on the microphone itself */
     if (GD()) { if (!(API.CFG.guard && API.CFG.guard.voice === true)) return fallback('the grown-up screen of this page still says the microphone is off ("guard": {"voice": true} is missing)'); if (!(await GD().ask('voice'))) return fallback('A grown-up chose the recorded lines', 'info'); }

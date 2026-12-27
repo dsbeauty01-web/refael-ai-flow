@@ -24,3 +24,6 @@ keep the phone budget (about 4 extra draw calls, 2 ms a picture); respect `prefe
 Page json: `"extra": { "game": "up|wave|freeze|energy", "friend": "bop|pip|mimi|lumi", "px": [x, y, height] }` (feet and height in parts of the screen; or `"at": [x, z], "size": 0.6` on the floor); `"body": "you"` uses the engine's own animal (the page then needs `"you": {x, z}`).
 Design, triggers and numbers: `tools/n3d/extra/EXTRA.md`. Tests: `tools/n3d/extra/x.cjs`. Debug handle: `window.EXTRA` (`log`, `A`, `game`, `store`).
 Cost with a friend on screen: +5 draw calls, +25,000 triangles (+19,000 on level 1 and 2). fx.js caps the room gold at 0.62 and draws engine bursts at her body behind her.
+## brain.js (live voice, personality, memory)
+Page json: `"brain": { "agentId": "" or "signedUrl": "", ... }` (all settings: `tools/n3d/brain/README.md`; switching on: `tools/n3d/brain/GO-LIVE.md`). List it LAST, after `guard`.
+No address and no `brain.fallback` lines = it stays out of the page (one line for grown-ups on the start screen). With `guard` on the page it asks `NovaGuard.ask('voice')`, needs `"guard": {"voice": true}`, and ends its talk on the guard's `pause`. Debug handle: `window.__brain`.

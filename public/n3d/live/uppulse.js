@@ -58,7 +58,7 @@ export function makeUpPulse(X) {
     off: 0, help: false, from: -1e9, grade: '', movedRow: 0, empty: 0, near: -9
   };
   const shrug = [0, 0], thr = USUAL.slice(), XA = V(1, 0, 0), vS = new Float32Array(33), okS = new Uint8Array(33);
-  let buf = [], lastK = -1, lastTick = -1, marks = [], seenY = null, swS = 0, lastF = null, means = null, ankOn = false, cal = [], phs = [];
+  let hipT = 0, deskT = 0, shRef = null; let buf = [], lastK = -1, lastTick = -1, marks = [], seenY = null, swS = 0, lastF = null, means = null, ankOn = false, cal = [], phs = [];
 
   /* ---------- the beat: her own clock while she teaches, the music's clock when it plays ---------- */
   const beatNow = () => X.song() ? X.beat() : (X.clock - st.t0) / CT;
@@ -103,7 +103,18 @@ export function makeUpPulse(X) {
       if (vS[i] >= lim + .05) okS[i] = 1; else if (vS[i] < lim - .05) okS[i] = 0;   // a part comes and goes slowly, not picture by picture
     }
     const ok = i => okS[i] === 1, mid = (i, j) => -(k[i].y + k[j].y) / 2 / swS;
-    if (!ok(0) || !ok(23) || !ok(24)) { seenY = null; return; }
+    /* sitting close (a laptop): the hips are out of the picture. After 2 s of a sure head and shoulders she plays with the top half only:
+       the hips become a slow, flat line (the chair), so knees and hips can never count, and chest, shoulders and head are judged as always. */
+    const hipIn = ok(23) && ok(24) && k[23].y < 1.02 && k[24].y < 1.02, top = ok(0) && ok(11) && ok(12) && k[11].y < .97 && k[12].y < .97;
+    if (hipIn) { hipT = X.clock; if (st.desk && X.clock - deskT > 1.5) { st.desk = false; shRef = null; } } else deskT = X.clock;
+    if (!hipIn && top && W.desk !== false && X.clock - hipT > 2 && !st.desk) { st.desk = true; shRef = null; note('desk'); }
+    if (st.desk && !hipIn) {
+      if (!top) { seenY = null; return; }
+      const sh = mid(11, 12); shRef = shRef == null ? sh : shRef + (sh - shRef) * .012; ankOn = false;
+      feed({ ank: null, knee: null, hip: shRef - 1.5, sh, ear: ok(7) && ok(8) ? mid(7, 8) : -k[0].y / swS - .1, nose: -k[0].y / swS, wr: ok(15) && ok(16) ? mid(15, 16) : null });
+      return;
+    }
+    if (!ok(0) || !hipIn) { seenY = null; return; }
     ankOn = ok(27) && ok(28);
     feed({
       ank: ankOn ? -Math.max(k[27].y, k[28].y) / swS : null,            // the foot that stands (the lower one): marching in place is not a lift
@@ -164,8 +175,8 @@ export function makeUpPulse(X) {
     const armsOnly = F[8].amp >= ARMS && !on(5);                        // fists pump, the body stays: not a lift of the chest or the shoulders
     const r = { good: true, down: false, whole: false, soft: false, kneesOnly: false, near: false, amp: 0, ph: 0, i: 5, grade: 'ok' };
     if (parts === 'all') {                                              // whole body: hips and shoulders both rise
-      r.good = on(5) && on(6); r.down = !r.good && (off(5) || off(6)); r.near = lv(5) > 0 && lv(6) > 0;
-      r.kneesOnly = r.good && F[2].amp < thr[2] && F[3].amp < thr[3];   // nothing extra in the chest
+      if (st.desk) { r.good = on(6); r.down = !r.good && off(6); r.near = lv(6) > 0; r.i = 6; } else { r.good = on(5) && on(6); r.down = !r.good && (off(5) || off(6)); r.near = lv(5) > 0 && lv(6) > 0; }
+      r.kneesOnly = !st.desk && r.good && F[2].amp < thr[2] && F[3].amp < thr[3];   // nothing extra in the chest
     } else {
       r.i = lv(REL[parts[0]]) >= lv(ABS[parts[0]]) ? REL[parts[0]] : ABS[parts[0]]; r.near = true;
       for (const p of parts) {
@@ -173,7 +184,7 @@ export function makeUpPulse(X) {
         if (!ok) r.good = false;
         if (gate || !(lv(REL[p]) || KID && lv(ABS[p]))) r.near = false;
         if (!ok && (off(REL[p]) || off(ABS[p]))) r.down = true;
-        if (!rl && ab && REL[p] > 1) r.whole = true;                    // the part stayed, the whole body bounced
+        if (!rl && ab && REL[p] > 1 && !(st.desk && p === 'ribs')) r.whole = true;                    // the part stayed, the whole body bounced
       }
       if (parts.includes('head') && F[4].amp > (W.headMax || .11)) r.soft = true;
     }
@@ -386,6 +397,7 @@ export function makeUpPulse(X) {
     for (let i = 0; i < W.steps.length; i++) {
       const o = W.steps[i];
       if (st.movedRow >= 3 && o.do !== 'jam' && o.do !== 'locked') { log(o.id, 'skip', 'moved', 0, 0, ''); continue; }   // three rounds in a row without a lift: no more lessons, straight to the dance
+      if (st.desk && (o.do === 'all' || o.do === 'part' && o.parts.every(p => p === 'knees' || p === 'hips'))) { log(o.id, 'skip', 'desk', 0, 0, ''); continue; }
       X.fire('step', { id: o.id, i, of: W.steps.length }); yield* DO[o.do]({ ...o });
     }
     yield* finish();
@@ -396,7 +408,10 @@ export function makeUpPulse(X) {
 #you.ubig{left:50%;right:auto;transform:translateX(-50%);width:min(38vw,190px,22.5vh);bottom:max(40px,calc(env(safe-area-inset-bottom) + 34px))}
 #you.uhide{visibility:hidden}#you.ubig b{display:none}#you{transition:opacity .4s,box-shadow .4s}#cr{max-width:96vw}
 #uui{position:fixed;left:0;right:0;bottom:max(70px,calc(env(safe-area-inset-bottom) + 64px));display:flex;justify-content:space-between;padding:0 12px;pointer-events:none;z-index:3}
-#uui[hidden],#upick[hidden],#ulater[hidden]{display:none}
+#uui[hidden],#upick[hidden],#ulater[hidden],#udesk[hidden]{display:none}
+@media (min-aspect-ratio:1/1){#you.ubig{left:auto;right:max(3vw,24px);transform:none;width:min(26vw,calc(50vh*.75));bottom:max(150px,20vh)}
+#uct{bottom:max(18px,2.5vh)!important}#ulater{top:auto!important;bottom:max(18px,3vh)!important}#big{top:3%!important;font-size:min(13vh,96px)!important}#upick{left:auto;right:max(3vw,24px);transform:none;bottom:max(150px,22vh);width:min(22vw,220px)}}
+#udesk{position:fixed;left:12px;top:max(12px,env(safe-area-inset-top));max-width:min(62vw,300px);z-index:3;font:700 13px/1.25 system-ui,sans-serif;color:#2a1b52;background:#ffffffe6;border-radius:12px;padding:7px 10px}
 #uui button{pointer-events:auto;width:clamp(66px,18.5vw,92px);aspect-ratio:1;border:0;border-radius:50%;font-family:inherit;font-weight:800;font-size:clamp(13px,3.7vw,17px);line-height:1.1;background:#ffffffe8;color:${INK};box-shadow:0 4px 0 #34205f55;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
 #uui button.n{background:${GOLD}}#uui svg{width:42%;height:auto}#uui button:focus-visible,#upick button:focus-visible{outline:4px solid ${INK}}
 #uct{position:fixed;left:0;right:0;bottom:calc(max(40px,env(safe-area-inset-bottom) + 34px) + min(50.7vw,253px,30vh) + 9px);display:flex;justify-content:center;gap:clamp(5px,1.8vw,10px);opacity:0;pointer-events:none;z-index:2}
@@ -415,12 +430,13 @@ export function makeUpPulse(X) {
   });
   const ct = el('div', 'uct', false); ct.setAttribute('aria-hidden', 'true');
   for (let i = 1; i <= 8; i++) { const x = document.createElement('i'); x.textContent = i; ct.append(x); }
+  const dk = el('div', 'udesk'); dk.textContent = 'DESK PLAY · I see your top half. Stand 2 m back for the full game.';
   const pick = el('div', 'upick'), pb = {};
   PARTS.slice().reverse().forEach(p => {                                 // head on top, knees at the bottom, like the body
     const b = pb[p] = document.createElement('button'); b.textContent = p.toUpperCase(); pick.append(b);
     b.onclick = () => { const i = st.picks.indexOf(p); if (i >= 0) st.picks.splice(i, 1); else if (st.picks.length < 2) st.picks.push(p); };
   });
-  function paint() {                                                    // chosen = gold; the neighbours of one chosen part are hinted
+  function paint() { pb.knees.style.display = pb.hips.style.display = st.desk ? 'none' : '';                                                    // chosen = gold; the neighbours of one chosen part are hinted
     const one = st.picks.length === 1 ? PARTS.indexOf(st.picks[0]) : -9;
     PARTS.forEach((p, i) => { pb[p].className = st.picks.includes(p) ? 'on' : Math.abs(i - one) === 1 ? 'hint' : ''; });
   }
@@ -563,7 +579,7 @@ export function makeUpPulse(X) {
     },
     input() { if (pl.src === 'bot') botIn(); },
     before(dt) {
-      for (const p of PARTS) st.amt[p] = ez(st.amt[p], st.amtT[p], 7, dt);
+      dk.hidden = !st.desk || part.n === 'done'; for (const p of PARTS) st.amt[p] = ez(st.amt[p], st.amtT[p], 7, dt);
       const b = beatNow(), kt = Math.floor(b + .02), kc = Math.floor(b - LATB - 1 - U0);
       if (kt !== lastTick) { lastTick = kt; if (st.click) { st.cnt = ((kt % 8) + 8) % 8 + 1; snd('tick', X.song() ? .3 : .5); } else st.cnt = 0; }
       if (kc !== lastK) { lastK = kc; onCount(kc); }

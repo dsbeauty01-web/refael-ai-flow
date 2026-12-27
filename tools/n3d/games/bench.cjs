@@ -55,8 +55,8 @@ const PLAYERS = {
 
 (async () => {
   const DATA = {}; for (const f of fs.readdirSync(path.join(HERE, 'lm'))) if (f.endsWith('.json')) DATA[f.slice(0, -5)] = JSON.parse(fs.readFileSync(path.join(HERE, 'lm', f)));
-  const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), rows = [];
-  for (const [name, kind, spec] of PLAYERS) {
+  const launch = () => chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); let b = await launch(); const rows = [];
+  for (const [name, kind, spec] of PLAYERS) for (let tryN = 0; tryN < 3; tryN++) { try {      // a browser that dies (a full machine) is started again and the player is run again
     const p = await b.newPage({ viewport: { width: VW, height: VH } }), errs = [];
     p.on('pageerror', e => errs.push(e.message.slice(0, 200))); p.on('console', m => m.type() === 'error' && !/GL Driver|favicon|404/.test(m.text()) && errs.push(m.text().slice(0, 200)));
     await p.addInitScript(() => { let s = 7; Math.random = () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; });
@@ -83,8 +83,8 @@ const PLAYERS = {
         big: BIG.filter(x => /HELD|YES|LEVEL|POWER|WAVE|FURRY|TA-DA|"(held|moved|end|u_end0|w_bye|w_end0|r_fast|c_wow|c_yes|a_end)"/.test(x[1])).map(x => x.join(' ')), friend: !!(window.EXTRA && EXTRA.log.some(l => /new friend|friend back/.test(l.join ? l.join(' ') : l))) }; });
     r.name = name; r.kind = kind; r.errs = errs.slice(0, 3); rows.push(r); await p.close();
     const short = GAME === 'wave' ? `[${r.steps.map(s => s.replace(/^(.).*?( 2| catch| back)?:(.).*$/, (m, a, b, c) => (c === 'd' ? a.toUpperCase() : a) )).join('')}] steps done ${r.steps.filter(s => s.endsWith(':done')).length}/${r.steps.length} waves ${r.WAVE ? r.WAVE.waves : '-'} animal ${r.WAVE ? r.WAVE.animal : '-'} win ${r.win} end ${r.end}s at ${r.at}` : GAME === 'freeze' ? `held ${JSON.stringify(r.held)} win ${r.win} end ${r.end}s | ${r.big.join(', ')}` : `levels ${JSON.stringify(r.levels)} win ${r.win} help ${r.help} end ${r.end}s at ${r.at} ${r.EN ? JSON.stringify(r.EN) : ''} | ${r.big.join(', ')}`;
-    console.log(`${kind.padEnd(4)} ${name.padEnd(64)} ${short}${errs.length ? '  ERR ' + errs[0] : ''}`);
-  }
+    console.log(`${kind.padEnd(4)} ${name.padEnd(64)} ${short}${errs.length ? '  ERR ' + errs[0] : ''}`); break;
+  } catch (e) { console.log('again:', name, String(e.message).slice(0, 80)); try { await b.close(); } catch (e2) { } b = await launch(); } }
   await b.close(); if (JS) fs.writeFileSync(JS, JSON.stringify(rows));
   if (MD) { const L = [`| Player | must | result |`, `|---|---|---|`]; for (const r of rows) L.push(`| ${r.name} | ${r.kind} | ${GAME === 'wave' ? `${r.steps.filter(s => s.endsWith(':done')).length} of ${r.steps.length} steps done by the player, waves ${r.WAVE ? r.WAVE.waves : 0}, animal ${r.WAVE && r.WAVE.animal ? 'yes' : 'no'}, win ${r.win ? 'yes' : 'no'}, ${r.at === 'done' ? 'ended at ' + r.end + ' s' : 'STUCK (' + r.at + ')'}` : GAME === 'freeze' ? `freezes: ${r.held.map(h => h[0] === true ? 'HELD' : h[0] === false ? 'moved' : 'not judged').join(', ')} (${r.held.map(h => h[1]).join(', ')}), ${r.at === 'done' ? 'ended ' + r.end + ' s' : 'STUCK'}` : `levels ${r.levels.length}, win ${r.win ? 'yes' : 'no'}, ${r.at === 'done' ? 'ended ' + r.end + ' s' : 'STUCK'}`} |`); fs.writeFileSync(MD, L.join('\n') + '\n'); }
 })();

@@ -1,0 +1,294 @@
+/* Nova's live brain (add-on part, 2026-12-27). A page switches it on with "mods": ["brain"] and sets it up in "brain": {...}.
+   What it does: live voice both ways over the ElevenLabs Agents WebSocket, lips from the letter timings, barge-in, a state badge,
+   game facts to the agent, client tools, time caps, memory on this device, and an honest fallback to the recorded lines.
+   The three laws (skill voice-first-avatar): the voice service is the ONE boss of turn-taking (the page never cancels her answer;
+   it only obeys the service's own `interruption`), the script lives in her prompt (the page sends facts and tagged stage notes
+   through ONE queue, only when nobody is speaking), and the lips are a sink (they follow the audio clock, they decide nothing).
+   Protocol checked against the ElevenLabs docs and @elevenlabs/types 0.34.0 on 2026-12-27 (tools/n3d/brain/README.md).
+   Log tags: [VOICE] socket, mic, sound · [SCRIPT] notes, cues, tools, caps · [LIPS] mouth · [MEM] memory. */
+const MEM_KEY = 'nova.brain.v1', OK_KEY = 'nova.voice.ok';
+
+/* ---------- memory: on this device only. Fields (and nothing else): first name, visits, best moments, last game, favourite move ---------- */
+const blank = () => ({ v: 1, name: '', visits: 0, lastGame: '', favouriteMove: '', best: [] });
+const NOT_NAME = new Set(['nova', 'yes', 'yeah', 'no', 'hi', 'hello', 'hey', 'ok', 'okay', 'um', 'uh', 'what', 'me', 'my', 'name', 'is', 'im', 'i', 'the', 'it', 'you', 'unknown', 'superstar']);
+export const cleanName = s => { const w = (String(s || '').trim().split(/\s+/)[0] || '').replace(/[^\p{L}'-]/gu, '').slice(0, 16); return w.length < 2 || NOT_NAME.has(w.toLowerCase()) ? '' : w[0].toUpperCase() + w.slice(1).toLowerCase(); };
+const risky = s => /\d{4,}|@|https?:|www\.|\.(com|net|org|io)\b/i.test(s);   /* phone numbers, mail, links: never kept */
+export const cleanFact = s => risky(String(s || '')) ? '' : String(s || '').replace(/[^\p{L}\p{N} ,.'!-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 60);
+export function loadMem() { try { const m = JSON.parse(localStorage.getItem(MEM_KEY)); if (m && m.v === 1) return { v: 1, name: cleanName(m.name), visits: Math.max(0, Math.min(9999, m.visits | 0)), lastGame: cleanFact(m.lastGame), favouriteMove: cleanFact(m.favouriteMove).slice(0, 24), best: (Array.isArray(m.best) ? m.best : []).map(cleanFact).filter(Boolean).slice(0, 5) }; } catch (e) { } return blank(); }
+
+/* ---------- letters to mouth shapes. The engine speaks Rhubarb's shapes (A closed lips, B teeth, C open, D wide, E round, F pucker,
+   G lip on teeth, H tongue up, X rest), the same ones tools/n3d/voice/pack.py made for the recorded lines.
+   [CLI-FILL] the letter table: ElevenLabs sends letters, not sounds, and no spec exists for this step. ---------- */
+const LET = { a: 'D', e: 'C', i: 'C', o: 'E', u: 'F', w: 'F', q: 'F', y: 'B', m: 'A', b: 'A', p: 'A', f: 'G', v: 'G', l: 'H', r: 'E' }, VOW = 'aeiou';
+const isL = c => !!c && /\p{L}/u.test(c);
+export function lettersToCues(chars, starts, durs, t0, out = []) {
+  let vow = false, skip = false; const put = (t, s) => { const l = out[out.length - 1]; if (l && l[1] === s) return; if (l && t - l[0] < .04 && s !== 'A' && s !== 'X') return; out.push([t, s]); };
+  for (let i = 0; i < chars.length; i++) {
+    const raw = chars[i] || '', c = raw.toLowerCase(), n = (chars[i + 1] || '').toLowerCase(), t = t0 + (starts[i] || 0) / 1000;
+    if (skip) { skip = false; if (isL(c)) continue; }
+    if (isL(c)) {
+      const two = c + n; let s = LET[c] || 'B';
+      if (two === 'oo' || two === 'ou' || two === 'ow') { s = 'F'; skip = true; } else if (two === 'ee') { s = 'B'; skip = true; } else if (two === 'ea') { s = 'C'; skip = true; } else if (two === 'ph') { s = 'G'; skip = true; } else if (two === 'th' || two === 'sh' || two === 'ch') { s = 'B'; skip = true; }
+      else if (c === 'e' && vow && !isL(n)) { vow = false; continue; }          /* the quiet e at the end of "dance" */
+      if (VOW.includes(c)) vow = true; put(t, s);
+    } else if (/\d/.test(c)) put(t, 'C');
+    else { vow = false; if (/[.,!?;:…—]/.test(c) || (durs[i] || 0) >= 100) put(t, 'X'); }   /* short gaps between words keep the mouth going */
+  }
+  return out;
+}
+/* no letters in a chunk: a light mouth from the loudness of her own voice, so she never talks with a shut mouth */
+export function loudToCues(f, rate, t0, out = []) { const w = Math.round(rate * .06); for (let i = 0; i + w <= f.length; i += w) { let e = 0; for (let k = i; k < i + w; k++) e += f[k] * f[k]; const r = Math.sqrt(e / w), s = r < .015 ? 'X' : r < .05 ? 'B' : r < .12 ? 'C' : 'D', l = out[out.length - 1]; if (!l || l[1] !== s) out.push([t0 + i / rate, s]); } return out; }
+
+const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 4096) s += String.fromCharCode.apply(null, u8.subarray(i, i + 4096)); return btoa(s); };
+const unb64 = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
+const pcmRate = f => { const m = /^pcm_(\d+)$/.exec(f || ''); return m ? +m[1] : 0; };
+const WORKLET = `class P extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(2048);this.n=0;}process(i){const c=i[0]&&i[0][0];if(c)for(let k=0;k<c.length;k++){this.b[this.n++]=c[k];if(this.n===2048){this.port.postMessage(this.b.slice(0));this.n=0;}}return true;}}registerProcessor('nova-mic',P);`;
+const CSS = `#bb{position:fixed;left:12px;bottom:max(30px,calc(env(safe-area-inset-bottom) + 24px));display:flex;align-items:center;gap:8px;padding:9px 15px 9px 11px;border-radius:999px;background:#fffffff2;color:#34205f;font-weight:800;font-size:17px;line-height:1;box-shadow:0 3px 0 #34205f40;z-index:5}
+#bb i{width:13px;height:13px;border-radius:50%;background:#8f86b8;flex:none}#bb[data-s=Talking] i{background:#19a35b}#bb[data-s=Listening] i{background:#ff5c8a}#bb[data-s=Thinking] i{background:#ffb020}#bb[data-s=Watching] i{background:#4b8bff}
+@media (prefers-reduced-motion:no-preference){#bb[data-s=Talking] i,#bb[data-s=Listening] i{animation:bbp .6s ease-in-out infinite alternate}#bb[data-s=Thinking] i{animation:bbp 1s ease-in-out infinite alternate}}@keyframes bbp{to{transform:scale(1.45);opacity:.7}}
+#bx{position:fixed;left:8px;right:8px;top:max(8px,env(safe-area-inset-top));background:#c8102e;color:#fff;font:700 15px/1.3 system-ui,sans-serif;padding:10px 14px;border-radius:12px;text-align:center;z-index:9;box-shadow:0 3px 0 #0003}#bx.info{background:#34205f}
+#bcap,#bkid{position:fixed;left:50%;transform:translateX(-50%);max-width:88vw;width:max-content;font-weight:700;text-align:center;border-radius:20px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:4}
+#bcap{top:max(18px,env(safe-area-inset-top));background:#fff;color:#34205f;font-size:clamp(18px,5vw,26px);line-height:1.2;padding:10px 18px}#bkid{bottom:max(84px,calc(env(safe-area-inset-bottom) + 78px));background:#34205fd9;color:#fff;font-size:15px;line-height:1.2;padding:7px 14px}
+body.bxon #bcap,body.bxon #say{top:calc(max(8px,env(safe-area-inset-top)) + 74px)}
+#bbye{position:fixed;right:12px;bottom:max(30px,calc(env(safe-area-inset-bottom) + 24px));border:0;border-radius:999px;padding:11px 18px;background:#fffffff2;color:#34205f;font-weight:800;font-size:16px;line-height:1;font-family:inherit;cursor:pointer;box-shadow:0 3px 0 #34205f40;z-index:6}
+#bok{position:fixed;inset:0;background:#1c1238e6;display:flex;align-items:center;justify-content:center;padding:22px;z-index:20}#bok div{background:#fff;color:#34205f;border-radius:22px;padding:22px;max-width:420px;font:600 16px/1.4 system-ui,sans-serif}#bok h2{margin:0 0 8px;font-weight:800;font-size:22px;line-height:1.1}#bok p{margin:0}
+#bok button,#btap{display:block;width:100%;margin-top:12px;border:0;border-radius:999px;padding:15px 18px;font-weight:800;font-size:17px;line-height:1.1;font-family:inherit;cursor:pointer;background:#ffd23f;color:#34205f}#bok button.s{background:#ece8f7}
+#go #bfg{min-width:0;width:auto;margin:0;border:0;background:none;color:#fff;font:600 13px/1 system-ui,sans-serif;text-decoration:underline;padding:8px;cursor:pointer}#btap{position:fixed;left:50%;bottom:max(34px,env(safe-area-inset-bottom));transform:translateX(-50%);width:auto;z-index:6}
+#bb:focus-visible,#bbye:focus-visible,#bok button:focus-visible,#bfg:focus-visible{outline:4px solid #ffd23f}`;
+
+export async function make(API) {
+  const $ = API.$, CF = API.CFG.brain || {}, DEBUG = API.Q.has('brainlog'), local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  /* every number: where it comes from */
+  const cfg = {
+    agentId: '', signedUrl: '', ws: '',     /* one of them: public agent id · our own address that answers {"signed_url": ...} · a full socket address (tests) */
+    consent: true,                         /* a grown-up says yes once before the microphone opens */
+    cue: true,                             /* she may react aloud to a game fact when nobody is speaking (false = facts stay background notes) */
+    lead: .12,                             /* playout buffer, s: skill voice-first-avatar "120 ms playout buffer" */
+    gap: 6,                                /* [CLI-FILL] s between two in-game reactions: between "one line per gap" (performance-feedback-ai) and ">= 8 s" (nova-smart-reactions) */
+    cueLife: 5,                            /* [CLI-FILL] s: a game fact older than this is no longer "what you JUST did"; it stays a background note */
+    rowMarks: [4, 8],                      /* clean lifts in a row worth a line: 4 = the brief's example "4 clean knee lifts in a row"; 8 [CLI-FILL] */
+    streakMarks: [3, 5, 10],               /* novapython CLAUDE.md reaction tiers: "milestone streaks 3/5/10" */
+    moveWait: 8,                           /* [CLI-FILL] s she waits for a camera move before saying what she saw */
+    shotTalk: '', shotWide: '',            /* names of two camera shots in the page json: close for talk, wide for a move game or a cheer (skill lexi-ux-patterns, pattern 1) */
+    fallback: {}, gameName: '', ...CF,
+    caps: { session: 300, silence: 15, nudges: 3,  /* owner's locked rules: hard cap 5 min, silent 15 s = nudge, 3 nudges = goodbye */
+      bye: 280,                            /* [CLI-FILL] the goodbye starts 20 s before the hard cap so it is never cut */
+      hidden: 20,                          /* [CLI-FILL] s with the page hidden before the session closes (microphone stops at once) */
+      ...(CF.caps || {}) }
+  };
+  const logs = [], L = (tag, msg, d) => { const e = [+(performance.now() / 1000).toFixed(3), tag, msg, d]; logs.push(e); if (logs.length > 800) logs.shift(); if (DEBUG) console.log('[' + tag + '] ' + msg, d === undefined ? '' : JSON.stringify(d)); };
+  const now = () => performance.now() / 1000;
+  let M = loadMem();
+  const saveMem = () => { try { localStorage.setItem(MEM_KEY, JSON.stringify(M)); } catch (e) { L('MEM', 'cannot save', String(e)); } };
+  const moment = s => { s = cleanFact(s); if (!s) return; M.best = [s, ...M.best.filter(x => x !== s)].slice(0, 5); saveMem(); L('MEM', 'moment', s); };
+  const forget = () => { try { localStorage.removeItem(MEM_KEY); } catch (e) { } M = blank(); L('MEM', 'forgot'); if (ui.fg) ui.fg.hidden = true; };
+  const helloLine = () => !M.name ? "Yo! Hi! I'm Nova! What should I call you?" : M.best[0] ? `Yo, ${M.name}! You came back! Last time ${M.best[0]}.` : `Yo, ${M.name}! You came back! Ready to move?`;
+  const vars = () => ({ child_name: M.name || 'unknown', visits: M.visits, returning: M.visits > 1 ? 'yes' : 'no', last_game: M.lastGame || 'none', favourite_move: M.favouriteMove || 'unknown', best_moments: M.best.join('; ') || 'none', camera: API.pl.src === 'cam' ? 'on' : 'off', hello_line: helloLine() });
+
+  /* ---------- small screen parts ---------- */
+  const ui = {}; { const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
+    const el = (tag, id, html, attrs = {}) => { const e = document.createElement(tag); e.id = id; e.innerHTML = html || ''; for (const k in attrs) e.setAttribute(k, attrs[k]); e.hidden = true; document.body.appendChild(e); return e; };
+    ui.badge = el('div', 'bb', '<i></i><span></span>', { 'aria-hidden': 'true' }); ui.banner = el('div', 'bx', '', { role: 'alert' }); ui.cap = el('div', 'bcap', '', { 'aria-hidden': 'true' }); ui.kid = el('div', 'bkid', '', { 'aria-hidden': 'true' });   /* her voice already says it; a screen reader must not talk over her */ ui.cap.hidden = ui.kid.hidden = false;
+    ui.bye = el('button', 'bbye', 'Bye, Nova!'); ui.bye.onclick = () => bye('button');
+    if ($('go')) { ui.fg = document.createElement('button'); ui.fg.id = 'bfg'; ui.fg.textContent = 'Forget me on this device'; ui.fg.hidden = !(M.name || M.visits); ui.fg.onclick = forget; $('go').appendChild(ui.fg); } }
+  const banner = (text, kind = 'err') => { ui.banner.textContent = text; ui.banner.className = kind === 'info' ? 'info' : ''; ui.banner.hidden = !text; document.body.classList.toggle('bxon', !!text); if (text) L('VOICE', 'banner', text); };
+  const setBadge = s => { if (S.state === s) return; S.state = s; S.seen[s] = (S.seen[s] || 0) + 1; ui.badge.dataset.s = s; ui.badge.lastChild.textContent = s; L('SCRIPT', 'badge', s); };
+  const askGrownUp = () => new Promise(res => { const o = document.createElement('div'); o.id = 'bok'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.innerHTML = `<div><h2>Grown-up check</h2><p>${cfg.consentText || 'Nova can talk with your child out loud. For that the microphone turns on, and the sound is sent to our voice service (ElevenLabs) to make her answers. What she remembers (first name, favourite move) stays on this device.'}</p><button id="bokY">Yes, turn on live voice</button><button id="bokN" class="s">No, use recorded lines</button></div>`; document.body.appendChild(o); const done = y => { o.remove(); if (y) { try { localStorage.setItem(OK_KEY, 'yes'); } catch (e) { } } res(y); }; o.querySelector('#bokY').onclick = () => done(true); o.querySelector('#bokN').onclick = () => done(false); o.querySelector('#bokY').focus(); });
+
+  /* ---------- state ---------- */
+  const S = { mode: 'off', state: '', seen: {}, t0: 0, lastActive: 0, nudges: 0, ending: '', endAt: 0, think: 0, kidUntil: 0, kidSince: 0, heard: [], said: [], hiddenAt: 0, fbHi: false, sent: { notes: 0, cues: 0, audio: 0, pongs: 0 }, int: null, lines: 0, mutedRec: 0 };
+  let AC = null, ws = null, mic = null, inRate = 16000, outRate = 16000, nextT = 0, line = null, lastLineEnd = -9, staleBelow = 0, floor = .004, tick = 0, cheerT = 0, talkMove = false, nodAt = 0, nodT = -9;
+  const kidTalking = () => now() < S.kidUntil, talking = () => !!line, active = () => { S.lastActive = now(); };
+  const send = o => { if (ws && ws.readyState === 1) { ws.send(JSON.stringify(o)); return true; } return false; };
+
+  /* ---------- her voice out: chunks placed end to end on the page's own audio clock ---------- */
+  function playChunk(i16, al, id) {
+    const n = i16.length; if (!n) return; let buf, f; try { if (S.noLowRate) throw 0; buf = AC.createBuffer(1, n, outRate); f = buf.getChannelData(0); for (let i = 0; i < n; i++) f[i] = i16[i] / 32768; }
+    catch (e) { S.noLowRate = true; const r = AC.sampleRate / outRate, m = Math.max(1, Math.round(n * r)); buf = AC.createBuffer(1, m, AC.sampleRate); f = buf.getChannelData(0); for (let i = 0; i < m; i++) { const x = i / r, k = Math.min(n - 1, Math.floor(x)), k1 = Math.min(n - 1, k + 1); f[i] = (i16[k] + (i16[k1] - i16[k]) * (x - k)) / 32768; } }   /* older iPhones refuse buffers under 22 kHz */
+    const c = AC.currentTime, lat = Math.min(.25, AC.outputLatency || AC.baseLatency || 0); let t0;
+    if (!line) { const g = AC.createGain(); g.connect(AC.destination); t0 = Math.max(c + cfg.lead, recUntil + .15); line = { g, t0, end: t0, cues: [], text: '', chs: [], ct: [], ci: 0, shown: '', id, n: 0, gaps: 0, srcs: new Set(), prov: false }; lineStart(); }
+    else if (nextT < c + .01) { t0 = c + .03; line.gaps++; L('VOICE', 'late chunk, gap s', +(c - nextT).toFixed(3)); }   /* the network was late: a real gap; the lips follow it */
+    else t0 = nextT;
+    const s = AC.createBufferSource(), ln = line; s.__live = 1; s.buffer = buf; s.connect(ln.g); s.start(t0); ln.srcs.add(s); s.onended = () => ln.srcs.delete(s); nextT = t0 + buf.duration; ln.end = nextT; ln.n++;
+    /* THE classic bug: the letter times start at zero in EVERY chunk. Each chunk's letters are placed at that chunk's own start on the audio clock (t0 = the running offset of the line). */
+    const C = ln.cues; if (ln.prov && C.length && C[C.length - 1][2]) C.pop(); const tA = t0 + lat;
+    if (id !== ln.id && ln.chs.length) { ln.id = id; ln.text += ' '; ln.chs.push(' '); ln.ct.push(tA); }      /* a new turn joined the queue before the last one ended */
+    if (al && al.chars && al.chars.length) { const st = al.char_start_times_ms || []; lettersToCues(al.chars, st, al.char_durations_ms || [], tA, C); ln.text += al.chars.join(''); al.chars.forEach((ch, i) => { ln.chs.push(ch); ln.ct.push(tA + (st[i] || 0) / 1000); }); } else loudToCues(f, buf.sampleRate, tA, C);
+    C.push([tA + buf.duration + .06, 'X', 1]); ln.prov = true;       /* shut after the chunk, taken away again when the next chunk follows on */
+  }
+  function lineStart() { S.lines++; S.think = 0; setBadge('Talking'); L('VOICE', 'line start'); if (!busyBody()) { talkMove = true; S.wave = S.lines === 1; API.go(API.mover(S.wave ? 'wave' : 'talk'), .35); API.smile = .8; } }
+  function lineEnd(why) { const ln = line; line = null; nextT = 0; lastLineEnd = now(); API.setMouth(null); S.lastActive = Math.max(S.lastActive, lastLineEnd); const told = ln ? (why === 'done' ? ln.text : ln.shown) : ''; if (told) { S.said.push(told); if (S.said.length > 12) S.said.shift(); } if (why !== 'done') ui.cap.style.opacity = 0; L('VOICE', 'line end', { why, text: ln && ln.text, heard: told, chunks: ln && ln.n, gaps: ln && ln.gaps }); S.wave = false; if (talkMove) { talkMove = false; if (!busyBody()) API.go(API.mover('idle'), .5); API.smile = .65; } if (S.ending && S.byeSent && !S.endAt) S.endAt = now() + .4; if (ln) setTimeout(() => { try { ln.g.disconnect(); } catch (e) { } }, 400); }
+  /* barge-in or the end: her sound and her mouth stop now (30 ms fade, so no click) */
+  function hush(why) { if (!line) return; const c = AC.currentTime, g = line.g; try { g.gain.cancelScheduledValues(c); g.gain.setValueAtTime(1, c); g.gain.linearRampToValueAtTime(0, c + .03); } catch (e) { } for (const s of line.srcs) { try { s.stop(c + .04); } catch (e) { } } lineEnd(why); }
+  const lineOver = () => !!line && AC.currentTime > line.end + Math.min(.25, AC.outputLatency || AC.baseLatency || 0) + .15 && (lineEnd('done'), true);   /* also asked by the safety timer: a line must end even when no pictures are drawn */
+  function lips() { if (!line || lineOver()) return; const c = AC.currentTime, C = line.cues, lat = Math.min(.25, AC.outputLatency || AC.baseLatency || 0); while (C.length > 1 && C[1][0] <= c - .08) C.shift(); const m = []; for (const [t, s] of C) { if (t > c + 2) break; m.push([t - c, s]); } API.setMouth(m, Math.max(.05, line.end + lat - c));
+    /* her words on the screen, word by word as she says them */
+    let k = line.ci; while (k < line.ct.length && line.ct[k] <= c + .15) k++; if (k !== line.ci) { line.ci = k; let e = k; while (e < line.chs.length && /\S/.test(line.chs[e])) e++; line.shown = line.chs.slice(0, e).join(''); ui.cap.textContent = line.shown; ui.cap.style.opacity = line.shown.trim() ? 1 : 0; } }
+
+  /* ---------- one voice at a time. The recorded lines are another voice (Kokoro), so while live voice is on they stay silent:
+     the engine's say() has just started the sound, we stop that one sound at once and give the mouth back; the line's words go to her as a [SAY] note.
+     Without live voice nothing here runs and the recorded lines sound as always. ---------- */
+  let lastSrc = null, lastSrcAt = 0;
+  function hookRecorded() { if (AC.__brain) return; AC.__brain = 1; const make = AC.createBufferSource.bind(AC); AC.createBufferSource = () => { const s = make(); lastSrc = s; lastSrcAt = performance.now(); return s; }; }
+  let recUntil = 0;
+  API.on('say', ({ n, t, d }) => { if (S.mode !== 'live') { if (AC) recUntil = AC.currentTime + d; return; } const s = lastSrc; if (s && !s.__live && performance.now() - lastSrcAt < 8 && !s.loop && s.buffer && Math.abs(s.buffer.duration - d) < .15) { try { s.stop(); } catch (e) { } } S.mutedRec++; if (!line) API.setMouth(null); L('VOICE', 'recorded line kept silent', n); cue('SAY', t, 2.5); });
+
+  /* ---------- the microphone: 16 kHz mono to the service, never anywhere else ---------- */
+  async function openMic() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('this page cannot use the microphone (it needs https)');
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 }, video: false });
+    const src = AC.createMediaStreamSource(stream), mute = AC.createGain(); mute.gain.value = 0; mute.connect(AC.destination); let node, carry = new Float32Array(0), pos = 0;
+    const feed = inp => { if (!mic || !mic.on || document.hidden) return; const r = AC.sampleRate / inRate, a = new Float32Array(carry.length + inp.length); a.set(carry); a.set(inp, carry.length); const n = Math.max(0, Math.floor((a.length - pos) / r)), out = new Int16Array(n); let e = 0;
+      for (let i = 0; i < n; i++) { const s0 = pos + i * r, k1 = Math.min(a.length, Math.ceil(s0 + r)); let sum = 0, c = 0; for (let k = Math.floor(s0); k < k1; k++) { sum += a[k]; c++; } const v = c ? sum / c : 0; e += v * v; out[i] = Math.max(-32768, Math.min(32767, Math.round(v * 32767))); }
+      const used = pos + n * r, keep = Math.floor(used); carry = a.slice(keep); pos = used - keep; if (!n) return; const rms = Math.sqrt(e / n);
+      /* is the child speaking? for the badge, the nods and the cue queue only; the service alone decides turns. [CLI-FILL] 3x the quiet level, at least .012 */
+      floor = rms < floor ? rms : floor + (rms - floor) * .002; if (rms > Math.max(.012, floor * 3) && !line) { const t = now(); if (t > S.kidUntil) S.kidSince = t; S.kidUntil = t + .45; active(); }
+      if (send({ user_audio_chunk: b64(new Uint8Array(out.buffer)) })) S.sent.audio++; };
+    try { const url = URL.createObjectURL(new Blob([WORKLET], { type: 'text/javascript' })); await AC.audioWorklet.addModule(url); URL.revokeObjectURL(url); node = new AudioWorkletNode(AC, 'nova-mic'); node.port.onmessage = e => feed(e.data); }
+    catch (e) { node = AC.createScriptProcessor(2048, 1, 1); node.onaudioprocess = ev => feed(ev.inputBuffer.getChannelData(0).slice(0)); L('VOICE', 'mic: old audio path', String(e)); }
+    src.connect(node); node.connect(mute); return { on: false, stop() { this.on = false; try { src.disconnect(); node.disconnect(); mute.disconnect(); } catch (e) { } for (const t of stream.getTracks()) t.stop(); } };
+  }
+
+  /* ---------- the socket ---------- */
+  async function liveUrl() {
+    const t = API.Q.get('brainws'); if (t && local) return t;                 /* tests on this computer only */
+    if (cfg.ws) return cfg.ws;
+    if (cfg.signedUrl) { const r = await fetch(cfg.signedUrl, { cache: 'no-store' }); if (!r.ok) throw new Error('the voice key address answered ' + r.status); const u = (await r.json()).signed_url || ''; if (!/^wss:\/\//.test(u) && !(local && /^ws:\/\//.test(u))) throw new Error('the voice key address gave no socket address'); return u; }
+    if (cfg.agentId) return 'wss://api.elevenlabs.io/v1/convai/conversation?agent_id=' + encodeURIComponent(cfg.agentId);
+    return '';
+  }
+  async function goLive() {
+    S.mode = 'connecting'; ui.badge.hidden = false; setBadge('Thinking');
+    try {
+      const url = await liveUrl(); if (!url) throw new Error('it is not set up on this page');
+      try { mic = await openMic(); } catch (e) { throw new Error(/https/.test(e.message) ? e.message : 'the microphone is blocked, so Nova cannot hear'); }
+      if (S.mode !== 'connecting') { mic.stop(); mic = null; return; }
+      await new Promise((ok, bad) => { const to = setTimeout(() => bad(new Error('the voice service did not answer')), 8000); let open = false;
+        ws = new WebSocket(url, ['convai']);                                   /* same sub-protocol as the official client */
+        ws.onopen = () => { send({ type: 'conversation_initiation_client_data', dynamic_variables: vars() }); L('VOICE', 'socket open, sent the memory', vars()); };
+        ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } if (m.type === 'conversation_initiation_metadata') { const e = m.conversation_initiation_metadata_event || {}; outRate = pcmRate(e.agent_output_audio_format); inRate = pcmRate(e.user_input_audio_format || 'pcm_16000'); if (!outRate || !inRate) { clearTimeout(to); return bad(new Error('the voice service sent a sound format this page cannot play (' + e.agent_output_audio_format + ')')); } open = true; clearTimeout(to); S.conv = e.conversation_id; ok(); } else onMsg(m); };
+        ws.onerror = () => { }; ws.onclose = ev => { clearTimeout(to); L('VOICE', 'socket closed', { code: ev.code, reason: ev.reason }); if (!open) return bad(new Error(ev.reason || 'the voice service refused the connection')); if (S.mode !== 'live') return; if (S.ending || ev.code === 1000) { S.ending = S.ending || 'agent'; if (mic) { mic.stop(); mic = null; } ws = null; if (line) { S.byeSent = true; S.byeBy = now() + 12; } else end(S.ending); } else fallback('the connection dropped', 'err', true); }; });
+      S.mode = 'live'; mic.on = true; S.tLive = now(); active(); ui.bye.hidden = false; banner(''); L('VOICE', 'live', { conv: S.conv, outRate, inRate });
+    } catch (e) { fallback(e.message || String(e)); }
+  }
+  function closeLive() { if (mic) { mic.stop(); mic = null; } if (ws) { const w = ws; ws = null; w.onclose = w.onmessage = null; try { w.close(1000, 'page ended the talk'); } catch (e) { } } }
+  function onMsg(m) {
+    switch (m.type) {
+      case 'ping': if (send({ type: 'pong', event_id: m.ping_event.event_id })) S.sent.pongs++; break;
+      case 'audio': { const e = m.audio_event || {}; if (!e.audio_base_64) break; if (e.event_id < staleBelow) { S.stale = (S.stale || 0) + 1; L('VOICE', 'old sound after a barge-in: dropped', e.event_id); break; } const u = unb64(e.audio_base_64); playChunk(new Int16Array(u.buffer, 0, u.length >> 1), e.alignment, e.event_id); break; }
+      case 'interruption': { const t = performance.now(); staleBelow = (m.interruption_event || {}).event_id || 0; const had = !!line; hush('barge-in'); S.int = { at: t, had, ms: +(performance.now() - t).toFixed(2), fade: 30 }; S.kidUntil = now() + .6; setBadge('Listening'); L('VOICE', 'barge-in: sound and mouth stopped', S.int); break; }
+      case 'user_transcript': { const t = (m.user_transcription_event || {}).user_transcript || ''; S.heard.push([now(), t]); if (S.heard.length > 8) S.heard.shift(); S.nudges = 0; active(); S.think = now(); ui.kid.textContent = t; ui.kid.style.opacity = t && !inGame() ? 1 : 0; S.kidShow = now() + 2.5; L('VOICE', 'child said', t); break; }
+      case 'agent_response': { const t = (m.agent_response_event || {}).agent_response || ''; L('VOICE', 'she said', t); break; }
+      case 'agent_response_correction': L('VOICE', 'cut short to', (m.agent_response_correction_event || {}).corrected_agent_response); break;
+      case 'vad_score': if (((m.vad_score_event || {}).vad_score || 0) > .6 && !line) { const t = now(); if (t > S.kidUntil) S.kidSince = t; S.kidUntil = t + .45; } break;
+      case 'internal_tentative_agent_response': case 'agent_tool_request': S.think = now(); break;
+      case 'client_tool_call': runTool(m.client_tool_call || {}); break;
+      case 'guardrail_triggered': L('VOICE', 'the service stopped the talk (guardrail)'); S.ending = S.ending || 'guardrail'; break;
+      case 'error': case 'client_error': L('VOICE', 'service error', m.error_event || m); break;
+    }
+  }
+
+  /* ---------- facts and cues. Every fact goes in as a background note (contextual_update: it never interrupts and starts no reply).
+     A fact worth a line also waits in ONE queue and is handed over as a tagged stage note only when she is silent and the child is not speaking. ---------- */
+  let noteBuf = [], noteAt = 0, q = null;
+  const note = text => { if (S.mode !== 'live') return; noteBuf.push(text); if (!noteAt) noteAt = now() + .3; };
+  const PRI = { BYE: 4, SAY: 3, NUDGE: 2, GAME: 1 };
+  function cue(tag, text, life = cfg.cueLife) { if (S.mode !== 'live') return; if (tag === 'GAME' && !cfg.cue) return; if (q && PRI[q.tag] > PRI[tag]) return; q = { tag, text, t: now(), life }; }
+  function pump() {
+    const t = now(); if (noteBuf.length && t >= noteAt) { const text = noteBuf.join(' '); noteBuf = []; noteAt = 0; if (send({ type: 'contextual_update', text })) { S.sent.notes++; L('SCRIPT', 'note', text); } }
+    if (!q) return; if (t - q.t > q.life) { L('SCRIPT', 'cue too old, dropped', q.tag + ' ' + q.text); q = null; return; }
+    if (talking() || kidTalking() || (S.think && t - S.think < 6)) return; if (q.tag === 'GAME' && t - lastLineEnd < cfg.gap) return; if (t - lastLineEnd < .6) return;
+    const text = '[' + q.tag + '] ' + q.text, tag = q.tag; q = null; if (send({ type: 'user_message', text })) { S.sent.cues++; S.think = t; if (tag === 'BYE') S.byeSent = true; L('SCRIPT', 'cue', text); }
+  }
+  const fact = (text, say, mom) => { L('SCRIPT', 'fact', text); note(text); if (say) cue('GAME', text); if (mom) moment(mom); };
+
+  /* game events (names fixed in mods/README.md). Praise follows real facts; a miss never becomes a spoken line (performance-feedback-ai: silence on misses) */
+  const G = { step: '', row: {}, clean: {}, tries: 0, missRow: 0, first: {} }, one = p => ({ knees: 'knee', hips: 'hip', ribs: 'rib', shoulders: 'shoulder' }[p] || p || 'body'), num = n => ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][n] || n;
+  const gameName = () => cfg.gameName || (API.CFG.uppulse ? 'the up groove' : API.CFG.wave ? 'the arm wave' : 'move play');
+  const inGame = () => !!move || !!G.step;
+  API.on('step', d => { G.step = String(d.id || ''); G.row = {}; G.missRow = 0; active(); M.lastGame = gameName(); fact(`New step in the game: ${G.step}${d.of ? ` (step ${d.i} of ${d.of})` : ''}.`); fbSay('step'); });
+  API.on('lift', d => { active(); S.nudges = 0; G.tries++; const p = one(d.part), ok = d.grade === 'perfect' || d.grade === 'good'; if (!ok) return; G.missRow = 0; G.clean[p] = (G.clean[p] || 0) + 1; const r = G.row[p] = (G.row[p] || 0) + 1;
+    if (cfg.rowMarks.includes(r)) fact(`${r} clean ${p} lifts in a row.`, true, `you did ${num(r)} clean ${p} lifts in a row`); else if (!G.first[p]) fact(`First clean ${p} lift${d.grade === 'perfect' ? ', right on the click' : ''}.`, true); G.first[p] = 1; fbSay('lift', d.part); });
+  API.on('miss', d => { active(); G.tries++; G.row[one(d.part)] = 0; if (++G.missRow === 3) fact(`Three tries in a row did not land yet${d.why ? ' (' + cleanFact(d.why) + ')' : ''}. Stay warm; at most one tiny next-time tip.`); });   /* [CLI-FILL] 3 */
+  API.on('streak', d => { active(); if (cfg.streakMarks.includes(d.n)) fact(`Streak: ${d.n} in a row.`, true, `you kept a streak of ${num(d.n)}`); });
+  API.on('stepdone', d => { active(); const p = one(d.id), c = G.clean[p] || 0; fact(`Finished the ${d.id} step${c ? ` with ${c} clean lifts` : ''}.`, true); G.step = ''; });
+  API.on('win', () => { active(); M.lastGame = gameName(); fact('The child finished the whole game: ' + gameName() + '.', true, 'you finished ' + gameName()); fbSay('win'); });
+  /* without live voice: her recorded lines, only the ones the page names in "brain.fallback" (a game page speaks its own lines already) */
+  const pick = v => Array.isArray(v) ? v[Math.floor(Math.random() * v.length)] : v;
+  function sayRec(n) { if (!n) return 0; if (!API.LINES[n]) { banner((ui.banner.textContent ? ui.banner.textContent + ' ' : '') + 'Missing recorded line: ' + n + '.'); return 0; } return API.say(n); }
+  function fbSay(kind, part) { if (S.mode !== 'fallback' || API.talking) return; const f = cfg.fallback[kind]; sayRec(pick(f && !Array.isArray(f) && typeof f === 'object' ? f[part] : f)); }
+
+  /* ---------- client tools: the service asks, the page checks and does (skill voice-first-avatar: "code owns the step change") ---------- */
+  let move = null;
+  const armUp = i => { const a = API.sm.arms[i]; return a[0][1] > .25 && a[1][1] > .3; };                       /* engine.js, step "until: hands": upper arm .25, forearm .3 */
+  const MOVES = { hands_high: () => armUp(0) && armUp(1) && 'Both hands went up high.', one_hand_high: () => armUp(0) && armUp(1) ? 'Both hands went up high.' : armUp(0) ? 'The right hand went up high.' : armUp(1) && 'The left hand went up high.', go_low: () => API.sm.duck >= .32 && 'The child went down low.' };   /* engine.js remark(): "low" from duck .32; arms[0] is the child's right arm (engine.js look()) */
+  const MOM = { 'Both hands went up high.': 'both your hands went up high', 'The right hand went up high.': 'your right hand went up high', 'The left hand went up high.': 'your left hand went up high', 'The child went down low.': 'you went down so low' };
+  const TOOLS = {
+    async remember(p) { const kind = String(p.kind || ''); if (kind === 'name') { const n = cleanName(p.value); if (!n) return 'Not saved: that is not a first name. Ask once more, kindly.'; for (const end = now() + 1.5; !heard(n) && now() < end;) await new Promise(r => setTimeout(r, 100));   /* the written words can arrive after the tool call: wait up to 1.5 s */
+        if (!heard(n)) return 'Not saved: the child did not say that name. Ask once more, kindly.'; M.name = n; saveMem(); L('MEM', 'name', n); return 'Saved. Call the child ' + n + '.'; }
+      if (kind === 'favourite_move') { const v = cleanFact(p.value).slice(0, 24); if (!v || !heard(v)) return 'Not saved: the child did not say that.'; M.favouriteMove = v; saveMem(); L('MEM', 'favourite move', v); return 'Saved.'; }
+      return 'Not saved: only "name" and "favourite_move" can be remembered.'; },
+    async start_game(p) { const g = String(p.game || ''); if (API.game) return 'The game on this page runs by itself. Do not start another one.'; if (!MOVES[g]) return 'No such game. Use hands_high, one_hand_high or go_low.'; if (move) return 'A game is already running: ' + move.id + '. Wait for its [GAME] note.';
+      if (API.pl.src !== 'cam') return 'The camera is off, so you cannot see moves. Do not pretend to see. Just chat, or ask the child to tap "Play with my camera" next time.';
+      move = { id: g, t0: now(), hold: 0 }; M.lastGame = 'move play'; active(); L('SCRIPT', 'move game on', g); return 'Started: ' + g + '. Wait. A [GAME] note will tell you what the camera saw. Say nothing about the result before it.'; },
+    async cheer(p) { if (now() - (S.cheerAt || -9) < 6) return 'Too soon after the last cheer.';                       /* skill live-avatar-v2v-lips: cheer gaps >= 6 s */
+      const big = p.size === 'big'; S.cheerAt = now(); cheerT = 1.9; API.go(API.mover('cheer'), .22); API.smile = 1; API.gold = 1; API.burst(big ? 46 : 20, 0, 1.0, .35, big ? 1.25 : .9); API.snd('win', big ? .8 : .4); return 'Done.'; }   /* engine.js freezeStep: 46 sparks, power 1.25, 1.9 s */
+  };
+  const heard = v => { const t = now(), w = v.toLowerCase(); return S.heard.some(([at, s]) => t - at < 40 && s.toLowerCase().split(/[^\p{L}'-]+/u).includes(w)) || (/\s/.test(w) && S.heard.some(([at, s]) => t - at < 40 && s.toLowerCase().includes(w))); };
+  async function runTool(c) { const f = TOOLS[c.tool_name]; let result, is_error = false; try { if (!f) throw new Error('This page has no tool called ' + c.tool_name + '.'); result = await f(c.parameters || {}); } catch (e) { result = String(e.message || e); is_error = true; } L('SCRIPT', 'tool ' + c.tool_name, { p: c.parameters, result, is_error }); send({ type: 'client_tool_result', tool_call_id: c.tool_call_id, result: String(result), is_error }); }
+  const busyBody = () => cheerT > 0 || !!API.game, frame = wide => { const n = wide ? cfg.shotWide : cfg.shotTalk; if (n && S.shot !== n) { S.shot = n; API.shot = n; } };
+  function moveGame(dt) { if (!move) return; const hit = API.pl.seen && MOVES[move.id](); move.hold = hit ? move.hold + dt : 0; const t = now() - move.t0;
+    if (hit && move.hold >= .18) { move = null; active(); S.nudges = 0; fact(hit, true, MOM[hit]); }                 /* engine.js "until: hands": more than 8 looks of 20 ms */
+    else if (t > cfg.moveWait) { move = null; fact(API.pl.seen ? `No clear move was seen in ${cfg.moveWait} seconds.` : 'The camera cannot see the child in the picture right now.', true); } }
+
+  /* ---------- the visit: start, caps, nudges, goodbye, fallback ---------- */
+  async function begin() {
+    if (S.mode === 'connecting' || S.mode === 'live') return; if (API.MUTE) { S.mode = 'off'; L('VOICE', 'voice=off in the address bar: the brain stays off'); return; }
+    AC = API.AC; if (!AC) return fallback('this browser gave no sound');
+    hookRecorded(); Object.assign(S, { t0: now(), nudges: 0, ending: '', endAt: 0, byeSent: false, byeBy: 0, fbHi: false, lines: 0, think: 0, heard: [], int: null }); Object.assign(G, { step: '', row: {}, clean: {}, tries: 0, missRow: 0, first: {} }); staleBelow = 0; lastLineEnd = -9; recUntil = 0; active(); M.visits++; saveMem(); if (ui.fg) ui.fg.hidden = true; if (ui.tap) ui.tap.hidden = true; banner('');
+    if (!cfg.agentId && !cfg.signedUrl && !cfg.ws && !(local && API.Q.get('brainws'))) return fallback('it is not set up on this page');
+    if (cfg.consent) { let ok = false; try { ok = localStorage.getItem(OK_KEY) === 'yes'; } catch (e) { } if (!ok && !(await askGrownUp())) return fallback('A grown-up chose the recorded lines', 'info'); }
+    await goLive();
+  }
+  function fallback(why, kind = 'err', mid = false) { closeLive(); if (line) hush('fallback'); q = null; noteBuf = []; S.mode = 'fallback'; ui.badge.hidden = false; ui.bye.hidden = false; setBadge('Watching');
+    banner(kind === 'info' ? why + '. Nova is using her recorded lines.' : 'Live voice is off: ' + why + '. Nova is using her recorded lines.', kind);
+    const f = cfg.fallback, n = mid ? pick(f.back) : !S.fbHi && pick(f.hi); S.fbHi = true; if (n) sayRec(n); else if (!mid && !API.game && !f.hi) banner(ui.banner.textContent + ' This page has no recorded hello.', kind); }
+  function bye(why) { if (S.ending || S.mode === 'done' || S.mode === 'off') return; S.ending = why; L('SCRIPT', 'goodbye', why);
+    if (S.mode === 'live') { const one_ = M.best[0] ? ' One true thing from today or before: ' + M.best[0] + '.' : ''; cue('BYE', ({ time: 'Play time is over for today.', quiet: 'The child has been quiet for a long time.', button: 'The child tapped the Bye button.' }[why] || 'Time to stop.') + one_, 12); S.byeBy = now() + 12; }
+    else { const d = sayRec(pick(cfg.fallback.bye)); S.endAt = now() + d + .4; } }
+  function end(why) { if (S.mode === 'done' || S.mode === 'off') return; const was = S.mode; closeLive(); if (line) hush('end'); q = null; move = null; S.mode = 'done'; S.ended = why;
+    const top = Object.entries(G.clean).sort((a, b) => b[1] - a[1])[0]; if (!M.favouriteMove && top && top[1] >= 4) M.favouriteMove = top[0] + ' lifts'; saveMem();          /* her best part today, unless the child named a favourite */
+    ui.badge.hidden = ui.bye.hidden = true; ui.cap.style.opacity = ui.kid.style.opacity = 0; if (talkMove) { talkMove = false; API.go(API.mover('idle'), .5); } L('SCRIPT', 'visit over', { why, was, s: +(now() - S.t0).toFixed(1) });
+    if (API.CFG.start !== 'auto' && $('go')) { $('go').hidden = false; $('cam').textContent = 'Play again'; $('cam').disabled = false; if ($('nocam')) $('nocam').hidden = true; if (ui.fg) ui.fg.hidden = false; } else if (ui.tap) ui.tap.hidden = false; }
+  /* the clock that must not stop with the pictures: caps and the hidden page are checked on a timer, not on drawn frames */
+  function safety() {
+    if (S.mode !== 'live' && S.mode !== 'fallback') return; const t = now(), age = t - S.t0;
+    if (document.hidden) { S.hiddenAt = S.hiddenAt || t; if (t - S.hiddenAt > cfg.caps.hidden) return end('hidden'); } else S.hiddenAt = 0;
+    if (age >= cfg.caps.session) return end('cap');
+    if (S.mode === 'live') { lineOver(); pump(); }
+    if (S.endAt && t >= S.endAt) return end(S.ending || 'end'); if (S.ending) { if (S.byeBy && t > S.byeBy) end(S.ending); return; }
+    if (age >= cfg.caps.bye) return bye('time');
+    if (S.mode === 'live') { if (talking() || kidTalking() || q || (S.think && t - S.think < 6)) return; if (t - S.lastActive >= cfg.caps.silence) { if (S.nudges >= cfg.caps.nudges) return bye('quiet'); S.nudges++; active(); cue('NUDGE', S.nudges + ' of ' + cfg.caps.nudges, 4); pump(); }
+      else if (t - (S.actAt || 0) > 5 && t - S.lastActive < 1 && !kidTalking()) { S.actAt = t; send({ type: 'user_activity' }); } }   /* a dancing child is not a silent child: keeps the service's own timeout away */
+  }
+  const timer = setInterval(safety, 200);
+  addEventListener('pagehide', () => { clearInterval(timer); closeLive(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) L('VOICE', 'page hidden: microphone paused'); });
+  API.on('start', () => begin().catch(e => fallback(String(e && e.message || e))));
+  if (API.CFG.start === 'auto') { ui.tap = document.createElement('button'); ui.tap.id = 'btap'; ui.tap.textContent = 'Talk with Nova'; ui.tap.onclick = async () => { ui.tap.hidden = true; await API.sound(); begin().catch(e => fallback(String(e && e.message || e))); }; document.body.appendChild(ui.tap); }
+
+  window.__brain = { cfg, S, logs, get mem() { return M; }, get line() { return line; }, get q() { return q; }, get move() { return move; }, forget, bye, end, vars, lettersToCues, audible: () => !!line && AC.currentTime < line.end, state: () => S.state };
+  return {
+    before(dt) {
+      if (S.mode === 'live') { lips(); moveGame(dt); if ($('say')) $('say').style.opacity = 0; }
+      if (S.mode !== 'live' && S.mode !== 'fallback') return;
+      if (cheerT > 0 && (cheerT -= dt) <= 0) { API.go(API.mover(line ? 'talk' : 'idle'), .4); talkMove = !!line; API.smile = .7; }
+      frame(cheerT > 0 || !!move || !!S.wave);          /* wide for a cheer, a move game and the hello wave (her hand must stay in the picture); close for talk */ { const y = $('you'), up = !!y && y.style.opacity === '1'; if (up !== S.byeUp) { S.byeUp = up; ui.bye.style.bottom = up ? (y.offsetHeight + 30) + 'px' : ''; } }
+      if (!line && ui.cap.style.opacity !== '0' && now() - lastLineEnd > .8) ui.cap.style.opacity = 0; if (S.kidShow && now() > S.kidShow) { S.kidShow = 0; ui.kid.style.opacity = 0; }
+      if (S.mode === 'fallback') return setBadge('Watching');
+      const t = now(); setBadge(line ? 'Talking' : kidTalking() ? 'Listening' : S.think && t - S.think < 6 ? 'Thinking' : inGame() || API.game ? 'Watching' : 'Listening');
+    },
+    /* she nods while the child speaks: first after 2.5 s, then every 3.5 to 12 s (TANDE study, skill live-avatar-v2v-lips; measured on adults, QUESTION for kids) */
+    after(dt) { if (S.mode !== 'live' || !API.B.Head) return; const t = now(); if (kidTalking()) { if (!nodAt) nodAt = S.kidSince + 2.5; if (t >= nodAt) { nodT = t; nodAt = t + 3.5 + Math.random() * 8.5; } } else nodAt = 0; const k = (t - nodT) / .45; if (k >= 0 && k < 1) API.B.Head.rotateX(Math.sin(k * Math.PI) * .13); }
+  };
+}

@@ -27,7 +27,7 @@ export async function make(API) {
   const HIP = 56, CL = 65, CR = 66, SL = 67;                             // places in the engine's pose (engine.js, "one pose format")
   const X = new T.Vector3(1, 0, 0), Y = new T.Vector3(0, 1, 0), Z = new T.Vector3(0, 0, 1), a1 = new T.Vector3(), a2 = new T.Vector3(), a3 = new T.Vector3(), v1 = new T.Vector3(), v2 = new T.Vector3(), v3 = new T.Vector3();
   const q1 = new T.Quaternion(), q2 = new T.Quaternion(), qe = new T.Quaternion(), qi = new T.Quaternion(), G = new Float32Array(69);
-  const S = { t: 0, frozen: false, w: .88, wv: 0, side: 1, hold: 4.5, micro: 0, microT: 2, ax: 0, kq: 0, L: 0, tiltS: -1, still: 0, g: 0, lagK: 0, top: [], cur: null, joinT: 9, joinA: 0, acts: [], lastG: '', hand: 1, free: 0, said: -9, shiftAt: -9, log: [] };
+  const S = { t: 0, frozen: false, w: .88, wv: 0, side: 1, hold: 4.5, micro: 0, microT: 2, ax: 0, kq: 0, L: 0, tiltS: -1, still: 0, g: 0, lagK: 0, ra: [0, 0], top: [], cur: null, joinT: 9, joinA: 0, acts: [], lastG: '', hand: 1, free: 0, said: -9, shiftAt: -9, log: [] };
   const note = (...a) => { S.log.push([+API.clock.toFixed(2), ...a]); if (S.log.length > 80) S.log.shift(); };
   on('freeze', () => { S.frozen = true; }); on('held', () => { S.frozen = false; });
 
@@ -61,16 +61,16 @@ export async function make(API) {
   /* the library. g = pose to write the arm(s) into, L = 1 her left hand leads, u = seconds since the stroke, b = a small pulse on stressed sounds.
      Returns what the rest of her does: fwd / tw (chest), sh (shoulders up), head (tilt), two (both hands). All calm, hands below the chin. */
   const GS = {
-    open(g, L, u, b) { armG(g, L, [.24, -.92, .28], [.42, .04 - .10 * b, .90], -2.3, .12); return { fwd: .02, tw: L ? -.05 : .05 }; },
-    both(g, L, u, b) { for (const s of [1, 0]) armG(g, s, [.20, -.94, .22], [.32, -.12 - .08 * b, .95], -2.2, .15); return { fwd: .025, two: 1 }; },
+    open(g, L, u, b) { armG(g, L, [.30, -.88, .30], [.55, .22 - .10 * b, .80], -2.3, .12); return { fwd: .02, tw: L ? -.05 : .05 }; },
+    both(g, L, u, b) { for (const s of [1, 0]) armG(g, s, [.24, -.92, .24], [.48, .08 - .08 * b, .86], -2.2, .15); return { fwd: .025, two: 1 }; },
     self(g, L, u, b) { armG(g, L, [.35, -.80, .45], [-.85, .49 - .04 * b, .19], 1.4, .18, .5); return { fwd: -.01 }; },
     count(g, L, u, b) { armG(g, L, [.28, -.88, .38], [.10 + .05 * b, .95, .28 + .10 * b], -1.57, .05); return { fwd: .01 }; },
-    come(g, L, u, b) { const w = u > 0 ? Math.sin(cl(u / 1.3) * PI * 2) ** 2 : 0; armG(g, L, [.20, -.92, .34], [.12, .10 + .45 * w, .95 - .35 * w], -2.6, .10 + .5 * w); return { fwd: .03 }; },
-    shrug(g, L, u, b) { for (const s of [1, 0]) armG(g, s, [.20, -.97, .12], [.52, -.30 - .05 * b, .78], -2.4, .08); return { sh: .20, head: L ? .07 : -.07, two: 1 }; },
-    you(g, L, u, b) { armG(g, L, [.12, -.80, .58], [.02, -.08 - .06 * b, 1], -1.9, .10); return { fwd: .04, tw: L ? -.07 : .07 }; },
-    beat(g, L, u, b) { armG(g, L, [.20, -.95, .20], [.12, -.30 - .14 * b, .92], -1.57, .35); return {}; },
-    down(g, L, u, b) { const d = ss(u / .9); for (const s of [1, 0]) armG(g, s, [.22, -.93, .28], [.10, -.18 - .16 * d, .96], -.15, .08); return { fwd: .02, two: 1, sink: .012 * d }; },
-    up(g, L, u, b) { const d = ss(u / .8); armG(g, L, [.24, -.92, .30], [.26, -.25 + .78 * d, .92], -2.5, .10); return { fwd: -.015 * d }; },
+    come(g, L, u, b) { const w = u > 0 ? Math.sin(cl(u / 1.3) * PI * 2) ** 2 : 0; armG(g, L, [.26, -.90, .34], [.32 - .2 * w, .18 + .45 * w, .90 - .35 * w], -2.6, .10 + .5 * w); return { fwd: .03 }; },
+    shrug(g, L, u, b) { for (const s of [1, 0]) armG(g, s, [.22, -.96, .14], [.52, -.12 - .05 * b, .80], -2.4, .08); return { sh: .20, head: L ? .07 : -.07, two: 1 }; },
+    you(g, L, u, b) { armG(g, L, [.30, -.80, .50], [.34, .14 - .06 * b, .90], -1.9, .10); return { fwd: .04, tw: L ? -.07 : .07 }; },
+    beat(g, L, u, b) { armG(g, L, [.24, -.93, .22], [.36, .02 - .14 * b, .90], -1.57, .35); return {}; },
+    down(g, L, u, b) { const d = ss(u / .9); for (const s of [1, 0]) armG(g, s, [.26, -.92, .28], [.34, .04 - .22 * d, .92], -.15, .08); return { fwd: .02, two: 1, sink: .012 * d }; },
+    up(g, L, u, b) { const d = ss(u / .8); armG(g, L, [.24, -.92, .30], [.40, -.10 + .70 * d, .88], -2.5, .10); return { fwd: -.015 * d }; },
     yes(g, L, u, b) { for (const s of [1, 0]) armG(g, s, [.18, -.96, .18], [.02, .50 + .10 * b, .85], -1.57, .95); return { sh: .06, fwd: -.01, two: 1 }; }
   };
   /* which gesture fits the words (first match wins); the rest take turns */
@@ -127,6 +127,8 @@ export async function make(API) {
       if (amt > .001) { q1.slerp(s.q, amt); putq(p, s.j, q1); } }
   }
   const lesson = () => { const g = API.game, st = g && g.st; if (!st) return part.n === 'show' ? 1 : 0; if (st.amt) { let m = 0; for (const k in st.amt) m = Math.max(m, st.amt[k]); return cl(m * 2.5); } if (st.out) return cl(Math.max(st.out[0], st.out[1], st.act >= 0 ? 1 : 0) * 2.5); return part.n === 'show' ? 1 : 0; };
+  /* how much ONE arm is part of the lesson right now (wave game: the arm she shows; up groove: all of her while a part is shown) */
+  const lesArm = L => { const st = API.game && API.game.st; if (st && st.out && !st.amt) return cl(Math.max(st.out[L ? 1 : 0], st.bounce || 0) * 2.5); return lesson(); };
   const PROC = { idle: 1, talk: 1, wave: 1, five: 1, watch: 1, groove: 1, jam: 1, big: 1, low: 1, swing: 1, sky: 1, disco: 1, cross: 1, knees: 1, rolls: 1 };
 
   /* ---------- the hook: called by the engine with the finished pose, every picture, never while she is frozen ---------- */
@@ -139,8 +141,11 @@ export async function make(API) {
     const l = S.L * O.listen * (quietPart ? .6 : 1) * (1 - les);
     if (l > .002) { body(p, 0, .05 * l, 0, .25); hip(p, 0, -.004 * l, .010 * l); turn(p, 5, Z, .085 * l * S.tiltS); turn(p, 4, Z, .035 * l * S.tiltS); turn(p, 5, X, .02 * l);
       if (restful && !quietPart) for (const j of [7, 8, 10, 11]) turn(p, j, X, -.10 * l); }
+    /* A2. the lesson's own stance holds the arms out; while she is NOT showing a part they hang relaxed like the rest of the time */
+    let any = false; for (const L of [1, 0]) { S.ra[L] = ez(S.ra[L], quietPart ? 1 - lesArm(L) : 0, 4, dt); if (S.ra[L] > .002) any = true; }
+    if (any && O.rest) { const r = rest(); for (const L of [1, 0]) { const k = ss(S.ra[L]) * O.rest; if (k < .002) continue; for (let j = L ? 6 : 9, e = j + 3; j < e; j++) { getq(p, j, q1); q1.slerp(getq(r, j, q2), k); putq(p, j, q1); } const c = L ? CL : CR; p[c] = mix(p[c], r[c], k); } }
     /* B. talking hands */
-    S.g = ez(S.g, restful && !calm ? O.talk * (1 - les) * (quietPart ? .6 : 1) : 0, 5, dt);
+    S.g = ez(S.g, restful && !calm ? O.talk * (1 - les) * (quietPart ? .85 : 1) : 0, 5, dt);
     if (window.MOVE.test) { if (!S.acts.length) S.acts.push({ n: window.MOVE.test.g, L: window.MOVE.test.L ?? 1, ts: API.clock - 5, te: API.clock + 1e9, sc: 1, beats: [] }); gestures(p, dt, 1); }
     else if (S.acts.length || talk) gestures(p, dt, S.g);
     /* D. joins: a small dip into every new move, a settle after it */
@@ -151,7 +156,7 @@ export async function make(API) {
     lag(p, dt, S.lagK);
   };
 
-  window.MOVE = { S, O, GS, test: null, dbg: () => ({ w: +S.w.toFixed(2), side: S.side, g: +S.g.toFixed(2), L: +S.L.toFixed(2), kq: +S.kq.toFixed(2), cur: S.cur, lag: +S.lagK.toFixed(2), acts: S.acts.map(a => a.n + (a.L ? 'L' : 'R')), last: S.lastG }) };
+  window.MOVE = { S, O, GS, test: null, dbg: () => ({ t: +S.t.toFixed(3), w: +S.w.toFixed(2), side: S.side, g: +S.g.toFixed(2), L: +S.L.toFixed(2), kq: +S.kq.toFixed(2), cur: S.cur, lag: +S.lagK.toFixed(2), acts: S.acts.map(a => a.n + (a.L ? 'L' : 'R')), last: S.lastG }) };
   return {
     before(dt) {
       S.top.length = 0; if (S.frozen) return; S.t += dt;

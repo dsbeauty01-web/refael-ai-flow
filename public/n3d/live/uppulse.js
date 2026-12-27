@@ -338,7 +338,7 @@ export function makeUpPulse(X) {
     g.fillStyle = r; g.fillRect(0, 0, 128, 128); return new T.CanvasTexture(c);
   })();
   const SPOT = [['knees', 'LeftLeg', 0], ['knees', 'RightLeg', 0], ['hips', 'Hips', 0], ['ribs', 'Spine2', .02],
-    ['shoulders', 'LeftArm', .02], ['shoulders', 'RightArm', .02], ['head', 'Head', .33]];
+    ['shoulders', 'LeftArm', .02], ['shoulders', 'RightArm', .02], ['head', 'Head', X.CFG.fit ? X.CFG.fit.top : .33]];
   const dots = new T.InstancedMesh(new T.PlaneGeometry(1, 1),
     new T.MeshBasicMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false, toneMapped: false }), SPOT.length);
   dots.frustumCulled = false; dots.renderOrder = 6; scene.add(dots);

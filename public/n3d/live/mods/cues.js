@@ -71,14 +71,14 @@ body.c2g #enr{left:27%}body.c2g #ent{bottom:auto;top:max(64px,9vh);font-size:18p
     const AC = API.AC; if (!AC || API.FILM) return; await Promise.all(Object.values(SVO).filter(n => LN[n]).map(n => fetch(VO + n + '.mp3').then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(b => { vbuf[n] = b; }).catch(() => banner('Sign voice file missing: ' + n + '.mp3')))); })());
   loadVoice();
   /* one mouth: a sign line starts only when she is silent; when one of her game lines starts, the sign line stops at once */
-  API.on('say', d => { if (d && d.by === 'sign') return; SV.quiet = API.clock + ((d && d.d) || 0) + .35; if (SV.src) { try { SV.src.stop(); } catch (e) { } SV.src = null; } SV.until = -9; });
+  API.on('say', d => { if (d && d.by === 'sign') return; SV.quiet = API.clock + ((d && d.d) || 0) + .35; });   /* [fix lane] the sound is the engine's one mouth now: a game line waits for a sign line, nothing is cut short */
   function speak(k) {
     const n = SVO[k], l = LN && LN[n], t = API.clock; if (!C.signVoice || !l || live) return false;
     const c = SV.n[k] || 0, again = k === 'nobody' || k === 'dark' || k === 'close' ? c < 3 && t - SV.at[k] > 10 + 4 * c : k === 'more' ? c < 2 && t - SV.at[k] > 25 : false;
     if (c && !again || API.talking || t < SV.quiet || t < SV.until || t - SV.last < 6 || room() < l.d + .3) return false;
+    if (!API.say(n, 1, { t: l.t, m: l.m, d: l.d, buf: vbuf[n], by: 'sign', free: true })) return false;
     SV.n[k] = c + 1; SV.at[k] = SV.last = t; SV.cur = k; SV.until = t + l.d + .25; D.said.push([+t.toFixed(2), k, n]);
-    API.setMouth(l.m, l.d); const AC = API.AC; if (AC && vbuf[n] && !API.FILM && !API.MUTE) { const s = AC.createBufferSource(), v = AC.createGain(); s.buffer = vbuf[n]; v.gain.value = 1.15; s.connect(v).connect(AC.destination); s.start(); SV.src = s; }
-    API.fire('say', { n, t: l.t, d: l.d, by: 'sign' }); return true;
+    return true;
   }
   /* is there room for a sign line? Her game lines come from the page's script and cannot wait, so a sign line starts only where the script is known to be quiet for long
      enough: inside a step that has a part name and a length (follow, dance, ...), or inside the Energy round (its lines wait for her mouth). Else it waits; the sign stays. */

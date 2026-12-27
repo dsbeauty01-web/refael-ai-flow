@@ -88,11 +88,12 @@ export async function make(API) {
     const AC = API.AC; if (!AC || API.FILM) return; await Promise.all(Object.keys(LN).map(n => fetch(VO + n + '.mp3').then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(b => { buf[n] = b; }).catch(() => { }))); })());
   let voiceUntil = 0, cur = null;
   /* one voice: a game line that starts while a chat answer is still sounding ends the chat answer (a short fade); its words stay in the box */
-  on('say', () => { if (API.clock < voiceUntil - .05) { (W.cut = W.cut || []).push(+API.clock.toFixed(2)); voiceUntil = API.clock; if (cur && API.AC) { try { cur.g.gain.setTargetAtTime(0, API.AC.currentTime, .03); cur.s.stop(API.AC.currentTime + .15); } catch (e) { } } cur = null; } });
+  /* [fix lane] one voice: the engine's one mouth decides. A chat answer is said only when her mouth is free; a game line waits for its last 1.5 s or fades it out; its words stay in the box */
+  on('saycut', d => { if (d && LN && LN[d.n]) { (W.cut = W.cut || []).push(+API.clock.toFixed(2)); voiceUntil = API.clock; } });
   /* her answer: always as text; with her recorded voice only when she is silent, live voice is off and this answer started no game action */
   function answer(key, o = {}) { const t = TEXT[key] || key; let tag = ''; const l = LN && LN[key];
     if (o.voice && W.mode !== 'live') { if (!l) { if (LN && key.startsWith('k_')) { tag = 'text only'; redSay('Chat voice line missing: ' + key + '.'); } }
-      else if (!API.talking && API.clock >= voiceUntil) { API.setMouth(l.m, l.d); voiceUntil = API.clock + l.d + .2; if (!API.MUTE && !API.FILM && API.AC && buf[key]) { const s = API.AC.createBufferSource(), g = API.AC.createGain(); s.buffer = buf[key]; g.gain.value = 1.15; s.connect(g).connect(API.AC.destination); s.start(); cur = { s, g }; } else if (!API.MUTE && !API.FILM && !buf[key]) { tag = 'text only'; redSay('Chat voice file missing: ' + key + '.mp3.'); } W.spoke = key; }
+      else if (API.say(key, 0, { t: l.t, m: l.m, d: l.d, buf: buf[key], by: 'chat' })) { voiceUntil = API.clock + l.d + .2; if (!API.MUTE && !API.FILM && !buf[key]) { tag = 'text only'; redSay('Chat voice file missing: ' + key + '.mp3.'); } W.spoke = key; }
       else tag = ''; }
     line('Nova', t, tag); W.last = key; return l ? l.d : Math.max(1.2, t.length * .06); }
 
@@ -130,7 +131,7 @@ export async function make(API) {
   on('voice', d => { W.mode = d && d.on ? 'live' : 'script'; if (W.mode === 'live') { line('Nova', 'Live voice is on. I can hear you now.', '', true); } });
   on('heard', d => { if (d && d.final && d.text) line('You', d.text, 'voice'); });
   on('told', d => { if (d && d.text) line('Nova', d.text); });
-  on('say', d => { if (W.open && d && d.t && d.d) line('Nova', d.t, '', true); });   /* her own game lines also land in the open box, so the talk reads as one */
+  on('say', d => { if (W.open && d && d.t && d.d && d.by !== 'chat') line('Nova', d.t, '', true); });   /* her own game lines also land in the open box, so the talk reads as one */
 
   return {
     before() {

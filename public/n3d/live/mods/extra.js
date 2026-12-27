@@ -289,7 +289,7 @@ void main(){if(vK.x<.5){float a=texture2D(map,vU).a;gl_FragColor=vec4(vC*a,0.);}
         if (rate > .05 && !A.on) { mote += dt * rate * (calm ? 5 : 22); while (mote > 1) { mote--; const s = Math.random() < .5 ? -1 : 1; spray({ n: 1, at: [s * (.45 + Math.random() * .5), .05, -.2 - Math.random() * .6], spread: .02, speed: .05, up: .6 + charge * .6, grav: -.3, life: 1.4, size: .05 + .05 * charge, c: ['#ffd23f', '#ff9fdc', '#fff6cf'] }); } }
         if (charge >= 1 && !A.on) {
           charge = 0; fulls++; enter(mirror, { why: 'room full (' + fulls + ')', until: API.clock + STAY, jump: 1.8, halo: '#ffe08a' }); API.gold = 1; API.burst(50, A.x, .5, A.z + .2, 1.4); API.big('FULL POWER!', '#ffd23f', 1.4); sfx('x_full', .6);
-          spray({ n: 30, at: chest(), spread: .25, tall: .4, speed: 1, up: 1.1, life: 1, size: .06, c: ['#ffd23f', '#fff6cf', '#c4a6ff'] }); if (!API.talking && API.LINES.r_fast) API.say('r_fast');   // "BOOM! So much energy!": true, it was measured
+          spray({ n: 30, at: chest(), spread: .25, tall: .4, speed: 1, up: 1.1, life: 1, size: .06, c: ['#ffd23f', '#fff6cf', '#c4a6ff'] }); if (!API.talking && API.LINES.r_fast) API.say('r_fast', 0);   // "BOOM! So much energy!": true, it was measured
         }
         if (A.on && A.leave > 0 && !A.puff) { A.puff = true; spray({ n: 18, at: chest(), spread: .15, tall: .3, speed: .3, up: 1.2, grav: -.4, life: 1, size: .05, c: ['#c4a6ff', '#ffd23f', '#fff6cf'] }); } if (!A.on) A.puff = false;
         const show = act || A.on; meter.style.opacity = meterL.style.opacity = show ? 1 : 0; fill.style.height = (A.on ? 100 * clamp((A.until - API.clock) / STAY) : charge * 100).toFixed(1) + '%';

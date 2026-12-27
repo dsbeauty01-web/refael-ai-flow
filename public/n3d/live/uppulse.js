@@ -60,15 +60,15 @@ export function makeUpPulse(X) {
   const SVO = { finger: 'u_sFinger', nobody: 'u_sNobody', dark: 'u_sDark', close: 'u_sClose', far: 'u_sFar', knees: 'u_sKnees', desk: 'u_sTop', blind: 'u_sAlong' };
   const SV = { on: C2 && W.signVoice !== false, until: -9, quiet: -9, last: -9, n: {}, at: {}, cur: '', defer: null, log: [] }; window.SIGNV = SV;
   const sLine = k => SV.on && SVO[k] && X.LINES[SVO[k]] ? SVO[k] : '';
-  const say = n => { const l = X.LINES[n], d = l ? l.d : 0; if (!SV.on || SV.until <= X.clock) { SV.quiet = X.clock + d + .3; return say0(n); } const w = SV.until - X.clock + .1; SV.defer = { n, at: X.clock + w }; SV.quiet = X.clock + w + d + .3; return w + d; };
+  /* [fix lane] one mouth lives in the engine now: a game line waits for the line before it (a sign too) and say() gives back wait + length */
+  const say = (n, pr) => { const d = say0(n, pr); SV.quiet = X.clock + d + .3; return d; };
   function signVoice(k) {
     if (!SV.on) return; const t = X.clock;
-    if (SV.defer && t >= SV.defer.at) { const n = SV.defer.n; SV.defer = null; say0(n); }
     const ln = k && SVO[k]; if (!ln) return;
     if (!X.LINES[ln]) { if (!SV.miss) { SV.miss = true; redBanner('Sign voice line missing: ' + ln + ' (the signs are text only)'); } return; }
     const n = SV.n[k] || 0, again = k === 'nobody' || k === 'dark' || k === 'close' ? n < 3 && t - SV.at[k] > 10 + 4 * n : k === 'knees' ? n < 2 && t - SV.at[k] > 30 : false;
     if (n && !again || SV.defer || X.talking || t < SV.quiet || t - SV.last < 6) return;
-    const d = say0(ln); SV.n[k] = n + 1; SV.at[k] = SV.last = t; SV.cur = k; SV.until = t + d + .25; SV.log.push([+t.toFixed(2), k, ln]); note('says ' + k);
+    const d = say0(ln, 1, { free: true, by: 'sign' }); if (!d) return; SV.n[k] = n + 1; SV.at[k] = SV.last = t; SV.cur = k; SV.until = t + d + .25; SV.log.push([+t.toFixed(2), k, ln]); note('says ' + k);
   }
   function redBanner(msg) { let b = document.getElementById('xerr'); if (!b) { b = document.createElement('div'); b.id = 'xerr'; b.setAttribute('role', 'alert'); b.style.cssText = 'position:fixed;left:8px;right:8px;top:8px;z-index:99;background:#c81e3a;color:#fff;font:700 14px/1.3 system-ui,sans-serif;padding:10px 14px;border-radius:12px;text-align:center'; document.body.appendChild(b); } b.textContent = msg; }
   /* her framing with cues 2: a little higher on a phone (the You box is bigger), to the left on a wide screen (the You box stands beside her), closer in desk play */
@@ -282,7 +282,7 @@ export function makeUpPulse(X) {
       if (BOT === 'whole') l.knees = v; else for (const p of PARTS) if (t.parts === 'all' || t.parts.includes(p)) l[p] = v;
     }
     if (!pick.hidden && BOT !== 'still' && BOT !== 'next' && X.clock - st.taskT > 1.2) st.picks = (W.botPick || ['ribs', 'shoulders']).slice();
-    if (BOT === 'next' && !ui.hidden && X.clock - (robotY.tap || 0) > 1.6) { robotY.tap = X.clock; st.skip = true; }
+    if (BOT === 'next' && !ui.hidden && X.clock - (robotY.tap || 0) > 1.6) { robotY.tap = X.clock; st.skip = true; X.shh(); }
     const y = bodyY(l), j = () => (Math.random() - .5) * .012;
     for (const k in y) y[k] += j();
     return y;
@@ -342,7 +342,7 @@ export function makeUpPulse(X) {
     st.movedRow = how === 'moved' ? st.movedRow + 1 : ok ? 0 : st.movedRow;
     log(o.id, mode, how, +(X.clock - T0).toFixed(1), st.n, Object.keys(st.flags).join('+'));
     const flags = st.flags, facts = read(fixes); st.task = null; st.help = false; ui.hidden = true; st.skip = false; demo(null);
-    if (how === 'moved' && !said.moved) { said.moved = true; note('moved'); yield say('u_rush') * .7; }   // kind, once; later she simply goes on
+    if (how === 'moved' && !said.moved) { said.moved = true; note('moved'); yield say('u_rush') + .1; }   // kind, once; later she simply goes on
     return { ok, how, flags, facts };
   }
   /* what really happened in this round, from the measured counts (never invented) */
@@ -480,7 +480,7 @@ export function makeUpPulse(X) {
   const el = (tag, id, hidden = true) => { const e = document.createElement(tag); e.id = id; e.hidden = hidden; document.body.append(e); return e; };
   const ui = el('div', 'uui');
   [['AGAIN', '', 'M12 5V1L6 6l6 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z', 'again'], ['NEXT', 'n', 'M4 4l10 8L4 20zM16 4h4v16h-4z', 'skip']].forEach(([t, c, d, k]) => {
-    const b = document.createElement('button'); b.className = c; b.onclick = () => { st[k] = true; };
+    const b = document.createElement('button'); b.className = c; b.onclick = () => { st[k] = true; X.shh(); };   /* [fix lane] a button ends the line that is sounding (short fade): fast presses never stack lines */
     b.innerHTML = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${d}"/></svg>${t}`; ui.append(b);
   });
   const ct = el('div', 'uct', false); ct.setAttribute('aria-hidden', 'true');
@@ -741,7 +741,7 @@ body.uc2 #uui{justify-content:flex-start;gap:14px;bottom:max(18px,3vh)}body.uc2 
   /* ---------- what the engine calls ---------- */
   const api = {
     shrug, head: 0, hold: 0, st, step, drawYou, cam: camIn, robotY, lift, get clock() { return X.clock; }, get beat() { return beatNow(); },
-    next() { st.skip = true; }, more() { st.again = true; },
+    next() { st.skip = true; X.shh(); }, more() { st.again = true; X.shh(); },
     reset() {
       Object.assign(st, { done: {}, task: null, n: 0, total: 0, downs: 0, downRun: 0, flags: {}, skip: false, again: false, cnt: 0, click: false, calib: false, picks: [], away: 0, seen: [], jam: null, row: 0, off: 0, help: false, from: -1e9, grade: '', movedRow: 0, empty: 0, near: -9, cin: 0, blind: false, hit: null, nearP: null, why: '' });
       X.useSong(null); demo(null); restartBeat(); USUAL.forEach((f, i) => thr[i] = f); seenY = lastF = GF.means = null; if (GE) GE.means = GE.last = null; earlyK = -9; cal = []; phs = []; vS.fill(0); okS.fill(0); swS = 0; ankOn = false;

@@ -68,7 +68,7 @@ export async function make(API) {
     if (top) { API.big('FULL POWER!', '#ffd23f', 1.8); return; }
     API.big('LEVEL ' + n + '!', '#ffd23f', 1.3); API.fire('step', { id: 'level ' + (n + 1), i: n, of: N }); API.go(API.mover(n === 1 ? 'jam' : 'big'), .4);
     /* her words name what the camera really saw (truth gate); level 2 = "BOOM! So much energy!", measured */
-    if (!API.talking) { if (n === 1) { const k = seenUp > .55 ? 'r_high' : seenDuck > .6 ? 'r_low' : lean1 - lean0 > .4 ? 'r_lean' : ''; if (k && API.LINES[k]) API.say(k); } else line(LN.l2); }
+    if (!API.talking) { if (n === 1) { const k = seenUp > .55 ? 'r_high' : seenDuck > .6 ? 'r_low' : lean1 - lean0 > .4 ? 'r_lean' : ''; if (k && API.LINES[k]) API.say(k, 0); } else line(LN.l2); }
   }
   function* step() {
     Object.assign(S, { on: true, level: 0, charge: 0, moved: 0, t: 0, idle: 0, result: null, e: 0, helped: 0, reminded: 0, due: 0, soft: 0 }); seenUp = seenDuck = 0; lean0 = lean1 = 0; stars.forEach(s => s.classList.remove('pop')); res.style.opacity = 0; paint();

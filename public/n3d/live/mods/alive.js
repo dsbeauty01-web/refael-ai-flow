@@ -39,7 +39,7 @@ export async function make(API) {
     if (O.wave && turns >= 2 && S.t - S.waveT > 10 && !S.frozen) {
       S.waveT = S.t; S.wave = 1; S.start = Math.max(S.start, .8); W.x = []; note('wave'); API.fire('wave', {});
       const busy = part.n === 'show' || part.n === 'watch' || part.n === 'jam' || part.n === 'dance';
-      if (O.line && API.LINES[O.line] && !API.talking && !busy && API.started) API.say(O.line);
+      if (O.line && API.LINES[O.line] && !API.talking && !busy && API.started) API.say(O.line, 0);
     }
   }
 

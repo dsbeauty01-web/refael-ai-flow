@@ -43,7 +43,7 @@ export function makeUpPulse(X) {
   const st = {
     amt: Object.fromEntries(PARTS.map(p => [p, 0])), amtT: Object.fromEntries(PARTS.map(p => [p, 0])),
     done: {}, task: null, taskT: 0, n: 0, need: 4, total: 0, downs: 0, downRun: 0, flags: {}, flash: -9,
-    skip: false, again: false, cnt: 0, click: false, calib: false, t0: 0, picks: [], away: 0, seen: [], jam: null
+    skip: false, again: false, cnt: 0, click: false, calib: false, t0: 0, picks: [], away: 0, seen: [], jam: null, row: 0
   };
   const shrug = [0, 0], thr = FLOOR.slice(), noise = new Array(8).fill(0), XA = V(1, 0, 0);
   let buf = [], lastK = -1, lastTick = -1, marks = [], seenY = null, ySm = null, swS = 0, lastF = null;
@@ -136,7 +136,8 @@ export function makeUpPulse(X) {
     if (v.good) {
       st.n++; st.total++; st.downRun = 0; st.flash = X.clock; st.tGood = X.clock; snd('win', .22);
       for (const f of ['whole', 'soft', 'kneesOnly']) if (v[f]) st.flags[f] = (st.flags[f] || 0) + 1;
-    } else if (v.down) { st.downRun++; st.downs++; }
+      st.row++; X.fire('lift', { part: st.task.parts === 'all' ? 'hips' : st.task.parts[0], grade: Math.abs(v.ph) <= WIN * .5 ? 'perfect' : 'good', n: st.n }); X.fire('streak', { n: st.row });   // events for add-ons (live/mods/README.md)
+    } else { if (st.row) X.fire('streak', { n: 0 }); st.row = 0; if (v.down) { st.downRun++; st.downs++; X.fire('miss', { part: st.task.parts === 'all' ? 'hips' : st.task.parts[0], why: 'down' }); } }
   }
 
   /* ---------- robots for the tests: good, reversed (down on the count), whole (only bounces), slow, still, next ---------- */
@@ -225,7 +226,7 @@ export function makeUpPulse(X) {
     }
     if (all) {
       (o.parts === 'all' ? PARTS : o.parts).forEach(p => st.done[p] = true);
-      X.gold = Math.max(X.gold, .5); X.smile = 1; snd('win', .5);
+      X.gold = Math.max(X.gold, .5); X.smile = 1; snd('win', .5); X.fire('stepdone', { id: o.id });
       const line = react(o, R); note(line); yield say(line) + .25; yield* tips(flags);
       const t = timing(R[R.length - 1].facts); if (t && !said[t] && !flags.whole) { said[t] = true; note(t); yield say(W.fix[t]) + .2; }
     } else yield .2;
@@ -282,14 +283,14 @@ export function makeUpPulse(X) {
   function* finish() {
     P('ask'); st.click = false; st.cnt = 0; demo(null); ui.hidden = true; X.shot = 'alive';
     if (st.total > 0) {                                                 // earned: gold light and the number of clean lifts
-      X.gold = 1; burst(80, 0, 1.0, .2, 1.7); snd('win', .9); snd('fin', .8); big(st.total + ' LIFTS!', GOLD, 2);
+      X.fire('win', {}); X.gold = 1; burst(80, 0, 1.0, .2, 1.7); snd('win', .9); snd('fin', .8); big(st.total + ' LIFTS!', GOLD, 2);
       go(X.mover('cheer'), .3); X.smile = 1; yield 1.94; go(X.mover('talk'), .35); yield say('u_end') + .3;
     } else { snd('fin', .6); go(X.mover('talk'), .4); X.smile = .9; yield .4; yield say('u_end0') + .4; }
     $('you').classList.remove('ubig'); later.hidden = false; go(X.mover('wave'), .35); yield 2; go(X.mover('idle'), .5); P('done');
     window.UP = { lifts: st.total, downs: st.downs, parts: PARTS.filter(p => st.done[p]).length, away: +st.away.toFixed(1), jam: window.JAM };
   }
   const DO = { part: practice, choose, all, jam, locked: function* () { } };
-  function* step() { yield* intro(); for (const o of W.steps) yield* DO[o.do]({ ...o }); yield* finish(); }
+  function* step() { yield* intro(); for (let i = 0; i < W.steps.length; i++) { const o = W.steps[i]; X.fire('step', { id: o.id, i, of: W.steps.length }); yield* DO[o.do]({ ...o }); } yield* finish(); }
 
   /* ---------- screen: buttons, counts, the part chooser ---------- */
   const css = document.createElement('style'); css.textContent = `
@@ -422,7 +423,7 @@ export function makeUpPulse(X) {
     shrug, head: 0, hold: 0, st, step, drawYou, cam: camIn, robotY, lift, get clock() { return X.clock; }, get beat() { return beatNow(); },
     next() { st.skip = true; }, more() { st.again = true; },
     reset() {
-      Object.assign(st, { done: {}, task: null, n: 0, total: 0, downs: 0, downRun: 0, flags: {}, skip: false, again: false, cnt: 0, click: false, calib: false, picks: [], away: 0, seen: [], jam: null });
+      Object.assign(st, { done: {}, task: null, n: 0, total: 0, downs: 0, downRun: 0, flags: {}, skip: false, again: false, cnt: 0, click: false, calib: false, picks: [], away: 0, seen: [], jam: null, row: 0 });
       X.useSong(null); demo(null); restartBeat(); noise.fill(0); FLOOR.forEach((f, i) => thr[i] = f); ySm = seenY = lastF = null;
       ui.hidden = pick.hidden = later.hidden = true; $('you').classList.remove('ubig', 'uhide'); $('you').style.boxShadow = '';
       window.STEPS = []; window.NOTES = []; delete window.JAM; window.COUNTS = []; delete window.UP;

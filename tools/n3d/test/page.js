@@ -10,7 +10,7 @@
     draw() { n.renderer.render = R0; if (Q.person && Q.person.paint) Q.person.paint(); step(1e-5); },
     banners() { return [...document.querySelectorAll('[role=alert]')].filter(e => !e.hidden && e.textContent.trim() && getComputedStyle(e).display !== 'none').map(e => e.textContent.trim().slice(0, 160)); },
     /* two lines at once: a line that starts before the line before it has ended (game lines and chat answers together). Gives [text, seconds of overlap] */
-    overlaps(min = .3) { const a = [...Q.say.map(s => [s[0], s[2], s[1]]), ...Q.mouth.filter(m => !Q.say.some(s => Math.abs(s[0] - m[0]) < .05)).map(m => [m[0], m[1], 'chat answer'])].sort((x, y) => x[0] - y[0]), out = [];
+    overlaps(min = .3) { const a = [...Q.say.map(s => [s[0], s[2], s[1]]), ...Q.mouth.filter(m => !Q.say.some(s => Math.abs(s[0] - m[0]) < .05)).map(m => { const cut = ((window.CHAT && CHAT.cut) || []).find(c => c >= m[0] && c < m[0] + m[1]); return [m[0], cut != null ? cut - m[0] + .15 : m[1], 'chat answer']; })].sort((x, y) => x[0] - y[0]), out = [];
       for (let i = 1; i < a.length; i++) { const p = a[i - 1], c = a[i], o = p[0] + p[1] - c[0]; if (o > min) out.push(`"${c[2]}" starts at ${c[0].toFixed(1)} s, ${o.toFixed(1)} s before "${p[2]}" has ended`); } return out; },
     /* the longest time with no new words, sound, big text, count or step (seconds), and where */
     quiet(from = 0, to = 1e9) { const h = Q.happen.filter(x => x[0] >= from && x[0] <= to); let worst = [0, 0, '']; for (let i = 1; i < h.length; i++) { const g = h[i][0] - h[i - 1][0]; if (g > worst[0]) worst = [+g.toFixed(1), h[i - 1][0], (h[i - 1][1] + ' ' + h[i - 1][2]).trim() + ' -> ' + (h[i][1] + ' ' + h[i][2]).trim()]; } return worst; },

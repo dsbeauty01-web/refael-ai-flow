@@ -22,6 +22,8 @@ window.makePlayer = spec => {
     return o.act;
   }
   function points() {
+    /* [cues-2 lane] another game's pretend player (Freeze, Energy: tools/n3d/cues2/player2.js): window.LABPOSE gives the body points in shoulder widths, feet = 0 */
+    if (window.LABPOSE) { const r = window.LABPOSE(BUILD, o); lastAct = r.act; return toPic(r.P, r.hip); }
     const g = __n.wv, st = g.st, rate = 1 / (60 / ((__n.CFG.uppulse[__n.CFG.uppulse.mode || 'kid'] || {}).tempo || 76)), b = g.beat - o.lat * (g.rate || rate);
     const act = lastAct = actNow(g), t = st.task, l = { knees: 0, hips: 0, ribs: 0, shoulders: 0, head: 0 };
     if (t && act !== 'still') {
@@ -33,8 +35,12 @@ window.makePlayer = spec => {
     const kneeOut = .05 + .10 * (1 - l.knees) * (t && act !== 'still' && (t.parts === 'all' || t.parts.includes('knees')) ? 1 : .2);
     const P = { nose: [0, nose], earL: [.2, ear], earR: [-.2, ear], shL: [.5, sh], shR: [-.5, sh], elL: [.66, sh - B.armU], elR: [-.66, sh - B.armU], wrL: [.6, sh - B.armU - B.armL], wrR: [-.6, sh - B.armU - B.armL],
       hipL: [B.hipW, hip], hipR: [-B.hipW, hip], knL: [B.hipW + kneeOut, hip / 2], knR: [-B.hipW - kneeOut, hip / 2], anL: [B.hipW + .04, 0], anR: [-B.hipW - .04, 0], top: [0, ear + B.head * .95], chest: [0, sh - .38 * (sh - hip)], chestTop: [0, sh - .14 * (sh - hip)] };
+    return toPic(P, hip);
+  }
+  function toPic(P, hip) {
+    const B = BUILD;
     /* lean: everything above the hips turns around the hip middle */
-    if (o.lean) { const c = Math.cos(o.lean), s = Math.sin(o.lean); for (const k of ['nose', 'earL', 'earR', 'shL', 'shR', 'elL', 'elR', 'wrL', 'wrR', 'top', 'chest', 'chestTop']) { const [x, y] = P[k], dy = y - hip; P[k] = [x * c + dy * s, hip + dy * c - x * s]; } }
+    if (o.lean) { const c = Math.cos(o.lean), s = Math.sin(o.lean); for (const k of ['nose', 'earL', 'earR', 'shL', 'shR', 'elL', 'elR', 'wrL', 'wrR', 'top', 'chest', 'chestTop'].filter(k => P[k])) { const [x, y] = P[k], dy = y - hip; P[k] = [x * c + dy * s, hip + dy * c - x * s]; } }
     /* to the camera picture (0..1): the shoulders stand at shY when nothing lifts */
     const sh0 = B.leg + B.torso, N = {}; for (const k in P) N[k] = [o.cx + P[k][0] * o.sw / A, o.shY - (P[k][1] - sh0) * o.sw];
     return N;
@@ -43,7 +49,7 @@ window.makePlayer = spec => {
   const inPic = p => p[0] > .01 && p[0] < .99 && p[1] > .01 && p[1] < .99;
   const landmarker = {
     detectForVideo() {
-      const g = __n.wv; if (o.gone.some(([a, b]) => g.clock >= a && g.clock < b)) { K = null; return { landmarks: [] }; }
+      const g = __n.wv || __n.api; if (o.gone.some(([a, b]) => g.clock >= a && g.clock < b)) { K = null; return { landmarks: [] }; }
       const N = K = points(), k = Array.from({ length: 33 }, () => ({ x: N.nose[0], y: N.nose[1], z: 0, visibility: .5 }));
       for (const n in IDX) {
         const p = N[n]; let v = inPic(p) ? .95 : .1;                    // a part outside the picture: the tracker guesses a place and says it is unsure
@@ -84,12 +90,12 @@ window.makePlayer = spec => {
   function truth() {
     if (!K) return null; const w = o.vw, h = o.vh, p = n => [K[n][0] * w, K[n][1] * h], mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
     const hc = mid(p('earL'), p('earR'));
-    return { knees: [p('knL'), p('knR')], hips: [p('hipL'), p('hipR'), mid(p('hipL'), p('hipR'))], ribs: [p('chest'), p('chestTop')], shoulders: [p('shL'), p('shR')], head: [hc, p('top')],
+    return { knees: [p('knL'), p('knR')], hips: [p('hipL'), p('hipR'), mid(p('hipL'), p('hipR'))], ribs: [p('chest'), p('chestTop')], shoulders: [p('shL'), p('shR')], head: [hc, p('top')], hands: [p('wrL'), p('wrR')],
       top: p('top'), feet: mid(p('anL'), p('anR')), sw: o.sw * h, headR: BUILD.head * o.sw * h, act: lastAct };
   }
   /* record what the page draws into the You box: the camera picture's real place, and every round thing (a light) with its place on the canvas */
   function watch() {
-    const c = document.getElementById('yc'), g = c.getContext('2d'), L = window.YLOG = { img: null, arcs: [] };
+    const c = document.getElementById(window.LABYC || 'yc'), g = c.getContext('2d'), L = window.YLOG = { img: null, arcs: [] };
     const pt = (x, y) => { const m = g.getTransform(); return [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f, Math.hypot(m.a, m.b)]; };
     const dI = g.drawImage.bind(g), ar = g.arc.bind(g), fr = g.fillRect.bind(g), el = g.ellipse.bind(g), ft = g.fillText.bind(g); L.text = [];
     g.fillText = (t, x, y, ...a) => { const [X, Y] = pt(x, y); L.text.push({ t: String(t), x: X, y: Y, font: g.font }); return ft(t, x, y, ...a); };

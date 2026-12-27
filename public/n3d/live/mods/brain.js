@@ -88,7 +88,7 @@ export async function make(API) {
   /* ---------- small screen parts ---------- */
   const ui = {}; { const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
     const el = (tag, id, html, attrs = {}) => { const e = document.createElement(tag); e.id = id; e.innerHTML = html || ''; for (const k in attrs) e.setAttribute(k, attrs[k]); e.hidden = true; document.body.appendChild(e); return e; };
-    ui.badge = el('div', 'bb', '<i></i><span></span>', { role: 'status', 'aria-live': 'polite' }); ui.banner = el('div', 'bx', '', { role: 'alert' }); ui.cap = el('div', 'bcap', '', { 'aria-live': 'polite' }); ui.kid = el('div', 'bkid', ''); ui.cap.hidden = ui.kid.hidden = false;
+    ui.badge = el('div', 'bb', '<i></i><span></span>', { 'aria-hidden': 'true' }); ui.banner = el('div', 'bx', '', { role: 'alert' }); ui.cap = el('div', 'bcap', '', { 'aria-hidden': 'true' }); ui.kid = el('div', 'bkid', '', { 'aria-hidden': 'true' });   /* her voice already says it; a screen reader must not talk over her */ ui.cap.hidden = ui.kid.hidden = false;
     ui.bye = el('button', 'bbye', 'Bye, Nova!'); ui.bye.onclick = () => bye('button');
     if ($('go')) { ui.fg = document.createElement('button'); ui.fg.id = 'bfg'; ui.fg.textContent = 'Forget me on this device'; ui.fg.hidden = !(M.name || M.visits); ui.fg.onclick = forget; $('go').appendChild(ui.fg); } }
   const banner = (text, kind = 'err') => { ui.banner.textContent = text; ui.banner.className = kind === 'info' ? 'info' : ''; ui.banner.hidden = !text; document.body.classList.toggle('bxon', !!text); if (text) L('VOICE', 'banner', text); };
@@ -103,7 +103,8 @@ export async function make(API) {
 
   /* ---------- her voice out: chunks placed end to end on the page's own audio clock ---------- */
   function playChunk(i16, al, id) {
-    const n = i16.length; if (!n) return; const buf = AC.createBuffer(1, n, outRate), f = buf.getChannelData(0); for (let i = 0; i < n; i++) f[i] = i16[i] / 32768;
+    const n = i16.length; if (!n) return; let buf, f; try { if (S.noLowRate) throw 0; buf = AC.createBuffer(1, n, outRate); f = buf.getChannelData(0); for (let i = 0; i < n; i++) f[i] = i16[i] / 32768; }
+    catch (e) { S.noLowRate = true; const r = AC.sampleRate / outRate, m = Math.max(1, Math.round(n * r)); buf = AC.createBuffer(1, m, AC.sampleRate); f = buf.getChannelData(0); for (let i = 0; i < m; i++) { const x = i / r, k = Math.min(n - 1, Math.floor(x)), k1 = Math.min(n - 1, k + 1); f[i] = (i16[k] + (i16[k1] - i16[k]) * (x - k)) / 32768; } }   /* older iPhones refuse buffers under 22 kHz */
     const c = AC.currentTime, lat = Math.min(.25, AC.outputLatency || AC.baseLatency || 0); let t0;
     if (!line) { const g = AC.createGain(); g.connect(AC.destination); t0 = Math.max(c + cfg.lead, recUntil + .15); line = { g, t0, end: t0, cues: [], text: '', chs: [], ct: [], ci: 0, shown: '', id, n: 0, gaps: 0, srcs: new Set(), prov: false }; lineStart(); }
     else if (nextT < c + .01) { t0 = c + .03; line.gaps++; L('VOICE', 'late chunk, gap s', +(c - nextT).toFixed(3)); }   /* the network was late: a real gap; the lips follow it */
@@ -112,7 +113,7 @@ export async function make(API) {
     /* THE classic bug: the letter times start at zero in EVERY chunk. Each chunk's letters are placed at that chunk's own start on the audio clock (t0 = the running offset of the line). */
     const C = ln.cues; if (ln.prov && C.length && C[C.length - 1][2]) C.pop(); const tA = t0 + lat;
     if (id !== ln.id && ln.chs.length) { ln.id = id; ln.text += ' '; ln.chs.push(' '); ln.ct.push(tA); }      /* a new turn joined the queue before the last one ended */
-    if (al && al.chars && al.chars.length) { const st = al.char_start_times_ms || []; lettersToCues(al.chars, st, al.char_durations_ms || [], tA, C); ln.text += al.chars.join(''); al.chars.forEach((ch, i) => { ln.chs.push(ch); ln.ct.push(tA + (st[i] || 0) / 1000); }); } else loudToCues(f, outRate, tA, C);
+    if (al && al.chars && al.chars.length) { const st = al.char_start_times_ms || []; lettersToCues(al.chars, st, al.char_durations_ms || [], tA, C); ln.text += al.chars.join(''); al.chars.forEach((ch, i) => { ln.chs.push(ch); ln.ct.push(tA + (st[i] || 0) / 1000); }); } else loudToCues(f, buf.sampleRate, tA, C);
     C.push([tA + buf.duration + .06, 'X', 1]); ln.prov = true;       /* shut after the chunk, taken away again when the next chunk follows on */
   }
   function lineStart() { S.lines++; S.think = 0; setBadge('Talking'); L('VOICE', 'line start'); if (!busyBody()) { talkMove = true; API.go(API.mover(S.lines === 1 ? 'wave' : 'talk'), .35); API.smile = .8; } }

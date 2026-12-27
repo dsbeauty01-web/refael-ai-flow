@@ -1,0 +1,54 @@
+# Nova's live brain (voice, personality, memory) — 2026-12-27
+
+She talks with the child in real time, reacts to what the child just did, and remembers the child next time.
+Today it costs $0: the voice service is played by a local stand-in. The real voice waits for Refael's OK.
+
+## Files
+| File | What it is |
+|---|---|
+| `public/n3d/live/mods/brain.js` | the add-on: socket to ElevenLabs Agents, microphone, gap-free sound, lips from letter timings, barge-in, badge, game facts, tools, caps, memory, fallback |
+| `public/n3d/live/talk2.json` | page `live.html?c=talk2`: the new girl, `"mods": ["brain"]`. No agent id yet, so it shows the red banner and uses recorded lines |
+| `PROMPT-nova.md` | her system prompt |
+| `agent.json` | voice, turn-taking, first message, 3 client tools, variables, 10 tests with pass conditions, and why each value |
+| `build-agent.mjs` | makes the final requests and checks prompt, agent, page and mock agree. Sends nothing |
+| `mock-el.cjs` | the stand-in voice service (same messages, sound and letter timings made by code) |
+| `test.cjs` | the Playwright proof (41 checks, 7 browser runs, stills) |
+
+## Run it ($0)
+```
+NODE_PATH=/opt/npm-tools/node_modules PORT=8982 node tools/n3d/brain/test.cjs          # all; or: main second caps cap down mic game
+node tools/n3d/brain/build-agent.mjs --host=<site host>                                 # or --signed
+node tools/n3d/brain/mock-el.cjs 18982   # then open live.html?c=talk2&brainws=ws://127.0.0.1:18982/v1/convai/conversation?agent_id=mock
+```
+`brainws` works only on localhost. `&brainlog=1` prints her log (`[VOICE]`, `[SCRIPT]`, `[MEM]`). Debug handle: `window.__brain`.
+
+## Switch on the real voice (after Refael's OK)
+1. `build-agent.mjs`, create the 3 client tools and the agent from the output, attach the tools, set the guardrails by hand (list in `agent.json`).
+2. Run the 10 tests on the agent. All green, then one 5-minute talk by Refael.
+3. In the page json: `"brain": {"agentId": "<id>"}` (first test, with the site host on the agent's allowlist) or `"brain": {"signedUrl": "/our/address"}` (for selling; the key stays on our server).
+
+Page settings (`"brain": {...}`): `agentId` · `signedUrl` · `consent` (grown-up check, default on) · `cue` (she may react aloud to game facts, default on) · `caps` {session 300, silence 15, nudges 3, bye 280, hidden 20} · `gap` 6 s between in-game reactions · `shotTalk` / `shotWide` · `fallback` {hi, back, bye, lift, win, step}: recorded lines for when live voice is off.
+
+## How it behaves
+- **One boss.** ElevenLabs owns turn-taking. The page never cuts her; it only obeys the service's `interruption` (then sound fades in 30 ms and the mouth is released).
+- **Facts, not scripts.** Every game event becomes a plain fact sent as a `contextual_update` (never interrupts, starts no reply). A fact worth a line (first clean lift, 4 or 8 clean in a row, streak 3/5/10, step done, win, a seen move) also waits in ONE queue and goes out as `[GAME] <fact>` only when she is silent, the child is not speaking and 6 s passed since her last line. A miss never makes her speak. Older than 5 s = dropped.
+- **Lips.** Each chunk's letters are placed at that chunk's own start on the audio clock, and the mouth is re-read from the audio clock on every picture. No letters in a chunk = mouth from loudness.
+- **One voice.** The recorded lines are a different voice (Kokoro). While live voice is on they are kept silent and their words go to her as `[SAY]`. Live voice off = recorded lines as always.
+- **Memory.** `localStorage["nova.brain.v1"]`: first name, visits, best moments (max 5, only real game facts), last game, favourite move. Nothing else. A name is saved only if the child's own words contained it. "Forget me on this device" wipes it.
+- **Safety.** Grown-up check before the microphone. 15 s silence = nudge, 3 nudges = goodbye, 5 min hard cap (on a timer, not on drawn pictures). Page hidden = microphone stops at once, visit closes after 20 s. Any failure = red banner + recorded lines.
+
+## The protocol, checked on 2026-12-27
+`wss://api.elevenlabs.io/v1/convai/conversation?agent_id=…` (sub-protocol `convai`) or a signed URL from `GET /v1/convai/conversation/get-signed-url` (key in `xi-api-key`, valid 15 min). Page sends: `conversation_initiation_client_data` {dynamic_variables}, `{user_audio_chunk}`, `pong`, `contextual_update`, `user_message`, `user_activity`, `client_tool_result`. Service sends: `conversation_initiation_metadata` (sound formats), `audio` {audio_base_64, event_id, alignment {chars, char_start_times_ms, char_durations_ms}}, `interruption` {event_id}, `ping`, `user_transcript`, `agent_response`, `client_tool_call`, `vad_score`. Sound older than the last `interruption` id is dropped. A missing dynamic variable is an error, so the page always sends all eight. Allowlist: up to 10 exact host names; one method per agent.
+Sources: [WebSocket guide](https://elevenlabs.io/docs/eleven-agents/libraries/web-sockets.md) · [API reference](https://elevenlabs.io/docs/eleven-agents/api-reference/eleven-agents/websocket) · [client events](https://elevenlabs.io/docs/eleven-agents/customization/events/client-events.md) · [client-to-server events](https://elevenlabs.io/docs/eleven-agents/customization/events/client-to-server-events.md) · [authentication](https://elevenlabs.io/docs/eleven-agents/customization/authentication.md) · [dynamic variables](https://elevenlabs.io/docs/eleven-agents/customization/personalization/dynamic-variables.md) · [client tools](https://elevenlabs.io/docs/eleven-agents/customization/tools/client-tools.md) · npm `@elevenlabs/types` 0.34.0, `@elevenlabs/client` 1.45.0, `@elevenlabs/elevenlabs-js` 2.86.0.
+
+## What live talk costs
+- [Agents pricing](https://elevenlabs.io/pricing/agents): **$0.08 a minute** on every plan; plans include minutes (Free 15, Starter $6 = 75, Creator $22 = 275, Pro $99 = 1,238). Over the plan's parallel-call limit: $0.16 a minute.
+- In credits (my division of each plan's credits by its minutes; ElevenLabs prints no such number): **about 440 credits a minute on Creator** (121,000 / 275), 400 on Starter, about 485 on Pro.
+- One 5-minute visit: about 2,200 credits = $0.40, **plus the LLM**, billed apart at its provider's price ([help page](https://elevenlabs.io/docs/help-center/product/eleven-agents/how-much-does-eleven-agents-cost)). Time counts from connect to close; silence over 10 s costs 5 %.
+- Creator = about 55 five-minute visits a month. One 5-minute owner talk fits in the Free plan's 15 minutes. What the 10 written tests cost was not checked.
+
+## Not tested, say it plainly
+- No real ElevenLabs call was made: her real voice, the real delay (ElevenLabs measured p50 about 1.4 s), the real barge-in detection time, and whether the model obeys the prompt are all untested.
+- Not tried on a real phone (iPhone audio mode with the microphone open, Bluetooth delay, echo of her own voice).
+- With a beat-timed game (up groove, wave) the game's recorded lines become `[SAY]` notes; whether a live voice with about 1.4 s delay fits the beat is untested, and the engine starts the show before the voice is ready (see ENGINE-NEEDS in the lane report).
+- The grown-up check is a plain yes button, not verified parental consent.

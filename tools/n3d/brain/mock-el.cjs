@@ -56,7 +56,7 @@ function start(opt = {}) {
     c.drop = () => { clear(); clearInterval(c.ping); c.open = false; sock.destroy(); L('out', 'drop'); };
     /* a tiny scripted Nova, enough to play a whole visit */
     const reply = async text => { if (opt.script === false) return; const nm = /(?:i'?m|i am|my name is|call me|it'?s)\s+([\p{L}'-]+)/iu.exec(text);
-      if (nm) { const r = await c.tool('remember', { kind: 'name', value: nm[1] }); if (r && /^Saved/.test(r.result)) { c.name = nm[1][0].toUpperCase() + nm[1].slice(1).toLowerCase(); return c.say(`${c.name}! Ohh, I love that name. Ready to play?`); } return c.say('Ooh, say it again? What should I call you?'); }
+      if (nm) { const r = await c.tool('remember', { kind: 'name', value: nm[1] }); if (r && /^Saved/.test(r.result)) { c.name = nm[1][0].toUpperCase() + nm[1].slice(1).toLowerCase(); return c.say(`Ohh, ${c.name}! Ready to play?`); } return c.say('Ooh, say it again? What should I call you?'); }
       if (/\b(bye|stop|have to go)\b/i.test(text)) { await c.say(`You moved so well today${c.name ? ', ' + c.name : ''}! Come back whenever, I'll be here.`); return setTimeout(() => c.close(), 200); }
       if (/\b(yes|yeah|ready|okay|ok|sure)\b/i.test(text)) { await c.say('Okay okay! Reach both hands to the sky!'); return c.tool('start_game', { game: 'hands_high' }); }
       return c.say('Ohh! Show me a move, I want to see it.'); };

@@ -12,11 +12,12 @@ Today it costs $0: the voice service is played by a local stand-in. The real voi
 | `agent.json` | voice, turn-taking, first message, 3 client tools, variables, 10 tests with pass conditions, and why each value |
 | `build-agent.mjs` | makes the final requests and checks prompt, agent, page and mock agree. Sends nothing |
 | `mock-el.cjs` | the stand-in voice service (same messages, sound and letter timings made by code) |
-| `test.cjs` | the Playwright proof (41 checks, 7 browser runs, stills) |
+| `test.cjs` | the Playwright proof: 10 short runs, CHECKS checks, stills. A run that the shared test computer breaks is tried again (up to 3 times) and every try is logged |
 
 ## Run it ($0)
 ```
-NODE_PATH=/opt/npm-tools/node_modules PORT=8982 node tools/n3d/brain/test.cjs          # all; or: main second caps cap down mic game
+NODE_PATH=/opt/npm-tools/node_modules PORT=8982 node tools/n3d/brain/test.cjs          # all; or one of: talk barge visit second caps cap down mic game auto
+node tools/n3d/brain/test.cjs --merge                                                   # joins single runs into test-log.txt + test-result.json
 node tools/n3d/brain/build-agent.mjs --host=<site host>                                 # or --signed
 node tools/n3d/brain/mock-el.cjs 18982   # then open live.html?c=talk2&brainws=ws://127.0.0.1:18982/v1/convai/conversation?agent_id=mock
 ```

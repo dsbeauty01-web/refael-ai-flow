@@ -43,7 +43,7 @@ function start(opt = {}) {
     if (req.url.startsWith('/signed-url')) { L('in', 'http_signed_url'); res.setHeader('Content-Type', 'application/json'); return res.end(JSON.stringify({ signed_url: `ws://127.0.0.1:${port}/v1/convai/conversation?agent_id=mock&conversation_signature=mock-not-a-secret` })); }
     if (req.url.startsWith('/log')) { res.setHeader('Content-Type', 'application/json'); return res.end(JSON.stringify(log)); } res.statusCode = 404; res.end('mock-el'); });
   server.on('upgrade', (req, sock) => { if (!req.url.startsWith('/v1/convai/conversation')) return sock.destroy(); if (opt.refuse) { sock.write('HTTP/1.1 403 Forbidden\r\n\r\n'); return sock.destroy(); } if (!accept(req, sock)) return;
-    const c = { sock, open: true, ev: 0, turn: 1, vars: {}, name: '', timers: [], speakUntil: 0, loud: 0, quietAt: 0, spoke: 0, kidI: 0, kidQ: [], tools: {}, toolN: 0, audio: { n: 0, loud: 0, max: 0 }, url: req.url, proto: req.headers['sec-websocket-protocol'] || '', origin: req.headers.origin || '' }; api.conn = c; api.conns++; L('in', 'socket_open', { url: req.url, proto: c.proto });
+    const c = { sock, open: true, ev: 0, turn: 1, vars: {}, name: '', timers: [], speakUntil: 0, loud: 0, quietAt: 0, spoke: 0, kidI: 0, kidQ: [], tools: {}, toolN: 0, audio: { n: 0, loud: 0, max: 0, samples: 0 }, url: req.url, proto: req.headers['sec-websocket-protocol'] || '', origin: req.headers.origin || '' }; api.conn = c; api.conns++; L('in', 'socket_open', { url: req.url, proto: c.proto });
     const send = o => { if (c.open) { try { sock.write(frame(1, JSON.stringify(o))); } catch (e) { } } }, clear = () => { c.timers.forEach(clearTimeout); c.timers = []; };
     /* she speaks: chunks leave faster than real time, like a real TTS stream */
     c.say = (text, o = {}) => new Promise(done => { clear(); const id = ++c.turn, v = voice(text, rate), cs = chunks(v, rate, o.per || opt.per || 9), pace = o.pace ?? opt.pace ?? 70; c.sayId = id; c.speakUntil = Date.now() + 150 + v.ms; L('out', 'say', { text, id, chunks: cs.length, ms: v.ms });
@@ -65,7 +65,7 @@ function start(opt = {}) {
       if (tag === 'NUDGE') return c.say(`Hey${c.name ? ' ' + c.name : ''}? Still there?`); if (tag === 'SAY') return c.say(rest);
       if (tag === 'BYE') { const one = /One true thing[^:]*: (.+?)\.$/.exec(rest); return c.say(`${one ? 'Today ' + one[1] + '! ' : ''}Come back whenever, I'll be here.`); } };
     reader(sock, text => { let m; try { m = JSON.parse(text); } catch (e) { return L('in', 'bad_json'); }
-      if (m.user_audio_chunk !== undefined) { const b = Buffer.from(m.user_audio_chunk, 'base64'); let e = 0; const n = b.length >> 1; for (let i = 0; i < n; i++) { const v = b.readInt16LE(i * 2) / 32768; e += v * v; } const rms = Math.sqrt(e / Math.max(1, n)), now = Date.now(); c.audio.n++; c.audio.max = Math.max(c.audio.max, rms); c.audio.samples = (c.audio.samples || 0) + n;
+      if (m.user_audio_chunk !== undefined) { const b = Buffer.from(m.user_audio_chunk, 'base64'); let e = 0; const n = b.length >> 1; for (let i = 0; i < n; i++) { const v = b.readInt16LE(i * 2) / 32768; e += v * v; } const rms = Math.sqrt(e / Math.max(1, n)), now = Date.now(); c.audio.n++; c.audio.max = Math.max(c.audio.max, rms); c.audio.samples += n;
         if (rms > .05) { c.audio.loud++; c.loud++; c.quietAt = 0; if (c.loud === 2) { c.spoke = now; send({ type: 'vad_score', vad_score_event: { vad_score: .93 } }); L('in', 'kid_speech_start'); if (now < c.speakUntil && opt.bargeIn !== false) c.interrupt(); } }
         else if (c.loud >= 2) { c.quietAt = c.quietAt || now; if (now - c.quietAt > 500) { c.loud = 0; c.quietAt = 0; L('in', 'kid_speech_end'); const kid = c.kidQ.length ? c.kidQ.shift() : (opt.kid || [])[c.kidI++];   /* what the child "said": the test's next line, or the next one of the list */ if (kid !== undefined) { c.transcript(kid); setTimeout(() => reply(kid), opt.think || 0); } } } else c.loud = 0; return; }
       switch (m.type) {
@@ -82,7 +82,7 @@ function start(opt = {}) {
       } }, (code, reason) => { if (c.open || code !== 1006) L('in', 'socket_closed', { code, reason }); c.open = false; clear(); clearInterval(c.ping); });
   });
   api.close = () => new Promise(r => { if (api.conn && api.conn.open) api.conn.drop(); server.close(() => r()); server.closeAllConnections && server.closeAllConnections(); });
-  api.ready = new Promise(r => server.listen(port, '127.0.0.1', r)); api.find = (type, dir) => log.filter(e => e.type === type && (!dir || e.dir === dir));
+  api.ready = new Promise((r, bad) => { server.once('error', bad); server.listen(port, '127.0.0.1', r); }); api.find = (type, dir) => log.filter(e => e.type === type && (!dir || e.dir === dir));
   return api;
 }
 module.exports = { start, voice, chunks };

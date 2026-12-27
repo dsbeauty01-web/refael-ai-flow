@@ -11,7 +11,7 @@ Kid mode is the default: 76 counts a minute, big lift. Pro mode (90 to 110, smal
 Bend the knees, push the floor, the body RISES on the beat. Energy goes up: knees, hips, ribs, shoulders, head.
 The one rule: the lift lands ON the count. Up on the click, never down on it.
 
-## Steps (every step waits for the player; AGAIN shows it again, NEXT moves on; no timer pushes)
+## Steps (every step waits for the player up to 34 s; AGAIN shows it again, NEXT moves on)
 | # | Step | What Nova does | Done means |
 |---|---|---|---|
 | 0 | Intro | Shows the full up-pulse; the player stands (camera learns the player's stillness) | she finished |
@@ -21,18 +21,19 @@ The one rule: the lift lands ON the count. Up on the click, never down on it.
 | 8 | Finish | Earned: gold light and the count of clean lifts. Nothing earned: a kind goodbye | - |
 | later | Pro wave | Locked. The lift travels knees to head. Not judged yet | - |
 
-A step where nothing happens for about 8 s: she shows it again with other words. She never says a negative word.
+A step where nothing happens for about 8 s: she shows it again with other words; at 20 s she helps; at 34 s she moves on. She never says a negative word.
 
-## Judging (phone camera, honest limits)
-One vertical curve per part, measured against the part below, in shoulder widths, with the slow drift removed:
-knees and hips = hips against ankles (the camera cannot tell these two apart); ribs = shoulders against hips (weak, so soft);
-shoulders = shoulders against ears; head = nose against shoulders.
-Once per count the last beat of the curve is checked: is it big enough, and is its TOP near the click?
-- top near the click (kid window: a quarter beat each side) = a lift
-- bottom near the click = "down on the beat": no lift, and a kind fix line
-- the part itself is still but the whole body rises on the beat = soft pass in kid mode, noted, one kind tip
-- also noticed, said once and kindly: pulse stops at the knees (all together), head too hard
-The player's stillness is measured in the intro and sets the "big enough" level. The live curve is drawn small against the beat marks.
+## Judging (phone camera, honest limits) - rewritten 27 Dec 2026, numbers and proof in DETECT.md
+One vertical curve per part, measured against the part below, in shoulder widths:
+knees and hips = hips against the standing foot (the camera cannot tell these two apart; no ankles = plain hip height);
+ribs = shoulders against hips; shoulders = shoulders against ears; head = nose against ears. Wrists are watched only to notice "arms only".
+Each count is read on an even grid (0.7 before the click to 0.3 after): how big the rise is, where its top sits, how clean it is.
+- A lift counts when it is part of a pulse: this count and one or two before rise together on the beat. A clearly big lift counts alone.
+- top near the click (kid window: a quarter beat each side; graded PERFECT, GREAT, GOOD) = a lift
+- bottom near the click = "down on the beat": no lift; after three, one kind fix line in the round
+- the part is still but the whole body rises on the beat = soft pass in kid mode, noted, one kind tip
+The intro (no score) measures the player's own shake and sets the size bar. A steady lateness (slow phone) is learnt, at most about 0.12 s.
+Nobody is stuck: reminder at 8 s, she helps at 20 s, she moves on kindly at 34 s; three rounds in a row with no lift go straight to the dance.
 
 ## Reused from the old Up Groove (dance-project, beta)
 `beta/lib/groove-game.js`: the bounce curve with drift removed over about one beat, and "turning point near the beat" as the test

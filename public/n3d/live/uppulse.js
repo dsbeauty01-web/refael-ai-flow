@@ -459,8 +459,8 @@ export function makeUpPulse(X) {
       wp.setFromMatrixPosition(BONE[bone].matrixWorld); wp.y += up; wp.addScaledVector(s3.copy(cam.position).sub(wp).normalize(), .12);
       const a = st.jam ? 0 : st.amt[p], size = a > .02 ? a * (.10 + .12 * L) : st.done[p] && part.n !== 'alive' && part.n !== 'dance' && part.n !== 'ask' && part.n !== 'done' ? .045 : 0;
       dots.setMatrixAt(i, m4.compose(wp, cq, s3.setScalar(size))); dots.setColorAt(i, col.set(a > .02 ? GOLD : GREEN));
-      const on = cue && a > .5 && cl >= 0;
-      rings.setMatrixAt(i, m4.compose(wp, cq, s3.setScalar(on ? .15 + .30 * cl : 0))); rings.setColorAt(i, col.set(GOLD).multiplyScalar(on ? 1 - .55 * cl : 0));
+      const whole = st.task && st.task.parts === 'all', on = cue && a > .5 && cl >= 0 && (!whole || i === 2);   // whole body: one ring, on the hips (five rings at once are too many)
+      rings.setMatrixAt(i, m4.compose(wp, cq, s3.setScalar(on ? (whole ? 1.5 : 1) * (.15 + .30 * cl) : 0))); rings.setColorAt(i, col.set(GOLD).multiplyScalar(on ? 1 - .55 * cl : 0));
     });
     dots.instanceMatrix.needsUpdate = true; dots.instanceColor.needsUpdate = true; rings.instanceMatrix.needsUpdate = true; rings.instanceColor.needsUpdate = true;
   }
@@ -477,7 +477,7 @@ export function makeUpPulse(X) {
       if (see) {
         let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
         for (const i of [0, 11, 12, 23, 24, 25, 26, 27, 28]) if (i < 25 || vS[i] > .3) { const [x, y] = f(i); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-        y0 -= (y1 - y0) * .16; ts = clamp(Math.min(.62 * h / (y1 - y0), .9 * w / (x1 - x0 + 1)), 1, 2.6); tu = (x0 + x1) / 2 / w; tv = (y0 + y1) / 2 / h - .10 / ts;   // the body sits under the word line
+        y0 -= (y1 - y0) * .16; ts = clamp(Math.min(.62 * h / (y1 - y0), .9 * w / (x1 - x0 + 1)), 1, 2.6); tu = (x0 + x1) / 2 / w; tv = (y0 + y1) / 2 / h - .07 / ts;   // the body sits under the word line
       }
       zm.s += (ts - zm.s) * .06; zm.u += (tu - zm.u) * .06; zm.v += (tv - zm.v) * .06; zs = zm.s;
       const u = clamp(zm.u, .5 / zs, 1 - .5 / zs), v = clamp(zm.v, .5 / zs, 1 - .5 / zs);

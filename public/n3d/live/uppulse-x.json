@@ -33,6 +33,7 @@
   ]
  },
  "uppulse": {
+  "cues": 2,
   "mode": "kid",
   "kid": {
    "tempo": 76,

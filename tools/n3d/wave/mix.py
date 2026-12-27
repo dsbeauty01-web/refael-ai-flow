@@ -14,7 +14,7 @@ for t,n,*g in log:
     elif n=='song-':
         L=t-on[0]; k=(on[1]+np.arange(int(L*SR))/SR-J['off'])%J['len']+J['off']; s=song[np.minimum((k*SR).astype(int),len(song)-1)].copy(); s[-600:]*=np.linspace(1,0,600); add(on[0],s,.75)
     else:
-        if n not in C: C[n]=rd(f'{D}/{VO}/{n}.mp3')
+        if n not in C: C[n]=rd(f'{D}/voice-wave/{n}.mp3' if n.startswith('wd_') else f'{D}/{VO}/{n}.mp3')   # wd_ = the desk-play lines, in their own folder
         add(t,C[n],g[0])
 P=[]
 for x,y in segs:

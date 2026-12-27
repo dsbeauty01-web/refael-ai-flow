@@ -31,7 +31,7 @@ function judge(c, who, r, old) {
   else if (r.at !== 'done') bad.push(`STUCK: not ended after ${r.end} s of play, still in "${r.at}"`);
   if (did === 'well' && !old && !r.win) bad.push('played well but no win');
   if (did === 'well' && kind !== 'robot' && r.seen && r.seen[0] < r.seen[1] * .9) bad.push('test problem: the pretend player was not seen');
-  if (did === 'nothing' && !robotIgnoresStill) { if (r.win) bad.push('WON without playing'); const p = said.filter(n => PRAISE.test(n)); if (p.length) bad.push('untrue praise for a player who did nothing: ' + [...new Set(p)].join(' ')); }
+  if (did === 'nothing' && !robotIgnoresStill) { if (r.win) bad.push('WON without playing'); const p = said.filter(n => PRAISE.test(n) && !(c === 't-freeze' && how === 'bad' && n !== 'held'));   /* the bad Freeze player dances and never stops: praise for the dancing is true, "held" is not */ if (p.length) bad.push('untrue praise for a player who did nothing: ' + [...new Set(p)].join(' ')); }
   if (r.overlaps.length) bad.push('two lines at once: ' + r.overlaps[0] + (r.overlaps.length > 1 ? ` (+${r.overlaps.length - 1} more)` : ''));
   const cov = Object.keys(r.cov).filter(k => !LAYOUT_OK.some(x => x.test(k))); if (cov.length) bad.push('layout: ' + cov.slice(0, 4).map(k => `${k} (at ${r.cov[k][0]} s)`).join(', ') + (cov.length > 4 ? ` (+${cov.length - 4} more)` : ''));
   return bad;

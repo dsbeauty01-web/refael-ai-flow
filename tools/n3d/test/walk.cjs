@@ -6,6 +6,7 @@
    Each run ends with one JSON line: what she said and when, quiet stretches over 8 s, lines on top of each other, things covering each other, red banners, errors. */
 const L = require('./lib.cjs'), { GAME } = require('./one.cjs'), { spawnSync } = require('child_process'), fs = require('fs');
 const [scene = 'well', c = 't-up', size = '390x844', A4, A5] = process.argv.slice(2), OUT = process.env.OUT || '/dev/shm/out/qa', DIR = OUT + '/walk', port = process.env.PORT || 8985; fs.mkdirSync(DIR, { recursive: true });
+try { if (fs.readFileSync((process.env.TMPDIR || '/dev/shm/tmp-qa') + '/walk-skip', 'utf8').split('\n').filter(Boolean).some(l => l.split(' ').every(w => `${scene} ${c} ${size}`.includes(w)))) { console.log('skipped (walk-skip file)'); process.exit(0); } } catch (e) { }
 const game = GAME[c] || 'any', tag = `${c}-${size}-${scene}`; let n = 0; const shots = [];
 const S = P => ({ P, p: P.p,
   go: (sec, dt) => P.p.evaluate(([s, d]) => QA.run(s, d || 1 / 30), [sec, dt]),

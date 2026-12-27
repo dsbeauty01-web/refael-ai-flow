@@ -68,13 +68,16 @@ export async function make(API) {
   function* step() {
     Object.assign(S, { on: true, level: 0, charge: 0, moved: 0, t: 0, idle: 0, result: null, e: 0, helped: 0, reminded: 0 }); seenUp = seenDuck = 0; lean0 = lean1 = 0; stars.forEach(s => s.classList.remove('pop')); res.style.opacity = 0; paint();
     API.P('dance', 1); API.shot = 'dance'; API.play(); API.go(API.mover('groove'), .4); API.smile = .8; API.big('MOVE!', '#ffd23f', 1.4); text('Move your body. Fill the light, 3 stars!', 6); API.fire('step', { id: 'level 1', i: 0, of: N });
-    let said = 0;
+    let said = 0, lastWord = 0, lastLevel = 0, nudges = 0;
     while (S.level < N && S.t < C.max && S.idle < C.moveon) {
       yield .05;
       if (S.idle > C.remind && !S.reminded && !API.talking) { S.reminded = 1; API.fire('miss', { part: 'energy', why: pl.seen ? 'still' : 'gone' }); line(pl.seen ? LN.remind : LN.gone); text(pl.seen ? 'Wiggle, wave, bounce: anything counts!' : 'Come into the picture', 5); }
       if (S.idle > C.help && !S.helped && !API.talking) { S.helped = 1; API.fire('help', {}); line(LN.help); API.go(API.mover('sky'), .4); text('Copy Nova: hands up, side to side!', 6); said = API.clock; }
       if (S.helped && said && API.clock - said > 7) { said = 0; API.go(API.mover(S.level > 1 ? 'big' : S.level ? 'jam' : 'groove'), .5); }
       if (S.idle < 1) S.reminded = 0;                                  // moved again: the next quiet spell gets its own invitation
+      /* QA 27 Dec: a player who moves a little (sitting at a laptop) kept the quiet clock near zero, so she said nothing for up to 75 s. No star and no word from her for C.quiet seconds = she invites again (same true lines, no praise). */
+      if (S.t - lastWord > (C.quiet || 14) && !API.talking) { lastWord = S.t; nudges++; if (nudges % 2) { line(pl.seen ? LN.remind : LN.gone); text(pl.seen ? 'Bigger! Wiggle, wave, bounce: anything counts!' : 'Come into the picture', 5); } else { line(LN.help); API.go(API.mover('sky'), .4); text('Copy Nova: hands up, side to side!', 6); said = API.clock; S.helped = 1; } }
+      if (API.talking || S.level !== lastLevel) { lastWord = S.t; lastLevel = S.level; }
     }
     const win = S.level >= N; S.on = false;
     if (win) {                                   // the win: only a full meter

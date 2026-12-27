@@ -53,6 +53,9 @@ body.door #cbox[data-at=top]{top:calc(max(10px,env(safe-area-inset-top)) + 92px)
  body.door #cbar{left:12px;right:auto;top:calc(max(10px,env(safe-area-inset-top)) + 50px);max-width:26vw}body.door #cbox,body.door #cbox[data-at=top]{top:calc(max(10px,env(safe-area-inset-top)) + 140px);width:min(26vw,320px)}
  body.door.chat #say,body.door.chat #bcap,body.door.chat #dtxt{top:max(14px,env(safe-area-inset-top))}body.door.chat #big{top:10%}
 }
+/* QA 27 Dec: on an upright phone the big words (YOUR TURN, UP!, 1 2 3) were drawn across the badge row; they now start under it. On a wide screen a long line in the bubble ran under the Chat button and the You box; it now wraps between them. */
+@media (max-aspect-ratio:1/1){body.chat:not(.door) #big{top:calc(max(8px,env(safe-area-inset-top)) + 128px)}}
+@media (min-aspect-ratio:1/1){body.chat:not(.door) #say{max-width:min(88vw,calc(100vw - 620px))}}
 @media (prefers-reduced-motion:reduce){#cq.nudge button{animation:none}}`;
 const MIC = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M3 3l18 18"/></svg>';
 const BUB = '<svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H10l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></svg>';

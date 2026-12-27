@@ -14,10 +14,20 @@ const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 export const PARTS = ['knees', 'hips', 'ribs', 'shoulders', 'head'];
 const GOLD = '#ffd23f', GREEN = '#5dff9a', INK = '#34205f';
 
-/* eight curves: 0-4 = each part against the part below it, 5-7 = plain height of hips, shoulders, nose */
+/* nine curves: 0-4 = each part against the part below it, 5-7 = plain height of hips, shoulders, nose,
+   8 = wrists against shoulders (never scored: only to notice "arms only") */
 const REL = { knees: 0, hips: 1, ribs: 2, shoulders: 3, head: 4 };
 const ABS = { knees: 5, hips: 5, ribs: 6, shoulders: 6, head: 7 };
-const FLOOR = [.035, .035, .012, .02, .012, .03, .03, .03];   // smallest size that can count, in shoulder widths
+/* sizes in shoulder widths. FLOOR = the smallest lift that can ever count; CAP = the most the player's own shake can raise it.
+   Measured on the bench (tools/n3d/uppulse/DETECT.md): real tracker shake on a standing body against real small lifts. */
+const FLOOR = [.022, .022, .011, .016, .011, .020, .020, .020, 1];
+const CAP = [.07, .07, .03, .045, .03, .06, .06, .06, 1];
+const USUAL = [.040, .040, .017, .030, .023, .032, .040, .037, 1];           // the usual shake level at 2.3 m (bench), used when the intro could not measure it
+const RULE = { a0: .6, a1: 2.5, a2: 1.3, w2: 55, a3: 1.0, w3: 45 };            // sizes are times the player's own level; w = degrees of a count
+const PUR = .5, COH = 100, ARMS = .45;     // how much of a count must be one clean rise and fall; most a lift may jump against the count before (degrees); "big arm swing"
+const NG = 16, U0 = -.7;                    // a count is read on 16 even points, from 0.7 before it to 0.3 after it
+const UG = Array.from({ length: NG }, (_, j) => U0 + (j + .5) / NG), CG = UG.map(u => Math.cos(TAU * u)), SG = UG.map(u => Math.sin(TAU * u));
+const dph = (a, b) => ((a - b + 540) % 360) - 180;
 
 /* the lift: 0..1, its top exactly on every whole count */
 export const lift = b => Math.pow(.5 + .5 * Math.cos(TAU * b), 1.5);
@@ -28,29 +38,32 @@ export function bodyY(l) {
   return { ank: -3.6, knee: (hip - 3.6) / 2, hip, sh: chest + .13 * l.shoulders, ear: chest + .85, nose: chest + .95 + .07 * l.head };
 }
 export function signals(y) {
-  const leg = y.ank == null ? y.hip : y.hip - y.ank;
-  return [leg, leg, y.sh - y.hip, y.sh - y.ear, y.nose - y.ear, y.hip, y.sh, y.nose];
+  const leg = y.ank == null ? NaN : y.hip - y.ank;                       // no ankles in the picture: the count falls back to plain hip height
+  return [leg, leg, y.sh - y.hip, y.sh - y.ear, y.nose - y.ear, y.hip, y.sh, y.nose, y.wr == null ? NaN : y.wr - y.sh];
 }
 
 export function makeUpPulse(X) {
   const { B: BONE, MV, hip, turn, scene, cam, pl, part, P, say, snd, burst, go, $, CFG, dance, blend, blendArms } = X;
   const W = CFG.uppulse, BOT = Q.get('wb') || 'good', KID = (W.mode || 'kid') === 'kid';
   const M = W[KID ? 'kid' : 'pro'], CT = 60 / M.tempo, SIZE = M.size;            // seconds per count, how big she moves
-  const WIN = M.window * 360, DOWN = 115, LATB = (W.latency ?? .06) / CT;        // degrees of a count; camera lateness in counts
+  const WIN = M.window * 360, DOWN = 110, LATB = (W.latency ?? .1) / CT;         // degrees of a count; camera lateness in counts
+  const HELP = W.help || [20, 34], HELP2 = W.help2 || [12, 24];           // seconds into a round: she helps, then moves on kindly (shorter once two rounds went by without a lift)
+  const LAG = W.lag || [-10, 55];                                         // how far the player's own steady lateness may shift the count (degrees): a slow phone, never a wrong lift
   const WAIT = W.wait || [8, 12, 16, 20];
   const FIXGAP = [6, 12, 18, 26];                                         // seconds between kind fix lines: rarer every time, never nagging
 
   const st = {
     amt: Object.fromEntries(PARTS.map(p => [p, 0])), amtT: Object.fromEntries(PARTS.map(p => [p, 0])),
     done: {}, task: null, taskT: 0, n: 0, need: 4, total: 0, downs: 0, downRun: 0, flags: {}, flash: -9,
-    skip: false, again: false, cnt: 0, click: false, calib: false, t0: 0, picks: [], away: 0, seen: [], jam: null, row: 0
+    skip: false, again: false, cnt: 0, click: false, calib: false, t0: 0, picks: [], away: 0, seen: [], jam: null, row: 0,
+    off: 0, help: false, from: -1e9, grade: '', movedRow: 0, empty: 0, near: -9
   };
-  const shrug = [0, 0], thr = FLOOR.slice(), noise = new Array(8).fill(0), XA = V(1, 0, 0);
-  let buf = [], lastK = -1, lastTick = -1, marks = [], seenY = null, ySm = null, swS = 0, lastF = null;
+  const shrug = [0, 0], thr = USUAL.slice(), XA = V(1, 0, 0), vS = new Float32Array(33);
+  let buf = [], lastK = -1, lastTick = -1, marks = [], seenY = null, swS = 0, lastF = null, means = null, ankOn = false, cal = [], phs = [];
 
   /* ---------- the beat: her own clock while she teaches, the music's clock when it plays ---------- */
   const beatNow = () => X.song() ? X.beat() : (X.clock - st.t0) / CT;
-  function restartBeat() { st.t0 = X.clock; lastK = lastTick = -1; buf = []; marks = []; }
+  function restartBeat() { st.t0 = X.clock; lastK = lastTick = -1; buf = []; marks = []; lastF = means = null; }
 
   /* ---------- Nova: each part moves alone, the rest of her stays quiet ---------- */
   function novaPose() {
@@ -76,68 +89,131 @@ export function makeUpPulse(X) {
   }
   function demo(parts) { for (const p of PARTS) st.amtT[p] = parts && (parts === 'all' || parts.includes(p)) ? 1 : 0; }
 
-  /* ---------- the player: heights -> eight curves, kept with their beat position ---------- */
+  /* ---------- the player: heights -> nine curves, kept with their beat position ---------- */
   function feed(y) {
-    seenY = y; const s = signals(y);
-    ySm = ySm ? ySm.map((v, i) => v + (s[i] - v) * .6) : s;
-    buf.push({ t: X.clock, b: beatNow() - LATB, v: ySm.slice() });
+    seenY = y;
+    buf.push({ t: X.clock, b: beatNow() - LATB, v: signals(y) });
     while (buf.length && buf[0].t < X.clock - 6) buf.shift();
   }
-  /* the phone camera (MediaPipe points) */
+  /* the phone camera (MediaPipe points). A point counts when the tracker has been sure of it for a moment (smoothed, at least .5):
+     one unsure picture does not blink the player away, a hidden part is never guessed. */
   function camIn(k, sw) {
     swS = swS ? swS + (sw - swS) * .05 : sw;                            // a steady ruler: shoulder width, slow
-    const ok = i => k[i].visibility > .45, mid = (i, j) => -(k[i].y + k[j].y) / 2 / swS;
+    for (const i of [0, 7, 8, 11, 12, 15, 16, 23, 24, 25, 26, 27, 28]) { const v = k[i].visibility ?? 1; vS[i] = vS[i] ? vS[i] + (v - vS[i]) * .3 : v; }
+    const ok = (i, lim = .5) => vS[i] >= lim, mid = (i, j) => -(k[i].y + k[j].y) / 2 / swS;
     if (!ok(0) || !ok(23) || !ok(24)) { seenY = null; return; }
+    ankOn = ok(27, ankOn ? .45 : .55) && ok(28, ankOn ? .45 : .55);     // ankles come and go slowly, not picture by picture
     feed({
-      ank: ok(27) && ok(28) ? mid(27, 28) : null, knee: ok(25) && ok(26) ? mid(25, 26) : null, hip: mid(23, 24), sh: mid(11, 12),
-      ear: ok(7) && ok(8) ? mid(7, 8) : -k[0].y / swS - .1, nose: -k[0].y / swS
+      ank: ankOn ? -Math.max(k[27].y, k[28].y) / swS : null,            // the foot that stands (the lower one): marching in place is not a lift
+      knee: ok(25) && ok(26) ? mid(25, 26) : null, hip: mid(23, 24), sh: mid(11, 12),
+      ear: ok(7) && ok(8) ? mid(7, 8) : -k[0].y / swS - .1, nose: -k[0].y / swS, wr: ok(15, .6) && ok(16, .6) ? mid(15, 16) : null
     });
   }
-  /* one count of every curve: how big, and where its top sits against the count (0 = on it, 180 = upside down) */
+  /* one count of every curve, read on an even grid (so 10 pictures a second or a few lost ones judge like 30):
+     how big the rise is, where its top sits against the count (0 = on it, + = late, 180 = upside down),
+     and how much of the movement is one clean rise and fall (shake and half or double speed are not). */
   function cycle(k) {
-    const S = buf.filter(s => s.b >= k - .5 && s.b < k + .5), n = S.length;
-    if (n < 6) return null;
-    return FLOOR.map((_, i) => {
-      const a = S[0].v[i], z = S[n - 1].v[i]; let c = 0, s = 0;
-      for (let j = 0; j < n; j++) {
-        const x = S[j].v[i] - (a + (z - a) * j / (n - 1));              // drift out
-        c += x * Math.cos(TAU * (S[j].b - k)); s += x * Math.sin(TAU * (S[j].b - k));
+    const a = k + U0, z = a + 1, S = buf.filter(s => s.b >= a - .3 && s.b <= z + .02); let n = 0, gap = 0, last = a;
+    for (const s of S) if (s.b >= a) { n++; gap = Math.max(gap, s.b - last); last = s.b; }
+    gap = Math.max(gap, z - last);
+    if (n < 4 || gap > .42 || S[0].b > a + .2) return null;                  // too few pictures of this count to say anything
+    const legs = !S.some(s => isNaN(s.v[0])), arms = !S.some(s => isNaN(s.v[8])), x = new Array(NG), mean = new Array(9);
+    const prev = means && means.k === k - 1 ? means.m : null;
+    const F = FLOOR.map((_, i) => {
+      const src = i < 2 && !legs ? 5 : i; if (i === 8 && !arms) return { amp: 0, ph: 0, pur: 0 };
+      let j = 0, m = 0;
+      for (let g = 0; g < NG; g++) {                                    // even grid, straight lines between the pictures
+        const b = k + UG[g]; while (j < S.length - 2 && S[j + 1].b < b) j++;
+        const A = S[j], B = S[Math.min(S.length - 1, j + 1)], f = B.b > A.b ? clamp((b - A.b) / (B.b - A.b)) : 0;
+        m += x[g] = A.v[src] + (B.v[src] - A.v[src]) * f;
       }
-      return { amp: 2 * Math.hypot(c, s) / n, ph: Math.atan2(s, c) * 180 / PI };
+      m /= NG; mean[i] = m;
+      /* slow drift out: this count's middle against the count before (a whole rise and fall cancels itself in both) */
+      const slope = prev && prev[i] != null && (i > 1 || legs === means.legs) ? m - prev[i] : (x[NG - 1] + x[NG - 2] - x[0] - x[1]) / 2 / (1 - 2 / NG);
+      let c = 0, s = 0, tot = 0;
+      for (let g = 0; g < NG; g++) { x[g] -= m + slope * (UG[g] - U0 - .5); c += x[g] * CG[g]; s += x[g] * SG[g]; }
+      c *= 2 / NG; s *= 2 / NG;
+      for (let g = 0; g < NG; g++) { const r = x[g] - c * CG[g] - s * SG[g]; tot += r * r; }
+      const pf = (c * c + s * s) / 2;
+      return { amp: Math.hypot(c, s), ph: Math.atan2(s, c) * 180 / PI, pur: pf / (pf + tot / NG + 1e-12) };
     });
+    means = { k, m: mean, legs }; F.k = k; F.legs = legs;
+    return F;
   }
-  /* did the asked parts rise on this count? */
-  function verdict(parts, F) {
-    const on = i => F[i].amp >= thr[i] && Math.abs(F[i].ph) <= WIN, off = i => F[i].amp >= thr[i] && Math.abs(F[i].ph) >= DOWN;
-    const r = { good: true, down: false, whole: false, soft: false, kneesOnly: false, amp: 0, ph: 0 };
-    { const i = parts === 'all' ? 5 : F[REL[parts[0]]].amp >= thr[REL[parts[0]]] ? REL[parts[0]] : ABS[parts[0]]; r.amp = F[i].amp / thr[i]; r.ph = F[i].ph; }
+  /* did the asked parts rise on this count? One count alone is not enough to tell a small child's lift from a standing body on a shaky tracker
+     (measured: both are about .03 to .06 shoulder widths at 2 to 3 m). So a lift counts when it is part of a PULSE: this count and the one or two
+     before it rise together on the beat (added up as arrows, shake points every way and cancels; a real pulse adds up). A clearly big lift counts alone.
+     Size is forgiving (the player's own shake sets it), timing is not. P0, P1 = the one and two counts before. */
+  const cs = f => [f.amp * Math.cos(f.ph * PI / 180), f.amp * Math.sin(f.ph * PI / 180)], deg = (s, c) => Math.atan2(s, c) * 180 / PI;
+  function pulse(i, F, P0, P1, turn = 0) {                              // 0 = nothing, 1 = a small rise on the count (not yet a pulse), 2 = counts. turn 180 = the same test for "down on the count"
+    const f = F[i], t = thr[i] * (st.help ? .8 : 1), o = st.off + turn;
+    if (f.pur < PUR || f.amp < RULE.a0 * t || Math.abs(dph(f.ph, o)) > WIN) return 0;
+    if (f.amp >= RULE.a1 * t && (!P0 || P0[i].amp < t || Math.abs(dph(f.ph, P0[i].ph)) <= COH)) return 2;
+    if (!P0) return 1;
+    let [c, s] = cs(f); { const [c0, s0] = cs(P0[i]); c += c0; s += s0; }
+    if (Math.hypot(c, s) / 2 >= RULE.a2 * t && Math.abs(dph(deg(s, c), o)) <= RULE.w2) return 2;
+    if (!P1) return 1;
+    { const [c1, s1] = cs(P1[i]); c += c1; s += s1; }
+    return Math.hypot(c, s) / 3 >= RULE.a3 * t && Math.abs(dph(deg(s, c), o)) <= RULE.w3 ? 2 : 1;
+  }
+  function verdict(parts, F, P0, P1) {
+    const lv = i => pulse(i, F, P0, P1), on = i => lv(i) === 2, off = i => pulse(i, F, P0, P1, 180) === 2;
+    const armsOnly = F[8].amp >= ARMS && !lv(5);                         // fists pump, the body stays: not a lift of the chest or the shoulders
+    const r = { good: true, down: false, whole: false, soft: false, kneesOnly: false, near: false, amp: 0, ph: 0, i: 5, grade: 'ok' };
     if (parts === 'all') {                                              // whole body: hips and shoulders both rise
-      r.good = on(5) && on(6); r.down = !r.good && (off(5) || off(6));
+      r.good = on(5) && on(6); r.down = !r.good && (off(5) || off(6)); r.near = lv(5) > 0 && lv(6) > 0;
       r.kneesOnly = r.good && F[2].amp < thr[2] && F[3].amp < thr[3];   // nothing extra in the chest
-      return r;
+    } else {
+      r.i = lv(REL[parts[0]]) >= lv(ABS[parts[0]]) ? REL[parts[0]] : ABS[parts[0]]; r.near = true;
+      for (const p of parts) {
+        const up = p === 'ribs' || p === 'shoulders', gate = armsOnly && up, rl = !gate && on(REL[p]), ab = !gate && on(ABS[p]), ok = rl || KID && ab;
+        if (!ok) r.good = false;
+        if (gate || !(lv(REL[p]) || KID && lv(ABS[p]))) r.near = false;
+        if (!ok && (off(REL[p]) || off(ABS[p]))) r.down = true;
+        if (!rl && ab && REL[p] > 1) r.whole = true;                    // the part stayed, the whole body bounced
+      }
+      if (parts.includes('head') && F[4].amp > (W.headMax || .11)) r.soft = true;
     }
-    for (const p of parts) {
-      const rel = on(REL[p]), abs = on(ABS[p]), ok = rel || KID && abs;
-      if (!ok) r.good = false;
-      if (!ok && (off(REL[p]) || off(ABS[p]))) r.down = true;
-      if (!rel && abs && REL[p] > 1) r.whole = true;                    // the part stayed, the whole body bounced
-    }
-    if (parts.includes('head') && F[4].amp > (W.headMax || .11)) r.soft = true;
+    r.amp = F[r.i].amp / thr[r.i]; r.ph = dph(F[r.i].ph, st.off); r.str = F[r.i].amp >= thr[r.i] && F[r.i].pur >= PUR;
+    const d = Math.abs(r.ph); r.grade = d <= WIN * .36 ? 'perfect' : d <= WIN * .68 ? 'good' : 'ok';   // graded windows: at 76 a minute about .06 s, .12 s, .17 s each side
     return r;
   }
+  /* the player's own steady lateness (a slow phone shows every lift late by the same bit): learnt from clear lifts only when they agree with each other,
+     and only inside LAG, so "down on the count" or another tempo can never be shifted into a pass */
+  function lag(F, i) {
+    phs.push(F[i].ph); if (phs.length > 8) phs.shift(); if (phs.length < 4) return;
+    let c = 0, s = 0; for (const p of phs) { c += Math.cos(p * PI / 180); s += Math.sin(p * PI / 180); }
+    const R = Math.hypot(c, s) / phs.length, mean = Math.atan2(s, c) * 180 / PI;
+    if (R >= .7 && mean > -60 && mean < 100) st.off += (clamp(mean, LAG[0], LAG[1]) - st.off) * .4;
+  }
+  /* the no-score window (her intro): how big is this player's own shake on every curve? (the middle value of the counts, times noiseK.)
+     A player who already bounces on the beat in the intro tells nothing about shake: the usual values are kept. */
+  function calibrate() {
+    let c = 0, s = 0; for (const F of cal) { c += Math.cos(F[5].ph * PI / 180); s += Math.sin(F[5].ph * PI / 180); }
+    const dancing = cal.length >= 6 && Math.hypot(c, s) / cal.length > .6, md = i => cal.map(F => F[i].amp).sort((a, b) => a - b)[cal.length >> 1];
+    FLOOR.forEach((f, i) => { thr[i] = cal.length >= 4 && !dancing ? clamp(md(i) * (W.noiseK || 1.6), f, CAP[i]) : USUAL[i]; });
+    window.CALIB = thr.slice(0, 8).map(x => +x.toFixed(3)); if (dancing) window.CALIB.push('usual'); cal = [];
+  }
   function onCount(k) {
-    const F = cycle(k); if (!F) return;
-    if (st.calib) { F.forEach((f, i) => noise[i] = Math.max(noise[i], f.amp)); return; }
-    if (!st.task || !pl.seen || !seenY) return;
-    const v = verdict(st.task.parts, F); marks.push({ b: k, good: v.good, down: v.down }); if (marks.length > 12) marks.shift();
-    (window.COUNTS = window.COUNTS || []).push((v.good ? 'G' : v.down ? 'D' : '.') + (v.whole ? 'w' : ''));
+    const F = cycle(k), P0 = lastF && lastF.k === k - 1 ? lastF : null, P1 = P0 && P0.p && P0.p.k === k - 2 ? P0.p : null; if (!F) return; F.p = P0; if (P0) P0.p = null; lastF = F;
+    if (window.DETLOG) window.DETLOG.push([k, st.calib ? 'calib' : st.task ? (st.task.parts === 'all' ? 'all' : st.task.parts.join('+')) + (st.help ? '!' : '') : '-', F.legs ? 1 : 0, ...F.flatMap(f => [+f.amp.toFixed(4), Math.round(f.ph), +f.pur.toFixed(2)])]);
+    if (st.calib) { cal.push(F); return; }
+    if (!st.task || !pl.seen || !seenY || k < st.from) return;
+    const v = verdict(st.task.parts, F, P0, P1), part = st.task.parts === 'all' ? 'hips' : st.task.parts[0];
+    if (v.str) lag(F, v.i);
+    marks.push({ b: k, good: v.good, down: v.down, near: v.near }); if (marks.length > 12) marks.shift();
+    (window.COUNTS = window.COUNTS || []).push((v.good ? 'G' : v.down ? 'D' : v.near ? ',' : '.') + (v.whole ? 'w' : ''));
     if (st.jam) jamCount(v);
     st.seen.push([v.good, v.amp, v.ph]);
     if (v.good) {
-      st.n++; st.total++; st.downRun = 0; st.flash = X.clock; st.tGood = X.clock; snd('win', .22);
+      st.n++; st.total++; st.downRun = 0; st.empty = 0; st.flash = X.clock; st.tGood = X.clock; st.grade = v.grade; snd('win', v.grade === 'perfect' ? .3 : v.grade === 'good' ? .22 : .15);
       for (const f of ['whole', 'soft', 'kneesOnly']) if (v[f]) st.flags[f] = (st.flags[f] || 0) + 1;
-      st.row++; X.fire('lift', { part: st.task.parts === 'all' ? 'hips' : st.task.parts[0], grade: Math.abs(v.ph) <= WIN * .5 ? 'perfect' : 'good', n: st.n }); X.fire('streak', { n: st.row });   // events for add-ons (live/mods/README.md)
-    } else { if (st.row) X.fire('streak', { n: 0 }); st.row = 0; if (v.down) { st.downRun++; st.downs++; X.fire('miss', { part: st.task.parts === 'all' ? 'hips' : st.task.parts[0], why: 'down' }); } }
+      st.row++; X.fire('lift', { part, grade: v.grade, n: st.n }); X.fire('streak', { n: st.row });   // events for add-ons (live/mods/README.md)
+    } else {
+      if (st.row) X.fire('streak', { n: 0 }); st.row = 0; if (v.near) st.near = X.clock;
+      if (v.down) { st.downRun++; st.downs++; X.fire('miss', { part, why: 'down' }); } else st.downRun = Math.max(0, st.downRun - 1);
+      if (++st.empty % 4 === 0 && st.n > 0 && st.n < st.need) st.n--;   // only a living pulse fills the row: after four counts with no lift one light goes out again (nothing is said)
+    }
   }
 
   /* ---------- robots for the tests: good, reversed (down on the count), whole (only bounces), slow, still, next ---------- */
@@ -276,9 +352,7 @@ export function makeUpPulse(X) {
   function* intro() {
     restartBeat(); st.click = true; st.calib = true; X.shot = 'teach'; [X.nX, X.nZ] = W.nova || [0, 0]; $('you').classList.add('ubig'); go(novaPose, .5); demo('all'); P('show');
     yield say('u_what') + .3; yield (8 - (beatNow() % 1)) * CT;
-    st.calib = false; demo(null);
-    noise.forEach((n, i) => thr[i] = clamp(n * 3, FLOOR[i], FLOOR[i] * 2.5));
-    window.CALIB = thr.map(x => +x.toFixed(3));
+    st.calib = false; demo(null); calibrate();
   }
   function* finish() {
     P('ask'); st.click = false; st.cnt = 0; demo(null); ui.hidden = true; X.shot = 'alive';
@@ -423,8 +497,8 @@ export function makeUpPulse(X) {
     shrug, head: 0, hold: 0, st, step, drawYou, cam: camIn, robotY, lift, get clock() { return X.clock; }, get beat() { return beatNow(); },
     next() { st.skip = true; }, more() { st.again = true; },
     reset() {
-      Object.assign(st, { done: {}, task: null, n: 0, total: 0, downs: 0, downRun: 0, flags: {}, skip: false, again: false, cnt: 0, click: false, calib: false, picks: [], away: 0, seen: [], jam: null, row: 0 });
-      X.useSong(null); demo(null); restartBeat(); noise.fill(0); FLOOR.forEach((f, i) => thr[i] = f); ySm = seenY = lastF = null;
+      Object.assign(st, { done: {}, task: null, n: 0, total: 0, downs: 0, downRun: 0, flags: {}, skip: false, again: false, cnt: 0, click: false, calib: false, picks: [], away: 0, seen: [], jam: null, row: 0, off: 0, help: false, from: -1e9, grade: '', movedRow: 0, empty: 0, near: -9 });
+      X.useSong(null); demo(null); restartBeat(); USUAL.forEach((f, i) => thr[i] = f); seenY = lastF = means = null; cal = []; phs = []; vS.fill(0); swS = 0; ankOn = false;
       ui.hidden = pick.hidden = later.hidden = true; $('you').classList.remove('ubig', 'uhide'); $('you').style.boxShadow = '';
       window.STEPS = []; window.NOTES = []; delete window.JAM; window.COUNTS = []; delete window.UP;
       for (const k in turnOf) delete turnOf[k]; for (const k in said) delete said[k];
@@ -432,9 +506,9 @@ export function makeUpPulse(X) {
     input() { if (pl.src === 'bot') botIn(); },
     before(dt) {
       for (const p of PARTS) st.amt[p] = ez(st.amt[p], st.amtT[p], 7, dt);
-      const b = beatNow(), kt = Math.floor(b + .02), kc = Math.floor(b - LATB - .5);
+      const b = beatNow(), kt = Math.floor(b + .02), kc = Math.floor(b - LATB - 1 - U0);
       if (kt !== lastTick) { lastTick = kt; if (st.click) { st.cnt = ((kt % 8) + 8) % 8 + 1; snd('tick', X.song() ? .3 : .5); } else st.cnt = 0; }
-      if (kc !== lastK) { lastK = kc; lastF = cycle(kc) || lastF; onCount(kc); }
+      if (kc !== lastK) { lastK = kc; onCount(kc); }
     },
     after() { lights(); counts(); }
   };

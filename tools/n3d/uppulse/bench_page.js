@@ -12,7 +12,7 @@ window.makeBench = (spec, DATA) => {
   const gauss = () => { let u = 0; for (let i = 0; i < 6; i++) u += rnd(); return (u - 3) / .7071; };
   const o = Object.assign({
     src: 'model', film: 'sway', view: 'mid', parts: 'asked', tempo: 1, phase: 0, bias: .03, sd: .07, amp: 1, vary: .22, skip: .06, leak: .25,
-    react: 1.2, lat: .10, drop: 0, jit: 0, vis: null, intro: 'still', shape: 1.2, pickAfter: 1.6, patience: 30, picks: ['ribs', 'shoulders']
+    react: 1.2, lat: .10, drop: 0, jit: 0, vis: null, intro: 'still', shape: 1.2, pickAfter: 1.6, patience: 50, picks: ['ribs', 'shoulders']
   }, spec);
 
   /* ---- a film's points: 33 points a picture, x y visibility ---- */

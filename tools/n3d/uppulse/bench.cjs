@@ -67,12 +67,12 @@ async function run(pl, shots) {
   await p.waitForFunction('window.ready', null, { timeout: 120000 });
   await p.addStyleTag({ content: '*{transition:none!important}' });
   await p.addScriptTag({ path: path.join(HERE, 'bench_page.js') });
-  const s = pl.spec, need = [...new Set([`${s.film || 'sway'}-${s.view || 'mid'}`, `sway-${s.view || 'mid'}`])], data = {};
+  const s = { ...pl.spec, detlog: !!process.env.DET }, need = [...new Set([`${s.film || 'sway'}-${s.view || 'mid'}`, `sway-${s.view || 'mid'}`])], data = {};
   for (const n of need) data[n] = JSON.parse(fs.readFileSync(path.join(LM, n + '.json'), 'utf8'));
   await p.evaluate('begin(false)'); await p.waitForTimeout(300);
   await p.evaluate(([spec, data, cap]) => {
     const B = window.BP = makeBench(spec, data); __n.fake(B.video, B.landmarker);
-    const R0 = __n.renderer.render, dt = 1 / (spec.fps || 30); window.TT = 0; window.EV = [];
+    const R0 = __n.renderer.render, dt = 1 / (spec.fps || 30); window.TT = 0; window.EV = []; if (spec.detlog) window.DETLOG = [];
     for (const n of ['lift', 'miss', 'streak', 'step', 'stepdone', 'win']) __n.api.on(n, d => EV.push([+TT.toFixed(2), n, d]));
     window.runTo = to => { __n.renderer.render = () => { }; while (TT < to && P.n !== 'done' && TT < cap) { step(dt); TT += dt; B.tick(); } __n.renderer.render = R0; return P.n === 'done' || TT >= cap; };
   }, [s, data, CAP]);
@@ -83,7 +83,7 @@ async function run(pl, shots) {
   }
   const r = await p.evaluate(() => ({
     end: +TT.toFixed(1), at: P.n, UP: window.UP || null, steps: window.STEPS || [], counts: (window.COUNTS || []).join(''), notes: window.NOTES || [], calib: window.CALIB || null,
-    stuck: BP.stuck, info: BP.info, calls: BP.calls, blank: BP.blank, ev: EV.reduce((a, e) => (a[e[1]] = (a[e[1]] || 0) + 1, a), {}), det: window.DET || null
+    stuck: BP.stuck, info: BP.info, calls: BP.calls, blank: BP.blank, ev: EV.reduce((a, e) => (a[e[1]] = (a[e[1]] || 0) + 1, a), {}), det: window.DETLOG || null
   }));
   r_ = r; r_.errs = errs;
   } finally { await b.close().catch(() => { }); }
@@ -107,7 +107,7 @@ function table(rows) {
   for (const r of rows) {
     const k = r.kind === 'no' ? 'no' : 'yes'; if (k !== last) head(last = k);
     const endAt = (r.done ? Math.round(r.end) + ' s' : 'NOT finished (' + Math.round(r.end) + ' s)') + (r.stuck ? `, a grown-up pressed NEXT ${r.stuck}x` : '') + (r.errs ? ' PAGE ERROR' : '');
-    if (k === 'no') L.push(`| ${r.name} | ${r.lifts} | ${r.pass} of ${r.of} | ${r.per100} | ${r.moved + r.helped} | ${endAt} |`);
+    if (k === 'no') L.push(`| ${r.name} | ${r.lifts} | ${r.pass + r.helped} of ${r.of} | ${r.per100} | ${r.moved} | ${endAt} |`);
     else L.push(`| ${r.name}${r.kind === 'soft' ? ' (soft pass by design)' : ''} | ${r.lifts} | ${r.pass} of ${r.of} | ${r.helped} / ${r.moved} | ${r.typ ?? '-'}, ${r.longest || '-'} | ${endAt} |`);
   }
   return L.join('\n');
@@ -122,7 +122,7 @@ function table(rows) {
     for (let n = 0; n < 3 && !r; n++) r = await run(pl, SHOTS).catch(e => (console.log('   run broke, again:', e.message.slice(0, 80)), null));   // the browser can be killed when memory is short
     if (!r) continue; raw[pl.name] = r; const s = sum(pl, r); rows.push(s);
     console.log(`${s.kind.padEnd(4)} ${s.name.padEnd(44)} lifts ${String(s.lifts).padStart(3)} pass ${s.pass}/${s.of} help ${s.helped} moved ${s.moved} typ ${s.typ ?? '-'} long ${s.longest} G% ${s.per100} end ${s.end}${s.done ? '' : ' NOT-DONE'} stuck ${s.stuck} jam ${s.jam} ${s.errs ? 'ERR ' + r.errs[0] : ''} [${((Date.now() - t0) / 1000).toFixed(1)}s]`);
-    if (process.env.V) console.log('   ', r.steps.map(x => x.join(' ')).join(' | '), '\n   ', r.counts, '\n   ', JSON.stringify(r.calib), r.notes.join(','), JSON.stringify(r.info), JSON.stringify(r.ev), r.det ? JSON.stringify(r.det) : '');
+    if (process.env.V) console.log('   ', r.steps.map(x => x.join(' ')).join(' | '), '\n   ', r.counts, '\n   ', JSON.stringify(r.calib), r.notes.join(','), JSON.stringify(r.info), JSON.stringify(r.ev), '');
   }
   if (JSON_OUT) fs.writeFileSync(JSON_OUT, JSON.stringify({ label: LABEL, cfg: CFG, rows, raw }));
   const md = table(rows); if (MD_OUT) fs.writeFileSync(MD_OUT, md + '\n'); else console.log(md);

@@ -10,7 +10,8 @@ export async function make(API) {
   const O = { lamp: [[1, .98, .94], [1.7, 1.45, 1.2], [.5, .72, .56], [.58, .55, .42]],   /* her answer to: main lamp, front fill, pink back lamp, blue back lamp */
     wrap: .32,                /* how far light wraps round her (0 = hard) */
     edge: [1, .95, .88, .5],  /* light edge: colour and strength */
-    sat: 1.05, tint: 1.14, env: .45, eye: .42, faceShadow: false,
+    sat: 1.05, tint: 1.14, env: .45, eye: .42,
+    shadow: 'none',           /* shadows she takes from herself: 'all' as before, 'body' (face clean), 'none' */
     eyes: [.8057, 0, 1, .2563], /* where the eyeballs sit in her colour picture (u0, v0, u1, v1), nova3.glb */
     smirk: .16, jump: 1,
     gaze: [0, 0, 0],           /* her eyes came a little crossed: turn for her left eye, her right eye (+ = to her left), and up for both */
@@ -42,8 +43,8 @@ export async function make(API) {
         .replace('#include <opaque_fragment>', 'outgoingLight = mix(vec3(dot(outgoingLight, vec3(.299, .587, .114))), outgoingLight, uLook.y);\n#include <opaque_fragment>'); };
     m.customProgramCacheKey = () => 'look-1' + (prev ? prev.toString().length : 0); m.needsUpdate = true;
   }
-  /* the face takes no cast shadow (cap and hair made grey patches on it); the body keeps its own */
-  if (!O.faceShadow) for (const o of meshes) if (o.morphTargetDictionary) { const r0 = o.receiveShadow; o.receiveShadow = false; undo.push(() => { o.receiveShadow = r0; }); }
+  /* cap and hair threw grey patches on her face, and a clean face next to a shadowed neck showed a line: by default she takes no shadow from herself (she still throws hers on the floor) */
+  if (O.shadow !== 'all') for (const o of meshes) if (O.shadow === 'none' || o.morphTargetDictionary) { const r0 = o.receiveShadow; o.receiveShadow = false; undo.push(() => { o.receiveShadow = r0; }); }
   /* if a phone cannot build the changed material: say so in red and give her first look back */
   const d0 = renderer.debug.onShaderError; let bad = false; renderer.debug.onShaderError = (...a) => { if (!bad) { bad = true; banner('LOOK add-on: this phone could not build her new material. She is shown as she came.'); undo.forEach(f => f()); } else if (d0) d0(...a); };
 

@@ -21,7 +21,7 @@ const [out, cfg, beat = '3.4', mv = 'hype', what = 'full,face,hello,side'] = pro
     await p.evaluate(() => { __n.MV.idle = window.ID0; __n.api.smile = .7; window.__shot = [10, 600, 560, 310]; }); for (let i = 0; i < 70; i++) await p.evaluate('step(1/25)');
     if (W.includes('hello')) await shot('hello');
     await p.setViewportSize({ width: 450, height: 450 }); await p.evaluate(() => dispatchEvent(new Event('resize')));
-    if (W.includes('face')) { RE = 'step(1/25);faceCam(0,.03,.95,22,.085)'; await p.evaluate(RE); await shot('face'); }
+    if (W.includes('face')) { RE = 'step(1/25);faceCam(' + (process.env.FACE || '0,.03,.95,22,.085') + ')'; await p.evaluate(RE); await shot('face'); }
     if (W.includes('side')) { RE = 'step(1/25);faceCam(.5,.05,.8,22,.085)'; await p.evaluate(RE); await shot('side'); }
     if (W.includes('talk')) { await p.evaluate(() => { __n.api.setMouth([[0, 'D']], 5); for (let i = 0; i < 6; i++) step(1 / 25); }); RE = 'step(1/25);faceCam(0,.03,.95,22,.085)'; await p.evaluate(RE); await shot('talk'); }
     if (W.includes('joy')) { await p.evaluate(() => { __n.api.setMouth(null); __n.api.smile = 1; __n.fire('lift', { part: 'knees', grade: 'perfect', n: 1 }); for (let i = 0; i < 8; i++) step(1 / 25); }); RE = 'step(1/25);faceCam(0,.03,.95,22,.085)'; await p.evaluate(RE); await shot('joy'); }

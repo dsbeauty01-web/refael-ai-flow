@@ -51,7 +51,7 @@ body.door #bb{left:10px;bottom:auto;top:calc(max(10px,env(safe-area-inset-top)) 
  #dpan{left:auto;right:22px;top:50%;bottom:auto;transform:translateY(-50%);width:min(36vw,400px);padding:18px;border-radius:26px;background:#2a1b52d9}#dpan[data-on="0"]{transform:translateY(-46%)}
  #dgames{grid-template-columns:1fr}#dgames button{min-height:64px}#dpan h2{font-size:22px}
  #dheard{left:auto;right:22px;transform:none;bottom:22px;max-width:min(36vw,400px)}
- body.door #you{right:auto;left:14px;top:auto;bottom:14px;width:120px}body.door #say,body.door #bcap{left:32%;max-width:52vw}#dtxt{left:32%;max-width:52vw}
+ body.door #you{right:auto;left:14px;top:auto;bottom:14px;width:120px}body.door #say,body.door #bcap{left:38%;max-width:44vw}#dtxt{left:38%;max-width:44vw}
 }
 #dhome{position:fixed;left:8px;top:calc(max(8px,env(safe-area-inset-top)) + 84px);width:40px;height:40px;border-radius:50%;border:0;background:#ffffffd9;color:#34205f;display:grid;place-items:center;cursor:pointer;z-index:3;box-shadow:0 2px 0 #34205f40;padding:0}#dhome svg{width:22px;height:22px}
 @media (min-aspect-ratio:1/1){#dhome{top:max(8px,env(safe-area-inset-top))}}

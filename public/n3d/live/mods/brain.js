@@ -111,6 +111,7 @@ export async function make(API) {
     const s = AC.createBufferSource(), ln = line; s.__live = 1; s.buffer = buf; s.connect(ln.g); s.start(t0); ln.srcs.add(s); s.onended = () => ln.srcs.delete(s); nextT = t0 + buf.duration; ln.end = nextT; ln.n++;
     /* THE classic bug: the letter times start at zero in EVERY chunk. Each chunk's letters are placed at that chunk's own start on the audio clock (t0 = the running offset of the line). */
     const C = ln.cues; if (ln.prov && C.length && C[C.length - 1][2]) C.pop(); const tA = t0 + lat;
+    if (id !== ln.id && ln.chs.length) { ln.id = id; ln.text += ' '; ln.chs.push(' '); ln.ct.push(tA); }      /* a new turn joined the queue before the last one ended */
     if (al && al.chars && al.chars.length) { const st = al.char_start_times_ms || []; lettersToCues(al.chars, st, al.char_durations_ms || [], tA, C); ln.text += al.chars.join(''); al.chars.forEach((ch, i) => { ln.chs.push(ch); ln.ct.push(tA + (st[i] || 0) / 1000); }); } else loudToCues(f, outRate, tA, C);
     C.push([tA + buf.duration + .06, 'X', 1]); ln.prov = true;       /* shut after the chunk, taken away again when the next chunk follows on */
   }
@@ -118,7 +119,8 @@ export async function make(API) {
   function lineEnd(why) { const ln = line; line = null; nextT = 0; lastLineEnd = now(); API.setMouth(null); S.lastActive = Math.max(S.lastActive, lastLineEnd); const told = ln ? (why === 'done' ? ln.text : ln.shown) : ''; if (told) { S.said.push(told); if (S.said.length > 12) S.said.shift(); } if (why !== 'done') ui.cap.style.opacity = 0; L('VOICE', 'line end', { why, text: ln && ln.text, heard: told, chunks: ln && ln.n, gaps: ln && ln.gaps }); if (talkMove) { talkMove = false; if (!busyBody()) API.go(API.mover('idle'), .5); API.smile = .65; } if (S.ending && S.byeSent && !S.endAt) S.endAt = now() + .4; }
   /* barge-in or the end: her sound and her mouth stop now (30 ms fade, so no click) */
   function hush(why) { if (!line) return; const c = AC.currentTime, g = line.g; try { g.gain.cancelScheduledValues(c); g.gain.setValueAtTime(1, c); g.gain.linearRampToValueAtTime(0, c + .03); } catch (e) { } for (const s of line.srcs) { try { s.stop(c + .04); } catch (e) { } } lineEnd(why); }
-  function lips() { if (!line) return; const c = AC.currentTime, C = line.cues, lat = Math.min(.25, AC.outputLatency || AC.baseLatency || 0); if (c > line.end + lat + .15) return lineEnd('done'); while (C.length > 1 && C[1][0] <= c - .08) C.shift(); const m = []; for (const [t, s] of C) { if (t > c + 2) break; m.push([t - c, s]); } API.setMouth(m, Math.max(.05, line.end + lat - c));
+  const lineOver = () => !!line && AC.currentTime > line.end + Math.min(.25, AC.outputLatency || AC.baseLatency || 0) + .15 && (lineEnd('done'), true);   /* also asked by the safety timer: a line must end even when no pictures are drawn */
+  function lips() { if (!line || lineOver()) return; const c = AC.currentTime, C = line.cues, lat = Math.min(.25, AC.outputLatency || AC.baseLatency || 0); while (C.length > 1 && C[1][0] <= c - .08) C.shift(); const m = []; for (const [t, s] of C) { if (t > c + 2) break; m.push([t - c, s]); } API.setMouth(m, Math.max(.05, line.end + lat - c));
     /* her words on the screen, word by word as she says them */
     let k = line.ci; while (k < line.ct.length && line.ct[k] <= c + .15) k++; if (k !== line.ci) { line.ci = k; let e = k; while (e < line.chs.length && /\S/.test(line.chs[e])) e++; line.shown = line.chs.slice(0, e).join(''); ui.cap.textContent = line.shown; ui.cap.style.opacity = line.shown.trim() ? 1 : 0; } }
 
@@ -262,9 +264,10 @@ export async function make(API) {
     if (S.mode !== 'live' && S.mode !== 'fallback') return; const t = now(), age = t - S.t0;
     if (document.hidden) { S.hiddenAt = S.hiddenAt || t; if (t - S.hiddenAt > cfg.caps.hidden) return end('hidden'); } else S.hiddenAt = 0;
     if (age >= cfg.caps.session) return end('cap');
+    if (S.mode === 'live') { lineOver(); pump(); }
     if (S.endAt && t >= S.endAt) return end(S.ending || 'end'); if (S.ending) { if (S.byeBy && t > S.byeBy) end(S.ending); return; }
     if (age >= cfg.caps.bye) return bye('time');
-    if (S.mode === 'live') { pump(); if (talking() || kidTalking() || q || (S.think && t - S.think < 6)) return; if (t - S.lastActive >= cfg.caps.silence) { if (S.nudges >= cfg.caps.nudges) return bye('quiet'); S.nudges++; active(); cue('NUDGE', S.nudges + ' of ' + cfg.caps.nudges, 4); pump(); }
+    if (S.mode === 'live') { if (talking() || kidTalking() || q || (S.think && t - S.think < 6)) return; if (t - S.lastActive >= cfg.caps.silence) { if (S.nudges >= cfg.caps.nudges) return bye('quiet'); S.nudges++; active(); cue('NUDGE', S.nudges + ' of ' + cfg.caps.nudges, 4); pump(); }
       else if (t - (S.actAt || 0) > 5 && t - S.lastActive < 1 && !kidTalking()) { S.actAt = t; send({ type: 'user_activity' }); } }   /* a dancing child is not a silent child: keeps the service's own timeout away */
   }
   const timer = setInterval(safety, 200);

@@ -21,5 +21,6 @@ keep the phone budget (about 4 extra draw calls, 2 ms a picture); respect `prefe
 - `wave.js`: `lift {part:'catch'|'back', grade:'perfect', n}` when a judged wave caught the light or sent it back, `streak {n}` = waves so far, `step`, `stepdone {id}` (not for the catch turns), `win {}` (only when the child became the animal).
 - NOT fired by the engine yet although listed above: `snd`. The freeze steps fire nothing of their own; `big {t:'FREEZE!'}` and `big {t:'YOU HELD IT!'}` are what a mod can use today.
 ## extra.js (Nova's friends and the reward moment of each game)
-Page json: `"extra": { "game": "up|wave|freeze|energy", "friend": "bop|pip|mimi|lumi", "at": [x, z], "size": 0.6 }`; `"body": "you"` uses the engine's own animal (the page then needs `"you": {x, z}`).
+Page json: `"extra": { "game": "up|wave|freeze|energy", "friend": "bop|pip|mimi|lumi", "px": [x, y, height] }` (feet and height in parts of the screen; or `"at": [x, z], "size": 0.6` on the floor); `"body": "you"` uses the engine's own animal (the page then needs `"you": {x, z}`).
 Design, triggers and numbers: `tools/n3d/extra/EXTRA.md`. Tests: `tools/n3d/extra/x.cjs`. Debug handle: `window.EXTRA` (`log`, `A`, `game`, `store`).
+Cost with a friend on screen: +5 draw calls, +25,000 triangles (+19,000 on level 1 and 2). fx.js caps the room gold at 0.62 and draws engine bursts at her body behind her.

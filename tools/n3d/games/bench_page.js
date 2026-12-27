@@ -39,24 +39,26 @@ window.makePlayer = (o, DATA) => {
   }
   /* ---------- WAVE ---------- */
   if (o.game === 'wave') {
-    const src = o.film ? F(o.film) : null, bent = !!o.bent, NZ = o.shake || (bent ? 'bear' : 'sway'), noiseF = F(NZ), NW = NZ === 'bear' ? [1.5, 3.7] : null, RES = {}; /* real arm shake: what is left of the standing film's arm points after a slow average.
+    const src = o.film ? F(o.film) : null, bent = !!o.bent, NZ = o.shake || (bent && o.bent !== 'auto' ? 'bear' : 'sway'), noiseF = F(NZ), NW = NZ === 'bear' ? [1.5, 3.7] : null, RES = {}; /* real arm shake: what is left of the standing film's arm points after a slow average.
        A player at a desk with BENT arms (bent: true): the shake of the real film where the arms are held up, bent, inside the picture (the bear shape, seconds 1.5 to 3.7), in the same view */
     { const fps = noiseF.d.fps, i0 = NW ? Math.round(NW[0] * fps) : 0, n = NW ? Math.round((NW[1] - NW[0]) * fps) : noiseF.N; for (const j of [13, 14, 15, 16, 19, 20]) { const xs = [], ys = []; for (let i = 0; i < n; i++) { const p = noiseF.get((i0 + i) / fps)[j]; xs.push(p.x); ys.push(p.y); } const avg = (a, i) => { let s = 0, c = 0; for (let q = Math.max(0, i - 6); q <= Math.min(n - 1, i + 6); q++) { s += a[q]; c++; } return s / c; }; RES[j] = xs.map((x, i) => [x - avg(xs, i), ys[i] - avg(ys, i)]); } }
     const shake = (j, t) => { const r = RES[j], n = r.length, f = t * noiseF.d.fps, m = 2 * (n - 1), i = ((Math.floor(f) % m) + m) % m, q = i < n ? i : m - i; return r[q]; };
     const turn = (P, c, a, from) => { const C = P[c].slice(), co = Math.cos(a), si = Math.sin(a); for (let i = from; i < 4; i++) { const x = P[i][0] - C[0], y = P[i][1] - C[1]; P[i] = [C[0] + x * co - y * si, C[1] + x * si + y * co]; } };
+    /* "then": the player gets up from the desk at second "at" and stands back, seen by the SAME laptop camera: the phone points (a tall picture) set into the wide picture, same height */
+    const far = o.then ? film('sway-' + o.then) : null, kx = far ? far.A / A : 1, wideP = P => P.map(p => ({ ...p, x: .5 + (p.x - .5) * kx }));
     let tapped = false, tapT = 0;
     const tap = () => { const g = G(); if (!g) return; const wb = document.getElementById('wb'), ui = document.getElementById('ui');
       if (o.tapPick !== false && wb && !wb.hidden && part() === 'pick' && window.P.t > (o.pickAfter || 3) && !tapped) { tapped = true; wb.children[o.side === 0 ? 0 : 1].click(); } if (part() !== 'pick') tapped = false;
       if (o.next && ui && !ui.hidden && clock() - tapT > o.next) { tapT = clock(); ui.children[1].click(); } };
-    pts = t => { tap(); const g = G(), B = base.get(t, ...BW); if (o.kind === 'gone' && t > 12) return null;
+    pts = t => { tap(); const up = far && t > o.at, g = G(), B = (up ? wideP(far.get(t)) : base.get(t, ...BW)).map(p => o.shift ? { ...p, x: p.x + o.shift } /* stands at the edge of the picture */ : p); if (o.kind === 'gone' && t > 12) return null;
       if (src) { const S = o.win ? src.get(t, ...o.win) : src.get(t * (o.speed || 1)); return S; }                                      // a film as it is: standing, dancing, a real arm wave
       if (o.kind === 'stand') return B;                                                                   // arms down
       /* model: her arms come from wave.js's own picture of a person (body2d), in shoulder widths, on the real standing body */
-      const [lv, out] = g.robot(), still = o.kind === 'armout', amp = o.amp ?? .8, flail = o.kind === 'flail', b = (bent ? g.body2dDesk : g.body2d)(still || flail ? new Array(8).fill(0) : lv, o.kind === 'armout' ? (o.side === 0 ? [1, 0] : [0, 1]) : flail ? [1, 1] : out, amp);
+      const [lv, out] = g.robot(), still = o.kind === 'armout', amp = o.amp ?? .8, flail = o.kind === 'flail', b = ((o.bent === 'auto' ? g.desk : bent) && !up ? g.body2dDesk : g.body2d)(still || flail ? new Array(8).fill(0) : lv, o.kind === 'armout' ? (o.side === 0 ? [1, 0] : [0, 1]) : flail ? [1, 1] : out, amp);
       /* flailing: bent arms, the forearms swing like a big hello and the elbows pump, each at its own speed. Movement, but no joint alone and no wave. */
       if (flail) b.forEach((Pp, s) => { turn(Pp, 0, .38 * Math.sin(t * 5.3 + s * 2.1) + .2 * Math.sin(t * 2.2 + s), 1); turn(Pp, 1, .75 * Math.sin(t * 8.1 + s * 1.3) + .3 * Math.sin(t * 3.4), 2); });
       const c = [(B[11].x + B[12].x) / 2, (B[11].y + B[12].y) / 2], sw = Math.hypot((B[11].x - B[12].x) * A, B[11].y - B[12].y), nz = o.noise ?? 1;
-      [[1, [12, 14, 16, 20]], [0, [11, 13, 15, 19]]].forEach(([s, I]) => b[s].forEach((q, i) => { if (i > 3) return; const j = I[i], n = i ? shake(j, t) : [0, 0]; let x = 1 - (.5 + q[0] * sw / A) + (c[0] - .5) + n[0] * nz, y = c[1] - q[1] * sw + n[1] * nz, v = B[j].visibility > .5 ? B[j].visibility : .9;
+      [[1, [12, 14, 16, 20]], [0, [11, 13, 15, 19]]].forEach(([s, I]) => b[s].forEach((q, i) => { if (i > 3) return; const j = I[i], n = i ? shake(j, t).map(v => up ? v * .4 : v) /* standing back the person is smaller in the picture, and so is the shake */ : [0, 0]; let x = 1 - (.5 + q[0] * sw / A) + (c[0] - .5) + n[0] * nz, y = c[1] - q[1] * sw + n[1] * nz, v = B[j].visibility > .5 ? B[j].visibility : .9;
         if (i && (x < 0 || x > 1 || y < 0 || y > 1)) { /* out of the picture: the tracker guesses, shakier and less sure (measured on the real desk films) */ x += (rnd() - .5) * .03; y += (rnd() - .5) * .03; v = .25 + .5 * rnd(); }
         if (i) B[j] = { x, y, z: 0, visibility: v }; else B[j] = { ...B[j], y: B[j].y - q[1] * sw }; }));   // the shoulder itself only lifts for (const j in FILL) if (FILL[j]) B[j] = { ...B[FILL[j]] };
       return B; };

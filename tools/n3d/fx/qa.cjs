@@ -75,13 +75,14 @@ const MODES = {
     const rows = [];
     for (const level of [0, 2]) {
       if (level === 2) await p.evaluate(() => { __n.renderer.setPixelRatio(1); __n.api.lights.key.castShadow = false; dispatchEvent(new Event('resize')); });   // what the engine itself does on a slow phone (engine.js, level 1 and 2)
-      for (const off of [true, false]) {
-        /* the same moment for both: a streak of 16 and a perfect lift are on screen; counts from one real picture; the time is the best of 3 runs of 300 step() calls (game moves, nothing is drawn) */
-        const r = await p.evaluate(([off, level]) => { FX.off = false; FX.level = level; if (off) { __n.fire('streak', { n: 16 }); __n.fire('lift', { part: 'hips', grade: 'perfect', n: 16 }); Q.run(.3); } FX.off = off; Q.draw(); const s = { ...stats }, sprites = FX.n;
-          const best = [1e9, 1e9]; Q.quiet(); for (let k = 0; k < 8; k++) { FX.off = !(k % 2); const t0 = performance.now(); for (let i = 0; i < 300; i++) { if (i % 20 === 0) __n.fire('lift', { part: ['knees', 'hips', 'ribs', 'shoulders', 'head'][i / 20 % 5 | 0], grade: 'perfect', n: i }); step(1e-4); } best[k % 2] = Math.min(best[k % 2], performance.now() - t0); } Q.loud(); FX.off = false;   /* off, on, off, on ... so warm-up and the machine's mood hit both the same */
-          return { calls: s.calls, tri: s.tri, geo: s.geo, tex: s.tex, sprites: off ? 0 : sprites, ms300steps: +best[off ? 0 : 1].toFixed(1) }; }, [off, level]);
-        rows.push({ level, fx: off ? 'off' : 'on', ...r }); console.log(JSON.stringify(rows[rows.length - 1]));
-      }
+      /* one moment for both counts: a streak of 16 and a perfect lift are on screen, one real picture without and one with the add-on.
+         Time: best of 4 runs of 300 step() calls each way (the game moves, nothing is drawn), off, on, off, on ... so warm-up and the machine's mood hit both the same.
+         Real 1/60 s steps: with tiny steps the wave game's own history grows and the time climbs by itself. */
+      const r = await p.evaluate(level => { FX.off = false; FX.level = level; __n.fire('streak', { n: 16 }); __n.fire('lift', { part: 'hips', grade: 'perfect', n: 16 }); Q.run(.3);
+        FX.off = true; Q.draw(); const a = { ...stats }; FX.off = false; Q.draw(); const b = { ...stats }, sprites = FX.n;
+        const best = [1e9, 1e9]; Q.quiet(); for (let k = 0; k < 8; k++) { FX.off = !(k % 2); const t0 = performance.now(); for (let i = 0; i < 300; i++) { if (i % 20 === 0) __n.fire('lift', { part: ['knees', 'hips', 'ribs', 'shoulders', 'head'][i / 20 % 5 | 0], grade: 'perfect', n: i }); step(1 / 60); } best[k % 2] = Math.min(best[k % 2], performance.now() - t0); } Q.loud(); FX.off = false;
+        return [{ fx: 'off', calls: a.calls, tri: a.tri, geo: a.geo, tex: a.tex, sprites: 0, ms300steps: +best[0].toFixed(1) }, { fx: 'on', calls: b.calls, tri: b.tri, geo: b.geo, tex: b.tex, sprites, ms300steps: +best[1].toFixed(1) }]; }, level);
+      for (const x of r) { rows.push({ level, ...x }); console.log(JSON.stringify(rows[rows.length - 1])); }
     }
     fs.writeFileSync(`${OUT}/fxqa_perf_${page}.json`, JSON.stringify({ page, parts, rows, errors: ERR }, null, 1));
     const sum = {}; for (const m of parts.meshes) if (m.vis) { sum[m.top] = sum[m.top] || { tri: 0, shadowTri: 0, meshes: 0 }; sum[m.top].tri += m.tri; sum[m.top].meshes++; if (m.shadow) sum[m.top].shadowTri += m.tri; }

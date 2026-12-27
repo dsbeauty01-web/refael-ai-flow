@@ -33,8 +33,9 @@ const CSS = `
 #cmic{border:0;display:flex;align-items:center;gap:6px;padding:6px 11px 6px 8px;border-radius:14px;background:#34205fe6;color:#fff;font:600 12px/1.2 system-ui,sans-serif;text-align:left;cursor:pointer;max-width:250px;order:3}#cmic svg{flex:none}
 #cmic[data-short="1"] span{display:none}#cmic[data-short="1"]{padding:8px;border-radius:50%;order:0}
 #copen{margin-left:auto;border:0;display:flex;align-items:center;gap:6px;padding:8px 13px 8px 10px;border-radius:999px;background:#ffd23f;color:#34205f;font-family:inherit;font-weight:800;font-size:15px;line-height:1;box-shadow:0 3px 0 #34205f40;cursor:pointer}
-#cbox{position:fixed;left:8px;right:8px;bottom:268px;z-index:6;background:#2a1b52f2;border-radius:20px;padding:10px;display:flex;flex-direction:column;gap:8px;box-shadow:0 6px 0 #1c123866;max-height:236px}
-#cbox[hidden]{display:none}#cbox[data-at=top]{bottom:auto;top:calc(max(8px,env(safe-area-inset-top)) + 128px);max-height:206px}
+#cbox{position:fixed;left:8px;right:8px;bottom:282px;z-index:6;background:#2a1b52f2;border-radius:20px;padding:10px;display:flex;flex-direction:column;gap:8px;box-shadow:0 6px 0 #1c123866;max-height:236px}
+#cbox[hidden]{display:none}#cbox[data-at=top]{bottom:auto;top:calc(max(8px,env(safe-area-inset-top)) + 128px);max-height:206px}#clog div{flex:none}#chint{display:flex;align-items:center;gap:6px;color:#fff;font:600 12.5px/1.2 system-ui,sans-serif;opacity:.9}#chint[hidden]{display:none}
+#cbox[data-c="1"] #cq{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#cbox[data-c="1"] #cq button{flex:none}#cbox[data-c="1"] #clog div:not(:last-child){display:none}#cbox[data-c="1"] #clog div:last-child{white-space:nowrap}#cbox[data-c="1"]{max-height:146px}
 #cform{display:flex;gap:6px}#cin{flex:1;min-width:0;border:0;border-radius:14px;padding:10px 13px;font:700 17px/1.1 inherit;font-family:inherit;color:#34205f;background:#fff;outline:none;-webkit-user-select:text;user-select:text}#cin:focus{box-shadow:0 0 0 3px #ffd23f}
 #cbox button{font-family:inherit;border:0;cursor:pointer}#csend{border-radius:14px;padding:0 14px;font-weight:800;font-size:16px;background:#ffd23f;color:#34205f;min-height:42px}#cx{border-radius:50%;width:42px;height:42px;background:#ffffff26;color:#fff;font:800 18px/1 system-ui,sans-serif;flex:none}
 #cq{display:flex;flex-wrap:wrap;gap:6px}#cq button{border-radius:999px;padding:9px 13px;font-weight:800;font-size:15px;line-height:1;background:#fff;color:#34205f;min-height:38px}#cq button[data-i=back],#cq button[data-i=tired]{background:#ece8f7}
@@ -59,20 +60,20 @@ const BUB = '<svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor"
 export async function make(API) {
   const { $, CFG, on, fire } = API, C = CFG.chat || {}, isDoor = !!(CFG.door && CFG.door.home), st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); document.body.classList.add('chat');
   const el = (tag, id, html = '', parent = document.body) => { const e = document.createElement(tag); if (id) e.id = id; e.innerHTML = html; parent.appendChild(e); return e; };
-  const W = window.CHAT = { mode: 'script', open: false, log: [], lines: [], did: [], state: '' }, VO = new URL(C.voice || './voice-chat/', import.meta.url).href;
+  const W = window.CHAT = { mode: 'script', open: false, log: [], lines: [], did: [], state: '' }, VO = new URL(C.voice || './voice-chat/', new URL('../', import.meta.url)).href;   /* like the page's own "voice": a folder next to the page json */
   const BTN = (C.buttons || ['again', 'slow', 'skip', 'help', 'tired', 'hi', 'back']).filter(k => LABEL[k] && !(isDoor && (k === 'back' || k === 'again' || k === 'slow' || k === 'skip')));
   const bar = el('div', 'cbar'), badge = el('div', 'cst', '<i></i><span></span>', bar), mic = el('button', 'cmic', MIC + '<span>I can\'t hear you yet. Use the buttons or type.</span>', bar), open = el('button', 'copen', BUB + '<span>Chat</span>', bar);
   badge.setAttribute('role', 'status'); mic.setAttribute('aria-label', "Nova can't hear you yet. Use the buttons or type."); open.setAttribute('aria-expanded', 'false'); bar.hidden = true;
   const box = el('div', 'cbox'); box.hidden = true; box.dataset.at = C.at || 'mid'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Chat with Nova');
   const form = el('form', 'cform', '<input id="cin" type="text" maxlength="80" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-label="Type to Nova" placeholder="Type to Nova"><button id="csend" type="submit">Send</button><button id="cx" type="button" aria-label="Close the chat">✕</button>', box); form.autocomplete = 'off';
-  const quick = el('div', 'cq', '', box), logEl = el('div', 'clog', '', box), red = el('div', 'cred'); red.hidden = true; red.setAttribute('role', 'alert'); logEl.setAttribute('aria-live', 'polite');
+  const hint = el('div', 'chint', MIC + '<span>I can\'t hear you yet. Use the buttons or type.</span>', box), quick = el('div', 'cq', '', box), logEl = el('div', 'clog', '', box), red = el('div', 'cred'); red.hidden = true; red.setAttribute('role', 'alert'); logEl.setAttribute('aria-live', 'polite');
   for (const k of BTN) { const b = el('button', '', LABEL[k], quick); b.type = 'button'; b.dataset.i = k; b.onclick = () => input(k, LABEL[k], 'button'); }
   const inp = form.querySelector('#cin');
   const setOpen = v => { W.open = v; box.hidden = !v; open.setAttribute('aria-expanded', String(v)); open.lastChild.textContent = v ? 'Close' : 'Chat'; if (v && !API.phone && matchMedia('(hover:hover)').matches) inp.focus({ preventScroll: true }); };
   open.onclick = () => setOpen(!W.open); form.querySelector('#cx').onclick = () => setOpen(false);
   mic.onclick = () => { setOpen(true); answer('k_cant', { voice: true }); };
   form.addEventListener('submit', e => { e.preventDefault(); const t = inp.value.trim().slice(0, 80); if (!t) return; inp.value = ''; input('', t, 'typed'); });
-  if (window.visualViewport) { const vv = visualViewport, fit = () => { const k = Math.max(0, innerHeight - vv.height - vv.offsetTop), wide = matchMedia('(min-aspect-ratio:1/1)').matches; box.style.marginBottom = !wide && box.dataset.at !== 'top' && k > 260 ? (k - 260) + 'px' : ''; }; vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); }
+  if (window.visualViewport) { const vv = visualViewport, fit = () => { const k = Math.max(0, innerHeight - vv.height - vv.offsetTop), wide = matchMedia('(min-aspect-ratio:1/1)').matches; box.style.marginBottom = !wide && box.dataset.at !== 'top' && k > 274 ? (k - 274) + 'px' : ''; }; vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); }
   const redSay = t => { if (!red.textContent.includes(t)) red.textContent = (red.textContent ? red.textContent + ' ' : '') + t; red.hidden = false; };
 
   /* ---------- the talk, as text (the last lines) ---------- */
@@ -91,10 +92,10 @@ export async function make(API) {
     line('Nova', t, tag); W.last = key; return l ? l.d : Math.max(1.2, t.length * .06); }
 
   /* ---------- real game controls: the games' own AGAIN and NEXT buttons (uppulse.js #uui, wave.js #ui). Not there = she says so. ---------- */
-  const gameBtn = next => { for (const id of ['uui', 'ui']) { const u = $(id); if (u && !u.hidden && u.offsetParent !== null) { const b = u.querySelector(next ? 'button.n' : 'button:not(.n)'); if (b) return b; } } return null; };
+  const gameBtn = next => { for (const id of ['uui', 'ui']) { const u = $(id); if (u && !u.hidden && getComputedStyle(u).display !== 'none') { const b = u.querySelector(next ? 'button.n' : 'button:not(.n)'); if (b) return b; } } return null; };
   const doorPage = () => { let d = ''; try { d = (JSON.parse(sessionStorage.getItem(DKEY)) || {}).door || ''; } catch (e) { } return /^[a-z0-9-]{1,30}$/.test(d) ? d : (CFG.door && CFG.door.back) || 'home'; };
   const leave = () => { try { const m = JSON.parse(sessionStorage.getItem(DKEY)) || {}; m.played = API.Q.get('c') || ''; sessionStorage.setItem(DKEY, JSON.stringify(m)); } catch (e) { } const q = new URLSearchParams(location.search); q.set('c', doorPage()); const u = location.pathname + '?' + q.toString(); W.going = u; if (window.__doorGo) return window.__doorGo(u); location.assign(u); };
-  let leaveAt = 0;
+  let leaveAt = 0, tick = 0; const v1 = new API.T.Vector3(), v2 = new API.T.Vector3();
   const match = t => { for (const k of ORDER) if (WORDS[k].test(t)) return k; return ''; };
 
   function act(intent) { W.did.push(intent);
@@ -131,9 +132,12 @@ export async function make(API) {
       if (!API.started) return; const c = API.clock, B = window.__brain, live = W.mode === 'live';
       const s = live && B && B.S ? (B.S.state || 'Listening') : API.talking ? 'Talking' : API.pl.src === 'finger' ? 'Camera off' : API.pl.seen ? 'Watching' : 'Looking for you';
       if (s !== W.state) { W.state = s; badge.dataset.s = s; badge.lastChild.textContent = s; }
-      mic.hidden = live; if (!live && mic.dataset.short === '0' && c - W.t0 > 12 && !W.open) mic.dataset.short = '1';   /* the whole sentence for the first seconds and whenever the chat is open; then the crossed microphone stays */
-      if (W.open && !live) mic.dataset.short = '0';
+      mic.hidden = live; if (!live && mic.dataset.short === '0' && c - W.t0 > 12 && !W.open) mic.dataset.short = '1';   /* the whole sentence for the first seconds, and inside the open box; otherwise the crossed microphone stays */
+      if (W.open) mic.dataset.short = '1'; hint.hidden = live;
       if (leaveAt && c >= leaveAt) { leaveAt = 0; leave(); }
+      /* the open box keeps off her face: her head is found on the screen, and the box takes the place (under the badge row, or above the You box) that leaves it free */
+      if (W.open && !isDoor && !C.fixed && (tick++ % 6 === 0) && API.B.Head && !matchMedia('(min-aspect-ratio:1/1)').matches) { const hp = API.B.Head.getWorldPosition(v1), tp = v2.copy(hp); tp.y += .2; hp.project(API.cam); tp.project(API.cam); const fy = (1 - hp.y) / 2 * innerHeight, r = Math.abs(fy - (1 - tp.y) / 2 * innerHeight), f0 = fy - r * 1.3, f1 = fy + r * .6, hh = box.offsetHeight, m0 = innerHeight - 282 - hh, t0 = bar.getBoundingClientRect().bottom + 6;
+        const full = box.dataset.c === '1' ? W.fullH || 220 : (W.fullH = hh), midOk = f1 < innerHeight - 282 - full - 4, topOk = f0 > t0 + 150, want = (C.at === 'top' ? (topOk || !midOk) : !midOk && topOk) ? 'top' : 'mid'; if (box.dataset.at !== want) { box.dataset.at = want; box.dataset.c = want === 'top' ? '1' : '0'; } box.style.top = want === 'top' ? t0 + 'px' : ''; }   /* up there the box is small: one row of buttons to slide, one line of talk */
     }
   };
 }

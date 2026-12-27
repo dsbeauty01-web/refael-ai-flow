@@ -25,10 +25,26 @@ Top half only: works (3 points are enough: nose and shoulders).
 | Both arms together (no wave) | joints pass, then stuck | joints pass (true), no wave, no win, ends 4.4 min |
 | Never picks a side | STUCK for ever | three invitations, then goodbye at 65 s (she never picks for the child) |
 | Walks away | STUCK for ever | goodbye after 40 s away |
-| LAPTOP, leaning back, child with a clear wave | "whole game" (on guessed points) | 6 of 11 steps: elbow, shoulder, three-in-a-row pass; wrist and the whole wave do not (fingertips at the picture's edge). No win. NOT GOOD ENOUGH |
-| LAPTOP, close (arms leave the picture) | model child "passed" on points outside the picture; real film stuck | cannot be judged: "Show me your whole arm" in the You box + "Step back a little, so I can see your arms" once; goodbye at 2.7 min, no win |
+| LAPTOP rows: see "WAVE at a laptop: desk play" below (the two old rows "6 of 11, NOT GOOD ENOUGH" and "cannot be judged" are replaced by it) | | |
 What changed: arm points far outside the picture are not used; a joint lift must stay up 0.16 s and the arm must be steady (angle change under 0.6 rad in 0.8 s);
 a wave needs steady arms too; she waits at most the usual time + 6 s when "something moves"; two shows without a good try = she goes on; three steps in a row = goodbye.
+
+## WAVE at a laptop: desk play (wave.js, page key `"wave": {"fair": {}, "desk": {}}`; the wave lane, 27 Dec, late night)
+Sitting close she now teaches, shows and judges a small BENT-arm wave (elbow low, forearm up, hand next to the shoulder). How and why: `tools/n3d/wave/DESK.md`.
+The seated child is a model: real head and shoulders of a person holding still, arms from wave.js's own bent-arm picture, real tracker shake of bent arms. No real film of a seated bent-arm wave exists here.
+| Player (laptop, leaning back and close) | BEFORE (this evening) | NOW |
+|---|---|---|
+| Child, small (half size) bent-arm wave, both views; clear wave, both views; slow child; shaky tracker x2; 10 pictures/s (7 players) | not possible ("show me your whole arm", goodbye, no win) | all 16 steps, animal, 7 waves, win (7 of 7), 3.1 to 5.7 min |
+| Sits close, gets up at 70 s and stands 2.3 m back | - | desk play from second 4, the big wave from second 73, all 16 steps, win |
+| The same child, but rocks and sways all the time | - | leaning back: 14 of 16 (the two shoulder steps are passed over, she goes on), win; close: 16 of 16, win |
+| One bent arm held up, still (calm body, swaying body, shake x2.5; 5 players) | - | 0 steps, no win, kind goodbye |
+| Flailing bent arms: big hello, elbows pump (3 players) | - | 0 steps, no win |
+| Real film: both arms held up, still (2 views) | - | 0 steps, no win |
+| Standing, arms down / shifting weight / dancing film (6 players) | 0 steps | 0 steps, no win |
+| Both bent arms together (no wave) | - | joints and rows pass (true), no wave, no win |
+| Keeps the arm STRETCHED although she shows the bent arm (leaning back; close) | 6 of 11 / cannot be judged | 4 of 11, no win / 0 steps, no win. She keeps showing the bent arm and says "keep your elbow by your side" |
+| Phone: stands at the edge, the stretched arm leaves the picture (2 players) | 4 of 7 and 0 of 3, no win | she changes to the bent arm; 14 of 16 both (the shoulder is passed over on a swaying body), win |
+Phone rows (21 players): the same to the second as before (steps, waves, win, end time).
 
 ## ENERGY (mods/energy.js; before: a 49 s demo with no game)
 | Player | AFTER |
@@ -47,6 +63,6 @@ Meter starts at .22 (+.05 for a small far player), full speed at .45; sitting cl
 
 ## Honest limits
 - A bench, not a real child. The films are animated dancers; the "child" arms are a model. Real phone delay not measured (QUESTION).
-- Wave at a laptop is the weak point: a stretched arm does not fit the picture when sitting close; leaning back the hand sits on the edge. The game says so and ends kindly, it does not hang, but it is not playable there. A bent-arm "desk wave" was not built.
+- Wave at a laptop: desk play is built and passes the bench, but with a MODEL of a seated child, not a real one. A real child on a real laptop is the open test.
 - Energy is loose and strict at once: clear dancing fills it fast; small soft movement does not fill it at all. The two were not separable on these films.
 - [CLI-FILL] my numbers: freeze grace 0.9 s and bar 0.32; wave hold 0.16 s, steady 0.6 rad, shows 2, quit 3, gone 40 s, edge -8%; energy .22/.45, 6.5 s a level, remind 8 s, help 20 s, move on 34 s (same times as Up Groove), round cap 75 s.

@@ -91,7 +91,23 @@ The meter of Energy stands beside the You box (it was at the far left of the scr
 Calm colour: ice white (#e6f5ff). It is not an action colour; gold stays the only one, green still only means "counted".
 Test: `tools/n3d/cues2/lab2.cjs` (drawn pretend players that dance, stop and hold; the same distance measure; timing; fallbacks; cost; clips), tables in `tools/n3d/cues2/README.md`.
 
-## For the other games (wave)
+## The Wave speaks the same language (`live/wave.js`, page key `"wave": {"cues": 2}`, 28 Dec)
+Six places instead of body parts: wrist, elbow, shoulder of each arm (left to right on the screen). The kit got a place list (`spots`), a band list (`bands`) and `calm`; nothing else is new.
+| Moment | On Nova, on the player's picture, later on the animal | Word in the box |
+|---|---|---|
+| She shows one joint | a gold band on that joint of the asked arm, on both bodies; dots one, two, up; the ring lands on the click where her joint is at its top | the joint: WRIST / ELBOW / SHOULDER |
+| She shows a row or the whole wave | the band travels: one lit joint per count, in the order of the step, a ring on every joint | the joint that lifts now |
+| The player's turn, one joint | same band; every four counts: dots one, two, ring + up arrow, rest. A lift counts at any time (the judge has no clock) | the joint |
+| The player's turn, a row or the wave | the light WAITS at the next joint until the camera saw it lift, then goes on; the ring lands on the next click. In the fast catch two joints a beat | the joint |
+| Counted | green burst + one tick in the picture of the decision; a row = its three bands, the wave = all six; one green light more on top of the box | GREAT! / YOUR WAVE! (last row of a side: the big FURRY ARM! instead) |
+| Almost | dashed ripple on the joint: from rest it rose to 80-99% of the bar, stayed up .3 s, on a steady arm, and went down; or a row stopped one joint before its end. 3 s apart, at most 3 a step | ALMOST |
+| Not seen | no light on an arm the judge does not use. Nobody: "I can't see you. Step into the picture!" + her line; arm out: "Show me your whole arm" + her line | |
+| Catch the wave | her wave on her joints, then the ball, then the player's joints on the animal AND in the box | YOUR WAVE! |
+| No camera (finger) | the same lights on Nova only; the count (1, 2, 3) is the big number | |
+The You box keeps its wide shape (a stretched arm is wide) but follows the player: the asked arm, or both, fills it. It is bigger than before in the catch part.
+Test: `tools/n3d/cues3/lab3.cjs`, numbers in `tools/n3d/cues3/README.md`.
+
+## For the next game
 Import `cuekit.js`, hand it a state every picture (`{t, b, parts, rings, done, cue, hit, near}`), fire the events above, list `react` after `alive`.
 Give every cue a body part and a click. If a cue has no body part the camera can name, redesign the cue (skill movement-tracking, rule 7).
 Sources: skills game-cues-lights, game-vfx-juice, movement-tracking, performance-feedback-ai, lexi-ux-patterns; osu! hit circle (approach ring);

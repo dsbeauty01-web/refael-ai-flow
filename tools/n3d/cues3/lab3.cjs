@@ -25,7 +25,7 @@ async function open(view, site = 'site', q = '') {
   p.on('pageerror', e => errs.push(e.message.slice(0, 300))); p.on('console', m => m.type() === 'error' && !/GL Driver|404/.test(m.text()) && errs.push(m.text().slice(0, 300)));
   await p.addInitScript(() => { let s = 7; Math.random = () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; });
   await p.route('**/npm/three@0.188.0/**', r => r.fulfill({ contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync('/dev/shm/t/package/' + r.request().url().split('three@0.188.0/')[1]) }));
-  await p.goto(`http://127.0.0.1:${PORT}/${site}/play.html?film=1&voice=off&c=${CFG}${q}`); await p.waitForFunction('window.ready', null, { timeout: 240000 }); await p.addStyleTag({ content: '*{transition:none!important}' });
+  await p.goto(`http://127.0.0.1:${PORT}/${site}/play.html?film=1&voice=off&c=${CFG}${q}`); await p.waitForFunction('window.ready', null, { timeout: 60000 }).catch(async e => { console.log('page did not start', errs); await b.close(); throw e; }); await p.addStyleTag({ content: '*{transition:none!important}' });
   await p.addScriptTag({ path: path.join(LAB, 'player.js') }); await p.addScriptTag({ path: path.join(HERE, 'player3.js') }); return { b, p, errs };
 }
 async function start(p, spec, kind = 'beat', amp) {

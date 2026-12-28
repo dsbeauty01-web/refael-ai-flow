@@ -7,3 +7,6 @@ Owner: "the cam should be half screen bottom". Page json `"split": 1` (home, hom
 - Tests: `test/page.js` measures the player's body in the picture instead of "nothing over the You box" (his picture is now the background of half the screen).
 - Look: `stills.cjs` (every page, size, moment), `states.cjs` (no camera, desk, nobody, chat open, the end). Lights on the joint: middle value 0 %, 95 of 100 looks under 1.2 % of body height (knees, wrist, elbow; three sizes, a drawn player).
 Not tested: a real phone, a real person.
+
+## Later on 28 Dec (from his phone picture)
+Door: the four games are one small strip, his face and chest stay free. The talk = two small lines on her side of the join; "Type" opens one line to write in, right above them. Nothing sits in the lowest 48 px of his half on the right, because Lovable's own badge lies there (`--lb`; `badge.js` = a stand-in for the stills).

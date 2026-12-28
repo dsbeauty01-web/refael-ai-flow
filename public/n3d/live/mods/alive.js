@@ -9,7 +9,7 @@
    Every size is a look choice judged on stills in /dev/shm/o (27 Dec 2026). Debug handle: window.ALIVE. */
 export async function make(API) {
   const { T, B, pl, part, mo, on, CFG } = API, cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
-  const O = Object.assign({ breath: 1, arms: 1, notice: 1, wave: true, nod: 1, lean: 1, bob: 1, line: 'u_jam2' }, CFG.alive);
+  const O = Object.assign({ breath: 1, arms: 1, notice: 1, wave: true, nod: 1, lean: 1, bob: 1, arrive: 0, line: 'u_jam2' }, CFG.alive);
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, PI = Math.PI;
   const F = () => API.faces[0], get = n => { const f = F(), i = f && f.morphTargetDictionary[n]; return i === undefined ? 0 : f.morphTargetInfluences[i]; }, add = (n, v) => mo(n, cl(get(n) + v, 0, 1.2));
   const q = new T.Quaternion(), wq = new T.Quaternion(), pq = new T.Quaternion(), e = new T.Euler();
@@ -47,7 +47,7 @@ export async function make(API) {
     after(dt) {
       if (!F() || !API.started) return; S.t += dt; const t = S.t, k1 = r => 1 - Math.exp(-dt * r);
       /* who is there */
-      if (pl.seen !== S.seen) { S.seen = pl.seen; if (pl.seen) { if (S.goneT > 1.5) { S.start = 1; note('came'); } S.hereT = 0; S.search = 0; } else S.goneT = 0; }
+      if (pl.seen !== S.seen) { S.seen = pl.seen; if (pl.seen) { if (S.goneT > 1.5) { S.start = 1; note('came'); if (O.arrive && S.goneT > 4 && S.t > 6 && !API.song() && !S.frozen) { S.wave = 1; S.waveT = S.t; note('hello again'); } /* [alive lane 28 Dec] "arrive": 1 = the player was away and is back: she waves */ } S.hereT = 0; S.search = 0; } else S.goneT = 0; }
       if (pl.seen) S.hereT += dt; else { S.goneT += dt; if (S.goneT > 1.4 && pl.src === 'cam') S.search += (1 - S.search) * k1(2); }
       if (pl.seen) S.search += (0 - S.search) * k1(5);
       hands(dt);

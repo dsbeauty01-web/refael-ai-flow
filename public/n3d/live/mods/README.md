@@ -135,3 +135,18 @@ Debug: `__n.wv.cue` (`ck`, `CS` for the 3D lights, `YS` for the You box), `windo
 - `"split": 1` in the page json = half screen (live/split.js, tools/n3d/split/README.md). `API.HALF` (null on other pages), `HALF.on`; her canvas size in pixels is `window.__vp {w, h}`: project 3D points with that, not with innerWidth / innerHeight.
 - brain.js: the microphone has its own sound clock; "ear watch" repairs a sleeping clock, a dead or silent microphone and one dropped socket, and says every failure in plain words (`#bmic`, `#bwake`). Real-speech tests: tools/n3d/brain/real.
 - While live voice is on, the engine does not suspend the sound when the page is hidden for a moment.
+
+## Alive lane, 28 Dec 2026 (n10): her room lives, two room friends, a lighter path for weak phones
+- **pals.js** (`"mods": [..., "fx", "room", "pals", ...]`, `"pals": {"rabbit": {...}, "monster": {...}, size, sleep, lift}`): Pom the rabbit and Mog the green monster, original designs built in code
+  (no model file, no borrowed asset). Place: `"at": [x, z]` on the room floor (games) or `"px": [x, y, height], "z"` in parts of her picture (the door: they peek in at the bottom corners).
+  They breathe, blink, look around, scratch, hop, bounce on the beat, look at the player and at Nova while she talks; cheer on `lift`, `streak` (every 4), `stepdone`, `level`, `held {good}`, `win` (a party);
+  a `miss` = a friendly nod (never sad); still between `freeze` and `held`; asleep before the start, when the player is gone for `sleep` s, and on `pause`.
+  On demand: `API.cheer('big' | 'small' | 'clap' | 'wave' | 'party')`, event `cheer {kind}`, `window.PALS.cheer()`. Cost: 3 draw calls, about 7,300 triangles, 0.05 ms a picture on the test computer.
+- **room.js** (`"roomfx": {calm, party, spot}`; NOT `"room"`, that is the engine's picture file name): the room picture lives with no extra draw call (engine room shader, uniforms `live, tm, calm, party, thump, spot`, all 0 = as before):
+  window stars twinkle, the moon and the neon ring breathe, the speaker cones push on the beat, two colour lights wander over the wall with music, a calmer warmer room for talking (`calm: true` on the door),
+  and with `party: 1` colour runs through the room at `win` or on demand (`API.party(sec)`, event `party {sec}`).
+- **fx.js**: `API.fx.paper(x, y, z, pieces, power)` = paper from the same sprite sheet for other add-ons (the friends use it).
+- **look.js**: `"look": {"talk": 1.5}` = her speaking mouth is bigger and the jaw drops on open sounds (her face is about 55 px wide in the half screen). 1 = as before.
+- **alive.js**: `"alive": {"arrive": 1}` = the player was out of the picture for 4 s and comes back: she waves.
+- **engine.js**: `?lite=1` = a weak phone: plain pixels (ratio 1), no shadow map, the room shader's live part off, friends move every second picture, no paper from them. `API.LITE`.
+- Page keys of this lane are set by `python3 tools/n3d/alive2/keys.py [step]` (the jsons are one line each; run it again after a rebase). Films and stills: `tools/n3d/alive2/rec.cjs`, friends action sheet: `pals.cjs`, speed: `fps.cjs`.

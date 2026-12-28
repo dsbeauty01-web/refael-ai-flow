@@ -13,7 +13,7 @@ export async function make(API) {
     sat: 1.05, tint: 1.14, env: .45, eye: .42,   /* tint, env: null = leave her materials' own (old Nova) */
     shadow: 'none',           /* shadows she takes from herself: 'all' as before, 'body' (face clean), 'none' */
     eyes: [.8057, 0, 1, .2563], /* where the eyeballs sit in her colour picture (u0, v0, u1, v1), nova3.glb */
-    smirk: .16, jump: 1,
+    smirk: .16, jump: 1, talk: 1,
     gaze: [0, 0, 0],           /* her eyes came a little crossed: turn for her left eye, her right eye (+ = to her left), and up for both */
     ...(CFG.look || {}) };
   const banner = t => { const d = document.createElement('div'); d.textContent = t; d.setAttribute('role', 'alert'); d.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99;background:#c81e1e;color:#fff;font:700 15px/1.3 system-ui,sans-serif;padding:10px 14px;text-align:center'; document.body.appendChild(d); console.error(t); };
@@ -60,6 +60,8 @@ export async function make(API) {
       if (!F()) return; t += dt;
       const sm = cl(get('smileSoft')), talk = API.talking; if (talk && !wasTalk) flash = Math.max(flash, .7); wasTalk = talk;
       joy += (joyT - joy) * (1 - Math.exp(-dt * (joyT > joy ? 14 : 3))); joyT = Math.max(0, joyT - dt * 1.4); flash = Math.max(0, flash - dt * 2.2);
+      /* [alive lane 28 Dec] "talk": 1.5 = her speaking mouth reads at phone size: the mouth shapes of the line are made bigger and the jaw really drops on open sounds (her face is about 55 px wide in the half screen) */
+      if (O.talk > 1 && talk) { const aa = get('viseme_aa'), ee = get('viseme_E'), oo = get('viseme_O'), uu = get('viseme_U'); for (const k of ['viseme_aa', 'viseme_E', 'viseme_O', 'viseme_U', 'viseme_I', 'viseme_SS', 'viseme_FF', 'viseme_nn']) API.mo(k, cl(get(k) * O.talk)); API.mo('jawOpen', cl(get('jawOpen') * O.talk + (O.talk - 1) * (.42 * aa + .22 * ee + .26 * oo + .12 * uu), 0, .7)); }
       /* her painted mouth sits a little higher on one side: lift the other corner so the smile is even */
       API.mo('mouthSmileRight', cl(O.smirk + joy * .25)); API.mo('mouthSmileLeft', joy * .25); API.mo('mouthDimpleLeft', sm * .25); API.mo('mouthDimpleRight', sm * .25);
       /* joy: wide eyes, lifted brows, a bigger smile (a squint made her look sly, so there is none) */

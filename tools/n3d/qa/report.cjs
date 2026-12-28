@@ -24,4 +24,7 @@ function table(V) {
   return { md, fails };
 }
 module.exports = { table };
-if (require.main === module) { const dir = process.argv[2] || '/dev/shm/out/robots', V = fs.readdirSync(dir).filter(d => fs.existsSync(path.join(dir, d, 'result.json'))).map(d => JSON.parse(fs.readFileSync(path.join(dir, d, 'result.json')))); V.sort((a, b) => (a.persona + a.size).localeCompare(b.persona + b.size)); const t = table(V); console.log(t.md); }
+/* node report.cjs <folder> [--rejudge]: --rejudge runs today's checklist again over the saved runs (after the checklist itself was changed) */
+if (require.main === module) { const dir = process.argv[2] || '/dev/shm/out/robots', V = fs.readdirSync(dir).filter(d => fs.existsSync(path.join(dir, d, 'result.json'))).map(d => JSON.parse(fs.readFileSync(path.join(dir, d, 'result.json'))));
+  if (process.argv.includes('--rejudge')) { const { judgeGame, judgeDoor } = require('./judge.cjs'), { P } = require('./personas.cjs'); for (const v of V) { let first = true; for (const l of v.legs) { if (l.kind === 'game') l.checks = judgeGame(l, P[v.persona]); else if (l.kind === 'door' && !l.error) { l.checks = judgeDoor(l, P[v.persona], first); first = false; } } } }
+  const order = ['good', 'shy', 'chatty', 'messy', 'finger', 'adult', 'statue']; V.sort((a, b) => order.indexOf(a.persona) - order.indexOf(b.persona) || a.size.localeCompare(b.size)); const t = table(V); console.log(t.md); }

@@ -4,13 +4,15 @@
      node tools/n3d/qa/robots.cjs good 390              only robots / sizes whose name has these words       --games wave,up   only these games
      node tools/n3d/qa/robots.cjs --video               also a film of every visit (1 picture a second + the sound, rebuilt from the page's own sound log)
      node tools/n3d/qa/robots.cjs --clip good:wave:20:55  a smooth clip (8 pictures a second) of one game from second 20 to 55
+     node tools/n3d/qa/robots.cjs --shots chatty:up:150,152,171 --nodoor     stills of one game at these seconds (the robot plays that game only)
      --out <folder> (default /dev/shm/out/robots)   --direct = the true points go to the page without the tracker (only to compare)   --list
    Needs: Playwright (NODE_PATH), three.js 0.188 at /dev/shm/t/package (THREE_DIR), @mediapipe/tasks-vision 0.10.14 unpacked (MP_DIR, default /dev/shm/p/mp/package),
    robot voices for the sound of the films (VOICES, default /dev/shm/n9/voices, made by voices.py; without them the films have her voice only).
    What is real and what is not: README.md next to this file. */
 const L = require('../test/lib.cjs'), { P: PERSONAS, GAMES } = require('./personas.cjs'), { judgeGame, judgeDoor, CHECKS } = require('./judge.cjs'), fs = require('fs'), path = require('path'), { spawnSync } = require('child_process');
 const argv = process.argv.slice(2), flag = n => { const i = argv.indexOf('--' + n); if (i < 0) return null; const v = argv[i + 1]; argv.splice(i, 2); return v; }, has = n => { const i = argv.indexOf('--' + n); if (i < 0) return false; argv.splice(i, 1); return true; };
-const OUT = flag('out') || '/dev/shm/out/robots', ONLYG = (flag('games') || '').split(',').filter(Boolean), CLIP = flag('clip'), VIDEO = has('video'), DIRECT = has('direct'), LIST = has('list'), NODOOR = has('nodoor'), WORDS = argv;
+const OUT = flag('out') || '/dev/shm/out/robots', ONLYG = (flag('games') || '').split(',').filter(Boolean), CLIP = flag('clip'), SHOTS = flag('shots'), VIDEO = has('video'), DIRECT = has('direct'), LIST = has('list'), NODOOR = has('nodoor'), WORDS = argv;
+const has0 = n => process.argv.includes('--' + n);
 const MP = process.env.MP_DIR || '/dev/shm/p/mp/package', VOICES = process.env.VOICES || '/dev/shm/n9/voices', SIZES = ['390x844', '1280x720'], CAP = +(process.env.CAP || 460);
 const VIDX = fs.existsSync(VOICES + '/index.json') ? JSON.parse(fs.readFileSync(VOICES + '/index.json')) : {}, LINES = JSON.parse(fs.readFileSync(path.join(__dirname, 'lines.json'))).lines;
 const line = (pers, name) => { const k = (pers.voice || 'kid') + '-' + name, v = VIDX[k]; return { text: LINES[name] || name, sec: v ? v.sec : Math.max(.6, (LINES[name] || name).split(' ').length * .38), wav: v ? k : null }; };
@@ -45,9 +47,9 @@ async function playGame(P, game, o = {}) {
   for (const [at, what] of pers.taps || []) { const [k, v] = what.split(':'); if (k === 'chat') await p.evaluate(([at, v]) => { ROBOT.tap(() => { const o = document.getElementById('copen'); if (o && !(window.CHAT && CHAT.open)) o.click(); return null; }, at - .6, 'open chat'); ROBOT.tap(`#cq button[data-i=${v}]`, at, 'chat button ' + v); ROBOT.tap(() => (window.CHAT && CHAT.open ? document.getElementById('cx') : null), at + 4, 'close chat'); }, [at, v]); }
   if (pers.nocam) await p.evaluate(() => { const [w, h] = [innerWidth, innerHeight], fire = (x, y) => dispatchEvent(new PointerEvent('pointermove', { clientX: x, clientY: y, bubbles: true })), t0 = QA.tick; QA.tick = dt => { const t = __n.now, hold = P.n === 'hold'; const wb = document.querySelector('#wb:not([hidden]) button'); if (wb && P.t > 2.5) wb.click(); if (!hold) fire(w * (.5 + .4 * Math.sin(t * 5)), h * (.3 + .12 * Math.sin(t * 3.1))); return t0(dt); }; });
   /* play to the end, in slices; pictures when asked; the cost of a picture three times */
-  const F = o.film, slice = F ? 1 / F.fps : 4, t00 = Date.now(); let costAt = [12, 40, 80], guard = 0, clipOn = false;
+  const F = o.film, slice = F ? 1 / F.fps : 4, t00 = Date.now(), shots = (o.shots || []).slice().sort((a, b) => a - b); let costAt = [12, 40, 80], guard = 0, clipOn = false;
   if (F) { F.marks.push({ game, at: F.n / F.fps }); }
-  for (;;) { const st = await p.evaluate(([s, cap]) => { const stop = QA.until(() => P.n === 'done' || QA.t >= cap, s); return [P.n, +QA.t.toFixed(2)]; }, [slice, CAP]); if (F && (!o.clip || (st[1] >= o.clip[0] && st[1] <= o.clip[1]))) await frame(P, F); if (o.clip && st[1] > o.clip[1]) break;
+  for (;;) { const st = await p.evaluate(([s, cap, nextShot]) => { const stop = QA.until(() => P.n === 'done' || QA.t >= cap || QA.t >= nextShot, s); return [P.n, +QA.t.toFixed(2)]; }, [slice, CAP, shots.length ? shots[0] : 1e9]); if (shots.length && st[1] >= shots[0]) { const t = shots.shift(), f = `${o.shotDir}/${pers.n}-${game}-${P.size}-${String(t).replace('.', '_')}s.jpg`; await p.evaluate('QA.draw()'); await p.screenshot({ path: f, type: 'jpeg', quality: 86 }); console.log('   still ' + f); if (!shots.length && o.shotsOnly) break; } if (F && (!o.clip || (st[1] >= o.clip[0] && st[1] <= o.clip[1]))) await frame(P, F); if (o.clip && st[1] > o.clip[1]) break;
     if (costAt.length && st[1] >= costAt[0]) { costAt.shift(); await p.evaluate('ROBOT.cost(6)'); } if (st[0] === 'done' || st[1] >= CAP || ++guard > 20000) break; }
   await p.evaluate('QA.run(2.5)'); if (F && !o.clip) for (let i = 0; i < Math.max(1, F.fps * 2); i++) { await p.evaluate(s => QA.run(s), 1 / F.fps); await frame(P, F); }
   Object.assign(res, await p.evaluate(() => ({ end: +QA.t.toFixed(1), at: P.n, win: QA.count('win'), say: QA.say, big: QA.big, ev: QA.ev.map(e => [e[0], e[1], JSON.stringify(e[2]).slice(0, 90)]), overlaps: QA.overlaps(), quiets: QA.quiets(12), quiet: QA.quiet(), cov: QA.cov, banners: QA.banners(), cuts: QA.cuts, parts: QA.parts, mouth: QA.mouth,
@@ -117,7 +119,8 @@ async function visit(key, size, port) {
         const got = Object.keys(GAMES).find(k => GAMES[k] === d.opened); if (!got) break; g = got; /* the robot plays the game that really opened */ }
       left.splice(left.indexOf(g) >= 0 ? left.indexOf(g) : 0, 1);
       await attach(P); const at = F ? F.n / F.fps : 0, clip = CLIP && CLIP.split(':')[0] === key && CLIP.split(':')[1] === g ? CLIP.split(':').slice(2).map(Number) : null, CF = clip ? Film(dir + '/clipframes', 8) : null;
-      const r = await playGame(P, g, { film: CF || F, clip }); r.kind = 'game'; r.filmAt = clip ? -clip[0] : at; V.legs.push(r); const bad = r.checks.filter(c => c.pass === false);
+      const shots = SHOTS && SHOTS.split(':')[0] === key && SHOTS.split(':')[1] === g ? SHOTS.split(':')[2].split(',').map(Number) : null;
+      const r = await playGame(P, g, { film: CF || F, clip, shots, shotDir: dir, shotsOnly: !!shots && has0('stop') }); r.kind = 'game'; r.filmAt = clip ? -clip[0] : at; V.legs.push(r); const bad = r.checks.filter(c => c.pass === false);
       console.log(`   ${g}: ends ${r.end} s (${r.at}), win ${r.win}, ${bad.length ? 'FAIL ' + bad.map(c => c.id).join(', ') : 'all pass'}  [${r.wall} s]`);
       if (CF) { const f = `${dir}/clip-${g}-${clip[0]}-${clip[1]}.mp4`; if (mux(CF, [r], f)) console.log('   clip ' + f); }
       /* goodbye after the last game; otherwise back to the door */
@@ -148,6 +151,6 @@ const cheap = [
       const sayIt = async (t, sec = 4) => { await P.p.evaluate(([t, sec]) => { for (let i = 0; i < 80 && __n.api.talking; i++) QA.run(.25); QA.run(.5); FAKE.phrase(t, .92); QA.run(sec); }, [t, sec]).catch(() => { }); return P.p.evaluate(() => ({ step: DOOR.step, going: DOOR.going, pick: DOOR.pick, name: DOOR.mem.name })).catch(() => ({ gone: true })); };
       const bad = []; let s = await sayIt("I'm Leo", 9); if (s.name !== 'Leo') bad.push('test problem: the spoken name was not taken'); for (let i = 0; i < 30 && s.step !== 'askGame' && !s.gone; i++) { await P.p.evaluate('QA.run(.5)'); s = await P.p.evaluate(() => ({ step: DOOR.step, going: DOOR.going, pick: DOOR.pick })); }
       for (const q of ['What is the freeze game', "I didn't say freeze", 'how does the wave work', 'is energy hard']) { s = await sayIt(q); if (s.gone || s.step === 'picked' || s.going) { bad.push(`"${q}" was taken as a pick (${s.pick || 'page left'})`); break; } }
-      if (!bad.length) { s = await sayIt('lets play the wave game no wait i changed my mind up groove', 1.2); if (s.gone) { const c = new URL(P.p.url()).searchParams.get('c'); if (c !== 't-up') bad.push(`"...the wave game, no wait, I changed my mind, up groove" opened ${c}`); } else if (s.pick !== 'up') bad.push(`"...the wave game, no wait, I changed my mind, up groove" picked ${s.pick || 'nothing'}`); }
+      if (!bad.length) { s = await sayIt('the wave no wait up groove', 1.2);   /* 6 words: the hearing layer acts only on phrases of 8 words or fewer */ if (s.gone) { const c = new URL(P.p.url()).searchParams.get('c'); if (c !== 't-up') bad.push(`"the wave, no wait, up groove" opened ${c}`); } else if (s.pick !== 'up') bad.push(`"the wave, no wait, up groove" picked ${s.pick || 'nothing'}`); }
       return [bad, bad.length ? '' : 'four questions and denials left the door open; the changed mind opened Up Groove']; } finally { await P.close(); } }]];
 module.exports = { visit, playGame, door, openTab, attach, body, CHECKS, cheap, oneGame };

@@ -13,3 +13,5 @@ Headless Chromium has no speech service. `fake.js` is a pretend recognizer: the 
 
 What the robot cannot prove (only a real phone can): how well the browser's speech service hears a child over music, the start beep of Chrome on Android,
 Safari's limits on an iPhone, in-app browsers. See the lane report.
+
+`clip.cjs` films it: the mic is tapped, a name and a game are spoken by the pretend recognizer (Nova-hears.mp4, no sound).

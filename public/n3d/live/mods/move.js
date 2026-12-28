@@ -38,7 +38,7 @@ export async function make(API) {
   /* ---------- A. the rest stance (one pose, read from the slow weight state) ---------- */
   function rest() {
     const p = pose(), W = S.w, A = O.rest, t = S.t, br = calm ? 0 : Math.sin(t * 1.75), s2 = calm ? 0 : Math.sin(t * .37 + 1), s3 = calm ? 0 : Math.sin(t * .23);
-    hip(p, (.048 + .018 * LG) * W * A, -.004 - .010 * (1 - Math.min(1, W * W)) - .008 * LG, .004 * s2);    // hips over the standing leg; a little lower while the weight passes the middle
+    hip(p, (.048 + .018 * LG) * W * A, -.004 - .010 * (1 - Math.min(1, W * W)) - .005 * LG, .004 * s2);    // hips over the standing leg; a little lower while the weight passes the middle
     turn(p, 0, Z, .085 * W * A); turn(p, 0, Y, -.05 * W * A);                    // the free hip drops and comes a little forward
     turn(p, 1, Z, .035 * W * A); turn(p, 2, Z, -.01 * W * A); turn(p, 3, Z, -.045 * W * A);   // the chest answers: shoulders tilt the other way
     turn(p, 2, Y, .015 * W * A + .012 * s3); turn(p, 3, Y, .03 * W * A + .02 * s3);
@@ -143,13 +143,13 @@ export async function make(API) {
   let BH = .037;                                                          // how much lower the ball is than the ankle
   const LEN = (() => { const a = API.B.LeftFoot, b = API.B.LeftToeBase; if (!a || !b) return .07; a.getWorldPosition(v1); b.getWorldPosition(v2); BH = cl(v1.y - v2.y, 0, .06); return cl(Math.hypot(v2.x - v1.x, v2.z - v1.z), .04, .13); })();   // ankle to ball of the foot, along the floor
   const yawOf = q => { a3.set(0, 0, 1).applyQuaternion(q); return Math.atan2(a3.x, a3.z); };
-  let POSE = pose();
+  let POSE = pose(); const REST = { idle: 1, talk: 1, wave: 1, five: 1, watch: 1 };   // standing moves: no dance legs under them, whatever the part is called
   function legs(p, dt, les) {
-    if (!LG) return; POSE = p; const rt = API.root.position, ry = API.root.rotation.y, cy = Math.cos(ry), sy = Math.sin(ry), dancing = O.off.includes(part.n) && part.n !== 'hold' && part.n !== 'five' && les < .05;
+    if (!LG) return; POSE = p; const rt = API.root.position, ry = API.root.rotation.y, cy = Math.cos(ry), sy = Math.sin(ry), dancing = O.off.includes(part.n) && part.n !== 'hold' && part.n !== 'five' && !REST[S.cur] && les < .05;
     S.D = ez(S.D, dancing ? 1 : 0, dancing ? 3 : 5, dt); const own = p[60] > .02 && p[63] > .02;   /* both feet up = a jump of the pose: hands off */
     /* the weight. The dance poses sway over the middle of the feet; here the hips really arrive over the foot they sway to */
     const mid = (p[59] + p[62]) / 2, half = Math.max(.05, (p[59] - p[62]) / 2), w0 = (p[HIP] - mid) / half, w1 = .72 * Math.tanh(2.6 * w0) / Math.tanh(2.6), D = S.D * LG * (own ? 0 : 1);
-    const wide = cl(1 - (half - .15) / .06), w = mix(w0, Math.abs(w1) > Math.abs(w0) ? w1 : w0, D * mix(.4, 1, wide)); p[HIP] = mid + w * half;
+    const wide = cl(1 - (half - .15) / .06), w = mix(w0, Math.abs(w1) > Math.abs(w0) ? w1 : w0, D * mix(.4, 1, wide) * (S.cur === '' ? .4 : 1)); p[HIP] = mid + w * half;
     if (Math.sign(w0) !== S.dw && Math.abs(w0) > .12) { S.per = mix(S.per, Math.min(2.5, API.clock - S.dwAt), .6); S.dwAt = API.clock; S.dw = Math.sign(w0); }
     p[HIP + 1] -= (.014 + .010 * (1 - Math.min(1, w * w * 2))) * D;                                 // soft knees, a little deeper while the weight crosses the middle
     const slow = ss((S.per - .95) / .3);                                                            // a slow sway has time for a step-touch; a quick one only peels the heel

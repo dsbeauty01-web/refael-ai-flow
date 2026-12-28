@@ -129,3 +129,4 @@ Debug: `__n.wv.cue` (`ck`, `CS` for the 3D lights, `YS` for the You box), `windo
 - Lesson: while a part is shown only the place of the feet is kept honest; hips, chest, arms and head are the lesson's own pose.
 - Test: `tools/n3d/move/legs.cjs <page> <WxH> <out> <from> <to> ["&legs=off"]` prints knees, weight, slide, steps, lift; `FILM=t0,t1,step` writes pictures.
   Slide on the floor in cm a second, before -> after: Up Groove jam 6.2 -> 0.6, Freeze dance 2.6 -> 0.4, Energy dance 1.8 -> 0.2.
+- Framing: softer knees put her head about 1 cm lower, so the close shot `alive` of t-freeze and t-energy looks at 534 instead of 520 (her chin stays clear of the You box).

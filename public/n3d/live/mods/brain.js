@@ -6,7 +6,7 @@
    through ONE queue, only when nobody is speaking), and the lips are a sink (they follow the audio clock, they decide nothing).
    Protocol checked against the ElevenLabs docs and @elevenlabs/types 0.34.0 on 2026-12-27 (tools/n3d/brain/README.md).
    Log tags: [VOICE] socket, mic, sound · [SCRIPT] notes, cues, tools, caps · [LIPS] mouth · [MEM] memory. */
-const MEM_KEY = 'nova.brain.v1', OK_KEY = 'nova.voice.ok', DEV_KEY = 'nova.voice.dev';
+const MEM_KEY = 'nova.brain.v1', OK_KEY = 'nova.voice.ok', DEV_KEY = 'nova.voice.dev', CARRY_KEY = 'nova.live.v1', CARRY_MIN = 10;   /* [n7] CARRY: a note in this TAB only (sessionStorage) that live voice was on at the door when a game was opened: { live, t, name, game, page }. [CLI-FILL] 10 minutes: long enough to read the start screen, short enough that a tab left open does not start a paid talk later */
 /* the child's voice may go to ElevenLabs only (this is what the grown-up is told); any other address is refused, except this computer in tests */
 const LOCAL = /^(localhost|127\.0\.0\.1)$/, okSock = (u, local) => { try { const x = new URL(u); return (x.protocol === 'wss:' && /(^|\.)elevenlabs\.io$/.test(x.hostname)) || (local && /^wss?:$/.test(x.protocol) && LOCAL.test(x.hostname)); } catch (e) { return false; } };
 
@@ -67,7 +67,12 @@ body.bxon #bcap,body.bxon #say{top:calc(max(8px,env(safe-area-inset-top)) + 74px
 
 export async function make(API) {
   const $ = API.$, CF = API.CFG.brain || {}, DEBUG = API.Q.has('brainlog'), local = LOCAL.test(location.hostname);
-  const hasAddr = !!(CF.agentId || CF.signedUrl || CF.ws || (local && API.Q.get('brainws'))), DOOR = CF.page === 'door', GP = !!API.game || DOOR,   /* DOOR: the door add-on runs this page's script; the brain is its live voice and steps out the same way as on a game page */ GAMES = DOOR ? ((API.CFG.door || {}).games || []).filter(g => g && g.id && g.label) : [], say1 = (n, d) => API.fire(n, d), GD = () => window.NovaGuard || null;   /* GP: a page whose own game runs the show */
+  const hasAddr = !!(CF.agentId || CF.signedUrl || CF.ws || (local && API.Q.get('brainws'))), DOOR = CF.page === 'door', INGAME = !!API.game || CF.page === 'game',   /* [n7] a show page that is a game without a game file (Freeze, Energy) says "page": "game" */ GP = INGAME || DOOR,   /* DOOR: the door add-on runs this page's script; the brain is its live voice and steps out the same way as on a game page */ GAMES = DOOR ? ((API.CFG.door || {}).games || []).filter(g => g && g.id && g.label) : [], say1 = (n, d) => API.fire(n, d), GD = () => window.NovaGuard || null;   /* GP: a page whose own game runs the show */
+  /* [n7] CARRY-OVER. A game page with "brain": {"carry": true} has live voice ONLY when this tab came from the door with live voice on (the grown-up said yes there, in this visit).
+     Opened any other way the add-on is not there at all: no line, no badge, no button, no memory, no timers, no listeners. */
+  const readCarry = () => { try { const o = JSON.parse(sessionStorage.getItem(CARRY_KEY)), age = Date.now() - (o && o.t); if (o && o.live === true && age >= 0 && age < CARRY_MIN * 60000 && (!o.page || o.page === API.Q.get('c'))) return { name: cleanName(o.name), game: cleanFact(o.game).slice(0, 24), t: o.t }; } catch (e) { } return null; };
+  const CARRY = CF.carry && hasAddr && !API.MUTE && !API.FILM && !API.BOT ? readCarry() : null;
+  if (CF.carry && !CARRY) { window.__brain = { off: true, carry: false, cfg: {}, S: { mode: 'off' }, logs: [] }; return {}; }
   /* Not set up, and the page has no talk of its own to fall back to (a game page): the brain stays out completely. The page is the same as without
      the add-on, plus ONE line for grown-ups on the start screen. No badge, no button, no memory, no timers, no listeners. */
   if (!hasAddr && !Object.keys(CF.fallback || {}).length) {
@@ -95,12 +100,14 @@ export async function make(API) {
   cfg.caps.session = Math.min(300, +cfg.caps.session || 300); cfg.caps.bye = Math.min(+cfg.caps.bye || 280, cfg.caps.session - 5);   /* the page json can make a visit shorter, never longer than the owner's 5 minutes */
   const logs = [], L = (tag, msg, d) => { const e = [+(performance.now() / 1000).toFixed(3), tag, msg, d]; logs.push(e); if (logs.length > 800) logs.shift(); if (DEBUG) console.log('[' + tag + '] ' + msg, d === undefined ? '' : JSON.stringify(d)); };
   const now = () => performance.now() / 1000;
+  /* [n7] for the log add-on: small facts only, never a key, a signed address or sound. k = voice.socket | voice.mode | voice.tool | voice.clock | voice.cue | voice.error | voice.note */
+  const LG = (k, d) => say1('log', { k, ...(d || {}) });
   let M = loadMem();
   const saveMem = () => { if (!S.tLive) return;   /* nothing is written before live voice was really on in this visit */ try { localStorage.setItem(MEM_KEY, JSON.stringify(M)); } catch (e) { L('MEM', 'cannot save', String(e)); } };
   const moment = s => { s = cleanFact(s); if (!s) return; M.best = [s, ...M.best.filter(x => x !== s)].slice(0, 5); saveMem(); L('MEM', 'moment', s); };
   const forget = () => { try { localStorage.removeItem(MEM_KEY); localStorage.removeItem(OK_KEY); localStorage.removeItem(DEV_KEY); } catch (e) { } M = blank(); L('MEM', 'forgot'); if (ui.fg) ui.fg.hidden = true; };
-  const helloLine = () => !M.name ? "Yo! Hi! I'm Nova! What should I call you?" : DOOR ? `Yo, ${M.name}! You're back! Which game do we play?` : M.best[0] ? `Yo, ${M.name}! You came back! Last time ${M.best[0]}.` : `Yo, ${M.name}! You came back! Ready to move?`;
-  const vars = () => ({ child_name: M.name || 'unknown', visits: M.visits, returning: M.visits > 1 ? 'yes' : 'no', last_game: M.lastGame || 'none', favourite_move: M.favouriteMove || 'unknown', best_moments: M.best.join('; ') || 'none', camera: API.pl.src === 'cam' ? 'on' : 'off', hello_line: helloLine(), page: DOOR ? 'door' : API.game ? 'game' : 'talk', games: GAMES.map(g => g.label).join(', ') || 'none' });
+  const helloLine = () => CARRY ? (M.name ? `I'm with you, ${M.name}! Let's go!` : "I'm with you! Let's go!")   /* [n7] in a game opened from the live door: no greeting, no name question, six words */ : !M.name ? "Hi! I'm Nova, your dance teacher! What's your name?"   /* [n7] the milestone hello (owner, 28 Dec) */ : DOOR ? `Yo, ${M.name}! You're back! Which game do we play?` : M.best[0] ? `Yo, ${M.name}! You came back! Last time ${M.best[0]}.` : `Yo, ${M.name}! You came back! Ready to move?`;
+  const vars = () => ({ child_name: M.name || 'unknown', visits: M.visits, returning: M.visits > 1 ? 'yes' : 'no', last_game: M.lastGame || 'none', favourite_move: M.favouriteMove || 'unknown', best_moments: M.best.join('; ') || 'none', camera: API.pl.src === 'cam' ? 'on' : 'off', hello_line: helloLine(), page: DOOR ? 'door' : INGAME ? 'game' : 'talk', games: GAMES.map(g => g.label).join(', ') || 'none' });
 
   /* ---------- small screen parts ---------- */
   const ui = {}; { const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
@@ -108,7 +115,7 @@ export async function make(API) {
     ui.badge = el('div', 'bb', '<i></i><span></span><u><b></b></u>', { 'aria-hidden': 'true' }); ui.lab = ui.badge.querySelector('span'); ui.bar = ui.badge.querySelector('u b'); ui.mic = el('div', 'bmic', '<span></span><button type="button">Open the microphone again</button>', { role: 'alert' }); ui.mic.lastChild.onclick = () => reopen('button'); ui.wake = el('button', 'bwake', 'Tap so I can hear you'); ui.wake.onclick = () => wake('tap'); ui.banner = el('div', 'bx', '', { role: 'alert' }); ui.cap = el('div', 'bcap', '', { 'aria-hidden': 'true' }); ui.kid = el('div', 'bkid', '', { 'aria-hidden': 'true' });   /* her voice already says it; a screen reader must not talk over her */ ui.cap.hidden = ui.kid.hidden = false;
     ui.bye = el('button', 'bbye', 'Bye, Nova!'); ui.bye.onclick = () => bye('button');
     if ($('go')) { ui.fg = document.createElement('button'); ui.fg.id = 'bfg'; ui.fg.textContent = 'Forget me on this device'; ui.fg.hidden = !(M.name || M.visits); ui.fg.onclick = forget; $('go').appendChild(ui.fg); } }
-  const banner = (text, kind = 'err', btn) => { ui.banner.textContent = text; if (text && btn) { const b = document.createElement('button'); b.type = 'button'; b.textContent = btn[0]; b.onclick = () => { banner(''); btn[1](); }; ui.banner.appendChild(b); } ui.banner.className = kind === 'info' ? 'info' : ''; ui.banner.hidden = !text; document.body.classList.toggle('bxon', !!text); if (text) L('VOICE', 'banner', text); };
+  const banner = (text, kind = 'err', btn) => { ui.banner.textContent = text; if (text && btn) { const b = document.createElement('button'); b.type = 'button'; b.textContent = btn[0]; b.onclick = () => { banner(''); btn[1](); }; ui.banner.appendChild(b); } ui.banner.className = kind === 'info' ? 'info' : ''; ui.banner.hidden = !text; document.body.classList.toggle('bxon', !!text); if (text) { L('VOICE', 'banner', text); LG(kind === 'info' ? 'voice.note' : 'voice.error', { text: String(text).slice(0, 160) }); } };
   const setBadge = s => { if (S.state === s) return; S.state = s; S.seen[s] = (S.seen[s] || 0) + 1; ui.badge.dataset.s = s; label(); L('SCRIPT', 'badge', s); };
   /* the state in plain words. "I hear you" shows the moment his sound is loud enough, before any words exist */
   const label = () => { const h = S.mode === 'live' && !line && S.state === 'Listening' && kidTalking(), w = S.mode === 'connecting' || S.linking ? 'Connecting…' : h ? 'I hear you…' : S.state; if (ui.lab.textContent !== w) ui.lab.textContent = w; ui.badge.classList.toggle('hear', h); };
@@ -117,7 +124,9 @@ export async function make(API) {
   const askGrownUp = () => new Promise(res => { const o = document.createElement('div'); o.id = 'bok'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.innerHTML = `<div><h2>Grown-up check</h2><p>${cfg.consentText || 'Nova can talk with your child out loud. For that the microphone turns on, and the sound is sent to our voice service (ElevenLabs) to make her answers. What she remembers (first name, favourite move) stays on this device.'}</p><button id="bokY">Yes, turn on live voice</button><button id="bokN" class="s">No, use recorded lines</button></div>`; document.body.appendChild(o); const done = y => { o.remove(); if (y) { try { localStorage.setItem(OK_KEY, 'yes'); } catch (e) { } } res(y); }; o.querySelector('#bokY').onclick = () => done(true); o.querySelector('#bokN').onclick = () => done(false); o.querySelector('#bokY').focus(); });
 
   /* ---------- state ---------- */
-  const S = { mode: 'off', state: '', seen: {}, t0: 0, lastActive: 0, nudges: 0, ending: '', endAt: 0, think: 0, kidUntil: 0, kidSince: 0, heard: [], said: [], hiddenAt: 0, fbHi: false, sent: { notes: 0, cues: 0, audio: 0, pongs: 0 }, int: null, lines: 0, mutedRec: 0 };
+  const S = { mode_: 'off', state: '', seen: {}, t0: 0, lastActive: 0, nudges: 0, ending: '', endAt: 0, think: 0, kidUntil: 0, kidSince: 0, heard: [], said: [], hiddenAt: 0, fbHi: false, sent: { notes: 0, cues: 0, audio: 0, pongs: 0 }, int: null, lines: 0, mutedRec: 0 };
+  Object.defineProperty(S, 'mode', { enumerable: true, get() { return S.mode_; }, set(v) { if (v === S.mode_) return; const from = S.mode_; S.mode_ = v; LG('voice.mode', { mode: v, from, why: S.offWhy && v === 'off' ? String(S.offWhy).slice(0, 80) : S.ended && (v === 'done' || v === 'off') ? S.ended : '' }); } });
+  let micStream = null, starting = false, sockN = 0; const socks = new Set();
   let AC = null, ws = null, mic = null, inRate = 16000, outRate = 16000, nextT = 0, line = null, lastLineEnd = -9, staleBelow = 0, lastAudioId = 0, capUntil = 0, floor = .004, tick = 0, cheerT = 0, talkMove = false, nodAt = 0, nodT = -9;
   const kidTalking = () => now() < S.kidUntil, talking = () => !!line, active = () => { S.lastActive = now(); };
   const send = o => { if (ws && ws.readyState === 1) { ws.send(JSON.stringify(o)); return true; } return false; };
@@ -161,10 +170,10 @@ export async function make(API) {
   const micWhy = e => { const n = e && e.name; return /https/.test(e.message || '') ? e.message : n === 'NotFoundError' || n === 'OverconstrainedError' ? 'this device has no microphone I can use' : n === 'NotReadableError' || n === 'AbortError' ? 'another app is using the microphone (a call? a recorder?)' : 'the microphone is blocked, so Nova cannot hear. Tap the lock or the settings sign next to the web address, allow the microphone'; };
   async function openMic() {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('this page cannot use the microphone (it needs https)');
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 }, video: false }), track = stream.getAudioTracks()[0];
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 }, video: false }), track = stream.getAudioTracks()[0]; micStream = stream; say1('mic', { stream });   /* [n7] the log add-on may put his voice into the recording the grown-up asked for; nothing else uses it */
     const ctx = new (window.AudioContext || window.webkitAudioContext)(); try { await Promise.race([ctx.resume(), new Promise(r => setTimeout(r, 600))]); } catch (e) { }
     const src = ctx.createMediaStreamSource(stream), mute = ctx.createGain(); mute.gain.value = 0; mute.connect(ctx.destination); let node, carry = new Float32Array(0), pos = 0;
-    const me = { on: false, ctx, track, inAt: now(), sndAt: 0, zero: true, stop() { this.on = false; try { src.disconnect(); node.disconnect(); mute.disconnect(); } catch (e) { } for (const t of stream.getTracks()) t.stop(); ctx.close().catch(() => { }); } };
+    const me = { on: false, ctx, track, inAt: now(), sndAt: 0, zero: true, stop() { this.on = false; try { src.disconnect(); node.disconnect(); mute.disconnect(); } catch (e) { } for (const t of stream.getTracks()) t.stop(); ctx.close().catch(() => { }); if (micStream === stream) { micStream = null; say1('mic', { stream: null }); } } };
     const feed = inp => { me.inAt = now(); if (!me.on || mic !== me || document.hidden) return; const r = ctx.sampleRate / inRate, a = new Float32Array(carry.length + inp.length); a.set(carry); a.set(inp, carry.length); const n = Math.max(0, Math.floor((a.length - pos) / r)), out = new Int16Array(n); let e = 0;
       for (let i = 0; i < n; i++) { const s0 = pos + i * r, k1 = Math.min(a.length, Math.ceil(s0 + r)); let sum = 0, c = 0; for (let k = Math.floor(s0); k < k1; k++) { sum += a[k]; c++; } const v = c ? sum / c : 0; e += v * v; out[i] = Math.max(-32768, Math.min(32767, Math.round(v * 32767))); }
       const used = pos + n * r, keep = Math.floor(used); carry = a.slice(keep); pos = used - keep; if (!n) return; const rms = Math.sqrt(e / n), t = now(); if (e > 0) me.zero = false;
@@ -174,13 +183,13 @@ export async function make(API) {
       if (send({ user_audio_chunk: b64(new Uint8Array(out.buffer)) })) { S.sent.audio++; S.sent.sec = (S.sent.sec || 0) + n / inRate; } };
     try { const url = URL.createObjectURL(new Blob([WORKLET], { type: 'text/javascript' })); await ctx.audioWorklet.addModule(url); URL.revokeObjectURL(url); node = new AudioWorkletNode(ctx, 'nova-mic'); node.port.onmessage = e => feed(e.data); }
     catch (e) { node = ctx.createScriptProcessor(2048, 1, 1); node.onaudioprocess = ev => feed(ev.inputBuffer.getChannelData(0).slice(0)); L('VOICE', 'mic: old audio path', String(e)); }
-    track.onmute = () => L('VOICE', 'mic track muted by the phone'); track.onunmute = () => L('VOICE', 'mic track sounds again'); track.onended = () => L('VOICE', 'mic track ended');
-    src.connect(node); node.connect(mute); L('VOICE', 'mic open', { rate: ctx.sampleRate, state: ctx.state, muted: track.muted, label: track.readyState }); return me;
+    track.onmute = () => { L('VOICE', 'mic track muted by the phone'); LG('voice.clock', { ev: 'mic muted by the phone' }); }; track.onunmute = () => { L('VOICE', 'mic track sounds again'); LG('voice.clock', { ev: 'mic sounds again' }); }; track.onended = () => { L('VOICE', 'mic track ended'); LG('voice.clock', { ev: 'mic track ended' }); };
+    src.connect(node); node.connect(mute); L('VOICE', 'mic open', { rate: ctx.sampleRate, state: ctx.state, muted: track.muted, label: track.readyState }); LG('voice.clock', { ev: 'mic open', rate: ctx.sampleRate, state: ctx.state, muted: track.muted }); return me;
   }
   let opening = false;
-  async function reopen(why) { if (opening || S.mode !== 'live') return; opening = true; L('VOICE', 'mic: open again', why); ear.auto = now(); micMsg(''); try { if (mic) mic.stop(); mic = null; const m = await openMic(); if (S.mode !== 'live') m.stop(); else { mic = m; mic.on = true; ear.from = now(); ear.bad = 0; } } catch (e) { micMsg('I cannot open your microphone: ' + micWhy(e) + '.'); ear.from = now() + 20; } finally { opening = false; } }
-  async function wake(why) { L('VOICE', 'wake the sound', why); if (why === 'tap') ui.wake.hidden = true; for (const c of [AC, mic && mic.ctx]) if (c) { try { if (c === AC && c.state === 'running' && now() - ear.ctAt > 1.2) await c.suspend(); await Promise.race([c.resume(), new Promise(r => setTimeout(r, 500))]); } catch (e) { } } if (why === 'tap') { ear.bad = 0; if (!mic || !mic.track || mic.track.readyState !== 'live' || mic.ctx.state !== 'running') reopen('tap'); } }
-  const micMsg = (t, btn = 'Open the microphone again', fn) => { if ((ui.mic.dataset.t || '') === t) return; ui.mic.dataset.t = t; ui.mic.firstChild.textContent = t; ui.mic.lastChild.hidden = !btn; ui.mic.lastChild.textContent = btn; ui.mic.lastChild.onclick = fn || (() => reopen('button')); ui.mic.hidden = !t; if (t) { ui.kid.style.opacity = 0; L('VOICE', 'mic message', t); } };
+  async function reopen(why) { if (opening || S.mode !== 'live') return; opening = true; L('VOICE', 'mic: open again', why); LG('voice.clock', { ev: 'mic open again', why }); ear.auto = now(); micMsg(''); try { if (mic) mic.stop(); mic = null; const m = await openMic(); if (S.mode !== 'live') m.stop(); else { mic = m; mic.on = true; ear.from = now(); ear.bad = 0; } } catch (e) { micMsg('I cannot open your microphone: ' + micWhy(e) + '.'); ear.from = now() + 20; } finally { opening = false; } }
+  async function wake(why) { L('VOICE', 'wake the sound', why); LG('voice.clock', { ev: 'wake', why, out: AC && AC.state, mic: mic && mic.ctx.state }); if (why === 'tap') ui.wake.hidden = true; for (const c of [AC, mic && mic.ctx]) if (c) { try { if (c === AC && c.state === 'running' && now() - ear.ctAt > 1.2) await c.suspend(); await Promise.race([c.resume(), new Promise(r => setTimeout(r, 500))]); } catch (e) { } } if (why === 'tap') { ear.bad = 0; if (!mic || !mic.track || mic.track.readyState !== 'live' || mic.ctx.state !== 'running') reopen('tap'); } }
+  const micMsg = (t, btn = 'Open the microphone again', fn) => { if ((ui.mic.dataset.t || '') === t) return; ui.mic.dataset.t = t; ui.mic.firstChild.textContent = t; ui.mic.lastChild.hidden = !btn; ui.mic.lastChild.textContent = btn; ui.mic.lastChild.onclick = fn || (() => reopen('button')); ui.mic.hidden = !t; if (t) { ui.kid.style.opacity = 0; L('VOICE', 'mic message', t); LG('voice.clock', { ev: 'mic message', text: t }); } };
   /* EAR WATCH, five times a second: is sound really coming in and going out? Every way it can fail ends in a repair and, if that does not help, in plain words on the screen. */
   const ear = { ct: -1, ctAt: 0, bad: 0, tryAt: 0, auto: 0, from: 0 };
   function earWatch(t) {
@@ -188,8 +197,8 @@ export async function make(API) {
     if (document.hidden || opening || S.linking) { ear.bad = 0; ear.ctAt = t; return; }
     if (AC.currentTime !== ear.ct) { ear.ct = AC.currentTime; ear.ctAt = t; }
     const outBad = AC.state !== 'running' || t - ear.ctAt > 1.2, inSleep = !!mic && mic.ctx.state !== 'running', inBad = !mic || inSleep || mic.track.readyState !== 'live' || t - mic.inAt > 1.2;
-    if (!outBad && !inBad) { ear.bad = 0; ui.wake.hidden = true; }
-    else { if (!ear.bad) { ear.bad = t; L('VOICE', 'sound trouble', { out: AC.state, clock: +(t - ear.ctAt).toFixed(1), mic: mic ? mic.ctx.state + ' ' + mic.track.readyState + ' ' + (t - mic.inAt).toFixed(1) + ' s' : 'none' }); }
+    if (!outBad && !inBad) { if (ear.bad) LG('voice.clock', { ev: 'sound ok again', after: +(t - ear.bad).toFixed(1) }); ear.bad = 0; ui.wake.hidden = true; }
+    else { if (!ear.bad) { ear.bad = t; L('VOICE', 'sound trouble', { out: AC.state, clock: +(t - ear.ctAt).toFixed(1), mic: mic ? mic.ctx.state + ' ' + mic.track.readyState + ' ' + (t - mic.inAt).toFixed(1) + ' s' : 'none' }); LG('voice.clock', { ev: 'sound trouble', out: AC.state, clock: +(t - ear.ctAt).toFixed(1), mic: mic ? mic.ctx.state + ' ' + mic.track.readyState : 'none' }); }
       if ((outBad || inSleep) && t - ear.tryAt > 1) { ear.tryAt = t; wake('auto'); }
       if (t - ear.bad > 1.6) { if (line && outBad) hush('the sound clock stopped'); if (outBad || inSleep) ui.wake.hidden = false; else if (t - ear.auto > 15) reopen('no sound data'); else micMsg('I get no sound from your microphone.'); } return; }
     /* sound flows, but is a voice in it? */
@@ -212,27 +221,34 @@ export async function make(API) {
     return '';
   }
   async function goLive() {
+    if (S.mode === 'connecting' || S.mode === 'live') return;   /* [n7] never a second talk beside a running one */
     S.mode = 'connecting'; document.body.classList.add('blive'); { const c = $('cbar'); if (c && ui.badge.parentNode !== c) c.insertBefore(ui.badge, c.firstChild); }   /* one badge on the screen: with the chat add-on it takes that badge's place, with the sound bar */ ui.badge.hidden = false; setBadge('Thinking');
     try {
       const url = await liveUrl(); if (!url) throw new Error('it is not set up on this page'); if (S.mode !== 'connecting') return;
       try { mic = await openMic(); } catch (e) { throw Object.assign(new Error(micWhy(e)), { mic: true }); }
       if (S.mode !== 'connecting') { mic.stop(); mic = null; return; }
       await link(url, vars());
-      S.mode = 'live'; mic.on = true; S.tLive = now(); active(); saveMem(); ui.bye.hidden = GP; banner(''); L('VOICE', 'live', { conv: S.conv, outRate, inRate }); say1('voice', { on: true }); if (M.name) say1('name', { name: M.name, by: 'memory' }); if (S.early) { const x = S.early; S.early = ''; expect(x); ask.resend = now() + 3; }
+      S.mode = 'live'; mic.on = true; S.tLive = now(); active(); saveMem(); ui.bye.hidden = GP; banner(''); L('VOICE', 'live', { conv: S.conv, outRate, inRate }); say1('voice', { on: true }); if (M.name) say1('name', { name: M.name, by: 'memory' });
+      if (CARRY) note(`The child${M.name ? ' ' + M.name : ''} chose the game ${gameName()} on the door a moment ago and it is running now. You are in the game ${gameName()}: you already said hello and you know the name. Do not greet, do not ask the name, do not offer games. The game leads; you answer the child in six words at most.`);
+      if (S.early) { const x = S.early; S.early = ''; expect(x); ask.resend = now() + 3; }
     } catch (e) { if (S.mode === 'connecting') fallback(e.message || String(e), e && e.calm ? 'info' : 'err'); }   /* ended while connecting (page hidden, break): nothing to report */
   }
   /* one socket. A socket that drops in the middle of a talk is opened again once (again only after 60 good seconds) */
   const link = (url, v) => new Promise((ok, bad) => { const to = setTimeout(() => { bad(new Error('the voice service did not answer')); try { w.close(); } catch (e) { } }, 8000); let open = false;
+    /* [n7] ONE socket. Before: a second start while the first was still opening replaced `ws`, so the first socket's hello data went nowhere (send() writes to `ws`) and that socket stayed open,
+       silent and paid for, until the page was left (28 Dec: conv_0501... 0 messages, 23 s, closed 1001, beside the real talk). Now every socket sends its OWN hello data, and a socket that is not `ws` any more is closed at once. */
+    for (const o of socks) if (o.readyState < 2) { o.onclose = o.onmessage = o.onopen = null; try { o.close(1000, 'replaced'); } catch (e) { } socks.delete(o); LG('voice.socket', { ev: 'closed an older socket', n: o.__n }); }
     const w = ws = new WebSocket(url, ['convai']);                             /* same sub-protocol as the official client */
-    w.onopen = () => { send({ type: 'conversation_initiation_client_data', dynamic_variables: v }); L('VOICE', 'socket open, sent the memory', v); };
-    w.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } if (ws === w) S.rxAt = now(); if (m.type === 'conversation_initiation_metadata') { const e = m.conversation_initiation_metadata_event || {}; outRate = pcmRate(e.agent_output_audio_format); inRate = pcmRate(e.user_input_audio_format || 'pcm_16000'); if (!outRate || !inRate) { clearTimeout(to); return bad(new Error('the voice service sent a sound format this page cannot play (' + e.agent_output_audio_format + ')')); } open = true; clearTimeout(to); S.conv = e.conversation_id; S.rxAt = S.linkAt = now(); S.txBase = S.sent.sec || 0; ok(); } else onMsg(m); };
-    w.onerror = () => { }; w.onclose = ev => { clearTimeout(to); L('VOICE', 'socket closed', { code: ev.code, reason: ev.reason }); if (!open) return bad(new Error(ev.reason || 'the voice service refused the connection')); if (S.mode !== 'live' || ws !== w) return; if (S.ending || ev.code === 1000) { S.ending = S.ending || 'agent'; if (mic) { mic.stop(); mic = null; } ws = null; if (line) { S.byeSent = true; S.byeBy = now() + 12; } else end(S.ending); } else relink(); }; });
+    w.__n = ++sockN; socks.add(w); S.socks = sockN; LG('voice.socket', { ev: 'new', n: w.__n });
+    w.onopen = () => { if (ws !== w) { try { w.close(1000, 'replaced'); } catch (e) { } return; } try { w.send(JSON.stringify({ type: 'conversation_initiation_client_data', dynamic_variables: v })); } catch (e) { } L('VOICE', 'socket open, sent the memory', v); LG('voice.socket', { ev: 'open', n: w.__n, page: v.page }); };
+    w.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } if (ws === w) S.rxAt = now(); if (m.type === 'conversation_initiation_metadata') { const e = m.conversation_initiation_metadata_event || {}; outRate = pcmRate(e.agent_output_audio_format); inRate = pcmRate(e.user_input_audio_format || 'pcm_16000'); if (!outRate || !inRate) { clearTimeout(to); return bad(new Error('the voice service sent a sound format this page cannot play (' + e.agent_output_audio_format + ')')); } open = true; clearTimeout(to); S.conv = e.conversation_id; S.rxAt = S.linkAt = now(); S.txBase = S.sent.sec || 0; LG('voice.socket', { ev: 'talk', n: w.__n, conv: String(e.conversation_id || '').slice(0, 60), out: outRate, in: inRate }); ok(); } else if (ws === w) onMsg(m); };
+    w.onerror = () => { }; w.onclose = ev => { clearTimeout(to); socks.delete(w); L('VOICE', 'socket closed', { code: ev.code, reason: ev.reason }); LG('voice.socket', { ev: 'close', n: w.__n, code: ev.code, reason: String(ev.reason || '').slice(0, 80), by: 'service' }); if (!open) return bad(new Error(ev.reason || 'the voice service refused the connection')); if (S.mode !== 'live' || ws !== w) return; if (S.ending || ev.code === 1000) { S.ending = S.ending || 'agent'; if (mic) { mic.stop(); mic = null; } ws = null; if (line) { S.byeSent = true; S.byeBy = now() + 12; } else end(S.ending); } else relink(); }; });
   async function relink(why) {
-    if (S.linking) return; { const w = ws; ws = null; if (w) { w.onclose = w.onmessage = null; try { w.close(); } catch (e) { } } } L('VOICE', 'connect again', why || 'socket closed'); if (S.reAt && now() - S.reAt < 60) return fallback('the connection dropped', 'err', true); S.reAt = now(); S.linking = true; if (line) hush('the connection dropped'); micMsg(''); banner('The connection dropped. Connecting again…', 'info'); label();
+    if (S.linking) return; { const w = ws; ws = null; if (w) { w.onclose = w.onmessage = null; socks.delete(w); try { w.close(); } catch (e) { } } } L('VOICE', 'connect again', why || 'socket closed'); LG('voice.socket', { ev: 'connect again', why: String(why || 'socket closed').slice(0, 80) }); if (S.reAt && now() - S.reAt < 60) return fallback('the connection dropped', 'err', true); S.reAt = now(); S.linking = true; if (line) hush('the connection dropped'); micMsg(''); banner('The connection dropped. Connecting again…', 'info'); label();
     try { const url = await liveUrl(); if (S.mode !== 'live') return; staleBelow = 0; lastAudioId = 0; lastResp = 0; await link(url, { ...vars(), returning: 'yes', hello_line: M.name ? `Okay, I'm back, ${M.name}! Where were we?` : "Okay, I'm back! Where were we?" }); if (S.mode !== 'live') return closeLive(); banner(''); active(); L('VOICE', 'connected again', S.conv); if (ask) { ask.resend = now() + 2.2; ask.at = now(); } }
     catch (e) { if (S.mode === 'live') fallback('the connection dropped', 'err', true); } finally { S.linking = false; label(); }
   }
-  function closeLive() { document.body.classList.remove('blive'); micMsg(''); ui.wake.hidden = true; if (mic) { mic.stop(); mic = null; } if (ws) { const w = ws; ws = null; w.onclose = w.onmessage = null; try { w.close(1000, 'page ended the talk'); } catch (e) { } } }
+  function closeLive() { document.body.classList.remove('blive'); micMsg(''); ui.wake.hidden = true; if (mic) { mic.stop(); mic = null; } if (ws) { const w = ws; ws = null; w.onclose = w.onmessage = null; socks.delete(w); try { w.close(1000, 'page ended the talk'); } catch (e) { } LG('voice.socket', { ev: 'close', n: w.__n, code: 1000, by: 'page' }); } for (const o of socks) { o.onclose = o.onmessage = o.onopen = null; try { o.close(1000, 'page ended the talk'); } catch (e) { } } socks.clear(); }
   /* his words, big, on the screen */
   function words(t, final) { S.wordAt = now(); S.hearing = 0; S.talkS = 0; micMsg(''); ui.kid.dataset.f = final ? '1' : '0'; ui.kid.textContent = t.length > 90 ? '…' + t.slice(-88) : t; ui.kid.style.opacity = t && !inGame() ? 1 : 0; S.kidShow = now() + (final ? 4 : 6); }
   /* EVERY LINE OF HIS GETS AN ANSWER (28 Dec 2026, his phone: "Hi Nova", "Hi Nova", "Hi" and nothing came back, and nothing said why).
@@ -264,8 +280,8 @@ export async function make(API) {
       case 'vad_score': if (((m.vad_score_event || {}).vad_score || 0) > .6 && !line) { const t = now(); S.vadAt = t; if (t > S.kidUntil) S.kidSince = t; S.kidUntil = t + .45; } break;
       case 'internal_tentative_agent_response': case 'agent_tool_request': S.think = now(); break;
       case 'client_tool_call': runTool(m.client_tool_call || {}); break;
-      case 'guardrail_triggered': L('VOICE', 'the service stopped the talk (guardrail)'); S.ending = S.ending || 'guardrail'; break;
-      case 'error': case 'client_error': L('VOICE', 'service error', m.error_event || m); break;
+      case 'guardrail_triggered': L('VOICE', 'the service stopped the talk (guardrail)'); LG('voice.error', { text: 'the service stopped the talk (guardrail)' }); S.ending = S.ending || 'guardrail'; break;
+      case 'error': case 'client_error': L('VOICE', 'service error', m.error_event || m); LG('voice.error', { text: 'service error: ' + JSON.stringify(m.error_event || m).slice(0, 160) }); break;
     }
   }
 
@@ -279,15 +295,15 @@ export async function make(API) {
   function cue(tag, text, life = cfg.cueLife) { if (S.mode !== 'live') return; if (tag === 'GAME' && !cfg.cue) return; if (q && PRI[q.tag] > PRI[tag]) return; if (q && q.tag === 'SAY' && tag === 'SAY') lostSay(q.text); q = { tag, text, t: now(), life }; }
   function pump() {
     const t = now(); if (noteBuf.length && t >= noteAt) { const text = noteBuf.join(' '); noteBuf = []; noteAt = 0; if (send({ type: 'contextual_update', text })) { S.sent.notes++; L('SCRIPT', 'note', text); } }
-    if (!q) return; if (t - q.t > q.life) { L('SCRIPT', 'cue too old, dropped', q.tag + ' ' + q.text); if (q.tag === 'SAY') lostSay(q.text); q = null; return; }
+    if (!q) return; if (t - q.t > q.life) { L('SCRIPT', 'cue too old, dropped', q.tag + ' ' + q.text); if (q.tag === 'SAY') lostSay(q.text); LG('voice.cue', { dropped: 'too old', text: ('[' + q.tag + '] ' + q.text).slice(0, 160) }); q = null; return; }
     if (talking() || kidTalking() || (S.think && t - S.think < 6)) return; if (q.tag === 'GAME' && t - lastLineEnd < cfg.gap) return; if (t - lastLineEnd < .6) return;
-    const text = '[' + q.tag + '] ' + q.text, tag = q.tag; q = null; if (send({ type: 'user_message', text })) { S.sent.cues++; S.think = t; if (tag === 'BYE') S.byeSent = true; L('SCRIPT', 'cue', text); }
+    const text = '[' + q.tag + '] ' + q.text, tag = q.tag; q = null; if (send({ type: 'user_message', text })) { S.sent.cues++; S.think = t; if (tag === 'BYE') S.byeSent = true; L('SCRIPT', 'cue', text); LG('voice.cue', { text: text.slice(0, 160) }); }
   }
   const fact = (text, say, mom) => { L('SCRIPT', 'fact', text); note(text); if (say) cue('GAME', text); if (mom) moment(mom); };
 
   /* game events (names fixed in mods/README.md). Praise follows real facts; a miss never becomes a spoken line (performance-feedback-ai: silence on misses) */
   const G = { step: '', row: {}, clean: {}, tries: 0, missRow: 0, first: {} }, one = p => ({ knees: 'knee', hips: 'hip', ribs: 'rib', shoulders: 'shoulder' }[p] || p || 'body'), num = n => ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][n] || n;
-  const gameName = () => cfg.gameName || (API.CFG.uppulse ? 'the up groove' : API.CFG.wave ? 'the arm wave' : 'move play');
+  const gameName = () => cfg.gameName || (CARRY && CARRY.game) || (API.CFG.uppulse ? 'the up groove' : API.CFG.wave ? 'the arm wave' : 'move play');
   const inGame = () => !!move || !!G.step;
   API.on('step', d => { G.step = String(d.id || ''); G.row = {}; G.missRow = 0; active(); M.lastGame = gameName(); fact(`New step in the game: ${G.step}${d.of ? ` (step ${d.i} of ${d.of})` : ''}.`); fbSay('step'); });
   API.on('lift', d => { active(); S.nudges = 0; G.tries++; const p = one(d.part), ok = d.grade === 'perfect' || d.grade === 'good'; if (!ok) return; G.missRow = 0; G.clean[p] = (G.clean[p] || 0) + 1; const r = G.row[p] = (G.row[p] || 0) + 1;
@@ -317,7 +333,7 @@ export async function make(API) {
     async pick_game(p) { if (!DOOR) return 'This page has no games to open. Do not call pick_game here.'; const g = GAMES.find(x => x.id === String(p.game || '')); if (!g) return 'No such game. Use one of: ' + GAMES.map(x => x.id).join(', ') + '.';
       for (const end = now() + 1.5; !saidLately(20) && now() < end;) await new Promise(r => setTimeout(r, 100));   /* the written words can arrive after the tool call */
       if (!saidLately(20)) return 'Not opened: the child has not answered yet. Wait for the child to choose. Never choose for the child.'; L('SCRIPT', 'door pick', g.id); say1('pick', { game: g.id, by: 'voice' }); return 'Opening ' + g.label + ' now. Say one short happy line about it, no question.'; },
-    async start_game(p) { const g = String(p.game || ''); if (DOOR) return 'This page opens the big games. Use pick_game when the child has chosen one.'; if (API.game) return 'The game on this page runs by itself. Do not start another one.'; if (!MOVES[g]) return 'No such game. Use hands_high, one_hand_high or go_low.'; if (move) return 'A game is already running: ' + move.id + '. Wait for its [GAME] note.';
+    async start_game(p) { const g = String(p.game || ''); if (DOOR) return 'This page opens the big games. Use pick_game when the child has chosen one.'; if (INGAME) return 'The game on this page runs by itself. Do not start another one.'; if (!MOVES[g]) return 'No such game. Use hands_high, one_hand_high or go_low.'; if (move) return 'A game is already running: ' + move.id + '. Wait for its [GAME] note.';
       if (API.pl.src !== 'cam') return 'The camera is off, so you cannot see moves. Do not pretend to see. Just chat, or ask the child to tap "Play with my camera" next time.';
       move = { id: g, t0: now(), hold: 0 }; M.lastGame = 'move play'; active(); L('SCRIPT', 'move game on', g); return 'Started: ' + g + '. Wait. A [GAME] note will tell you what the camera saw. Say nothing about the result before it.'; },
     async cheer(p) { if (now() - (S.cheerAt || -9) < 6) return 'Too soon after the last cheer.';                       /* skill live-avatar-v2v-lips: cheer gaps >= 6 s */
@@ -325,26 +341,28 @@ export async function make(API) {
   };
   const saidLately = s => { const t = now(); return S.heard.some(([at, x]) => t - at < s && at > (S.nameAt || 0) && /\p{L}/u.test(x)); };   /* the child said something (anything) in the last s seconds. No word list: only "did the child answer at all" */
   const heard = v => { const t = now(), w = v.toLowerCase(); return S.heard.some(([at, s]) => t - at < 40 && s.toLowerCase().split(/[^\p{L}'-]+/u).includes(w)) || (/\s/.test(w) && S.heard.some(([at, s]) => t - at < 40 && s.toLowerCase().includes(w))); };
-  async function runTool(c) { const f = TOOLS[c.tool_name]; let result, is_error = false; try { if (!f) throw new Error('This page has no tool called ' + c.tool_name + '.'); result = await f(c.parameters || {}); } catch (e) { result = String(e.message || e); is_error = true; } L('SCRIPT', 'tool ' + c.tool_name, { p: c.parameters, result, is_error }); send({ type: 'client_tool_result', tool_call_id: c.tool_call_id, result: String(result), is_error }); }
-  const busyBody = () => cheerT > 0 || !!API.game, frame = wide => { const n = wide ? cfg.shotWide : cfg.shotTalk; if (n && S.shot !== n) { S.shot = n; API.shot = n; } };
+  async function runTool(c) { const f = TOOLS[c.tool_name]; let result, is_error = false; try { if (!f) throw new Error('This page has no tool called ' + c.tool_name + '.'); result = await f(c.parameters || {}); } catch (e) { result = String(e.message || e); is_error = true; } L('SCRIPT', 'tool ' + c.tool_name, { p: c.parameters, result, is_error }); LG('voice.tool', { name: String(c.tool_name).slice(0, 30), ok: !is_error && !/^Not /.test(String(result)), result: String(result).slice(0, 120) }); send({ type: 'client_tool_result', tool_call_id: c.tool_call_id, result: String(result), is_error }); }
+  const busyBody = () => cheerT > 0 || INGAME, frame = wide => { const n = wide ? cfg.shotWide : cfg.shotTalk; if (n && S.shot !== n) { S.shot = n; API.shot = n; } };
   function moveGame(dt) { if (!move) return; const hit = API.pl.seen && MOVES[move.id](); move.hold = hit ? move.hold + dt : 0; const t = now() - move.t0;
     if (hit && move.hold >= .18) { move = null; active(); S.nudges = 0; fact(hit, true, MOM[hit]); }                 /* engine.js "until: hands": more than 8 looks of 20 ms */
     else if (t > cfg.moveWait) { move = null; fact(API.pl.seen ? `No clear move was seen in ${cfg.moveWait} seconds.` : 'The camera cannot see the child in the picture right now.', true); } }
 
   /* ---------- the visit: start, caps, nudges, goodbye, fallback ---------- */
-  async function begin() {
+  /* [n7] ONE start at a time: a second `start` (a second tap, a second button) while the grown-up check or the microphone question is still open must not open a second talk */
+  async function begin() { if (starting) { L('VOICE', 'a second start while the first is still opening: ignored'); LG('voice.note', { text: 'a second start was ignored' }); return; } starting = true; try { await begin1(); } finally { starting = false; } }
+  async function begin1() {
     if (S.mode === 'live' && S.ending) end('again'); if (S.mode === 'connecting' || S.mode === 'live') return; if (API.MUTE) { S.mode = 'off'; L('VOICE', 'voice=off in the address bar: the brain stays off'); say1('voice', { on: false, why: 'voice=off' }); return; }
     AC = API.AC; if (!AC) return fallback('this browser gave no sound');
-    hookRecorded(); Object.assign(S, { t0: now(), tLive: 0, nudges: 0, ending: '', endAt: 0, byeSent: false, byeBy: 0, fbHi: false, lines: 0, think: 0, heard: [], int: null }); Object.assign(G, { step: '', row: {}, clean: {}, tries: 0, missRow: 0, first: {} }); staleBelow = 0; lastLineEnd = -9; lastAudioId = 0; recUntil = 0; Object.assign(ear, { ct: -1, ctAt: now(), bad: 0, tryAt: 0, auto: 0, from: 0 }); Object.assign(S, { reAt: 0, linking: false, wordAt: 0, vadAt: 0, talkS: 0, level: 0, rxAt: 0, linkAt: 0, stuckAt: 0, holdMsg: 0, noAnswer: 0 }); S.sent = { notes: 0, cues: 0, audio: 0, pongs: 0, sec: 0 }; ask = null; lastResp = 0; active(); M = loadMem(); if (pendName && !M.name) M.name = pendName; M.visits++;   /* this visit counts, and is written down, only once live voice is really on (a no at the gate leaves nothing on the phone) */ if (ui.fg) ui.fg.hidden = true; if (ui.tap) ui.tap.hidden = true; banner('');
+    hookRecorded(); Object.assign(S, { t0: now(), tLive: 0, nudges: 0, ending: '', endAt: 0, byeSent: false, byeBy: 0, fbHi: false, lines: 0, think: 0, heard: [], int: null }); Object.assign(G, { step: '', row: {}, clean: {}, tries: 0, missRow: 0, first: {} }); staleBelow = 0; lastLineEnd = -9; lastAudioId = 0; recUntil = 0; Object.assign(ear, { ct: -1, ctAt: now(), bad: 0, tryAt: 0, auto: 0, from: 0 }); Object.assign(S, { reAt: 0, linking: false, wordAt: 0, vadAt: 0, talkS: 0, level: 0, rxAt: 0, linkAt: 0, stuckAt: 0, holdMsg: 0, noAnswer: 0 }); S.sent = { notes: 0, cues: 0, audio: 0, pongs: 0, sec: 0 }; ask = null; lastResp = 0; active(); M = loadMem(); if (pendName && !M.name) M.name = pendName; if (CARRY) { if (CARRY.name && !M.name) M.name = CARRY.name; M.lastGame = gameName(); M.visits = Math.max(1, M.visits); } else M.visits++;   /* [n7] the game opened from the door is the same visit */   /* this visit counts, and is written down, only once live voice is really on (a no at the gate leaves nothing on the phone) */ if (ui.fg) ui.fg.hidden = true; if (ui.tap) ui.tap.hidden = true; banner('');
     if (!cfg.agentId && !cfg.signedUrl && !cfg.ws && !(local && API.Q.get('brainws'))) return fallback('it is not set up on this page');
     /* with the guard add-on on the page, its grown-up gate (a sum a young child cannot do) is THE gate, and its lock sits on the microphone itself */
     if (GD()) { if (!(API.CFG.guard && API.CFG.guard.voice === true)) return fallback('the grown-up screen of this page still says the microphone is off ("guard": {"voice": true} is missing)'); if (!(await GD().ask('voice'))) return fallback('A grown-up chose the recorded lines', 'info'); }
-    else if (cfg.consent) { let ok = false; try { ok = localStorage.getItem(OK_KEY) === 'yes'; } catch (e) { } if (!ok && !(await askGrownUp())) return fallback('A grown-up chose the recorded lines', 'info'); }
+    else if (cfg.consent) { let ok = !!CARRY;   /* [n7] the grown-up said yes at the door in this very visit: no second question in the game */ try { ok = ok || localStorage.getItem(OK_KEY) === 'yes'; } catch (e) { } if (!ok && !(await askGrownUp())) return fallback('A grown-up chose the recorded lines', 'info'); }
     await goLive();
   }
   function fallback(why, kind = 'err', mid = false) { closeLive(); if (line) hush('fallback'); q = null; noteBuf = [];
     if (GP) { /* a game page speaks its own recorded lines: the brain steps out, says why once (red for a failure), and changes nothing else */
-      S.mode = 'off'; S.offWhy = why; say1('voice', { on: false, why }); ui.badge.hidden = ui.bye.hidden = true; ui.cap.style.opacity = ui.kid.style.opacity = 0; L('VOICE', 'live voice off on a game page', why);
+      S.offWhy = why; S.mode = 'off'; say1('voice', { on: false, why }); ui.badge.hidden = ui.bye.hidden = true; ui.cap.style.opacity = ui.kid.style.opacity = 0; L('VOICE', 'live voice off on a game page', why);
       if (kind !== 'info') { const text = 'Live voice is off: ' + why + '. Nova is using her recorded lines.'; if (GD()) { GD().banner(text); L('VOICE', 'banner', text); } else banner(text, 'err', ['Try again', () => begin().catch(e => fallback(String(e && e.message || e)))]); } return; }
     S.mode = 'fallback'; say1('voice', { on: false, why }); ui.badge.hidden = false; ui.bye.hidden = false; setBadge('Watching');
     banner(kind === 'info' ? why + '. Nova is using her recorded lines.' : 'Live voice is off: ' + why + '. Nova is using her recorded lines.', kind);
@@ -353,7 +371,7 @@ export async function make(API) {
     if (GP && why !== 'done') { S.byeSent = true; S.byeBy = now() + 12; if (!line) S.endAt = now() + .05; return; }   /* the game goes on: live voice ends after her current line, without a goodbye; the recorded lines take over */
     if (S.mode === 'live') { const one_ = M.best[0] ? ' One true thing from today or before: ' + M.best[0] + '.' : ''; cue('BYE', ({ time: 'Play time is over for today.', quiet: 'The child has been quiet for a long time.', button: 'The child tapped the Bye button.', done: 'The game is finished.' }[why] || 'Time to stop.') + one_, 12); S.byeBy = now() + 12; }
     else { const d = sayRec(pick(cfg.fallback.bye)); S.endAt = now() + d + .4; } }
-  function end(why) { if (S.mode === 'done' || S.mode === 'off') return; const was = S.mode; closeLive(); if (line) hush('end'); q = null; move = null; S.mode = 'done'; S.ended = why;
+  function end(why) { if (S.mode === 'done' || S.mode === 'off') return; const was = S.mode; closeLive(); if (line) hush('end'); q = null; move = null; S.ended = why; S.mode = 'done';
     const top = Object.entries(G.clean).sort((a, b) => b[1] - a[1])[0]; if (!M.favouriteMove && top && top[1] >= 4) M.favouriteMove = top[0] + ' lifts'; saveMem();          /* her best part today, unless the child named a favourite */
     ui.badge.hidden = ui.bye.hidden = true; ui.cap.style.opacity = ui.kid.style.opacity = 0; if (talkMove) { talkMove = false; if (!busyBody()) API.go(API.mover('idle'), .5); } L('SCRIPT', 'visit over', { why, was, s: +(now() - S.t0).toFixed(1) });
     say1('voice', { on: false, why });
@@ -372,6 +390,8 @@ export async function make(API) {
   }
   const timer = setInterval(safety, 200);
   addEventListener('pagehide', () => { clearInterval(timer); closeLive(); });
+  /* [n7] the door opens a game while live voice is on: leave the note for the game page (this tab only), else take an old one away. A game page that is left: the talk closes now. */
+  API.on('door', d => { const to = d && d.to; if (DOOR) { try { const g = GAMES.find(x => x.page === to); if (g && S.mode === 'live') { sessionStorage.setItem(CARRY_KEY, JSON.stringify({ live: true, t: Date.now(), name: M.name || '', game: g.label, page: g.page })); LG('voice.note', { text: 'live voice goes on in the game ' + g.label }); } else sessionStorage.removeItem(CARRY_KEY); } catch (e) { } } else if (S.mode === 'live' || S.mode === 'connecting') end('leave'); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) L('VOICE', 'page hidden: microphone paused'); });
   /* what the child did with a finger: the same events, told to her as facts (a typed name or a tapped game is true, so she may react to it) */
   let pendName = '';
@@ -380,13 +400,13 @@ export async function make(API) {
   API.on('pick', d => { if (!d || d.by === 'voice' || S.mode !== 'live') return; const g = GAMES.find(x => x.id === d.game); if (g) cue('DOOR', `The child tapped the game button: ${g.label}. It opens now. Say one short happy line about it, no question.`, 4); });
   API.on('chat', d => { if (d && S.mode === 'connecting' && (d.text || d.intent) && d.by !== 'voice') { S.early = String(d.text || '').slice(0, 80); return; } if (!d || S.mode !== 'live') return; active(); S.nudges = 0;
     if (d.by === 'typed' && d.text) ownLine(String(d.text).slice(0, 80));   /* typed words are his own turn, like speech */
-    else if (d.intent) { if (/^(again|skip|back)$/.test(d.intent) && API.game) note('The child tapped the button "' + cleanFact(d.text) + '".'); else ownLine(cleanFact(d.text)); } });   /* a tapped "Hi Nova" is a line of his too. Until 28 Dec it went out as a silent note, so she never answered it */
+    else if (d.intent) { if (/^(again|skip|back)$/.test(d.intent) && INGAME) note('The child tapped the button "' + cleanFact(d.text) + '".'); else ownLine(cleanFact(d.text)); } });   /* a tapped "Hi Nova" is a line of his too. Until 28 Dec it went out as a silent note, so she never answered it */
   API.on('start', () => begin().catch(e => fallback(String(e && e.message || e))));
   API.on('done', () => { if (GP && S.mode === 'live') bye('done'); });                                   /* the game is over: one goodbye, then the voice closes (no open line that costs money) */
   if (GD()) GD().on('pause', () => { if (S.mode === 'live' || S.mode === 'connecting') { L('VOICE', 'the guard paused the page: live voice closed'); end('paused'); } });   /* hidden tab or break: the guard lets the microphone go, so the talk ends too */
   if (API.CFG.start === 'auto') { ui.tap = document.createElement('button'); ui.tap.id = 'btap'; ui.tap.textContent = 'Talk with Nova'; ui.tap.onclick = async () => { ui.tap.hidden = true; await API.sound(); begin().catch(e => fallback(String(e && e.message || e))); }; document.body.appendChild(ui.tap); }
 
-  window.__brain = { cfg, S, logs, GP, get mem() { return M; }, get line() { return line; }, get q() { return q; }, get ask() { return ask; }, get ws() { return ws; }, get move() { return move; }, forget, bye, end, vars, lettersToCues, audible: () => !!line && AC.currentTime < line.end, state: () => S.state };
+  window.__brain = { cfg, S, logs, GP, carry: CARRY, get micStream() { return micStream; }, get mem() { return M; }, get line() { return line; }, get q() { return q; }, get ask() { return ask; }, get ws() { return ws; }, get move() { return move; }, forget, bye, end, vars, lettersToCues, audible: () => !!line && AC.currentTime < line.end, state: () => S.state };
   return {
     before(dt) {
       if (S.mode === 'live') { lips(); moveGame(dt); if ($('say')) $('say').style.opacity = 0; }
@@ -399,7 +419,7 @@ export async function make(API) {
       if (S.wasKid && !kidTalking() && !line && Math.max(S.wordAt || 0, S.vadAt || 0) > t - 1.5 && !(S.think && t - S.think < 6)) S.think = t; S.wasKid = kidTalking();   /* he stopped, the service heard him: she is thinking */
       /* the service of 28 Dec 2026 accepts the event for words-while-speaking but does not send it to this agent, so his turn shows at once like this, and the sentence replaces it the moment it comes */
       if (t - (S.wordAt || 0) > 1.2 && !line && ui.mic.hidden && !inGame()) { const w = kidTalking() && t - S.kidSince > .12 ? 'I hear you…' : S.think && t - S.think < 6 && S.hearing ? 'Got it! One moment…' : ''; if (w) { if (ui.kid.textContent !== w) ui.kid.textContent = w; ui.kid.dataset.f = '0'; ui.kid.style.opacity = 1; S.kidShow = t + .8; if (kidTalking()) S.hearing = 1; } }
-      setBadge(line ? 'Talking' : kidTalking() ? 'Listening' : S.think && t - S.think < 6 ? 'Thinking' : inGame() || API.game ? 'Watching' : 'Listening');
+      setBadge(line ? 'Talking' : kidTalking() ? 'Listening' : S.think && t - S.think < 6 ? 'Thinking' : inGame() || INGAME ? 'Watching' : 'Listening');
     },
     /* she nods while the child speaks: first after 2.5 s, then every 3.5 to 12 s (TANDE study, skill live-avatar-v2v-lips; measured on adults, QUESTION for kids) */
     after(dt) { if (S.mode !== 'live' || !API.B.Head) return; const t = now(); if (kidTalking()) { if (!nodAt) nodAt = S.kidSince + 2.5; if (t >= nodAt) { nodT = t; nodAt = t + 3.5 + Math.random() * 8.5; } } else nodAt = 0; const k = (t - nodT) / .45; if (k >= 0 && k < 1) API.B.Head.rotateX(Math.sin(k * Math.PI) * .13); }

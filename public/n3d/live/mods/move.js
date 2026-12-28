@@ -1,11 +1,14 @@
 /* MOVE add-on (27 Dec 2026, body lane). Page json: "mods": [..., "move"] AND "move": { ...numbers below } (the key switches on the engine's pose hook).
    Her body between the dance moves: a living dancer, not a doll in the 3D default pose.
    A. Rest: arms hang by the body with soft elbows, the weight sits on ONE leg and changes every few seconds (hips lead, the chest answers
-      the other way, the free knee is soft), small settles, breath. The feet never move: only the hips do, the legs follow by the engine's leg maths.
+      the other way, the free knee is soft), small settles, breath. The legs follow by the engine's leg maths (feet: see E).
    B. Talk: one or two calm hand gestures for every spoken line, picked from its words, the stroke on a stressed sound, always back to rest,
       never the same gesture twice in a row. Also for live voice (no text): plain open-hand gestures while the mouth moves.
    C. Listen: while she waits for the child she leans in a little, the head tilts, the hands are quiet, the weight stays where it is.
    D. Joins: every change of move gets a small dip before and a settle after; forearms and hands follow a little late (drag and overlap).
+   E. Legs (28 Dec 2026, "move": {"legs": 0..1}, address bar &legs=off): soft knees, the weight really over one foot, the free heel peels off the floor, and feet
+      that LIFT, travel and settle: a foot on the floor stays exactly where it stands; when its place changes it takes a small step, never a slide.
+      Only the hips' place and the two feet are touched, so the chest, the arms and the head of a lesson pose stay as they were.
    Quiet rule: while she SHOWS a part (the lesson) nothing of this moves. Between the events freeze and held nothing moves (the engine does
    not call the hook, and the timers here stand still). prefers-reduced-motion: the relaxed stance only, no motion from this file.
    How: MV.idle / MV.talk are replaced on this page (so every move built on idle starts from the new rest), and API.poseHook(p) shapes the
@@ -17,24 +20,25 @@ export async function make(API) {
   if (Q.get('move') === 'off' || !CFG.move) return {};
   const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ss = x => { x = cl(x); return x * x * (3 - 2 * x); }, mix = (a, b, k) => a + (b - a) * k, PI = Math.PI, ez = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
   const O = Object.assign({
-    rest: 1, talk: 1, listen: 1, join: 1, lag: 1,                         // how much of each (0 = off)
+    rest: 1, talk: 1, listen: 1, join: 1, lag: 1, legs: 0,                // how much of each (0 = off)
     shift: [5, 9],                                                       // seconds on one leg
     quiet: ['show', 'watch'],                                            // lesson parts: her own teaching pose is left alone
     wait: ['wait', 'ask', 'watch', 'alone', 'listen', 'pick', 'turn'],   // she waits for the child here (when she is not talking)
     off: ['dance', 'jam', 'reply', 'follow', 'hold', 'low', 'swing', 'sky', 'end', 'five', 'reveal']   // no talking hands here
   }, CFG.move === true ? null : CFG.move);
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const LG = calm || Q.get('legs') === 'off' ? 0 : cl(+O.legs || 0);      // part E; a phone that asks for less motion keeps the old quiet legs
   const HIP = 56, CL = 65, CR = 66, SL = 67;                             // places in the engine's pose (engine.js, "one pose format")
   const X = new T.Vector3(1, 0, 0), Y = new T.Vector3(0, 1, 0), Z = new T.Vector3(0, 0, 1), a1 = new T.Vector3(), a2 = new T.Vector3(), a3 = new T.Vector3(), v1 = new T.Vector3(), v2 = new T.Vector3(), v3 = new T.Vector3();
   const q1 = new T.Quaternion(), q2 = new T.Quaternion(), qe = new T.Quaternion(), qi = new T.Quaternion(), G = new Float32Array(69);
-  const S = { t: 0, frozen: false, w: .88, wv: 0, side: 1, hold: 4.5, micro: 0, microT: 2, ax: 0, kq: 0, L: 0, tiltS: -1, still: 0, g: 0, lagK: 0, ra: [0, 0], top: [], cur: null, joinT: 9, joinA: 0, acts: [], lastG: '', hand: 1, free: 0, said: -9, shiftAt: -9, log: [] };
+  const S = { t: 0, frozen: false, w: .88, wv: 0, side: 1, hold: 4.5, micro: 0, microT: 2, ax: 0, kq: 0, L: 0, tiltS: -1, still: 0, g: 0, lagK: 0, fr: [0, 1], D: 0, dw: 0, dwAt: 0, per: .8, steps: 0, ra: [0, 0], top: [], cur: null, joinT: 9, joinA: 0, acts: [], lastG: '', hand: 1, free: 0, said: -9, shiftAt: -9, log: [] };
   const note = (...a) => { S.log.push([+API.clock.toFixed(2), ...a]); if (S.log.length > 80) S.log.shift(); };
   on('freeze', () => { S.frozen = true; }); on('held', () => { S.frozen = false; });
 
   /* ---------- A. the rest stance (one pose, read from the slow weight state) ---------- */
   function rest() {
     const p = pose(), W = S.w, A = O.rest, t = S.t, br = calm ? 0 : Math.sin(t * 1.75), s2 = calm ? 0 : Math.sin(t * .37 + 1), s3 = calm ? 0 : Math.sin(t * .23);
-    hip(p, .048 * W * A, -.004 - .010 * (1 - Math.min(1, W * W)), .004 * s2);    // hips over the standing leg; a little lower while the weight passes the middle
+    hip(p, (.048 + .018 * LG) * W * A, -.004 - .010 * (1 - Math.min(1, W * W)) - .008 * LG, .004 * s2);    // hips over the standing leg; a little lower while the weight passes the middle
     turn(p, 0, Z, .085 * W * A); turn(p, 0, Y, -.05 * W * A);                    // the free hip drops and comes a little forward
     turn(p, 1, Z, .035 * W * A); turn(p, 2, Z, -.01 * W * A); turn(p, 3, Z, -.045 * W * A);   // the chest answers: shoulders tilt the other way
     turn(p, 2, Y, .015 * W * A + .012 * s3); turn(p, 3, Y, .03 * W * A + .02 * s3);
@@ -42,6 +46,7 @@ export async function make(API) {
     for (const L of [1, 0]) { const sd = L ? 1 : -1, on_ = Math.max(0, W * sd), off = Math.max(0, -W * sd), sw = sd * S.ax;
       arm(p, L, [.15 + .06 * on_ + sw, -1, -.02 + .02 * off + .012 * s2 * sd], [.14 + .07 * on_ + sw * 1.4, -1, (L ? .30 : .24) + .04 * off + .012 * br], .32);
       p[L ? CL : CR] = L ? .50 : .42; p[SL + (L ? 0 : 1)] += .012 * br - .03 * on_ * A; }
+    if (LG) for (const L of [1, 0]) { const k = S.fr[L ? 0 : 1] * LG * A, f = L ? 59 : 62, sd = L ? 1 : -1; p[f] += .018 * sd * k; p[f + 2] += .042 * k; turn(p, L ? 12 : 13, Y, .13 * sd * k); }   // the free foot rests a little out and in front, toes open
     return p;
   }
   const ORIG = {}; let depth = 0;
@@ -131,6 +136,48 @@ export async function make(API) {
   const lesArm = L => { const st = API.game && API.game.st; if (st && st.out && !st.amt) return cl(Math.max(st.out[L ? 1 : 0], st.bounce || 0) * 2.5); return lesson(); };
   const PROC = { idle: 1, talk: 1, wave: 1, five: 1, watch: 1, groove: 1, jam: 1, big: 1, low: 1, swing: 1, sky: 1, disco: 1, cross: 1, knees: 1, rolls: 1 };
 
+  /* ---------- E. legs ---------- */
+  /* one state per foot (0 = her left, 1 = her right). x, z, yaw = where it stands in the room; off = that place minus the place the pose asks for.
+     On the floor `off` changes so the foot stays put. In the air (the pose lifts it, or a step of ours) `off` melts to nothing. */
+  const FT = [0, 1].map(() => ({ on: false, x: 0, z: 0, yaw: 0, ox: 0, oz: 0, oy: 0, air: 0, u: -1, d: .3, h: .03, sx: 0, sz: 0, sy: 0, wait: 0, peel: 0 }));
+  let BH = .037;                                                          // how much lower the ball is than the ankle
+  const LEN = (() => { const a = API.B.LeftFoot, b = API.B.LeftToeBase; if (!a || !b) return .07; a.getWorldPosition(v1); b.getWorldPosition(v2); BH = cl(v1.y - v2.y, 0, .06); return cl(Math.hypot(v2.x - v1.x, v2.z - v1.z), .04, .13); })();   // ankle to ball of the foot, along the floor
+  const yawOf = q => { a3.set(0, 0, 1).applyQuaternion(q); return Math.atan2(a3.x, a3.z); };
+  let POSE = pose();
+  function legs(p, dt, les) {
+    if (!LG) return; POSE = p; const rt = API.root.position, ry = API.root.rotation.y, cy = Math.cos(ry), sy = Math.sin(ry), dancing = O.off.includes(part.n) && part.n !== 'hold' && part.n !== 'five' && les < .05;
+    S.D = ez(S.D, dancing ? 1 : 0, dancing ? 3 : 5, dt); const own = p[60] > .02 && p[63] > .02;   /* both feet up = a jump of the pose: hands off */
+    /* the weight. The dance poses sway over the middle of the feet; here the hips really arrive over the foot they sway to */
+    const mid = (p[59] + p[62]) / 2, half = Math.max(.05, (p[59] - p[62]) / 2), w0 = (p[HIP] - mid) / half, w1 = .72 * Math.tanh(2.6 * w0) / Math.tanh(2.6), D = S.D * LG * (own ? 0 : 1);
+    const wide = cl(1 - (half - .15) / .06), w = mix(w0, Math.abs(w1) > Math.abs(w0) ? w1 : w0, D * mix(.4, 1, wide)); p[HIP] = mid + w * half;
+    if (Math.sign(w0) !== S.dw && Math.abs(w0) > .12) { S.per = mix(S.per, Math.min(2.5, API.clock - S.dwAt), .6); S.dwAt = API.clock; S.dw = Math.sign(w0); }
+    p[HIP + 1] -= (.014 + .010 * (1 - Math.min(1, w * w * 2))) * D;                                 // soft knees, a little deeper while the weight crosses the middle
+    const slow = ss((S.per - .95) / .3);                                                            // a slow sway has time for a step-touch; a quick one only peels the heel
+    for (const i of [0, 1]) { const F = FT[i], f = i ? 62 : 59, sd = i ? -1 : 1, free = -w * sd, other = FT[1 - i], j = 12 + i, y0 = p[f + 1], up = y0 > .012;
+      const gate = ss((free - .30) / .32); p[f] -= sd * .050 * gate * slow * D * wide;                // step-touch: the free foot comes in
+      const tx = p[f], tz = p[f + 2], ty = yawOf(getq(p, j, q1)), wx = tx * cy + tz * sy + rt.x, wz = tz * cy - tx * sy + rt.z, wyaw = ty + ry;   // where the pose wants the foot, in the room (she may be turned or on her way)
+      if (!F.on) { F.on = true; F.x = wx; F.z = wz; F.yaw = wyaw; }
+      F.wait -= dt; let lift = 0, pitch = 0;
+      if (up) { F.u = -1; const k = Math.exp(-14 * dt); F.ox *= k; F.oz *= k; F.oy *= k; F.x = wx + F.ox; F.z = wz + F.oz; F.yaw = wyaw + F.oy; F.wait = .08; }
+      else {
+        const dx = F.x - wx, dz = F.z - wz, dy = Math.atan2(Math.sin(F.yaw - wyaw), Math.cos(F.yaw - wyaw)), dist = Math.hypot(dx, dz) + Math.abs(dy) * .09;
+        if (F.u < 0) { const near = S.D > .5 ? (S.cur === '' ? .060 : .034) : .020   /* a recorded dance (no name here) steps by itself: only its real drift gets a step of ours */, load = .5 - free / 2, must = dist > .13;
+          if ((dist > near && F.wait <= 0 && load < .56 && other.u < 0 && !(p[(i ? 59 : 62) + 1] > .012)) || must) { F.u = 0; F.d = mix(.40, .29, S.D); F.h = mix(.020, .034, S.D) + .10 * Math.min(.12, dist); F.sx = dx; F.sz = dz; F.sy = dy; S.steps++; } }
+        if (F.u >= 0) { F.u = Math.min(1, F.u + dt / F.d); const k = 1 - ss(cl((F.u - .10) / .80)); F.ox = F.sx * k; F.oz = F.sz * k; F.oy = F.sy * k; F.x = wx + F.ox; F.z = wz + F.oz; F.yaw = wyaw + F.oy;
+          lift = F.h * Math.sin(PI * F.u) ** 1.2; pitch = .30 * Math.sin(PI * cl(F.u / .62)) * Math.min(1, F.h / .03); if (F.u >= 1) { F.u = -1; F.wait = S.D > .5 ? .16 : .3; } }
+        else { F.ox = dx; F.oz = dz; F.oy = dy; } }
+      /* the free heel peels: the ball of the foot stays on the floor, the knee comes forward */
+      const pl = up || own ? 0 : Math.max(.50 * ss((free - .18) / .5) * D, .16 * S.fr[i] * ss((free - .25) / .4) * LG * (1 - S.D) * (1 - S.kq)); F.peel = ez(F.peel, pl, pl > F.peel ? 9 : 12, dt);
+      const an = Math.max(F.peel, pitch), flat = (1 - ss(y0 / .02)) * (1 - les);
+      /* some poses tip a standing foot (its toes sank 2 cm into the floor): a foot on the floor lies flat, only its direction is kept */
+      if (flat > .01) { getq(p, j, q1); q1.slerp(q2.setFromAxisAngle(Y, ty), flat); putq(p, j, q1); }
+      p[f] += F.ox * cy - F.oz * sy; p[f + 2] += F.oz * cy + F.ox * sy; if (!up) p[f + 1] = Math.max(y0, 0) + lift + LEN * Math.sin(an) - BH * (1 - Math.cos(an));
+      if (Math.abs(F.oy) > 1e-4) turn(p, j, Y, F.oy);
+      if (an > .002) { getq(p, j, q1); a2.set(1, 0, 0).applyQuaternion(q1); a2.y = 0; a2.normalize(); q1.premultiply(q2.setFromAxisAngle(a2, an)); putq(p, j, q1); const fw = LEN * (1 - Math.cos(an)) + BH * Math.sin(an), yw = ty + F.oy; p[f] += fw * Math.sin(yw); p[f + 2] += fw * Math.cos(yw); }   // turned around the ball, not around the ankle
+      F.an = an * (F.u >= 0 ? 1 - F.u : 1); }
+  }
+  const TB = ['Left', 'Right'].map(s => { const b = API.B[s + 'ToeBase']; return b ? { b, q: b.quaternion.clone(), ax: null } : null; });
+
   /* ---------- the hook: called by the engine with the finished pose, every picture, never while she is frozen ---------- */
   API.poseHook = (p, dt) => {
     if (S.frozen) return;
@@ -154,19 +201,25 @@ export async function make(API) {
       if (A > .01) { hip(p, 0, (-.011 * sink + .005 * set_) * A); body(p, 0, (.028 * sink - .016 * set_) * A, 0, .2); } }
     S.lagK = ez(S.lagK, !calm && O.lag && PROC[top] && !(quietPart && les > .05) ? O.lag * (1 - les) : 0, 6, dt);
     lag(p, dt, S.lagK);
+    legs(p, dt, les);
   };
 
-  window.MOVE = { S, O, GS, test: null, dbg: () => ({ t: +S.t.toFixed(3), w: +S.w.toFixed(2), side: S.side, g: +S.g.toFixed(2), L: +S.L.toFixed(2), kq: +S.kq.toFixed(2), cur: S.cur, lag: +S.lagK.toFixed(2), acts: S.acts.map(a => a.n + (a.L ? 'L' : 'R')), last: S.lastG }) };
+  window.MOVE = { S, O, GS, FT, les: lesson, test: null, dbg: () => ({ t: +S.t.toFixed(3), w: +S.w.toFixed(2), side: S.side, g: +S.g.toFixed(2), L: +S.L.toFixed(2), kq: +S.kq.toFixed(2), cur: S.cur, lag: +S.lagK.toFixed(2), acts: S.acts.map(a => a.n + (a.L ? 'L' : 'R')), last: S.lastG }) };
   return {
     before(dt) {
       S.top.length = 0; if (S.frozen) return; S.t += dt;
       S.kq = ez(S.kq, O.quiet.includes(part.n) ? 1 : 0, 5, dt);
       if (calm) { S.w = .88 * S.side; return; }
-      S.hold -= dt * (S.L > .5 ? .35 : 1); if (S.hold <= 0) { S.side = -S.side; S.hold = mix(O.shift[0], O.shift[1], Math.random()); S.micro = 0; S.shiftAt = API.clock; note('shift', S.side); }
+      S.hold -= dt * (S.L > .5 ? .35 : 1); if (S.hold <= 0) { S.side = -S.side; S.lead = LG ? .30 : 0; S.hold = mix(O.shift[0], O.shift[1], Math.random()); S.micro = 0; S.shiftAt = API.clock; note('shift', S.side); }
       S.microT -= dt; if (S.microT <= 0) { S.microT = 2.2 + Math.random() * 2.6; S.micro = (Math.random() - .5) * .22 * (S.L > .5 ? .4 : 1); }
-      const tg = S.side * (.88 + S.micro), n = Math.max(1, Math.ceil(dt / .034)), h = dt / n, w0 = 3.2, z = .8;
+      /* before the weight moves, the foot that will carry her steps under her (.3 s); the other one goes free only when the weight has left it */
+      S.lead = Math.max(0, (S.lead || 0) - dt); const to = S.side > 0 ? 0 : 1; S.fr[to] = 0; if (S.w * S.side > .5) S.fr[1 - to] = 1;
+      const tg = (S.lead > 0 ? -S.side : S.side) * (.88 + S.micro), n = Math.max(1, Math.ceil(dt / .034)), h = dt / n, w0 = 3.2, z = .8;
       for (let i = 0; i < n; i++) { S.wv += (w0 * w0 * (tg - S.w) - 2 * z * w0 * S.wv) * h; S.w += S.wv * h; }
       S.ax = ez(S.ax, -S.wv * .007, 3, dt);                               // the arms swing a little behind the hips
-    }
+    },
+    /* the toes stay flat on the floor while the heel is up (the bones are final here) */
+    after() { if (!LG || S.frozen) return; for (const i of [0, 1]) { const t = TB[i], an = FT[i].an || 0; if (!t) continue; if (an < .004) { if (t.bent) { t.b.quaternion.copy(t.q); t.bent = 0; } continue; } t.bent = 1;
+      /* the side axis of the foot, seen from the toe bone */ const foot = t.b.parent.getWorldQuaternion(q1); a1.set(1, 0, 0).applyQuaternion(getq(POSE, 12 + i, q2)); a1.applyQuaternion(foot.invert()); t.b.quaternion.setFromAxisAngle(a1, -an).multiply(t.q); t.b.updateMatrixWorld(true); } }
   };
 }

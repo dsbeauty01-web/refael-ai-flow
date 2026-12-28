@@ -120,3 +120,12 @@ Page json: `"mods": [..., "chat", "listen"]` (right after `chat`; it needs the c
 Page json: `"wave": {"cues": 2, ...}` (on in `t-wave` only; without the key `wave.js` draws its old lights) and `"react"` after `"alive"` in `mods`. Language: `tools/n3d/CUES.md`; tests: `tools/n3d/cues3/`.
 `wave.js` then also fires `cue {part: wrist|elbow|shoulder, parts, at, mode: show|you}` when a ring starts, `near {part}`, `lost {part: body|arm, why}` and `found {part}`. `lift`, `miss`, `streak`, `step`, `stepdone`, `win` are as before.
 Debug: `__n.wv.cue` (`ck`, `CS` for the 3D lights, `YS` for the You box), `window.CUE = {}` before the start = where every light was drawn.
+
+## move.js part E: legs (28 Dec 2026)
+`"move": {"legs": 1}` (0 = as before; on in home, t-up, t-wave, t-freeze, t-energy; NOT on home-talk). Address bar `&legs=off` = without it. Off by itself when the phone asks for less motion.
+- Rest: the hips stand over ONE foot, the free foot rests a little out and in front with its heel just up; before the weight changes, the foot that will carry her steps under her.
+- Dance: the hips arrive over the foot they sway to, knees stay soft, the free heel peels around the ball of the foot; a slow sway gets a step-touch.
+- Feet: a foot on the floor stays where it stands in the room (also when she walks to a new place); when the pose wants it elsewhere it lifts, travels and settles (.3 to .4 s), one foot at a time.
+- Lesson: while a part is shown only the place of the feet is kept honest; hips, chest, arms and head are the lesson's own pose.
+- Test: `tools/n3d/move/legs.cjs <page> <WxH> <out> <from> <to> ["&legs=off"]` prints knees, weight, slide, steps, lift; `FILM=t0,t1,step` writes pictures.
+  Slide on the floor in cm a second, before -> after: Up Groove jam 6.2 -> 0.6, Freeze dance 2.6 -> 0.4, Energy dance 1.8 -> 0.2.

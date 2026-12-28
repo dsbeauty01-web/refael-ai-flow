@@ -1,0 +1,1 @@
+const { vis, live } = require('./sc_lib.js'); module.exports = [[0, 'mic track ends', async p => { await live(p); await p.waitForTimeout(6000); await p.evaluate(() => { __R.tracks.filter(t => t.kind === 'audio').forEach(t => t.stop()); }); }]];

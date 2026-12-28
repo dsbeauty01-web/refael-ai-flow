@@ -1,0 +1,1 @@
+const { vis, live } = require('./sc_lib.js'); module.exports = [[0, 'socket drops', async p => { await live(p); await p.waitForTimeout(5000); __mock.conn.drop(); await p.waitForTimeout(6000); return p.evaluate(() => ({ mode: __brain.S.mode, lab: document.querySelector('#bb span').textContent, conv: __brain.S.conv, bx: document.getElementById('bx').hidden })); }]];

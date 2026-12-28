@@ -1,0 +1,1 @@
+const { vis, live } = require('./sc_lib.js'); module.exports = [[0, 'hide-at-mic', async p => { await p.waitForFunction(() => __R.ev.some(e => /audio/.test(e[2]) && e[1] === 'track')); await vis(p, true); await p.waitForTimeout(700); await vis(p, false); }]];

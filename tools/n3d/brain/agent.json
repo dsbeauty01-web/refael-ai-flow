@@ -63,7 +63,8 @@
    "turn": {
     "turn_timeout": 30,
     "silence_end_call_timeout": 120,
-    "turn_eagerness": "patient",
+    "turn_eagerness": "eager",
+    "spelling_patience": "off",
     "turn_model": "turn_v3",
     "speculative_turn": true,
     "interruption_ignore_terms": [
@@ -91,6 +92,7 @@
      "audio",
      "interruption",
      "user_transcript",
+      "tentative_user_transcript",
      "agent_response",
      "agent_response_correction",
      "client_tool_call",
@@ -271,7 +273,7 @@
   "llm": "skill voice-agent-presence §13: the only model measured to obey stage notes",
   "temperature": "0.85 = the old Nova stack (novapython CLAUDE.md). QUESTION: tune by ear",
   "max_tokens": "[CLI-FILL] two short sentences are about 30 tokens; a tool call needs about 60 more",
-  "turn_eagerness patient, turn_model turn_v3, speculative_turn": "skill voice-agent-presence §2 (children pause before they answer)",
+  "turn_eagerness eager, spelling_patience off, turn_model turn_v3, speculative_turn": "28 Dec 2026, adult owner test: with patient she answered 2.5 to 3.3 s after he stopped, with eager 1.4 to 1.7 s (service metrics, tools/n3d/brain/real). QUESTION: children pause before they answer; go back to normal or patient before a child test",
   "turn_timeout 30, silence_end_call_timeout 120": "the PAGE owns the 15 s nudges and the goodbye; these two are only backstops and must come later than the page's own. QUESTION: 30 is believed to be the largest turn_timeout",
   "interruption_ignore_terms": "[CLI-FILL] a happy 'yes!' in the middle of her line should not cut her off",
   "soft_timeout_config": "the default filler is the English 'Hhmmmm...yeah.' (skill §13), and 'yeah' is not her word; 'Hmm...' is on her allowed list",

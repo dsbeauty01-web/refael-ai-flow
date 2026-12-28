@@ -1,0 +1,1 @@
+const { vis, live } = require('./sc_lib.js'); module.exports = [[0, 'phone stops the sound clock while she says hello', async p => { await p.waitForFunction(() => __brain.line); await p.waitForTimeout(500); await p.evaluate(() => __n.api.AC.suspend()); }]];

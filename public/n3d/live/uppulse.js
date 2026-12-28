@@ -139,7 +139,10 @@ export function makeUpPulse(X) {
        the hips become a slow, flat line (the chair), so knees and hips can never count, and chest, shoulders and head are judged as always. */
     const hipIn = ok(23) && ok(24) && k[23].y < 1.02 && k[24].y < 1.02, top = ok(0) && ok(11) && ok(12) && k[11].y < .97 && k[12].y < .97;
     if (hipIn) { hipT = X.clock; if (st.desk && X.clock - deskT > 1.5) { st.desk = false; shRef = null; } } else deskT = X.clock;
-    if (!hipIn && top && W.desk !== false && X.clock - hipT > 2 && !st.desk) { st.desk = true; shRef = null; note('desk'); }
+    if (!hipIn && top && W.desk !== false && X.clock - hipT > 2 && !st.desk) { st.desk = true; shRef = null; note('desk');
+      /* [n9 robots, 28 Dec] desk play can begin in the MIDDLE of a legs step (the player sat down, or was found late). Proven by the robot at a laptop: she said "I can see your top half..."
+         and then kept teaching the knees for 38 more seconds. The running round ends now, like NEXT, without a word cut and without praise; practice() leaves the step. */
+      if (st.task && st.task.mode !== 'jam' && st.task.parts !== 'all' && st.task.parts.every(p => p === 'knees' || p === 'hips')) st.skip = true; }
     if (st.desk && !hipIn) {
       if (!top) { seenY = null; return; }
       const sh = mid(11, 12); shRef = shRef == null ? sh : shRef + (sh - shRef) * .012; ankOn = false;
@@ -375,8 +378,11 @@ export function makeUpPulse(X) {
   function* practice(o) {
     if (along()) { yield* follow(o); return; }
     let all = true; const flags = {}, R = [];
+    const legs = o.parts !== 'all' && o.parts.every(p => p === 'knees' || p === 'hips');
     for (let i = 0; i < o.rounds.length; i++) {
+      if (st.desk && legs) { all = false; log(o.id, 'cut', 'desk', 0, 0, ''); break; }   // [n9] top half only from now on: no (further) round of a legs part
       const r = yield* round(o, o.rounds[i], i); R.push(r); all = all && r.ok; Object.assign(flags, r.flags);
+      if (st.desk && legs) { all = false; log(o.id, 'cut', 'desk', 0, 0, ''); break; }
       if (r.how === 'moved' || r.how === 'along') break;                // she moved on: no second round of the same part
       if (r.ok && i < o.rounds.length - 1) yield .3;
     }

@@ -222,7 +222,7 @@ export function makeWave(X) {
       const { C, n: N, U } = ck.run, c = C(), J = k => { const l = U(k) - 1; return k >= 0 && k < N && l >= 0 && l < 6 ? l : -1; }; let k = Math.max(0, Math.ceil(c - POP)), f = 0; while (k < N && J(k) < 0) k++; while (f < N && J(f) < 0) f++;
       if (k < N) { o.lit = [J(k)]; if (c - k > -LEAD) o.at = c - k; } o.dots = c > f + .7 ? 0 : c >= f ? 3 : c >= f - 1 ? 2 : c >= f - 2 ? 1 : 0; o.you = !X.song(); /* catch the wave: this one is only hers */ return o;
     }
-    if (ck.dj) { const { t: t0, D, n: N, i } = ck.dj, ct = Math.min(CT, D / 3.4), k = clamp(Math.ceil((t - t0 - .7 * ct) / D - .4), 0, N - 1), c = (t - t0 - (k + .4) * D) / ct; o.lit = [i]; if (c > -LEAD && c < POP) o.at = c; o.dots = c > .7 ? 0 : c >= 0 ? 3 : c >= -1 ? 2 : c >= -2 ? 1 : 0; return o; }
+    if (ck.dj) { const { t: t0, D, n: N, i } = ck.dj, ct = Math.min(CT, D / 3.4), k = clamp(Math.ceil((t - t0 - .7 * ct) / D - .4), 0, N - 1), c = (t - t0 - (k + .4) * D) / ct; o.lit = [i]; o.ct = ct; if (c > -LEAD && c < POP) o.at = c; o.dots = c > .7 ? 0 : c >= 0 ? 3 : c >= -1 ? 2 : c >= -2 ? 1 : 0; return o; }
     if (K && (n === 'watch' || n === 'turn') && K.kind !== 'free') {     // the player's turn: a joint, or the light that waits at the next joint of the row
       o.me = !st.animal && n === 'watch'; o.dim = st.animal ? 0 : 1; if (!here()) { ck.gone = true; o.you = false; return o; } if (ck.gone) metro();
       const g = gb(), row = K.key != null, q = row ? st.seq : null, k = row ? follow.k : 0; if (row && k >= q.length) return o; o.lit = [row ? q[k] : K.i];
@@ -251,7 +251,7 @@ export function makeWave(X) {
     Object.assign(YS, { t, b, parts: you ? names(lit, 'j') : [], rings: last < 0 ? [] : ['j' + last], cue: ring, hit: answer('j'), near: near && { t: near.t, part: 'j' + near.i }, hide: !play, rise: R }); YS.lit = lit;
     /* dots, clicks, events */
     const d = play && !H ? o.dots : 0; if (d !== ck.dots) { ck.dots = d; cin.style.opacity = d ? 1 : 0; [...cin.children].forEach((x, i) => x.className = i < d ? (i === 2 ? 'on go' : 'on') : ''); }
-    const cs = CT / (ck.run || ck.dj ? 1 : ck.f), key = at != null && play ? lit[0] + ':' + Math.round((t - at * cs) * 4) : ''; if (key && !ck.cueK) X.fire('cue', { part: JOINT[last < 3 ? last : 5 - last], parts: lit.map(i => JOINT[i < 3 ? i : 5 - i]), at: t - at * cs, mode: part.n === 'show' ? 'show' : 'you' }); ck.cueK = key;
+    const cs = o.ct || CT / (ck.run ? 1 : ck.f) /* seconds of one count of this ring */, key = at != null && play ? lit[0] + ':' + Math.round((t - at * cs) * 4) : ''; if (key && !ck.cueK) X.fire('cue', { part: JOINT[last < 3 ? last : 5 - last], parts: lit.map(i => JOINT[i < 3 ? i : 5 - i]), at: t - at * cs, mode: part.n === 'show' ? 'show' : 'you' }); ck.cueK = key;
     /* her own counted waves already click (tick); the joint she shows and the player's turn get their clicks here: soft, soft, clear */
     const dk2 = ck.run ? 0 : at != null && at >= 0 ? 3 : d && d < 3 ? d : 0; if (dk2 !== ck.dotK) { ck.dotK = dk2; if (dk2 && !X.song()) snd('tick', dk2 === 3 ? .5 : .3); }
     if (st.task && st.task.kind === 'joint' && !H && here()) nearJoint(st.task.i); else ck.pk = 0;

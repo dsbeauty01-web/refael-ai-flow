@@ -47,10 +47,16 @@ const pcmRate = f => { const m = /^pcm_(\d+)$/.exec(f || ''); return m ? +m[1] :
 const WORKLET = `class P extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(2048);this.n=0;}process(i){const c=i[0]&&i[0][0];if(c)for(let k=0;k<c.length;k++){this.b[this.n++]=c[k];if(this.n===2048){this.port.postMessage(this.b.slice(0));this.n=0;}}return true;}}registerProcessor('nova-mic',P);`;
 const CSS = `#bb{position:fixed;left:12px;bottom:max(30px,calc(env(safe-area-inset-bottom) + 24px));display:flex;align-items:center;gap:8px;padding:9px 15px 9px 11px;border-radius:999px;background:#fffffff2;color:#34205f;font-weight:800;font-size:17px;line-height:1;box-shadow:0 3px 0 #34205f40;z-index:5}
 #bb i{width:13px;height:13px;border-radius:50%;background:#8f86b8;flex:none}#bb[data-s=Talking] i{background:#19a35b}#bb[data-s=Listening] i{background:#ff5c8a}#bb[data-s=Thinking] i{background:#ffb020}#bb[data-s=Watching] i{background:#4b8bff}
+#bb u{display:block;width:74px;height:12px;border-radius:9px;background:#e3dcf5;overflow:hidden;text-decoration:none;flex:none}#bb u b{display:block;height:100%;width:100%;transform-origin:0 50%;transform:scaleX(0);background:#19a35b;border-radius:9px}#bb.hear{background:#d9ffe9}#bb.hear i{background:#19a35b!important}
 @media (prefers-reduced-motion:no-preference){#bb[data-s=Talking] i,#bb[data-s=Listening] i{animation:bbp .6s ease-in-out infinite alternate}#bb[data-s=Thinking] i{animation:bbp 1s ease-in-out infinite alternate}}@keyframes bbp{to{transform:scale(1.45);opacity:.7}}
 #bx{position:fixed;left:8px;right:8px;top:max(8px,env(safe-area-inset-top));background:#c8102e;color:#fff;font:700 15px/1.3 system-ui,sans-serif;padding:10px 14px;border-radius:12px;text-align:center;z-index:9;box-shadow:0 3px 0 #0003}#bx.info{background:#34205f}
 #bcap,#bkid{position:fixed;left:50%;transform:translateX(-50%);max-width:88vw;width:max-content;font-weight:700;text-align:center;border-radius:20px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:4}
-#bcap{top:max(18px,env(safe-area-inset-top));background:#fff;color:#34205f;font-size:clamp(18px,5vw,26px);line-height:1.2;padding:10px 18px}#bkid{bottom:max(84px,calc(env(safe-area-inset-bottom) + 78px));background:#34205fd9;color:#fff;font-size:15px;line-height:1.2;padding:7px 14px}
+#bcap{top:max(18px,env(safe-area-inset-top));background:#fff;color:#34205f;font-size:clamp(18px,5vw,26px);line-height:1.2;padding:10px 18px}#bkid{bottom:max(84px,calc(env(safe-area-inset-bottom) + 78px));background:#34205ff2;color:#fff;font-weight:800;font-size:clamp(22px,6.6vw,34px);line-height:1.15;padding:9px 18px;z-index:6}#bkid[data-f="0"]{background:#19804af2}
+#bmic{position:fixed;left:50%;transform:translateX(-50%);bottom:max(84px,calc(env(safe-area-inset-bottom) + 78px));width:min(92vw,430px);background:#fff;color:#34205f;border:4px solid #ffb020;border-radius:20px;padding:12px 14px;font-weight:700;font-size:18px;line-height:1.25;text-align:center;z-index:8}#bmic button{display:block;width:100%;margin-top:9px;border:0;border-radius:999px;padding:13px;background:#ffd23f;color:#34205f;font:800 18px/1.1 inherit;font-family:inherit;cursor:pointer}
+#bwake{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(88vw,420px);border:5px solid #fff;border-radius:28px;padding:30px 18px;background:#ffd23f;color:#34205f;font-weight:800;font-size:clamp(26px,7.5vw,36px);line-height:1.15;font-family:inherit;cursor:pointer;z-index:15;box-shadow:0 8px 0 #34205f66}
+#bx button{display:inline-block;margin:6px 0 0 8px;border:0;border-radius:999px;padding:9px 18px;background:#fff;color:#34205f;font:800 15px/1.1 inherit;font-family:inherit;cursor:pointer}
+body.blive #dheard,body.blive #cmic{display:none!important}body.door.blive #bkid{display:block}body.door #bkid,body.door #bmic{bottom:calc(var(--dp,220px) + 10px)}
+@media (min-aspect-ratio:1/1){body.door #bkid,body.door #bmic{left:38%;bottom:26px;max-width:min(44vw,620px)}}
 body.bxon #bcap,body.bxon #say{top:calc(max(8px,env(safe-area-inset-top)) + 74px)}
 #bbye{position:fixed;right:12px;bottom:max(30px,calc(env(safe-area-inset-bottom) + 24px));border:0;border-radius:999px;padding:11px 18px;background:#fffffff2;color:#34205f;font-weight:800;font-size:16px;line-height:1;font-family:inherit;cursor:pointer;box-shadow:0 3px 0 #34205f40;z-index:6}
 #bok{position:fixed;inset:0;background:#1c1238e6;display:flex;align-items:center;justify-content:center;padding:22px;z-index:20}#bok div{background:#fff;color:#34205f;border-radius:22px;padding:22px;max-width:420px;font:600 16px/1.4 system-ui,sans-serif}#bok h2{margin:0 0 8px;font-weight:800;font-size:22px;line-height:1.1}#bok p{margin:0}
@@ -99,11 +105,13 @@ export async function make(API) {
   /* ---------- small screen parts ---------- */
   const ui = {}; { const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
     const el = (tag, id, html, attrs = {}) => { const e = document.createElement(tag); e.id = id; e.innerHTML = html || ''; for (const k in attrs) e.setAttribute(k, attrs[k]); e.hidden = true; document.body.appendChild(e); return e; };
-    ui.badge = el('div', 'bb', '<i></i><span></span>', { 'aria-hidden': 'true' }); ui.banner = el('div', 'bx', '', { role: 'alert' }); ui.cap = el('div', 'bcap', '', { 'aria-hidden': 'true' }); ui.kid = el('div', 'bkid', '', { 'aria-hidden': 'true' });   /* her voice already says it; a screen reader must not talk over her */ ui.cap.hidden = ui.kid.hidden = false;
+    ui.badge = el('div', 'bb', '<i></i><span></span><u><b></b></u>', { 'aria-hidden': 'true' }); ui.lab = ui.badge.querySelector('span'); ui.bar = ui.badge.querySelector('u b'); ui.mic = el('div', 'bmic', '<span></span><button type="button">Open the microphone again</button>', { role: 'alert' }); ui.mic.lastChild.onclick = () => reopen('button'); ui.wake = el('button', 'bwake', 'Tap so I can hear you'); ui.wake.onclick = () => wake('tap'); ui.banner = el('div', 'bx', '', { role: 'alert' }); ui.cap = el('div', 'bcap', '', { 'aria-hidden': 'true' }); ui.kid = el('div', 'bkid', '', { 'aria-hidden': 'true' });   /* her voice already says it; a screen reader must not talk over her */ ui.cap.hidden = ui.kid.hidden = false;
     ui.bye = el('button', 'bbye', 'Bye, Nova!'); ui.bye.onclick = () => bye('button');
     if ($('go')) { ui.fg = document.createElement('button'); ui.fg.id = 'bfg'; ui.fg.textContent = 'Forget me on this device'; ui.fg.hidden = !(M.name || M.visits); ui.fg.onclick = forget; $('go').appendChild(ui.fg); } }
-  const banner = (text, kind = 'err') => { ui.banner.textContent = text; ui.banner.className = kind === 'info' ? 'info' : ''; ui.banner.hidden = !text; document.body.classList.toggle('bxon', !!text); if (text) L('VOICE', 'banner', text); };
-  const setBadge = s => { if (S.state === s) return; S.state = s; S.seen[s] = (S.seen[s] || 0) + 1; ui.badge.dataset.s = s; ui.badge.lastChild.textContent = s; L('SCRIPT', 'badge', s); };
+  const banner = (text, kind = 'err', btn) => { ui.banner.textContent = text; if (text && btn) { const b = document.createElement('button'); b.type = 'button'; b.textContent = btn[0]; b.onclick = () => { banner(''); btn[1](); }; ui.banner.appendChild(b); } ui.banner.className = kind === 'info' ? 'info' : ''; ui.banner.hidden = !text; document.body.classList.toggle('bxon', !!text); if (text) L('VOICE', 'banner', text); };
+  const setBadge = s => { if (S.state === s) return; S.state = s; S.seen[s] = (S.seen[s] || 0) + 1; ui.badge.dataset.s = s; label(); L('SCRIPT', 'badge', s); };
+  /* the state in plain words. "I hear you" shows the moment his sound is loud enough, before any words exist */
+  const label = () => { const h = S.mode === 'live' && !line && S.state === 'Listening' && kidTalking(), w = S.mode === 'connecting' || S.linking ? 'Connecting…' : h ? 'I hear you…' : S.state; if (ui.lab.textContent !== w) ui.lab.textContent = w; ui.badge.classList.toggle('hear', h); };
   const askGrownUp = () => new Promise(res => { const o = document.createElement('div'); o.id = 'bok'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.innerHTML = `<div><h2>Grown-up check</h2><p>${cfg.consentText || 'Nova can talk with your child out loud. For that the microphone turns on, and the sound is sent to our voice service (ElevenLabs) to make her answers. What she remembers (first name, favourite move) stays on this device.'}</p><button id="bokY">Yes, turn on live voice</button><button id="bokN" class="s">No, use recorded lines</button></div>`; document.body.appendChild(o); const done = y => { o.remove(); if (y) { try { localStorage.setItem(OK_KEY, 'yes'); } catch (e) { } } res(y); }; o.querySelector('#bokY').onclick = () => done(true); o.querySelector('#bokN').onclick = () => done(false); o.querySelector('#bokY').focus(); });
 
   /* ---------- state ---------- */
@@ -144,20 +152,47 @@ export async function make(API) {
   let recUntil = 0;
   API.on('say', ({ n, t, d }) => { if (S.mode !== 'live') { if (AC) recUntil = AC.currentTime + d; return; } const s = lastSrc; if (s && !s.__live && performance.now() - lastSrcAt < 8 && !s.loop && s.buffer && Math.abs(s.buffer.duration - d) < .15) { try { s.stop(); } catch (e) { } } S.mutedRec++; if (!line) API.setMouth(null); L('VOICE', 'recorded line kept silent', n); cue('SAY', t, 2.5); });
 
-  /* ---------- the microphone: 16 kHz mono to the service, never anywhere else ---------- */
+  /* ---------- the microphone: 16 kHz mono to the service, never anywhere else.
+     [28 Dec 2026] It has its OWN sound clock (mic.ctx). Before, it hung on the page's clock: when the phone put that clock to sleep (a permission prompt or an app switch
+     hides the page for a moment, the engine suspends its sound and wakes it only after the camera is back), nothing was sent and nobody said so. ---------- */
+  const LOUD = .006;   /* measured: speech at -30 dB is about .03, a quiet room after noise suppression under .002 */
+  const micWhy = e => { const n = e && e.name; return /https/.test(e.message || '') ? e.message : n === 'NotFoundError' || n === 'OverconstrainedError' ? 'this device has no microphone I can use' : n === 'NotReadableError' || n === 'AbortError' ? 'another app is using the microphone (a call? a recorder?)' : 'the microphone is blocked, so Nova cannot hear. Tap the lock or the settings sign next to the web address, allow the microphone'; };
   async function openMic() {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('this page cannot use the microphone (it needs https)');
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 }, video: false });
-    const src = AC.createMediaStreamSource(stream), mute = AC.createGain(); mute.gain.value = 0; mute.connect(AC.destination); let node, carry = new Float32Array(0), pos = 0;
-    const feed = inp => { if (!mic || !mic.on || document.hidden) return; const r = AC.sampleRate / inRate, a = new Float32Array(carry.length + inp.length); a.set(carry); a.set(inp, carry.length); const n = Math.max(0, Math.floor((a.length - pos) / r)), out = new Int16Array(n); let e = 0;
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 }, video: false }), track = stream.getAudioTracks()[0];
+    const ctx = new (window.AudioContext || window.webkitAudioContext)(); try { await Promise.race([ctx.resume(), new Promise(r => setTimeout(r, 600))]); } catch (e) { }
+    const src = ctx.createMediaStreamSource(stream), mute = ctx.createGain(); mute.gain.value = 0; mute.connect(ctx.destination); let node, carry = new Float32Array(0), pos = 0;
+    const me = { on: false, ctx, track, inAt: now(), sndAt: 0, zero: true, stop() { this.on = false; try { src.disconnect(); node.disconnect(); mute.disconnect(); } catch (e) { } for (const t of stream.getTracks()) t.stop(); ctx.close().catch(() => { }); } };
+    const feed = inp => { me.inAt = now(); if (!me.on || mic !== me || document.hidden) return; const r = ctx.sampleRate / inRate, a = new Float32Array(carry.length + inp.length); a.set(carry); a.set(inp, carry.length); const n = Math.max(0, Math.floor((a.length - pos) / r)), out = new Int16Array(n); let e = 0;
       for (let i = 0; i < n; i++) { const s0 = pos + i * r, k1 = Math.min(a.length, Math.ceil(s0 + r)); let sum = 0, c = 0; for (let k = Math.floor(s0); k < k1; k++) { sum += a[k]; c++; } const v = c ? sum / c : 0; e += v * v; out[i] = Math.max(-32768, Math.min(32767, Math.round(v * 32767))); }
-      const used = pos + n * r, keep = Math.floor(used); carry = a.slice(keep); pos = used - keep; if (!n) return; const rms = Math.sqrt(e / n);
-      /* is the child speaking? for the badge, the nods and the cue queue only; the service alone decides turns. [CLI-FILL] 3x the quiet level, at least .012 */
-      floor = rms < floor ? rms : floor + (rms - floor) * .002; if (rms > Math.max(.012, floor * 3) && !line) { const t = now(); if (t > S.kidUntil) { S.kidSince = t; say1('heard', { text: '', final: false }); }   /* the service sends words only when a sentence is finished; until then the page shows that she is listening */ S.kidUntil = t + .45; active(); }
-      if (send({ user_audio_chunk: b64(new Uint8Array(out.buffer)) })) S.sent.audio++; };
-    try { const url = URL.createObjectURL(new Blob([WORKLET], { type: 'text/javascript' })); await AC.audioWorklet.addModule(url); URL.revokeObjectURL(url); node = new AudioWorkletNode(AC, 'nova-mic'); node.port.onmessage = e => feed(e.data); }
-    catch (e) { node = AC.createScriptProcessor(2048, 1, 1); node.onaudioprocess = ev => feed(ev.inputBuffer.getChannelData(0).slice(0)); L('VOICE', 'mic: old audio path', String(e)); }
-    src.connect(node); node.connect(mute); return { on: false, stop() { this.on = false; try { src.disconnect(); node.disconnect(); mute.disconnect(); } catch (e) { } for (const t of stream.getTracks()) t.stop(); } };
+      const used = pos + n * r, keep = Math.floor(used); carry = a.slice(keep); pos = used - keep; if (!n) return; const rms = Math.sqrt(e / n), t = now(); if (e > 0) me.zero = false;
+      S.level = Math.max(rms, (S.level || 0) * .8); S.levelAt = t; if (rms > LOUD) me.sndAt = t;
+      /* is he speaking? for the badge, the nods and the cue queue only; the service alone decides turns. [CLI-FILL] 3x the quiet level, at least LOUD */
+      floor = rms < floor ? rms : floor + (rms - floor) * .002; if (rms > Math.max(LOUD, floor * 3) && !line) { if (t > S.kidUntil) { S.kidSince = t; say1('heard', { text: '', final: false }); }   /* shown at once, before the service has any words */ S.kidUntil = t + .45; S.talkS = (S.talkS || 0) + n / inRate; active(); }
+      if (send({ user_audio_chunk: b64(new Uint8Array(out.buffer)) })) { S.sent.audio++; S.sent.sec = (S.sent.sec || 0) + n / inRate; } };
+    try { const url = URL.createObjectURL(new Blob([WORKLET], { type: 'text/javascript' })); await ctx.audioWorklet.addModule(url); URL.revokeObjectURL(url); node = new AudioWorkletNode(ctx, 'nova-mic'); node.port.onmessage = e => feed(e.data); }
+    catch (e) { node = ctx.createScriptProcessor(2048, 1, 1); node.onaudioprocess = ev => feed(ev.inputBuffer.getChannelData(0).slice(0)); L('VOICE', 'mic: old audio path', String(e)); }
+    track.onmute = () => L('VOICE', 'mic track muted by the phone'); track.onunmute = () => L('VOICE', 'mic track sounds again'); track.onended = () => L('VOICE', 'mic track ended');
+    src.connect(node); node.connect(mute); L('VOICE', 'mic open', { rate: ctx.sampleRate, state: ctx.state, muted: track.muted, label: track.readyState }); return me;
+  }
+  let opening = false;
+  async function reopen(why) { if (opening || S.mode !== 'live') return; opening = true; L('VOICE', 'mic: open again', why); ear.auto = now(); micMsg(''); try { if (mic) mic.stop(); mic = null; const m = await openMic(); if (S.mode !== 'live') m.stop(); else { mic = m; mic.on = true; ear.from = now(); ear.bad = 0; } } catch (e) { micMsg('I cannot open your microphone: ' + micWhy(e) + '.'); ear.from = now() + 20; } finally { opening = false; } }
+  async function wake(why) { L('VOICE', 'wake the sound', why); if (why === 'tap') ui.wake.hidden = true; for (const c of [AC, mic && mic.ctx]) if (c) { try { if (c === AC && c.state === 'running' && now() - ear.ctAt > 1.2) await c.suspend(); await Promise.race([c.resume(), new Promise(r => setTimeout(r, 500))]); } catch (e) { } } if (why === 'tap') { ear.bad = 0; if (!mic || !mic.track || mic.track.readyState !== 'live' || mic.ctx.state !== 'running') reopen('tap'); } }
+  const micMsg = t => { if ((ui.mic.dataset.t || '') === t) return; ui.mic.dataset.t = t; ui.mic.firstChild.textContent = t; ui.mic.hidden = !t; if (t) { ui.kid.style.opacity = 0; L('VOICE', 'mic message', t); } };
+  /* EAR WATCH, five times a second: is sound really coming in and going out? Every way it can fail ends in a repair and, if that does not help, in plain words on the screen. */
+  const ear = { ct: -1, ctAt: 0, bad: 0, tryAt: 0, auto: 0, from: 0 };
+  function earWatch(t) {
+    if (document.hidden || opening || S.linking) { ear.bad = 0; ear.ctAt = t; return; }
+    if (AC.currentTime !== ear.ct) { ear.ct = AC.currentTime; ear.ctAt = t; }
+    const outBad = AC.state !== 'running' || t - ear.ctAt > 1.2, inSleep = !!mic && mic.ctx.state !== 'running', inBad = !mic || inSleep || mic.track.readyState !== 'live' || t - mic.inAt > 1.2;
+    if (!outBad && !inBad) { ear.bad = 0; ui.wake.hidden = true; }
+    else { if (!ear.bad) { ear.bad = t; L('VOICE', 'sound trouble', { out: AC.state, clock: +(t - ear.ctAt).toFixed(1), mic: mic ? mic.ctx.state + ' ' + mic.track.readyState + ' ' + (t - mic.inAt).toFixed(1) + ' s' : 'none' }); }
+      if ((outBad || inSleep) && t - ear.tryAt > 1) { ear.tryAt = t; wake('auto'); }
+      if (t - ear.bad > 1.6) { if (line && outBad) hush('the sound clock stopped'); if (outBad || inSleep) ui.wake.hidden = false; else if (t - ear.auto > 15) reopen('no sound data'); else micMsg('I get no sound from your microphone.'); } return; }
+    /* sound flows, but is a voice in it? */
+    if (line || (S.think && t - S.think < 6)) return; const from = Math.max(lastLineEnd, S.tLive, ear.from, mic.sndAt);
+    if (t - mic.sndAt < .5 && mic.sndAt) { if (S.talkS > 3.5 && t - Math.max(S.wordAt || 0, S.vadAt || 0) > 6) micMsg('I hear sound, but no words yet. Come a bit closer and talk to me.'); else micMsg(''); }
+    else if (t - from > 4) micMsg(mic.track.muted ? 'Your phone has muted the microphone. Is a call or another app using it?' : mic.zero || !mic.sndAt ? 'I get no sound from your microphone.' : t - from > 9 ? "I don't hear you right now. Say something, nice and loud!" : '');
   }
 
   /* ---------- the socket ---------- */
@@ -177,26 +212,36 @@ export async function make(API) {
     S.mode = 'connecting'; ui.badge.hidden = false; setBadge('Thinking');
     try {
       const url = await liveUrl(); if (!url) throw new Error('it is not set up on this page'); if (S.mode !== 'connecting') return;
-      try { mic = await openMic(); } catch (e) { throw new Error(/https/.test(e.message) ? e.message : 'the microphone is blocked, so Nova cannot hear'); }
+      try { mic = await openMic(); } catch (e) { throw Object.assign(new Error(micWhy(e)), { mic: true }); }
       if (S.mode !== 'connecting') { mic.stop(); mic = null; return; }
-      await new Promise((ok, bad) => { const to = setTimeout(() => bad(new Error('the voice service did not answer')), 8000); let open = false;
-        ws = new WebSocket(url, ['convai']);                                   /* same sub-protocol as the official client */
-        ws.onopen = () => { send({ type: 'conversation_initiation_client_data', dynamic_variables: vars() }); L('VOICE', 'socket open, sent the memory', vars()); };
-        ws.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } if (m.type === 'conversation_initiation_metadata') { const e = m.conversation_initiation_metadata_event || {}; outRate = pcmRate(e.agent_output_audio_format); inRate = pcmRate(e.user_input_audio_format || 'pcm_16000'); if (!outRate || !inRate) { clearTimeout(to); return bad(new Error('the voice service sent a sound format this page cannot play (' + e.agent_output_audio_format + ')')); } open = true; clearTimeout(to); S.conv = e.conversation_id; ok(); } else onMsg(m); };
-        ws.onerror = () => { }; ws.onclose = ev => { clearTimeout(to); L('VOICE', 'socket closed', { code: ev.code, reason: ev.reason }); if (!open) return bad(new Error(ev.reason || 'the voice service refused the connection')); if (S.mode !== 'live') return; if (S.ending || ev.code === 1000) { S.ending = S.ending || 'agent'; if (mic) { mic.stop(); mic = null; } ws = null; if (line) { S.byeSent = true; S.byeBy = now() + 12; } else end(S.ending); } else fallback('the connection dropped', 'err', true); }; });
-      S.mode = 'live'; mic.on = true; S.tLive = now(); active(); saveMem(); ui.bye.hidden = GP; banner(''); L('VOICE', 'live', { conv: S.conv, outRate, inRate }); say1('voice', { on: true }); if (M.name) say1('name', { name: M.name, by: 'memory' });
+      await link(url, vars());
+      S.mode = 'live'; document.body.classList.add('blive'); mic.on = true; S.tLive = now(); active(); saveMem(); ui.bye.hidden = GP; banner(''); L('VOICE', 'live', { conv: S.conv, outRate, inRate }); say1('voice', { on: true }); if (M.name) say1('name', { name: M.name, by: 'memory' });
     } catch (e) { if (S.mode === 'connecting') fallback(e.message || String(e), e && e.calm ? 'info' : 'err'); }   /* ended while connecting (page hidden, break): nothing to report */
   }
-  function closeLive() { if (mic) { mic.stop(); mic = null; } if (ws) { const w = ws; ws = null; w.onclose = w.onmessage = null; try { w.close(1000, 'page ended the talk'); } catch (e) { } } }
+  /* one socket. A socket that drops in the middle of a talk is opened again once (again only after 60 good seconds) */
+  const link = (url, v) => new Promise((ok, bad) => { const to = setTimeout(() => { bad(new Error('the voice service did not answer')); try { w.close(); } catch (e) { } }, 8000); let open = false;
+    const w = ws = new WebSocket(url, ['convai']);                             /* same sub-protocol as the official client */
+    w.onopen = () => { send({ type: 'conversation_initiation_client_data', dynamic_variables: v }); L('VOICE', 'socket open, sent the memory', v); };
+    w.onmessage = ev => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } if (m.type === 'conversation_initiation_metadata') { const e = m.conversation_initiation_metadata_event || {}; outRate = pcmRate(e.agent_output_audio_format); inRate = pcmRate(e.user_input_audio_format || 'pcm_16000'); if (!outRate || !inRate) { clearTimeout(to); return bad(new Error('the voice service sent a sound format this page cannot play (' + e.agent_output_audio_format + ')')); } open = true; clearTimeout(to); S.conv = e.conversation_id; ok(); } else onMsg(m); };
+    w.onerror = () => { }; w.onclose = ev => { clearTimeout(to); L('VOICE', 'socket closed', { code: ev.code, reason: ev.reason }); if (!open) return bad(new Error(ev.reason || 'the voice service refused the connection')); if (S.mode !== 'live' || ws !== w) return; if (S.ending || ev.code === 1000) { S.ending = S.ending || 'agent'; if (mic) { mic.stop(); mic = null; } ws = null; if (line) { S.byeSent = true; S.byeBy = now() + 12; } else end(S.ending); } else relink(); }; });
+  async function relink() {
+    ws = null; if (S.reAt && now() - S.reAt < 60) return fallback('the connection dropped', 'err', true); S.reAt = now(); S.linking = true; if (line) hush('the connection dropped'); micMsg(''); banner('The connection dropped. Connecting again…', 'info'); label();
+    try { const url = await liveUrl(); if (S.mode !== 'live') return; staleBelow = 0; lastAudioId = 0; await link(url, { ...vars(), returning: 'yes', hello_line: M.name ? `Okay, I'm back, ${M.name}! Where were we?` : "Okay, I'm back! Where were we?" }); if (S.mode !== 'live') return closeLive(); banner(''); active(); L('VOICE', 'connected again', S.conv); }
+    catch (e) { if (S.mode === 'live') fallback('the connection dropped', 'err', true); } finally { S.linking = false; label(); }
+  }
+  function closeLive() { document.body.classList.remove('blive'); micMsg(''); ui.wake.hidden = true; if (mic) { mic.stop(); mic = null; } if (ws) { const w = ws; ws = null; w.onclose = w.onmessage = null; try { w.close(1000, 'page ended the talk'); } catch (e) { } } }
+  /* his words, big, on the screen */
+  function words(t, final) { S.wordAt = now(); S.talkS = 0; micMsg(''); ui.kid.dataset.f = final ? '1' : '0'; ui.kid.textContent = t.length > 90 ? '…' + t.slice(-88) : t; ui.kid.style.opacity = t && !inGame() ? 1 : 0; S.kidShow = now() + (final ? 4 : 6); }
   function onMsg(m) {
     switch (m.type) {
       case 'ping': if (send({ type: 'pong', event_id: m.ping_event.event_id })) S.sent.pongs++; break;
       case 'audio': { const e = m.audio_event || {}; if (!e.audio_base_64) break; if (e.event_id < staleBelow) { S.stale = (S.stale || 0) + 1; L('VOICE', 'old sound after a barge-in: dropped', e.event_id); break; } lastAudioId = Math.max(lastAudioId, +e.event_id || 0); const u = unb64(e.audio_base_64); playChunk(new Int16Array(u.buffer, 0, u.length >> 1), e.alignment, e.event_id); break; }
       case 'interruption': { const t = performance.now(); const ie = +(m.interruption_event || {}).event_id; staleBelow = ie > 0 ? ie : lastAudioId + 1;   /* the official client reads event_id; one docs page shows only a reason, so without an id everything heard so far counts as old */ const had = !!line; hush('barge-in'); S.int = { at: t, had, ms: +(performance.now() - t).toFixed(2), fade: 30 }; S.kidUntil = now() + .6; setBadge('Listening'); L('VOICE', 'barge-in: sound and mouth stopped', S.int); break; }
-      case 'user_transcript': { const t = (m.user_transcription_event || {}).user_transcript || ''; S.heard.push([now(), t]); if (S.heard.length > 8) S.heard.shift(); S.nudges = 0; active(); S.think = now(); ui.kid.textContent = t; ui.kid.style.opacity = t && !inGame() ? 1 : 0; S.kidShow = now() + 2.5; L('VOICE', 'child said', t); if (t) say1('heard', { text: t, final: true }); break; }
+      case 'user_transcript': { const t = (m.user_transcription_event || {}).user_transcript || ''; S.heard.push([now(), t]); if (S.heard.length > 8) S.heard.shift(); S.nudges = 0; active(); S.think = now(); words(t, true); L('VOICE', 'child said', t); if (t) say1('heard', { text: t, final: true }); break; }
+      case 'tentative_user_transcript': { const t = (m.tentative_user_transcription_event || {}).user_transcript || ''; if (!t) break; active(); S.tent = (S.tent || 0) + 1; words(t, false); break; }   /* his words while he still speaks (@elevenlabs/types 0.34.0; the event is switched on in the agent) */
       case 'agent_response': { const t = (m.agent_response_event || {}).agent_response || ''; L('VOICE', 'she said', t); if (t) say1('told', { text: t }); break; }
       case 'agent_response_correction': L('VOICE', 'cut short to', (m.agent_response_correction_event || {}).corrected_agent_response); break;
-      case 'vad_score': if (((m.vad_score_event || {}).vad_score || 0) > .6 && !line) { const t = now(); if (t > S.kidUntil) S.kidSince = t; S.kidUntil = t + .45; } break;
+      case 'vad_score': if (((m.vad_score_event || {}).vad_score || 0) > .6 && !line) { const t = now(); S.vadAt = t; if (t > S.kidUntil) S.kidSince = t; S.kidUntil = t + .45; } break;
       case 'internal_tentative_agent_response': case 'agent_tool_request': S.think = now(); break;
       case 'client_tool_call': runTool(m.client_tool_call || {}); break;
       case 'guardrail_triggered': L('VOICE', 'the service stopped the talk (guardrail)'); S.ending = S.ending || 'guardrail'; break;
@@ -270,7 +315,7 @@ export async function make(API) {
   async function begin() {
     if (S.mode === 'live' && S.ending) end('again'); if (S.mode === 'connecting' || S.mode === 'live') return; if (API.MUTE) { S.mode = 'off'; L('VOICE', 'voice=off in the address bar: the brain stays off'); say1('voice', { on: false, why: 'voice=off' }); return; }
     AC = API.AC; if (!AC) return fallback('this browser gave no sound');
-    hookRecorded(); Object.assign(S, { t0: now(), tLive: 0, nudges: 0, ending: '', endAt: 0, byeSent: false, byeBy: 0, fbHi: false, lines: 0, think: 0, heard: [], int: null }); Object.assign(G, { step: '', row: {}, clean: {}, tries: 0, missRow: 0, first: {} }); staleBelow = 0; lastLineEnd = -9; lastAudioId = 0; recUntil = 0; active(); M = loadMem(); if (pendName && !M.name) M.name = pendName; M.visits++;   /* this visit counts, and is written down, only once live voice is really on (a no at the gate leaves nothing on the phone) */ if (ui.fg) ui.fg.hidden = true; if (ui.tap) ui.tap.hidden = true; banner('');
+    hookRecorded(); Object.assign(S, { t0: now(), tLive: 0, nudges: 0, ending: '', endAt: 0, byeSent: false, byeBy: 0, fbHi: false, lines: 0, think: 0, heard: [], int: null }); Object.assign(G, { step: '', row: {}, clean: {}, tries: 0, missRow: 0, first: {} }); staleBelow = 0; lastLineEnd = -9; lastAudioId = 0; recUntil = 0; Object.assign(ear, { ct: -1, ctAt: now(), bad: 0, tryAt: 0, auto: 0, from: 0 }); Object.assign(S, { reAt: 0, linking: false, wordAt: 0, vadAt: 0, talkS: 0, level: 0 }); active(); M = loadMem(); if (pendName && !M.name) M.name = pendName; M.visits++;   /* this visit counts, and is written down, only once live voice is really on (a no at the gate leaves nothing on the phone) */ if (ui.fg) ui.fg.hidden = true; if (ui.tap) ui.tap.hidden = true; banner('');
     if (!cfg.agentId && !cfg.signedUrl && !cfg.ws && !(local && API.Q.get('brainws'))) return fallback('it is not set up on this page');
     /* with the guard add-on on the page, its grown-up gate (a sum a young child cannot do) is THE gate, and its lock sits on the microphone itself */
     if (GD()) { if (!(API.CFG.guard && API.CFG.guard.voice === true)) return fallback('the grown-up screen of this page still says the microphone is off ("guard": {"voice": true} is missing)'); if (!(await GD().ask('voice'))) return fallback('A grown-up chose the recorded lines', 'info'); }
@@ -280,7 +325,7 @@ export async function make(API) {
   function fallback(why, kind = 'err', mid = false) { closeLive(); if (line) hush('fallback'); q = null; noteBuf = [];
     if (GP) { /* a game page speaks its own recorded lines: the brain steps out, says why once (red for a failure), and changes nothing else */
       S.mode = 'off'; S.offWhy = why; say1('voice', { on: false, why }); ui.badge.hidden = ui.bye.hidden = true; ui.cap.style.opacity = ui.kid.style.opacity = 0; L('VOICE', 'live voice off on a game page', why);
-      if (kind !== 'info') { const text = 'Live voice is off: ' + why + '. Nova is using her recorded lines.'; if (GD()) { GD().banner(text); L('VOICE', 'banner', text); } else banner(text); } return; }
+      if (kind !== 'info') { const text = 'Live voice is off: ' + why + '. Nova is using her recorded lines.'; if (GD()) { GD().banner(text); L('VOICE', 'banner', text); } else banner(text, 'err', ['Try again', () => begin().catch(e => fallback(String(e && e.message || e)))]); } return; }
     S.mode = 'fallback'; say1('voice', { on: false, why }); ui.badge.hidden = false; ui.bye.hidden = false; setBadge('Watching');
     banner(kind === 'info' ? why + '. Nova is using her recorded lines.' : 'Live voice is off: ' + why + '. Nova is using her recorded lines.', kind);
     const f = cfg.fallback, n = mid ? pick(f.back) : !S.fbHi && pick(f.hi); S.fbHi = true; if (n) sayRec(n); else if (!mid && !API.game && !f.hi) banner(ui.banner.textContent + ' This page has no recorded hello.', kind); }
@@ -292,14 +337,14 @@ export async function make(API) {
     const top = Object.entries(G.clean).sort((a, b) => b[1] - a[1])[0]; if (!M.favouriteMove && top && top[1] >= 4) M.favouriteMove = top[0] + ' lifts'; saveMem();          /* her best part today, unless the child named a favourite */
     ui.badge.hidden = ui.bye.hidden = true; ui.cap.style.opacity = ui.kid.style.opacity = 0; if (talkMove) { talkMove = false; if (!busyBody()) API.go(API.mover('idle'), .5); } L('SCRIPT', 'visit over', { why, was, s: +(now() - S.t0).toFixed(1) });
     say1('voice', { on: false, why });
-    if (GP) { S.mode = 'off'; return; }   /* the game owns its own start screen and its own end */
+    if (GP) { S.mode = 'off'; if (DOOR && was === 'live' && !document.hidden && /^(cap|quiet|agent|time|hidden)$/.test(why)) banner(why === 'quiet' ? 'I heard nobody for a while, so the live talk is closed.' : 'The live talk is over.', 'info', ['Talk again', () => begin().catch(e => fallback(String(e && e.message || e)))]); return; }   /* the game owns its own start screen and its own end */
     if (API.CFG.start !== 'auto' && $('go')) { $('go').hidden = false; $('cam').textContent = 'Play again'; $('cam').disabled = false; if ($('nocam')) $('nocam').hidden = true; if (ui.fg) ui.fg.hidden = false; } else if (ui.tap) ui.tap.hidden = false; }
   /* the clock that must not stop with the pictures: caps and the hidden page are checked on a timer, not on drawn frames */
   function safety() {
     if (S.mode !== 'live' && S.mode !== 'fallback') return; const t = now(), age = t - S.t0;
     if (document.hidden) { S.hiddenAt = S.hiddenAt || t; if (t - S.hiddenAt > cfg.caps.hidden) return end('hidden'); } else S.hiddenAt = 0;
     if (age >= cfg.caps.session) return end('cap');
-    if (S.mode === 'live') { lineOver(); pump(); }
+    if (S.mode === 'live') { earWatch(t); lineOver(); pump(); }
     if (S.endAt && t >= S.endAt) return end(S.ending || 'end'); if (S.ending) { if (S.byeBy && t > S.byeBy) end(S.ending); return; }
     if (age >= cfg.caps.bye) return bye('time');
     if (S.mode === 'live') { if (talking() || kidTalking() || q || (S.think && t - S.think < 6)) return; if (t - S.lastActive >= cfg.caps.silence) { if (S.nudges >= cfg.caps.nudges) return bye('quiet'); S.nudges++; active(); cue('NUDGE', S.nudges + ' of ' + cfg.caps.nudges, 4); pump(); }
@@ -330,7 +375,9 @@ export async function make(API) {
       frame(cheerT > 0 || !!move || !!S.wave);          /* wide for a cheer, a move game and the hello wave (her hand must stay in the picture); close for talk */ { const y = $('you'), up = !!y && y.style.opacity === '1'; if (up !== S.byeUp) { S.byeUp = up; ui.bye.style.bottom = up ? (y.offsetHeight + 30) + 'px' : ''; } }
       if (!line && ui.cap.style.opacity !== '0' && now() - lastLineEnd > .8 && now() > capUntil) ui.cap.style.opacity = 0; if (S.kidShow && now() > S.kidShow) { S.kidShow = 0; ui.kid.style.opacity = 0; }
       if (S.mode === 'fallback') return setBadge('Watching');
-      const t = now(); setBadge(line ? 'Talking' : kidTalking() ? 'Listening' : S.think && t - S.think < 6 ? 'Thinking' : inGame() || API.game ? 'Watching' : 'Listening');
+      const t = now(); { const l = t - (S.levelAt || 0) > .3 ? 0 : S.level || 0, k = Math.max(0, Math.min(1, (20 * Math.log10(l + 1e-5) + 56) / 40)); if (Math.abs(k - (S.barK || 0)) > .015 || (k === 0 && S.barK)) { S.barK = k; ui.bar.style.transform = `scaleX(${k.toFixed(2)})`; } } label();
+      if (S.wasKid && !kidTalking() && !line && Math.max(S.wordAt || 0, S.vadAt || 0) > t - 1.5 && !(S.think && t - S.think < 6)) S.think = t; S.wasKid = kidTalking();   /* he stopped, the service heard him: she is thinking */
+      setBadge(line ? 'Talking' : kidTalking() ? 'Listening' : S.think && t - S.think < 6 ? 'Thinking' : inGame() || API.game ? 'Watching' : 'Listening');
     },
     /* she nods while the child speaks: first after 2.5 s, then every 3.5 to 12 s (TANDE study, skill live-avatar-v2v-lips; measured on adults, QUESTION for kids) */
     after(dt) { if (S.mode !== 'live' || !API.B.Head) return; const t = now(); if (kidTalking()) { if (!nodAt) nodAt = S.kidSince + 2.5; if (t >= nodAt) { nodT = t; nodAt = t + 3.5 + Math.random() * 8.5; } } else nodAt = 0; const k = (t - nodT) / .45; if (k >= 0 && k < 1) API.B.Head.rotateX(Math.sin(k * Math.PI) * .13); }

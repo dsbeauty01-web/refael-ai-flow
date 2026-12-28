@@ -89,6 +89,10 @@ function cases(port) {
   /* ===== [n7-log, 28 Dec] the log and the video add-on (mods/log.js): no recording without a yes, the log holds the whole game and its 10-line summary, the Log sheet and its buttons, one log over a page change ===== */
   for (const size of SIZES) add(`log · full log of a Wave game, no recording without a yes, the sheet, one log over a page change (tools/n3d/log/rec.cjs check) · ${size}`, async () => { const r = await tool('log/rec.cjs', ['check', size], env), f = r.out.split('\n').filter(l => /^FAIL|ROBOT CRASH|PAGE ERROR/.test(l)); return [r.code ? (f.length ? f.slice(0, 3).map(l => l.slice(0, 300)) : ['exit code ' + r.code + ' ' + r.out.slice(-200)]) : [], (r.out.match(/PASS log check.*/) || [''])[0]]; });
   /* ===== end of the n7-log block ===== */
+  /* ===== [n7, 28 Dec 2026] live voice carried from the door into the game, one talk only, quick buttons as words, the new hello (tools/n3d/brain/carry.cjs, stand-in service, $0) ===== */
+  if (!QUICK) for (const [run, what] of [['carry', 'door (yes, name, "wave") -> the game: no second question, one new talk, one mouth, "Can you hear me?" answered, a [GAME] fact, a quick button as words, the end closes the talk'], ['direct', 'a game page opened directly, or with an old note: no brain at all'], ['leave', 'Freeze from a fresh note; "All games" closes the talk'], ['hidden', 'a hidden page closes the talk'], ['twice', 'two starts at once: one grown-up check, one talk']])
+    add(`live voice in the game · ${what} (tools/n3d/brain/carry.cjs ${run}) · 390x844`, async () => { const r = await tool('brain/carry.cjs', [run], { ...env, PORT: '0', MOCK: process.env.MOCK_ALL || '18996', PLAYWRIGHT_DISABLE_FORCED_CHROMIUM_PROXIED_LOOPBACK: '1' }), j = lastJson(r.out) || {}, f = r.out.split('\n').filter(l => /^FAIL|PAGE ERROR/.test(l)); return [j.checks && !f.length && !r.code ? [] : [(f[0] || 'did not finish: ' + r.out.slice(-160)).slice(0, 200)], `${j.pass} of ${j.checks} checks`]; });
+  /* ===== end of the n7 voice block ===== */
   return C.filter(c => WORDS.every(w => c.name.toLowerCase().includes(w.toLowerCase())));
 }
 

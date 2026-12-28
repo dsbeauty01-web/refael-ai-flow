@@ -51,8 +51,8 @@ async function talk() {
   check('live voice connects through the signed-URL address', await until('__brain.S.mode === "live"', 15000, 'live') && mock.find('http_signed_url').length === 1 && mock.conn && /convai/.test(mock.conn.proto), `mode ${await ev(() => __brain.S.mode)}, sub-protocol "${mock.conn && mock.conn.proto}"`);
   await ev(() => __sampOn());
   const init = mock.find('conversation_initiation_client_data')[0] || {}, v = init.dynamic_variables || {};
-  check('memory goes in as dynamic variables (first visit: no name yet)', v.child_name === 'unknown' && v.visits === 1 && v.returning === 'no' && v.best_moments === 'none' && /What should I call you\?/.test(v.hello_line || '') && !init.override, JSON.stringify(v));
-  check('she opens with the locked arrival line', await until('__brain.S.said.some(t => /What should I call you/.test(t))', 15000, 'hello said'), await ev(() => __brain.S.said.join(' / ')));
+  check('memory goes in as dynamic variables (first visit: no name yet)', v.child_name === 'unknown' && v.visits === 1 && v.returning === 'no' && v.best_moments === 'none' && /What's your name\?/.test(v.hello_line || '') && !init.override, JSON.stringify(v));
+  check('she opens with the locked arrival line', await until('__brain.S.said.some(t => /your dance teacher! What.s your name/.test(t))', 15000, 'hello said'), await ev(() => __brain.S.said.join(' / ')));
   /* the mouth moves through the whole sentence (9 chunks, each timed from zero). Measured on every picture at phone speed (drawing off);
      the two stills are taken on a second, identical sentence so that the slow software drawing does not thin out the measurement */
   const LONG = 'Okay okay! Reach both hands up to the sky, and wiggle your fingers like sparkles!';
@@ -173,8 +173,9 @@ async function caps() {
 async function cap() {
   const mock = startMock({ port: MOCK, kid: [], script: false, rate: 24000, noAlign: true }); await mock.ready; const b = await open('hard cap', { brain: { ws: WS, consent: false, caps: { silence: 100, session: 11, bye: 6 } } }), { p, until, ev } = b;
   await p.click('#nocam'); await until('__brain.S.mode === "live"', 15000); const t0 = Date.now(); await ev(() => __sampOn()); await until('__brain.S.lines > 0 && !__brain.line', 12000, 'hello done');
+  const SEN = mockEl.voice(mock.conn.vars.hello_line, 24000).ms / 1000;   /* [n7] the length of the hello as the stand-in speaks it (the hello line changed on 28 Dec; before, 2.90 s was written here) */
   const s = await ev(() => window.__samp.slice()), mx = Math.max(0, ...s.map(x => x[2])), ll = (await b.logs()).filter(e => e[2] === 'line end')[0], l0 = s.find(x => x[3] > 0), dur = l0 ? Math.max(...s.map(x => x[4])) - l0[3] : 0;
-  check('24 kHz sound plays at the right speed, and without letter timings the mouth still moves (from loudness)', mx > .25 && Math.abs(dur - 2.9) < .15 && ll && ll[3].text === '', `mouth peak ${mx}, line length ${dur.toFixed(2)} s (the sentence is 2.90 s)`);
+  check('24 kHz sound plays at the right speed, and without letter timings the mouth still moves (from loudness)', mx > .25 && Math.abs(dur - SEN) < .15 && ll && ll[3].text === '', `mouth peak ${mx}, line length ${dur.toFixed(2)} s (the sentence is ${SEN.toFixed(2)} s)`);
   const done = await until('__brain.S.mode === "done"', 20000, 'hard cap'), st = await ev(() => ({ why: __brain.S.ended, s: __brain.logs.filter(e => e[2] === 'visit over')[0][3].s })), bye = mock.find('user_message').find(u => /^\[BYE\] Play time is over/.test(u.text));
   check('hard cap: the goodbye is asked for before the cap, and the visit ends at the cap even when the service never answers (test clock: 6 s and 11 s)', done && bye && st.why === 'cap' && st.s >= 11 && st.s < 12.5, `ended by "${st.why}" after ${st.s} s`); R.numbers.cap = st;
   await b.close(); await mock.close();
@@ -209,6 +210,7 @@ async function mic() {
 async function auto() {
   const mock = startMock({ port: MOCK, kid: [], script: false }); await mock.ready; const b = await open('auto-start page, old girl', { page: 'greeter', brain: { signedUrl: `http://127.0.0.1:${MOCK}/voice/start`, consent: false, caps: { silence: 100 } } }), { p, until, still, ev } = b;
   const btn = await until('document.getElementById("btap") && !btap.hidden', 8000, 'Talk with Nova button'), before = await ev(() => ({ sock: __sock, gum: __gum })); await p.click('#btap'); const live = await until('__brain.S.mode === "live"', 15000); await ev(() => __sampOn()); await until('__brain.S.lines > 0 && !__brain.line', 12000, 'hello done');
+  const SEN = mockEl.voice(mock.conn.vars.hello_line, 24000).ms / 1000;   /* [n7] the length of the hello as the stand-in speaks it (the hello line changed on 28 Dec; before, 2.90 s was written here) */
   const s = await ev(() => window.__samp.slice()), mx = Math.max(0, ...s.map(x => x[2]));
   { const g = mock.find('http_voice_start')[0] || {}; check('the address of our own small server (voice-gate shape) is asked with POST and a random phone number of the day, and its signed address is used', live && g.method === 'POST' && g.device_ok && /conversation_signature/.test(mock.conn.url), JSON.stringify(g)); }
   check('a page that starts by itself gets a "Talk with Nova" button; nothing opens before the tap; the old girl\'s mouth moves too', btn && before.sock === 0 && before.gum === 0 && live && mx > .25 && b.errs.length === 0, `mouth peak ${mx}`); await b.close(); await mock.close();

@@ -36,7 +36,7 @@ async function voice() {
   const mock = mockEl.start({ port: MOCK, kid: [], think: 250 }); await mock.ready; const b = await open(true, { caps: { silence: 100 } }), { p, until, still, ev, kid } = b;
   await p.click('#nocam'); check('live voice connects on the door page', await until('__brain.S.mode === "live" && DOOR.voice === "live"', 20000, 'live'));
   const v = (mock.find('conversation_initiation_client_data')[0] || {}).dynamic_variables || {};
-  check('the agent is told it is on the door, and which games exist', v.page === 'door' && v.games === 'Up Groove, Wave, Freeze, Energy' && /What should I call you/.test(v.hello_line), JSON.stringify({ page: v.page, games: v.games, hello: v.hello_line }));
+  check('the agent is told it is on the door, and which games exist', v.page === 'door' && v.games === 'Up Groove, Wave, Freeze, Energy' && /What's your name\?/.test(v.hello_line), JSON.stringify({ page: v.page, games: v.games, hello: v.hello_line }));
   await until('__brain.S.lines > 0 && !__brain.line', 15000, 'hello said'); let d = await ev(() => ({ step: DOOR.step, panel: DOOR.panel, says: DOOR.log.filter(e => e[1] === 'say').length, mic: cmic.hidden, badge: cst.textContent }));
   check('ONE voice: her live voice asked the name; the door said no recorded line and shows the name box', d.step === 'askName' && d.panel === 'name' && d.says === 0, `step ${d.step}, recorded lines ${d.says}`);
   check('the badge shows the live state and the "can\'t hear you" line is gone', d.mic === true && /Listening|Thinking|Talking|Watching/.test(d.badge), `badge "${d.badge}"`);

@@ -196,7 +196,7 @@ const KN = { nose: 0, earL: 7, earR: 8, shL: 11, shR: 12, wrL: 15, wrR: 16, hipL
    Half screen (g.__m, split.js): the picture goes on past the box to the edges; where the camera has nothing more, a soft blurred copy fills the rest. */
 let softC = null;
 export function camPaint(g, vid, sx, sy, Wp, Hp, w, h) {
-  if (g.__m) g.__cam = { sx, sy, Wp, Hp, w, h };   /* where the camera picture lies in the box: the layout test reads the player's body from it */
+  g.__cam = { sx, sy, Wp, Hp, w, h };   /* where the camera picture lies in the box: the layout test reads the player's body from it */
   const m = g.__m, mx = m ? m.x : 0, my = m ? m.y : 0, vw = vid.videoWidth, vh = vid.videoHeight, ax = mx * Wp / w, ay = my * Hp / h, ix0 = Math.max(0, sx - ax), iy0 = Math.max(0, sy - ay), ix1 = Math.min(vw, sx + Wp + ax), iy1 = Math.min(vh, sy + Hp + ay);
   if (m && (ix0 > sx - ax + 1 || iy0 > sy - ay + 1 || ix1 < sx + Wp + ax - 1 || iy1 < sy + Hp + ay - 1)) { if (!softC) { softC = document.createElement('canvas'); softC.width = 16; softC.height = 14; } const s = softC.getContext('2d'); s.drawImage(vid, 0, 0, 16, 14); g.save(); g.translate(w, 0); g.scale(-1, 1); g.imageSmoothingEnabled = true; g.drawImage(softC, 1, 1, 14, 12, -mx, -my, w + 2 * mx, h + 2 * my); g.fillStyle = '#23154688'; g.fillRect(-mx, -my, w + 2 * mx, h + 2 * my); g.restore(); }
   if (ix1 > ix0 && iy1 > iy0) { g.save(); g.translate(w, 0); g.scale(-1, 1); g.drawImage(vid, ix0, iy0, ix1 - ix0, iy1 - iy0, (ix0 - sx) / Wp * w, (iy0 - sy) / Hp * h, (ix1 - ix0) / Wp * w, (iy1 - iy0) / Hp * h); g.restore(); }

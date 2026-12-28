@@ -1,0 +1,9 @@
+// A film of the Freeze game from page pictures (no sound: the robot browser plays none). node clip.cjs <out.mp4> [WxH=390x844] [from s=0] [seconds=0 (to the end)] [fps=10] [who=cam-good]
+//   VIEW=mid SPEC='{"hold":"bear"}'   The pretend child is painted into the pretend camera, so the player's half shows what the game saw.
+const L = require('../test/lib.cjs'), { spawnSync } = require('child_process');
+(async () => { const [out = '/dev/shm/out/frz/game.mp4', size = '390x844', from = '0', secs = '0', fps = '10', who = 'cam-good'] = process.argv.slice(2), S = await L.serve(0), fd = out + '.frames', [kind, how = 'good'] = who.split('-'); L.fs.rmSync(fd, { recursive: true, force: true }); L.fs.mkdirSync(fd, { recursive: true });
+  const P = await L.open({ c: 't-freeze', size, bot: false, port: S.port }); await L.begin(P); await L.person(P, { game: 'freeze', how, view: process.env.VIEW || 'mid', fps: 18, spec: process.env.SPEC ? JSON.parse(process.env.SPEC) : { hold: 'bear' } });
+  if (+from) await P.p.evaluate(s => QA.run(s, 1 / 30), +from); let n = 0; const end = +secs ? +from + +secs : 1e9;
+  while (n < 4000) { const st = await P.p.evaluate(dt => { QA.run(dt, dt / 2); QA.draw(); return [QA.t, P.n]; }, 1 / +fps); await P.p.screenshot({ path: `${fd}/${String(n++).padStart(5, '0')}.jpg`, type: 'jpeg', quality: 88 }); if (st[1] === 'done' && !+secs && n > 20 || st[0] >= end) break; }
+  await P.close(); await L.closeBrowser(); await S.close();
+  const r = spawnSync('ffmpeg', ['-loglevel', 'error', '-y', '-framerate', fps, '-i', `${fd}/%05d.jpg`, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '21', '-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2', '-movflags', '+faststart', out]); console.log(out, n, 'pictures', r.status === 0 ? 'ok' : String(r.stderr).slice(0, 300)); if (!process.env.KEEP) L.fs.rmSync(fd, { recursive: true, force: true }); })().catch(e => { console.error(e); process.exit(2); });

@@ -20,7 +20,7 @@ import { makeNovaCues, drawYouCues, youFrame, band_, PARTS6, GOLD, GREEN, INK, S
 export async function make(API) {
   const { CFG, pl, part, $, clamp } = API;
   const C = Object.assign({ game: CFG.energy ? 'energy' : 'freeze', voice: './voice-up/', signVoice: true, darkBelow: 42, farBelow: .046, deskSign: 7,
-    win: .5, move0: .32, move1: .48, ring: .72 }, CFG.cues), GAME = C.game;   // move0 = the judge's bar (page json "freeze".max): the hold light starts where the judge says "moved"; full at 1.5 bars [look]
+    win: .5, move0: .32, move1: .48, ring: .72 }, CFG.cues), GAME = C.game, OWN = C.lights === 0;   /* [n8 freeze] "cues": {"lights": 0} = the game draws its own lights and words (mods/freeze.js); this add-on keeps the camera picture, the honest signs and their voice */   // move0 = the judge's bar (page json "freeze".max): the hold light starts where the judge says "moved"; full at 1.5 bars [look]
   if (CFG.freeze && CFG.freeze.max && !(CFG.cues && CFG.cues.move0)) { C.move0 = CFG.freeze.max; C.move1 = C.move0 * 1.5; }
   const GRACE = (CFG.freeze && CFG.freeze.grace) || .9, EDGE = (CFG.freeze && CFG.freeze.edge) || .02;
   const kit = makeNovaCues(API, { hands: true, light: 0 });
@@ -127,9 +127,9 @@ body.c2g #enr{left:27%}body.c2g #ent{bottom:auto;top:max(64px,9vh);font-size:18p
   /* ---------- FREEZE ---------- */
   const FR = {}, FD = {}; (function walk(steps) { for (let i = 0; i < (steps || []).length; i++) { const s = steps[i]; if (s.steps) walk(s.steps); if (s.freeze && i > 0 && steps[i - 1].part === 'dance' && steps[i - 1].dur) { FR[s.i || 1] = steps[i - 1].dur; FD[s.i || 1] = s.freeze; } } })(CFG.show);
   const fz = { on: false, t0: 0, i: 0, top: '', cueOn: false, lastN: 9, after: -9, afterP: [], res: null, lit: 0, ripT: -9, N: 0, NG: 0, calc: null };
-  API.on('freeze', d => { Object.assign(fz, { on: true, t0: API.clock, i: (d && d.i) || 1, lit: 0, litG: 0, litP: {}, ripT: -9, N: 0, NG: 0, calc: null }); for (const p in JT) HOLD[p] = 0; for (const j in H) delete H[j]; word('FREEZE!', '#dff3ff', 1.0); dirty = true; });
+  API.on('freeze', d => { Object.assign(fz, { on: true, t0: API.clock, i: (d && d.i) || 1, lit: 0, litG: 0, litP: {}, ripT: -9, N: 0, NG: 0, calc: null }); for (const p in JT) HOLD[p] = 0; for (const j in H) delete H[j]; if (!OWN) word('FREEZE!', '#dff3ff', 1.0); dirty = true; });
   API.on('held', d => {
-    if (!fz.on) return; fz.on = false; fz.after = API.clock; const good = d && d.good, seen = full().concat('head');
+    if (!fz.on || OWN) return; fz.on = false; fz.after = API.clock; const good = d && d.good, seen = full().concat('head');
     let top = '', tm = 0; for (const p in HOLD) if (HOLD[p] > tm) { tm = HOLD[p]; top = p; }
     D.holds.push({ i: fz.i, good, lit: +fz.litG.toFixed(2) /* strongest light while the judge was looking (after the grace) */, litEarly: +fz.lit.toFixed(2), litParts: Object.keys(fz.litP), top, m: d && d.m });
     if (good === true) { S.hit = { t: API.clock, part: 'all', grade: d.m < C.move1 * .5 ? 'perfect' : 'good', amp: 1 }; fz.afterP = seen; fz.res = 'held'; word('YOU HELD IT!', GREEN, 1.3); }
@@ -138,6 +138,7 @@ body.c2g #enr{left:27%}body.c2g #ent{bottom:auto;top:max(64px,9vh);font-size:18p
     dirty = true;
   });
   function freezeState() {
+    if (OWN) { S.calm = null; S.rise = {}; S.cue = false; S.dim = 0; S.parts = []; S.rings = []; S.b = .5; D.bar = -1; D.phase = ''; fz.on = false; dots(0); return; }
     const t = API.clock, dur = part.n === 'dance' ? FR[part.i] : 0; S.calm = null; S.rise = {}; S.cue = false; S.dim = 0; D.bar = -1;
     if (fz.on) {                                                         // the hold
       const dt = t - fz.t0, pop = dt * bps < .14, parts = full().concat('head'); D.phase = 'hold'; D.bar = clamp(dt / (FD[fz.i] || 2.9));
@@ -184,7 +185,8 @@ body.c2g #enr{left:27%}body.c2g #ent{bottom:auto;top:max(64px,9vh);font-size:18p
       const N = E.of || 3; g.font = '800 24px system-ui,sans-serif'; g.textAlign = 'center';
       for (let i = 0; i < N; i++) { const on = i < E.level, pop = on && i === E.level - 1 ? 1 + .5 * clamp(1 - (t - en.lvT) / .3) : 1, x = w / 2 + (i - (N - 1) / 2) * 34; g.save(); g.translate(x, 27); g.scale(pop, pop); g.lineWidth = 4; g.lineJoin = 'round'; g.strokeStyle = INK; g.strokeText('\u2605', 0, 0); g.fillStyle = on ? GOLD : '#ffffff66'; g.fillText('\u2605', 0, 0); g.restore(); }
     }
-    { const tx = (GAME === 'energy' && D.phase ? 'YOUR ENERGY' : D.phase === 'dance' ? 'DANCE!' : D.phase === 'hold' ? 'HOLD STILL' : 'YOU') ; g.font = '800 13px "Baloo 2",system-ui,sans-serif'; g.textAlign = 'left'; const tw = g.measureText(tx).width, ly = desk ? 33 : g.__m ? h + g.__m.y - g.__m.tag : h - 26, lx = g.__m ? 7 - g.__m.x : 7;
+    if (API.youDraw) API.youDraw(g, K, { w, h, maxY, desk, vid });   /* [n8 freeze] a game add-on draws on the player's picture, in the same units, with the same named points */
+    if (!OWN) { const tx = (GAME === 'energy' && D.phase ? 'YOUR ENERGY' : D.phase === 'dance' ? 'DANCE!' : D.phase === 'hold' ? 'HOLD STILL' : 'YOU') ; g.font = '800 13px "Baloo 2",system-ui,sans-serif'; g.textAlign = 'left'; const tw = g.measureText(tx).width, ly = desk ? 33 : g.__m ? h + g.__m.y - g.__m.tag : h - 26, lx = g.__m ? 7 - g.__m.x : 7;
       if (!(desk && age < D.wordD)) { g.fillStyle = '#1b1238d8'; g.beginPath(); g.roundRect(lx, ly, tw + 14, 19, 9.5); g.fill(); g.fillStyle = D.phase ? GOLD : '#fff'; g.fillText(tx, lx + 7, ly + 14); } }
     if (age >= 0 && age < D.wordD && D.word) {
       const k = 1 + .28 * clamp(1 - age / .14), big = !D.wordS; g.save(); g.translate(w / 2, (big ? 58 : 56) - 5 * clamp(age / .3)); g.scale(k, k); g.globalAlpha = clamp((D.wordD - age) / .2) * (big ? 1 : .95);
@@ -198,7 +200,7 @@ body.c2g #enr{left:27%}body.c2g #ent{bottom:auto;top:max(64px,9vh);font-size:18p
       S.t = API.clock; see(); if (GAME === 'freeze') freezeState(); else energyState(); S.done = {}; S.hide = false;
       if (S.hit && S.t - S.hit.t < .55 && !S.parts.length) S.parts = full();   // the green answer needs its bands
       kit.update(S); sign();
-      if (dirty || API.FILM || !(tick++ % 2)) { dirty = false; drawBox(); }
+      if (dirty || API.FILM || API.youLive || !(tick++ % 2)) { dirty = false; drawBox(); }
     }
   };
 }

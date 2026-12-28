@@ -25,8 +25,10 @@ window.makePlayer = (o, DATA) => {
 
   /* ---------- FREEZE: dances, and at "Freeze!" stops (or not) ---------- */
   if (o.game === 'freeze') {
-    const dance = F(o.dance || 'hype'), hold = o.hold ? F(o.hold) : null, HW = { star: [1.5, 3.7], bear: [1.5, 3.7], frog: [1.25, 3.15] }[o.hold] || [0, 9]; let h0 = -1;
+    const dance = F(o.dance || 'hype'), hold = o.hold ? F(o.hold) : null, HW = o.holdWin || { star: [1.6, 3.4], bear: [1.5, 3.7], frog: [1.35, 3.05] }[o.hold] || [0, 9] /* [n8 freeze, 28 Dec] star and frog: the seconds where the dancer really stands in the shape. The old windows ran .1 to .3 s into her leaving it; the new game judges every hold to its end (2.5 and 5 s), so that movement was (rightly) seen */; let h0 = -1;
+    const calmF = hold || F('bear'), CW = hold ? HW : [1.5, 3.7];   /* [n8 freeze] "Stand still for a moment": a player who holds in the freezes also stands still here; a player who never stops dances through it */
     pts = t => { if (o.kind === 'gone' && (part() === 'hold' || part() === 'dance')) return null;
+      if (part() === 'calib' && (o.kind == null || o.kind === 'wiggle' || o.calm)) return calmF.get(t, ...CW);
       const D = dance.get(t); if (part() !== 'hold') { h0 = -1; return D; } if (h0 < 0) h0 = t; const u = t - h0;
       if (o.kind === 'moving') return D; if (o.kind === 'wiggle') { const S = hold.get(u, ...HW), w = Math.sin(u * 5) * (o.amp || .25) * Math.abs(S[11].x - S[12].x); for (const j of [13, 15, 17, 19, 21]) S[j].y += w * (j === 13 ? .5 : 1); return S; }
       const k = ss((u - (o.react ?? .3)) / .25); return k <= 0 ? D : mixP(D, hold.get(u, ...HW), k); };
@@ -67,7 +69,9 @@ window.makePlayer = (o, DATA) => {
   const c = document.createElement('canvas'); c.width = vw; c.height = vh; const g2 = c.getContext('2d'); g2.fillStyle = '#556'; g2.fillRect(0, 0, vw, vh);
   for (const [k, v] of [['videoWidth', vw], ['videoHeight', vh], ['readyState', 4]]) Object.defineProperty(c, k, { value: v });
   let last = null, lastT = -9; const fps = o.fps || 18;
-  const landmarker = { detectForVideo(v, now) { const t = clock(); if (t - lastT >= 1 / fps - 1e-4) { lastT = t; last = pts(t - (o.lat ?? .08)); if (last && o.drop && rnd() < o.drop) last = null; } return { landmarks: last ? [last] : [] }; } };
+  /* [n8 freeze] o.jit: a shaky camera. Every point of every picture is moved by a random bit (o.jit = the usual size, as a part of the shoulder width) */
+  const gauss = () => (rnd() + rnd() + rnd() + rnd() - 2) * 1.73, shakeAll = P => { const w = Math.hypot((P[11].x - P[12].x) * A, P[11].y - P[12].y) * o.jit; return P.map(p => ({ ...p, x: p.x + gauss() * w / A, y: p.y + gauss() * w })); };
+  const landmarker = { detectForVideo(v, now) { const t = clock(); if (t - lastT >= 1 / fps - 1e-4) { lastT = t; last = pts(t - (o.lat ?? .08)); if (last && o.jit) last = shakeAll(last); if (last && o.drop && rnd() < o.drop) last = null; } return { landmarks: last ? [last] : [] }; } };
   /* draw the points into the pretend camera picture, so a still shows what the game saw */
   const paint = () => { const L = last, X = i => L[i].x * vw, Y = i => L[i].y * vh, wide = vw > vh; g2.globalAlpha = 1; g2.fillStyle = '#5a6a7b'; g2.fillRect(0, 0, vw, vh); g2.fillStyle = '#52616f'; g2.fillRect(vw * .06, vh * .08, vw * .2, vh * .3); g2.fillRect(vw * .74, vh * .14, vw * .18, vh * .22); if (!L) return;
     const sw = Math.hypot(X(11) - X(12), Y(11) - Y(12)), cx = (X(11) + X(12)) / 2, cy = (Y(11) + Y(12)) / 2, seen = (a, b) => Math.min(L[a].visibility, L[b].visibility) > .45, line = (a, b, w, col) => { g2.globalAlpha = seen(a, b) ? 1 : .28; g2.strokeStyle = col; g2.lineWidth = w; g2.beginPath(); g2.moveTo(X(a), Y(a)); g2.lineTo(X(b), Y(b)); g2.stroke(); g2.globalAlpha = 1; }; g2.lineCap = g2.lineJoin = 'round';

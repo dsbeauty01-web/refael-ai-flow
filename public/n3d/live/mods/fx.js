@@ -340,5 +340,7 @@ function build(API) {
     S_.n = n; S_.tier = tier; S_.pulse = pulse;
   }
   const S_ = window.FX = { n: 0, tier: 0, pulse: 0, off: false, level: null, get calm() { return calm; }, set calm(v) { calm = !!v; }, max: MAX };   // for tests: FX.off, FX.level (0-2), FX.calm
+  /* [alive lane 28 Dec] paper for others (the room friends): API.fx.paper(x, y, z, pieces, power). Same sprites, no new draw call; nothing when the phone asks for less motion */
+  API.fx = { paper(x, y, z, m = 8, pw = 1) { if (calm || S_.off) return; for (let i = 0, k = many(m); i < k; i++) { const a = Math.random() * 6.28, v = (1.1 + Math.random() * 1.2) * pw; emit(2, x, y, z, Math.cos(a) * v * .45, 1.2 * pw + Math.random() * 1.3 * pw, Math.sin(a) * v * .25, 1.5 + Math.random() * .5, .026 + Math.random() * .018, CONFETTI[i % CONFETTI.length], Math.random() * .06); } } };
   return { after };
 }

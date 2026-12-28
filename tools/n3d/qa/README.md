@@ -12,7 +12,8 @@ node tools/n3d/qa/report.cjs <out folder>             # the tables again from th
 ```
 Out (default `/dev/shm/out/robots/<robot>-<size>/`): `result.json` (everything, per door and per game, with the checklist), `page-log.txt` (the page's console), `visit.mp4` / `clip-*.mp4`, `end.jpg`; and `table.md` for all.
 Exit code 1 when any check fails. Needs: Playwright, three.js 0.188 at `/dev/shm/t/package`, `@mediapipe/tasks-vision@0.10.14` unpacked at `/dev/shm/p/mp/package` (`MP_DIR`; `npm pack` it), the voices of `voices.py` for the films' sound (`VOICES`).
-Three cheap cases are also in `tools/n3d/test/all.cjs` (search "robot players").
+Three cheap cases are also in `tools/n3d/test/all.cjs` (search "robot players"); they fetch the tracker package with npm when it is missing.
+`--shots chatty:up:150,152 --nodoor` = stills of one game at those seconds. `report.cjs <folder> --rejudge` = today's checklist over saved runs.
 
 ## The robots (`personas.cjs`)
 | # | Robot | Voice | Body |
@@ -28,7 +29,7 @@ Three cheap cases are also in `tools/n3d/test/all.cjs` (search "robot players").
 ## What is real and what is not (say it plainly)
 - **BODY: the real tracker runs.** `doll.js` draws a pretend child from 33 true body points into a pretend camera picture; the page's REAL MediaPipe tracker (the page's own model file) looks at that picture; what it finds goes down the page's real camera path into each game's real judge. The robot knows the true pose, so hits and misses are counted against the truth (`body.js`).
   The tracker finds the dummy in 100% of clean pictures; middle error .03 to .10 shoulder widths at head, shoulders and wrists, .2 to .3 at hips and knees (a steady offset).
-- **DECLARED BYPASS 1, Up Groove shoulders and head.** A drawing cannot shrug: the tracker gives back 6% of the dummy's shoulder lift and nothing of its chin lift (knees and hips 63%, chest 22%; `t3` numbers in REPORT). For these two parts the true small lift is ADDED to the tracker's points. Without it (`assist: false`) the robot shows what a child sees whose shoulders are not detected. Whether the tracker sees a REAL child's shrug (8 pixels at 2.3 m) is not proven by anyone yet.
+- **DECLARED BYPASS 1, Up Groove shoulders and head.** A drawing cannot shrug: the tracker gives back 6% of the dummy's shoulder lift and nothing of its chin lift (knees and hips 63%, chest 22%). For these two parts the true small lift is ADDED to the tracker's points. Without it (`assist: false`) the robot shows what a child sees whose shoulders are not detected. Whether the tracker sees a REAL child's shrug (8 pixels at 2.3 m) is not proven by anyone yet.
 - **DECLARED BYPASS 2, words in the games and on the recorded door.** Headless Chromium has no speech service, so the free hearing layer (`listen.js`) gets the robot's words as TEXT through the pretend recognizer (`listen/fake.js`). The speech-to-text step is not tested there. It IS tested in the live talks (below).
 - **CLOCK.** The games run on the test clock (no drawing between pictures), like `test/all.cjs`. This server draws 2 pictures a second in real time, so real-time play here would be slow motion. So "frame rate" is given as: pictures a second HERE with software drawing (not a phone number), plus draw calls and triangles (the same everywhere).
 - **SOUND of the films** is rebuilt from the page's own sound log (which line or sound started at which second) and the robot's own voice files. It is not a recording. The live talks ARE recorded (her voice as the page played it).
@@ -60,4 +61,4 @@ About 7.5 credits a second. `mock=1` = the same tool against the free stand-in (
 Mid-game live talk is not in here: on `main` the games have no live voice yet (lane n7).
 
 ## Files
-`robots.cjs` runner · `personas.cjs` the children · `body.js` dummy + real tracker + truth + speech + lights + faces (page side) · `doll.js` the drawing · `judge.cjs` checklist · `report.cjs` tables · `talk.cjs` live talk · `voices.py`, `lines.json` free voices (Kokoro) · `REPORT-2026-12-28.md` the first run.
+`robots.cjs` runner · `personas.cjs` the children · `body.js` dummy + real tracker + truth + speech + lights + faces (page side) · `doll.js` the drawing · `judge.cjs` checklist · `report.cjs` tables · `talk.cjs` live talk · `voices.py`, `lines.json` free voices (Kokoro) · `REPORT-2026-12-28.md` the first run · `proof/` its stills.

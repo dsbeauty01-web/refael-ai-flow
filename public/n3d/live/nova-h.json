@@ -1,0 +1,106 @@
+{
+ "title": "Human Nova: lips test",
+ "assets": "../puppet/",
+ "model": "../human/nova-h.glb",
+ "voice": "./voice-up/",
+ "start": "auto",
+ "say": [
+  "u_hi",
+  "u_what",
+  "u_end"
+ ],
+ "shape": {
+  "head": 1.25
+ },
+ "shots": {
+  "wait": [
+   0,
+   560,
+   760
+  ],
+  "alive": [
+   0,
+   560,
+   800
+  ],
+  "talk": [
+   0,
+   565,
+   480,
+   220
+  ],
+  "face": [
+   0,
+   515,
+   215,
+   95
+  ]
+ },
+ "show": [
+  {
+   "part": "alive",
+   "shot": "talk",
+   "move": "idle",
+   "smile": 0.6
+  }
+ ],
+ "on": {
+  "tap": [
+   {
+    "move": "wave",
+    "smile": 0.9,
+    "dur": 0.3
+   },
+   {
+    "say": "u_hi",
+    "pad": 0.5
+   },
+   {
+    "move": "talk",
+    "fade": 0.4,
+    "smile": 0.7,
+    "dur": 0.2
+   },
+   {
+    "say": "u_what",
+    "pad": 0.6
+   },
+   {
+    "say": "u_end",
+    "smile": 0.9,
+    "pad": 0.4
+   },
+   {
+    "move": "idle",
+    "fade": 0.5,
+    "smile": 0.6
+   }
+  ]
+ },
+ "mods": [
+  "human"
+ ],
+ "human": {
+  "lines": "../../human/lines.json",
+  "button": "Hear her talk",
+  "gain": 1.2
+ },
+ "credit": "Human Nova test \u00b7 made with MPFB / MakeHuman (CC0) \u00b7 hoodie: Elvaerwyn (CC-BY), recoloured \u00b7 moves: mocap.cs.cmu.edu",
+ "shotsWide": {
+  "talk": [
+   0,
+   560,
+   430
+  ],
+  "alive": [
+   0,
+   560,
+   640
+  ],
+  "wait": [
+   0,
+   560,
+   640
+  ]
+ }
+}

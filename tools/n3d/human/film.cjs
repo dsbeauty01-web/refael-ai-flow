@@ -12,7 +12,7 @@ const [out, size = '390x844', mode = 'still', page = 'nova-h', secs = '20'] = pr
   const THREE = process.env.THREE_DIR || '/dev/shm/t/package/'; await p.route('**/npm/three@0.188.0/**', r => r.fulfill({ contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(THREE + r.request().url().split('three@0.188.0/')[1]) }));
   await p.goto(`http://127.0.0.1:${srv.port}/site/play.html?film=1&c=${page}`); await p.waitForFunction('window.ready === true', null, { timeout: 120000 });
   await p.addStyleTag({ content: '*{transition:none!important;animation:none!important}' });
-  const shot = f => p.screenshot({ path: path.join(out, f), type: 'jpeg', quality: 92 }), stepN = n => p.evaluate(n => { for (let i = 0; i < n; i++) step(1 / 25); }, n);
+  const shot = f => p.screenshot({ path: path.join(out, f), type: 'jpeg', quality: 92, timeout: 180000 }), stepN = n => p.evaluate(n => { for (let i = 0; i < n; i++) step(1 / 25); }, n);
   const info = await p.evaluate(() => { const n = __n, r = n.renderer.info.render; return { calls: r.calls, tris: r.triangles, bones: Object.keys(n.B).length, morphs: n.api.faces.length ? Object.keys(n.api.faces[0].morphTargetDictionary).length : 0, banners: [...document.querySelectorAll('div')].filter(d => d.style.background.includes('192, 24, 43')).map(d => d.textContent) }; });
   console.log(JSON.stringify(info));
   if (mode === 'still') { await stepN(50); await shot(`still_${size}_wait.jpg`); await p.evaluate(() => document.getElementById('c').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))); await p.waitForTimeout(600); await stepN(38); await shot(`still_${size}_talk.jpg`); await stepN(110); await shot(`still_${size}_talk2.jpg`); }
@@ -27,7 +27,7 @@ const [out, size = '390x844', mode = 'still', page = 'nova-h', secs = '20'] = pr
     const n = Math.round(+secs * FPS), mp4 = path.join(out, `raw_${size}.mp4`), f = spawn('ffmpeg', ['-y', '-v', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', '' + FPS, '-i', '-', '-c:v', 'libx264', '-crf', '18', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', '-vf', 'pad=ceil(iw/2)*2:ceil(ih/2)*2', mp4]);
     await p.addStyleTag({ content: '#go,#hbtn{visibility:hidden!important}' }); await p.evaluate('window.__filmClock0 = __n.now + 1 / 25');
     for (let i = 0; i < n; i++) { if (i === 50) { await p.evaluate(() => document.getElementById('c').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))); await p.waitForTimeout(500); }
-      await p.evaluate('step(1/25)'); const j = await p.screenshot({ type: 'jpeg', quality: 93 }); if (!f.stdin.write(j)) await new Promise(r => f.stdin.once('drain', r)); }
+      await p.evaluate('step(1/25)'); const j = await p.screenshot({ type: 'jpeg', quality: 93, timeout: 180000 }); if (!f.stdin.write(j)) await new Promise(r => f.stdin.once('drain', r)); }
     f.stdin.end(); await new Promise(r => f.on('close', r));
     const log = await p.evaluate(() => ({ LOG: window.LOG, voice: __n.api.CFG.voice })), lines = log.LOG.filter(e => /^[a-z]_/.test(e[1]));
     /* the page clock ran 1/25 s a picture from the first filmed picture: a line logged at clock c started at picture (c - clock of picture 0) */

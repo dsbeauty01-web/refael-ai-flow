@@ -32,11 +32,11 @@ const DEF = {
 };
 const NOTE = {
   off: "I can't hear you yet. Tap the mic, or use the buttons.",
-  first: "Your browser's speech service turns your words into text. Grown-ups only for now.",
+  first: "Your browser's speech service writes your words. Grown-ups only for now.",
   none: "This browser can't listen. Use the buttons or type.",
   blocked: 'The microphone is blocked for this page. Use the buttons or type.',
   nomic: 'No microphone was found. Use the buttons or type.',
-  net: 'Listening needs the internet, and it is not answering. Use the buttons or type.',
+  net: 'Listening needs the internet. Use the buttons or type.',
   again: 'Listening is off on this page. Tap the mic to turn it on again.',
   stops: 'Listening keeps stopping in this browser. Use the buttons or type.',
   live: '' };
@@ -50,7 +50,7 @@ const CSS = `
 #lsay .i{color:#ffffff8c}#lsay em{display:inline-flex;align-items:center;gap:3px;font-style:normal;font:800 12px/1 system-ui,sans-serif;margin-left:8px;padding:3px 8px 3px 6px;border-radius:999px;background:#ffd23f;color:#34205f;vertical-align:2px;white-space:nowrap}#lsay em[data-k=no]{background:#ffffff33;color:#fff}
 #lsay[data-c="1"]{font-size:15px;padding:5px 11px 6px;white-space:nowrap}#lsay[data-c="1"] b{display:none}
 body.listen #dheard{display:none}body.listen:not(.door) #lmic{font-size:14px}
-@media (max-width:350px){#lmic span{display:none}#lmic{padding:7px}}
+@media (max-width:350px){#lmic span{display:none}#lmic{padding:7px}#lnote{font-size:11.5px}body.door #cst,body.door #copen{font-size:13px;padding:6px 10px 6px 8px}}   /* a 320 px door: badge, mic and Chat stay in one row beside the You box */
 @media (max-aspect-ratio:1/1) and (max-height:640px){body.chat:not(.door) #lmic{padding:5px;font-size:13px}body.chat:not(.door) #lnote{font-size:11px;padding:4px 9px}}
 @media (min-aspect-ratio:1/1){#lmic{margin-left:0}#lsay{font-size:19px}}
 @media (prefers-reduced-motion:no-preference){#lmic[data-s=on][data-h="1"]{animation:lpulse 1s ease-in-out infinite}@keyframes lpulse{50%{box-shadow:0 3px 0 #34205f40,0 0 0 7px #ff5c8a33}}}`;
@@ -71,7 +71,7 @@ export async function make(API) {
   const nt = document.createElement('div'); nt.id = 'lnote'; nt.hidden = true; nt.setAttribute('role', 'status'); bar.appendChild(nt);
   const bub = document.createElement('div'); bub.id = 'lsay'; bub.hidden = true; bub.setAttribute('aria-live', 'polite'); document.body.appendChild(bub);
   let noteUntil = 0, noteKey = '';
-  const say = (k, sec = L.note) => { noteKey = k; W.note = k; nt.textContent = NOTE[k] || ''; nt.hidden = !nt.textContent; noteUntil = sec ? API.clock + sec : 0; if (k !== 'off') note('note', k); };
+  const say = (k, sec = L.note) => { noteKey = k; W.note = k; nt.textContent = NOTE[k] || ''; nt.hidden = !nt.textContent; noteUntil = nt.textContent && sec ? API.clock + sec : 0; if (k && k !== 'off') note('note', k); };
   const paint = () => { const s = !W.can ? 'none' : W.on ? 'on' : 'off'; btn.dataset.s = s; btn.dataset.h = W.hearing ? '1' : '0'; btn.lastChild.textContent = s === 'on' ? 'Mic on' : s === 'none' ? 'No mic' : 'Mic off';
     btn.setAttribute('aria-pressed', String(W.on)); btn.setAttribute('aria-label', s === 'on' ? 'The microphone is on. Tap to turn it off.' : s === 'none' ? "This browser can't listen. Use the buttons or type." : 'The microphone is off. Tap so Nova can hear you.'); };
 
@@ -95,7 +95,7 @@ export async function make(API) {
       for (let i = e.resultIndex; i < R.length; i++) { let key = my + ':' + i, a = R[i][0] || {}, t = a.transcript || '';
         /* a phrase that was already counted after a silence (settle): only the words AFTER it are new. Safari keeps one growing text and may never say "final" */
         if (used.has(key)) { const u = used.get(key), tw = t.trim().split(/\s+/), k = words(u).length; if (words(tw.slice(0, k).join(' ')).join(' ') !== words(u).join(' ')) { if (R[i].isFinal) continue; } else { t = tw.slice(k).join(' '); if (!clean(t)) continue; } key += '+' + k; }
-        if (hers()) taint.add(key);
+        if (hers() && !R[i].isFinal) taint.add(key);                                           /* words that come in while she speaks */
         if (R[i].isFinal) { if (!done.has(key)) { done.add(key); finished(clean(t), +a.confidence || 0, key); } }
         else { if (first < 0) { first = i; fkey = key; } part += t; } }
       if (first >= 0) partial(clean(part), fkey, my + ':' + first, R[first][0] ? R[first][0].transcript || '' : ''); };
@@ -146,7 +146,7 @@ export async function make(API) {
     bub.hidden = false; delete bub.dataset.c; hideAt = API.clock + (sec || (final ? L.show : 2.5)); place();
   }
   const rect = e => CH.seenEl(e), hit = (a, o, g) => a.left < o.right + g && a.right > o.left - g && a.top < o.bottom + g && a.bottom > o.top - g;
-  function things() { const o = []; for (const id of ['say', 'big', 'you', 'cst', 'lmic', 'lnote', 'copen', 'cbox', 'dhome', 'dchip', 'dred', 'cred', 'uct', 'wct', 'en', 'ent', 'enr', 'dtxt']) { const e = $(id); if (e && ((id !== 'say' && id !== 'big') || e.textContent.trim())) { const r = rect(e); if (r) o.push(r); } }
+  function things() { const o = []; for (const id of ['say', 'big', 'you', 'cst', 'lmic', 'lnote', 'copen', 'cbox', 'dhome', 'dchip', 'dred', 'cred', 'uct', 'ucin', 'wct', 'en', 'ent', 'enr', 'xen', 'dtxt', 'cr']) { const e = $(id); if (e && ((id !== 'say' && id !== 'big') || e.textContent.trim())) { const r = rect(e); if (r) o.push(r); } }
     for (const e of document.querySelectorAll('#uui button,#ui button,#wb button,#go button,#dpan h2,#dname,#dskip,#dgames button')) { const p = e.closest('#dpan'); if (p && p.dataset.on === '0') continue; const r = rect(e); if (r) o.push(r); }
     const f = CH.faceBox(), hair = f ? { left: f.left - 6, right: f.right + 6, top: f.top - (f.bottom - f.top) * .25, bottom: f.top } : null; if (f) o.push({ left: f.left - 6, right: f.right + 6, top: f.top - 6, bottom: f.bottom + 8 }); return [o, hair]; }
   /* where the bubble goes. First choice: next to the player's own picture (above or under the You box). Then the lowest free place, looked for from the bottom up, in the You box's
@@ -160,7 +160,7 @@ export async function make(API) {
     const you = rect($('you')), mid = x => Math.max(6 + wmax / 2, Math.min(Wd - 6 - wmax / 2, x)), xs = [...new Set([you ? mid((you.left + you.right) / 2) : -1, mid(Wd / 2), mid(0), mid(Wd)].filter(x => x >= 0).map(Math.round))];
     if (you) for (const bot of [you.top - 8, you.bottom + 8 + h]) if (ok(xs[0], bot, wmax, true)) return set(xs[0], bot, true);
     for (const [w, hr] of [[wmax, true], [wNow, true], [wNow, false]]) for (const x of xs) for (let bot = H - 10; bot - h >= 6; bot -= 8) if (ok(x, bot, w, hr)) return set(x, bot, hr);
-    if (!bub.dataset.c) { bub.dataset.c = '1'; const s = bub.querySelector('span'); if (s && s.textContent.length > 30) s.textContent = '…' + s.textContent.slice(-28); return place(); }
+    if (!bub.dataset.c) { bub.dataset.c = '1'; const s = bub.querySelector('span'), e = bub.querySelector('em'); if (e) e.remove(); if (s && s.textContent.length > 24) s.textContent = '…' + s.textContent.slice(-22); return place(); }
     W.noroom++; note('no room', W.text); bub.hidden = true; W.pos = null; }
 
   /* ---------- the tap ---------- */
@@ -182,7 +182,8 @@ export async function make(API) {
       if (API.talking) talkEnd = c;
       if (W.hearing && (c > hearUntil || hers())) { W.hearing = false; paint(); } else if (btn.dataset.h !== (W.hearing ? '1' : '0')) paint();
       if (noteUntil && c > noteUntil) say('');
-      if (cur.text && c - cur.at > L.settle && !hers()) settle();                               /* a browser that never says "final" */
+      const hid = CH.open ? 'none' : ''; if (nt.style.display !== hid) nt.style.display = hid;   /* the open chat box needs the room under the row */
+      if (cur.text && c - cur.at > L.settle) settle();                               /* a browser that never says "final" */
       if (hideAt && c > hideAt && !cur.text) show('', false);
       if (!bub.hidden) place();
       /* one place starts it again: after the service ended by itself, after a hidden tab, after a pause */

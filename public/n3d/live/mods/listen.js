@@ -37,6 +37,13 @@ const NOTE = {
   blocked: 'The microphone is blocked for this page. Use the buttons or type.',
   nomic: 'No microphone was found. Use the buttons or type.',
   net: 'Listening needs the internet. Use the buttons or type.',
+  service: "This browser does not let pages use its speech service. Open the page in Chrome, or use the buttons or type.",
+  lang: 'The speech service does not know this language. Use the buttons or type.',
+  netOnce: 'The speech service did not answer (internet?). Trying again…',
+  silent: 'I heard nothing. Talk a bit louder, close to the phone.',
+  taken: 'Something else uses the microphone. Close other apps that record, then tap the mic.',
+  talk: 'Listening. Talk now!',
+  broke: 'Listening stopped. Tap the mic to try again.',
   again: 'Listening is off on this page. Tap the mic to turn it on again.',
   stops: 'Listening keeps stopping in this browser. Use the buttons or type.',
   live: '' };
@@ -78,22 +85,22 @@ export async function make(API) {
     btn.setAttribute('aria-pressed', String(W.on)); btn.setAttribute('aria-label', s === 'on' ? 'The microphone is on. Tap to turn it off.' : s === 'none' ? "This browser can't listen. Use the buttons or type." : 'The microphone is off. Tap so Nova can hear you.'); };
 
   /* ---------- the recognizer ---------- */
-  let rec = null, sid = 0, startAt = 0, retryAt = 0, quick = 0, gotAny = false, talkEnd = -9, lastLine = '', lastDunno = -99, lastAct = ['', -9], hearUntil = 0;
+  let rec = null, sid = 0, startAt = 0, retryAt = 0, quick = 0, dumb = 0, gotAny = false, talkEnd = -9, lastLine = '', lastDunno = -99, lastAct = ['', -9], hearUntil = 0;
   const taint = new Set(), done = new Set(), fresh = new Set(), used = new Map(); let cur = { key: '', text: '', at: 0, shown: 0 }, liveVoice = false;
   const clean = t => String(t || '').replace(/\s+/g, ' ').trim().replace(/^[\s.,!?;:…"]+|[\s.,!?;:…"]+$/g, '').slice(0, 120);
   const words = t => t.toLowerCase().split(/[^\p{L}\p{N}']+/u).filter(Boolean);
   const hers = () => API.talking || API.clock < talkEnd + L.tail;          /* her mouth is moving, or has only just stopped */
   function stop(why) { const r = rec; rec = null; W.live = false; W.hearing = false; if (r) { r.onresult = r.onend = r.onerror = r.onstart = r.onspeechstart = r.onspeechend = null; try { r.abort(); } catch (e) { } note('stop', why); } paint(); }
-  function off(why, k) { W.on = false; keep({ on: 0 }); stop(why); show('', false); if (k) say(k); else if (noteKey !== 'off') say(''); fire('listen', { on: false, why }); paint(); }
+  function off(why, k, sec) { W.on = false; keep({ on: 0 }); stop(why); show('', false); if (k) say(k, sec); else if (noteKey !== 'off') say(''); fire('listen', { on: false, why }); paint(); }
   function start(why) {
     if (rec || !W.on || !Rec) return; let r; try { r = new Rec(); } catch (e) { return off('cannot start', 'none'); }
     const my = ++sid; rec = r; startAt = Date.now(); gotAny = false; W.starts++;
     r.lang = L.lang; r.interimResults = true; r.maxAlternatives = 1;
     r.continuous = L.continuous !== undefined ? !!L.continuous : !/Android/i.test(navigator.userAgent);   /* [CLI-FILL] Chrome on Android repeats every phrase in "continuous" mode (a known fault): one phrase at a time there, started again after each */
-    r.onstart = () => { if (rec !== r) return; W.live = true; note('live', why); paint(); };
-    r.onspeechstart = () => { if (rec === r && !hers()) { W.hearing = true; hearUntil = API.clock + 4; } };
+    r.onstart = () => { if (rec !== r) return; W.live = true; if (why === 'tap' && noteKey !== 'first') say('talk', 4); note('live', why); paint(); };
+    r.onspeechstart = () => { if (rec === r && !hers()) { W.hearing = true; hearUntil = API.clock + 4; if (!cur.text) show('I hear you…', false, '', 4); } };
     r.onspeechend = () => { if (rec === r) hearUntil = Math.min(hearUntil, API.clock + .6); };
-    r.onresult = e => { if (rec !== r) return; gotAny = true; quick = 0; const R = e.results; let part = '', first = -1, fkey = '';
+    r.onresult = e => { if (rec !== r) return; gotAny = true; quick = dumb = 0; if (noteKey === 'silent' || noteKey === 'netOnce' || noteKey === 'talk') say(''); const R = e.results; let part = '', first = -1, fkey = '';
       for (let i = e.resultIndex; i < R.length; i++) { let key = my + ':' + i, a = R[i][0] || {}, t = a.transcript || '';
         /* a phrase that was already counted after a silence (settle): only the words AFTER it are new. Safari keeps one growing text and may never say "final" */
         if (used.has(key)) { const u = used.get(key), tw = t.trim().split(/\s+/), k = words(u).length; if (words(tw.slice(0, k).join(' ')).join(' ') !== words(u).join(' ')) { if (R[i].isFinal) continue; } else { t = tw.slice(k).join(' '); if (!clean(t)) continue; } key += '+' + k; }
@@ -102,13 +109,17 @@ export async function make(API) {
         else { if (first < 0) { first = i; fkey = key; } part += t; } }
       if (first >= 0) partial(clean(part), fkey, my + ':' + first, R[first][0] ? R[first][0].transcript || '' : ''); };
     r.onerror = e => { if (rec !== r) return; const c = e && e.error || 'error'; note('error', c);
-      if (c === 'not-allowed' || c === 'service-not-allowed') { const tapped = why === 'tap'; off(c, tapped ? 'blocked' : 'again'); }
-      else if (c === 'audio-capture') off(c, 'nomic');
-      else if (c === 'network') { if (++quick >= 2) off(c, 'net'); }
-      else if (c === 'language-not-supported') off(c, 'none'); };
+      /* [n6, 28 Dec] every error has a line on the screen, never silence. A line that turned listening OFF stays until the next tap (0 = no time limit) */
+      if (c === 'not-allowed') off(c, why === 'tap' ? 'blocked' : 'again', 0);
+      else if (c === 'service-not-allowed') off(c, 'service', 0);
+      else if (c === 'audio-capture') { if (++quick >= 2) off(c, 'taken', 0); else say('taken'); }
+      else if (c === 'network') { if (++quick >= 2) off(c, 'net', 0); else say('netOnce'); }
+      else if (c === 'language-not-supported') off(c, 'lang', 0);
+      else if (c === 'no-speech') { if (++dumb >= 2) say('silent'); }                          /* twice in a row: about 10 to 16 s of nothing */
+      else if (c !== 'aborted') say('broke'); };
     r.onend = () => { if (rec !== r) return; rec = null; W.live = false; W.hearing = false; note('end', ''); if (cur.text && !taint.has(cur.key)) settle(); retryAt = API.clock + .3;
-      if (!gotAny && Date.now() - startAt < 1000) { if (++quick >= 4) return off('keeps stopping', 'stops'); retryAt = API.clock + .6 * quick; } paint(); };   /* no storm of restarts: four dead starts in a row and it says so */
-    try { r.start(); } catch (e) { rec = null; note('error', 'start: ' + (e && e.name)); if (++quick >= 4) off('cannot start', 'stops'); else retryAt = API.clock + .6; }
+      if (!gotAny && Date.now() - startAt < 1000) { if (++quick >= 4) return off('keeps stopping', 'stops', 0); retryAt = API.clock + .6 * quick; } paint(); };   /* no storm of restarts: four dead starts in a row and it says so */
+    try { r.start(); } catch (e) { rec = null; note('error', 'start: ' + (e && e.name)); if (++quick >= 4) off('cannot start', 'stops', 0); else retryAt = API.clock + .6; }
   }
 
   /* ---------- what was heard ---------- */

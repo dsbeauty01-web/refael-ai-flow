@@ -52,10 +52,10 @@ const CSS = `#bb{position:fixed;left:12px;bottom:max(30px,calc(env(safe-area-ins
 #bx{position:fixed;left:8px;right:8px;top:max(8px,env(safe-area-inset-top));background:#c8102e;color:#fff;font:700 15px/1.3 system-ui,sans-serif;padding:10px 14px;border-radius:12px;text-align:center;z-index:9;box-shadow:0 3px 0 #0003}#bx.info{background:#34205f}
 #bcap,#bkid{position:fixed;left:50%;transform:translateX(-50%);max-width:88vw;width:max-content;font-weight:700;text-align:center;border-radius:20px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:4}
 #bcap{top:max(18px,env(safe-area-inset-top));background:#fff;color:#34205f;font-size:clamp(18px,5vw,26px);line-height:1.2;padding:10px 18px}#bkid{bottom:max(84px,calc(env(safe-area-inset-bottom) + 78px));background:#34205ff2;color:#fff;font-weight:800;font-size:clamp(22px,6.6vw,34px);line-height:1.15;padding:9px 18px;z-index:6}#bkid[data-f="0"]{background:#19804af2}
-#bmic{position:fixed;left:50%;transform:translateX(-50%);bottom:max(84px,calc(env(safe-area-inset-bottom) + 78px));width:min(92vw,430px);background:#fff;color:#34205f;border:4px solid #ffb020;border-radius:20px;padding:12px 14px;font-weight:700;font-size:18px;line-height:1.25;text-align:center;z-index:8}#bmic button{display:block;width:100%;margin-top:9px;border:0;border-radius:999px;padding:13px;background:#ffd23f;color:#34205f;font:800 18px/1.1 inherit;font-family:inherit;cursor:pointer}
+#bmic{position:fixed;left:50%;transform:translateX(-50%);bottom:max(84px,calc(env(safe-area-inset-bottom) + 78px));width:min(92vw,430px);background:#fff;color:#34205f;border:4px solid #ffb020;border-radius:20px;padding:12px 14px;font-weight:700;font-size:18px;line-height:1.25;text-align:center;z-index:8}#bmic button{display:block;width:100%;margin-top:9px;border:0;border-radius:999px;padding:13px;background:#ffd23f;color:#34205f;font-weight:800;font-size:18px;line-height:1.1;font-family:inherit;cursor:pointer}
 #bwake{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(88vw,420px);border:5px solid #fff;border-radius:28px;padding:30px 18px;background:#ffd23f;color:#34205f;font-weight:800;font-size:clamp(26px,7.5vw,36px);line-height:1.15;font-family:inherit;cursor:pointer;z-index:15;box-shadow:0 8px 0 #34205f66}
-#bx button{display:inline-block;margin:6px 0 0 8px;border:0;border-radius:999px;padding:9px 18px;background:#fff;color:#34205f;font:800 15px/1.1 inherit;font-family:inherit;cursor:pointer}
-body.blive #dheard,body.blive #cmic{display:none!important}body.door.blive #bkid{display:block}body.door #bkid,body.door #bmic{bottom:calc(var(--dp,220px) + 10px)}
+#bx button{display:inline-block;margin:6px 0 0 8px;border:0;border-radius:999px;padding:9px 18px;background:#fff;color:#34205f;font-weight:800;font-size:15px;line-height:1.1;font-family:inherit;cursor:pointer}
+body.blive #dheard,body.blive #cmic,body.blive #cst{display:none!important}body.chat.blive #bb{display:flex!important}#cbar #bb{position:static;padding:8px 12px 8px 10px;font-size:15px;pointer-events:none}#cbar #bb u{width:56px}body.door.blive #bkid{display:block}body.door #bkid,body.door #bmic{bottom:calc(var(--dp,220px) + 10px)}
 @media (min-aspect-ratio:1/1){body.door #bkid,body.door #bmic{left:38%;bottom:26px;max-width:min(44vw,620px)}}
 body.bxon #bcap,body.bxon #say{top:calc(max(8px,env(safe-area-inset-top)) + 74px)}
 #bbye{position:fixed;right:12px;bottom:max(30px,calc(env(safe-area-inset-bottom) + 24px));border:0;border-radius:999px;padding:11px 18px;background:#fffffff2;color:#34205f;font-weight:800;font-size:16px;line-height:1;font-family:inherit;cursor:pointer;box-shadow:0 3px 0 #34205f40;z-index:6}
@@ -135,7 +135,7 @@ export async function make(API) {
     if (al && al.chars && al.chars.length) { const st = al.char_start_times_ms || []; lettersToCues(al.chars, st, al.char_durations_ms || [], tA, C); ln.text += al.chars.join(''); al.chars.forEach((ch, i) => { ln.chs.push(ch); ln.ct.push(tA + (st[i] || 0) / 1000); }); } else loudToCues(f, buf.sampleRate, tA, C);
     C.push([tA + buf.duration + .06, 'X', 1]); ln.prov = true;       /* shut after the chunk, taken away again when the next chunk follows on */
   }
-  function lineStart() { S.lines++; S.think = 0; setBadge('Talking'); L('VOICE', 'line start'); if (!busyBody()) { talkMove = true; S.wave = S.lines === 1; API.go(API.mover(S.wave ? 'wave' : 'talk'), .35); API.smile = .8; } }
+  function lineStart() { S.lines++; S.think = 0; S.hearing = 0; if (ui.kid.dataset.f === '0') ui.kid.style.opacity = 0; setBadge('Talking'); L('VOICE', 'line start'); if (!busyBody()) { talkMove = true; S.wave = S.lines === 1; API.go(API.mover(S.wave ? 'wave' : 'talk'), .35); API.smile = .8; } }
   function lineEnd(why) { const ln = line; line = null; nextT = 0; lastLineEnd = now(); API.setMouth(null); S.lastActive = Math.max(S.lastActive, lastLineEnd); const told = ln ? (why === 'done' ? ln.text : ln.shown) : ''; if (told) { S.said.push(told); if (S.said.length > 12) S.said.shift(); } if (why !== 'done') ui.cap.style.opacity = 0; L('VOICE', 'line end', { why, text: ln && ln.text, heard: told, chunks: ln && ln.n, gaps: ln && ln.gaps }); S.wave = false; if (talkMove) { talkMove = false; if (!busyBody()) API.go(API.mover('idle'), .5); API.smile = .65; } if (S.ending && S.byeSent && !S.endAt) S.endAt = now() + .4; if (ln) setTimeout(() => { try { ln.g.disconnect(); } catch (e) { } }, 400); }
   /* barge-in or the end: her sound and her mouth stop now (30 ms fade, so no click) */
   function hush(why) { if (!line) return; const c = AC.currentTime, g = line.g; try { g.gain.cancelScheduledValues(c); g.gain.setValueAtTime(1, c); g.gain.linearRampToValueAtTime(0, c + .03); } catch (e) { } for (const s of line.srcs) { try { s.stop(c + .04); } catch (e) { } } lineEnd(why); }
@@ -209,13 +209,13 @@ export async function make(API) {
     return '';
   }
   async function goLive() {
-    S.mode = 'connecting'; ui.badge.hidden = false; setBadge('Thinking');
+    S.mode = 'connecting'; document.body.classList.add('blive'); { const c = $('cbar'); if (c && ui.badge.parentNode !== c) c.insertBefore(ui.badge, c.firstChild); }   /* one badge on the screen: with the chat add-on it takes that badge's place, with the sound bar */ ui.badge.hidden = false; setBadge('Thinking');
     try {
       const url = await liveUrl(); if (!url) throw new Error('it is not set up on this page'); if (S.mode !== 'connecting') return;
       try { mic = await openMic(); } catch (e) { throw Object.assign(new Error(micWhy(e)), { mic: true }); }
       if (S.mode !== 'connecting') { mic.stop(); mic = null; return; }
       await link(url, vars());
-      S.mode = 'live'; document.body.classList.add('blive'); mic.on = true; S.tLive = now(); active(); saveMem(); ui.bye.hidden = GP; banner(''); L('VOICE', 'live', { conv: S.conv, outRate, inRate }); say1('voice', { on: true }); if (M.name) say1('name', { name: M.name, by: 'memory' });
+      S.mode = 'live'; mic.on = true; S.tLive = now(); active(); saveMem(); ui.bye.hidden = GP; banner(''); L('VOICE', 'live', { conv: S.conv, outRate, inRate }); say1('voice', { on: true }); if (M.name) say1('name', { name: M.name, by: 'memory' });
     } catch (e) { if (S.mode === 'connecting') fallback(e.message || String(e), e && e.calm ? 'info' : 'err'); }   /* ended while connecting (page hidden, break): nothing to report */
   }
   /* one socket. A socket that drops in the middle of a talk is opened again once (again only after 60 good seconds) */
@@ -231,7 +231,7 @@ export async function make(API) {
   }
   function closeLive() { document.body.classList.remove('blive'); micMsg(''); ui.wake.hidden = true; if (mic) { mic.stop(); mic = null; } if (ws) { const w = ws; ws = null; w.onclose = w.onmessage = null; try { w.close(1000, 'page ended the talk'); } catch (e) { } } }
   /* his words, big, on the screen */
-  function words(t, final) { S.wordAt = now(); S.talkS = 0; micMsg(''); ui.kid.dataset.f = final ? '1' : '0'; ui.kid.textContent = t.length > 90 ? '…' + t.slice(-88) : t; ui.kid.style.opacity = t && !inGame() ? 1 : 0; S.kidShow = now() + (final ? 4 : 6); }
+  function words(t, final) { S.wordAt = now(); S.hearing = 0; S.talkS = 0; micMsg(''); ui.kid.dataset.f = final ? '1' : '0'; ui.kid.textContent = t.length > 90 ? '…' + t.slice(-88) : t; ui.kid.style.opacity = t && !inGame() ? 1 : 0; S.kidShow = now() + (final ? 4 : 6); }
   function onMsg(m) {
     switch (m.type) {
       case 'ping': if (send({ type: 'pong', event_id: m.ping_event.event_id })) S.sent.pongs++; break;
@@ -377,6 +377,8 @@ export async function make(API) {
       if (S.mode === 'fallback') return setBadge('Watching');
       const t = now(); { const l = t - (S.levelAt || 0) > .3 ? 0 : S.level || 0, k = Math.max(0, Math.min(1, (20 * Math.log10(l + 1e-5) + 56) / 40)); if (Math.abs(k - (S.barK || 0)) > .015 || (k === 0 && S.barK)) { S.barK = k; ui.bar.style.transform = `scaleX(${k.toFixed(2)})`; } } label();
       if (S.wasKid && !kidTalking() && !line && Math.max(S.wordAt || 0, S.vadAt || 0) > t - 1.5 && !(S.think && t - S.think < 6)) S.think = t; S.wasKid = kidTalking();   /* he stopped, the service heard him: she is thinking */
+      /* the service of 28 Dec 2026 accepts the event for words-while-speaking but does not send it to this agent, so his turn shows at once like this, and the sentence replaces it the moment it comes */
+      if (t - (S.wordAt || 0) > 1.2 && !line && ui.mic.hidden && !inGame()) { const w = kidTalking() && t - S.kidSince > .12 ? 'I hear you…' : S.think && t - S.think < 6 && S.hearing ? 'Got it! One moment…' : ''; if (w) { if (ui.kid.textContent !== w) ui.kid.textContent = w; ui.kid.dataset.f = '0'; ui.kid.style.opacity = 1; S.kidShow = t + .8; if (kidTalking()) S.hearing = 1; } }
       setBadge(line ? 'Talking' : kidTalking() ? 'Listening' : S.think && t - S.think < 6 ? 'Thinking' : inGame() || API.game ? 'Watching' : 'Listening');
     },
     /* she nods while the child speaks: first after 2.5 s, then every 3.5 to 12 s (TANDE study, skill live-avatar-v2v-lips; measured on adults, QUESTION for kids) */

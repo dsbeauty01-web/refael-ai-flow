@@ -131,7 +131,11 @@ export async function make(API) {
   /* what a typed or spoken line is: on the door an answer to her question (a game, the name, "no name"), anywhere one of the buttons, or nothing ({}) */
   function read(text, by) { const D = window.DOOR;
     if (isDoor && D && D.mode === 'home') {
-      const g = (CFG.door.games || []).find(g => new RegExp('\\b' + g.label.toLowerCase().split(' ')[0] + '\\b|\\b' + g.id + '\\b', 'i').test(text)); if (g && D.step !== 'idle' && (by !== 'voice' || D.panel === 'games')) return { pick: g.id, label: g.label };   /* a spoken game word counts only while the games are offered ("up" is a common word) */
+      /* [n9 robots, 28 Dec] a game word is a pick only when the sentence is one. Proven by the robot players: "What is the freeze game?" opened Freeze, and so did "I didn't say freeze".
+         A question about a game gets her door help line; "not / didn't / don't" is no pick; with two games in one sentence the LAST one named wins ("the wave. no wait, up groove" = Up Groove). */
+      const ask = /^\s*(what|what's|whats|how|why|which|who|is|are|does|do|can|could|tell me|explain)\b|\?\s*$|^\s*(מה|איך|למה)/i.test(text), deny = /\b(not|didn'?t|did not|don'?t|do not|never)\b|(^|\s)לא\s/i.test(text);
+      let g = null, at = -1; for (const x of (CFG.door.games || [])) { const re = new RegExp('\\b' + x.label.toLowerCase().split(' ')[0] + '\\b|\\b' + x.id + '\\b', 'ig'); let m; while ((m = re.exec(text))) if (m.index > at) { at = m.index; g = x; } }
+      if (g && D.step !== 'idle' && (by !== 'voice' || D.panel === 'games')) { if (ask) return { intent: 'help', label: LABEL.help }; if (!deny) return { pick: g.id, label: g.label }; }   /* a spoken game word counts only while the games are offered ("up" is a common word) */
       if (D.step === 'askName') { if (/^(no|nope|no name|no name today|skip|לא)$/i.test(text)) return { skip: true, label: 'No name today' };
         const m = /(?:my name is|i am|i'm|im|call me|it's|קוראים לי|שמי|אני)\s+([\p{L}'-]{2,16})/iu.exec(text), n = m ? m[1] : (/^[\p{L}'-]{2,16}$/u.test(text) ? text : ''); if (n && !match(n)) return { name: n, label: 'Name' }; } }   /* "I'm tired" is not a name */
     const i = match(text); return i ? { intent: i, label: LABEL[i] } : {}; }

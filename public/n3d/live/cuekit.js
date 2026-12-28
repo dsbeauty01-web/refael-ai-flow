@@ -11,6 +11,9 @@
      makeNovaCues(X, { hands: true }) + drawYouCues(.., { parts: PARTS6 }) = a sixth part 'hands' (a band on each wrist) · S.calm {part: true} = a thin soft band:
      "this part is still, good" · S.rise also grows her bands · S.aura 0..1 = a gold glow around the whole body (the player's energy) · youFrame() = the You box
      picture that follows the player (the same sums as Up Groove's own You box).
+   [wave lane, 28 Dec] for the Wave (live/wave.js), all optional, no other game uses them: makeNovaCues(X, { spots, parts }) = the game's own list of places (one band per joint of one arm),
+     spot.reach = how far out the ring starts (band radii), spot.tilt = how much the band leans to the camera (a band around a stretched arm is a thin line without it), { rate } = how fast a band comes and goes, { calm } = no beating (reduced motion) ·
+     drawYouCues(.., { bands }) = bands worked out by the game (same shape as bodyBands gives back; band.reach as above), { maxX } = the tick mark stays left of it, { calm }.
    Sources: game-cues-lights + game-vfx-juice skills (gold = the only action colour, scale by body, hit-stop, easing, never on the face),
    osu! hit circle (the approach ring), Just Dance (graded word above the dancer, a glow announces the move), CMU ETC rhythm lessons (look-ahead, confirm every input in two senses). */
 import * as T from 'three';
@@ -37,7 +40,7 @@ const SPOT = [
 const HANDS = [{ p: 'hands', bone: 'LeftForeArm', to: 'LeftHand', r: .095, along: .93 }, { p: 'hands', bone: 'RightForeArm', to: 'RightHand', r: .095, along: .93 }];
 export function makeNovaCues(X, o = {}) {
   const SPOT_ = SPOT, PARTS_ = PARTS; { /* shadow the two lists inside: with { hands: true } they hold the sixth part */ }
-  return makeNova(X, o, o.hands ? SPOT_.concat(HANDS) : SPOT_, o.hands ? PARTS6 : PARTS_);
+  return makeNova(X, o, o.spots || (o.hands ? SPOT_.concat(HANDS) : SPOT_), o.parts || (o.hands ? PARTS6 : PARTS_));
 }
 function makeNova(X, o, SPOT, PARTS) {
   const { B, scene, cam } = X, N = SPOT.length, AUR = N, headTop = o.top ?? (X.CFG.fit ? X.CFG.fit.top : .33), tune = Object.assign({ light: 1, glow: 1, r: 1 }, o);
@@ -66,20 +69,20 @@ void main(){ float d = length(vU), a; vec3 c = vC.rgb; if (d > 1.) discard;
   function update(S) {
     const dt = cl(S.t - lastT, 0, .1); lastT = S.t; cam.getWorldQuaternion(cq); right.set(1, 0, 0).applyQuaternion(cq);
     const U = c.setFromMatrixPosition(B.Head.matrixWorld).distanceTo(d.setFromMatrixPosition(B.Hips.matrixWorld)) * tune.r;   // her own ruler: hips to head
-    const L = pulse(S.b), cK = S.cue ? closing(S.b) : -1, pK = S.cue ? popK(S.b) : -1, hitAge = S.hit ? S.t - S.hit.t : 9, hitK = hitAge < HIT ? hitAge / HIT : -1, gr = S.hit ? GRADE[S.hit.grade] || .5 : 0;
+    const L = tune.calm ? .5 : pulse(S.b), cK = S.cue ? closing(S.b) : -1, pK = S.cue ? popK(S.b) : -1, hitAge = S.hit ? S.t - S.hit.t : 9, hitK = hitAge < HIT ? hitAge / HIT : -1, gr = S.hit ? GRADE[S.hit.grade] || .5 : 0;
     const nearAge = S.near ? S.t - S.near.t : 9, dim = 1 - .45 * (S.dim || 0), out = window.CUE ? (window.CUE.nova = {}) : null; let li = 0;
     c.setFromMatrixPosition(B.Hips.matrixWorld); const px = 1 / Math.max(20, Math.abs(scr(v.copy(c).add(right))[0] - scr(c)[0])) * cl(innerHeight / 700, 1, 1.8);   // one screen pixel (scaled a little with the screen) in her world
-    for (const p of PARTS) amt[p] += ((S.parts.includes(p) ? 1 : 0) - amt[p]) * (1 - Math.exp(-dt * 9));
+    for (const p of PARTS) amt[p] += ((S.parts.includes(p) ? 1 : 0) - amt[p]) * (1 - Math.exp(-dt * (tune.rate || 9)));
     SPOT.forEach((s, i) => {
       const b = B[s.bone], a = amt[s.p], done = S.done[s.p] && !S.hide && !S.parts.length, hitOn = hitK >= 0 && (S.hit.part === s.p || S.hit.part === 'all' && a > .5);
       c.setFromMatrixPosition(b.matrixWorld);
       if (s.to) { d.setFromMatrixPosition(B[s.to].matrixWorld).sub(c); const len = d.length(); d.normalize(); c.addScaledVector(d, len * s.along); } else { d.set(0, 1, 0).transformDirection(b.matrixWorld); c.addScaledVector(d, headTop * s.top); }
       if (s.flip && d.y < 0) d.negate();
       toCam.copy(cam.position).sub(c).normalize(); P[i].copy(c); R[i] = s.r * U;
-      const calm = !!(S.calm && S.calm[s.p]) && a <= .03 && !hitOn, rise = S.rise && a > .03 ? cl(S.rise[s.p] || 0) : 0, show = a > .03 || done || hitOn || calm, wob = nearAge < NEAR && S.near.part === s.p ? Math.sin(nearAge * 38) * .1 * (1 - nearAge / NEAR) : 0;
+      const calm = !!(S.calm && S.calm[s.p]) && a <= .03 && !hitOn, rise = S.rise && a > .03 ? cl(S.rise[s.p] || 0) : 0, show = a > .03 || done || hitOn || calm, wob = !tune.calm && nearAge < NEAR && S.near.part === s.p ? Math.sin(nearAge * 38) * .1 * (1 - nearAge / NEAR) : 0;
       /* the band: tilted a little to the camera so a belt shows as an oval, squashed and stretched on a counted lift, white-hot for a moment on the click */
       const sq = hitOn ? 1 + .34 * gr * Math.sin(Math.min(1, hitK * 2.2) * Math.PI) * (1 - hitK) : 1, beat = 1 + .10 * L * a + .16 * rise, r = show ? R[i] * (a > .03 || hitOn ? beat * sq * (1 + wob) : calm ? .74 : .92) : 0;
-      d.addScaledVector(toCam, .34).normalize(); q.setFromUnitVectors(Z, d); band.setMatrixAt(i, m4.compose(c, q, s3.setScalar(r)));
+      d.addScaledVector(toCam, s.tilt || .34).normalize(); q.setFromUnitVectors(Z, d); band.setMatrixAt(i, m4.compose(c, q, s3.setScalar(r)));
       if (hitOn) col.copy(cV).lerp(cW, .55 * (1 - hitK)); else if (a > .03) col.copy(cG).multiplyScalar(.88 + .12 * L).lerp(cW, pK >= 0 && pK < .45 && S.rings.includes(s.p) ? .7 : 0); else if (calm) col.copy(cS); else col.copy(cV).multiplyScalar(.55);
       band.setColorAt(i, col);
       /* the glow sits behind the part */
@@ -95,7 +98,7 @@ void main(){ float d = length(vU), a; vec3 c = vC.rgb; if (d > 1.) discard;
       const p = sp.p, a = amt[p], land = R[i] * 1.32, on = S.cue && a > .5 && S.rings.includes(p), ink = 1.3 * px;
       const halo = sp.p === 'head' ? HALO : 1;                            // [cues-2 lane] the head's ring is a flat halo around the crown: a full circle covered her face on a wide screen
       const line = (k, rho, hw, col, al) => { if (halo < 1) hw *= 1.5; const o = rho + hw + ink; put(ring, k, P[i], o * 2, col[0], col[1], col[2], al, hw / o, ink / o, halo); };
-      if (on && cK >= 0) line(i, land * (1 + (sp.flip ? 1.0 : 1.6) * cK), (1.9 + 1.5 * (1 - cK)) * px, GD, (1 - .4 * cK) * dim);
+      if (on && cK >= 0) line(i, land * (1 + (sp.reach || (sp.flip ? 1.0 : 1.6)) * cK), (1.9 + 1.5 * (1 - cK)) * px, GD, (1 - .4 * cK) * dim);
       else if (on && pK >= 0) line(i, land * (1 + .25 * easeOut(pK)), (3 * (1 - pK) + 1) * px, [1, 1, 1], (1 - pK) * dim);
       else put(ring, i, P[i], 0, 0, 0, 0, 0, 0, 0);
       const hitOn = hitK >= 0 && (S.hit.part === p || S.hit.part === 'all' && on);
@@ -138,7 +141,7 @@ export function bodyBands(K, min = 9, maxY = 1e9) {
 }
 export function drawYouCues(g, K, S, o = {}) {
   if (!GLOW) GLOW = { [GOLD]: sprite('255,205,70'), [GREEN]: sprite('93,255,154'), [SOFT]: sprite('255,243,214') };
-  const PARTS = o.parts || PARTS5, Bd = bodyBands(K, o.min || 9, o.maxY ?? 1e9), L = pulse(S.b), cK = S.cue ? closing(S.b) : -1, pK = S.cue ? popK(S.b) : -1, out = window.CUE ? (window.CUE.you = {}) : null;
+  const PARTS = o.parts || PARTS5, Bd = o.bands || bodyBands(K, o.min || 9, o.maxY ?? 1e9), L = o.calm ? .5 : pulse(S.b), cK = S.cue ? closing(S.b) : -1, pK = S.cue ? popK(S.b) : -1, out = window.CUE ? (window.CUE.you = {}) : null;
   const hitAge = S.hit ? S.t - S.hit.t : 9, hitK = hitAge < HIT ? hitAge / HIT : -1, gr = S.hit ? GRADE[S.hit.grade] || .5 : 0, nearAge = S.near ? S.t - S.near.t : 9, nearK = nearAge < NEAR ? nearAge / NEAR : -1;
   if (window.CUE) window.CUE.flash = hitK >= 0 && hitK < .9;
   g.save(); g.lineCap = 'round';
@@ -147,7 +150,7 @@ export function drawYouCues(g, K, S, o = {}) {
   for (const p of PARTS) {
     const bd = Bd[p], on = S.parts.includes(p), done = S.done[p] && !S.parts.length, hitOn = hitK >= 0 && (S.hit.part === p || S.hit.part === 'all' && on), calm = !!(S.calm && S.calm[p]) && !on && !hitOn; if (!bd || S.unseen && S.unseen[p] || !(on || done || hitOn || calm)) continue;
     const rise = on ? cl(S.rise && S.rise[p] || 0) : 0, colr = hitOn ? GREEN : on ? GOLD : calm ? CALM : GREEN;
-    const sq = hitOn ? 1 + .34 * gr * Math.sin(Math.min(1, hitK * 2.2) * Math.PI) * (1 - hitK) : 1, wob = nearK >= 0 && S.near.part === p ? Math.sin(nearAge * 38) * 2.2 * (1 - nearK) : 0, k = (on ? 1 + .08 * L + .10 * rise : calm ? .8 : .9) * sq;
+    const sq = hitOn ? 1 + .34 * gr * Math.sin(Math.min(1, hitK * 2.2) * Math.PI) * (1 - hitK) : 1, wob = !o.calm && nearK >= 0 && S.near.part === p ? Math.sin(nearAge * 38) * 2.2 * (1 - nearK) : 0, k = (on ? 1 + .08 * L + .10 * rise : calm ? .8 : .9) * sq;
     for (const [x, y, rx0, ry0] of bd.at) {
       const rx = rx0 * k, ry = ry0 * k, w = Math.max(2.6, rx * (bd.at.length > 1 ? .34 : .17)) * (on || hitOn ? 1 : calm ? .5 : .7);
       g.save(); g.translate(x + wob, y); g.rotate(bd.ang);
@@ -163,7 +166,7 @@ export function drawYouCues(g, K, S, o = {}) {
     const circ = (cx, cy, r) => { g.beginPath(); if (p === 'head') g.ellipse(cx, cy, r, r * HALO, bd.ang, 0, 7); else g.arc(cx, cy, r, 0, 7); }, fy = p === 'head' ? HALO : 1;   // [cues-2 lane] head: a flat halo, never a circle over the face
     bd.at.forEach(([cx, cy], bi) => {
       if (on && S.cue && S.rings.includes(p)) {
-        if (cK >= 0) { const r = bd.land + Math.min(1.6 * bd.land, 44) * cK, w = 2.2 + 2 * (1 - cK); g.globalAlpha = .85; g.strokeStyle = INK; g.lineWidth = w + 2.2; circ(cx, cy, r); g.stroke(); g.globalAlpha = 1 - .4 * cK; g.strokeStyle = GOLD; g.lineWidth = w; circ(cx, cy, r); g.stroke(); if (out && out[p]) out[p][bi].ring = cK; }
+        if (cK >= 0) { const r = bd.land + Math.min((bd.reach || 1.6) * bd.land, 44) * cK, w = 2.2 + 2 * (1 - cK); g.globalAlpha = .85; g.strokeStyle = INK; g.lineWidth = w + 2.2; circ(cx, cy, r); g.stroke(); g.globalAlpha = 1 - .4 * cK; g.strokeStyle = GOLD; g.lineWidth = w; circ(cx, cy, r); g.stroke(); if (out && out[p]) out[p][bi].ring = cK; }
         else if (pK >= 0) { g.globalAlpha = 1 - pK; g.strokeStyle = '#ffffff'; g.lineWidth = 5 * (1 - pK) + 1.5; circ(cx, cy, bd.land + Math.min(bd.land * .25, 9) * easeOut(pK)); g.stroke(); if (out && out[p]) out[p][bi].ring = 0; }
       }
       if (hitOn && (S.rings.includes(p) || !S.cue)) {
@@ -173,7 +176,7 @@ export function drawYouCues(g, K, S, o = {}) {
       }
     });
     if (hitOn && (!S.cue || p === S.rings[S.rings.length - 1])) {       // the tick mark: "it counted" without colour (one, even when two parts are asked)
-      const last = bd.at.reduce((a, b) => b[0] > a[0] ? b : a), tk = cl(hitK * 5), tx = last[0] + bd.land + 22, ty = last[1] - 3, sz = (7 + 4 * gr) * (1 + .3 * (1 - tk)); g.globalAlpha = cl((1 - hitK) * 2.2); g.lineJoin = 'round';
+      const last = bd.at.reduce((a, b) => b[0] > a[0] ? b : a), tk = cl(hitK * 5), tx = Math.min(last[0] + bd.land + 22, o.maxX || 1e9), ty = last[1] - 3, sz = (7 + 4 * gr) * (1 + .3 * (1 - tk)); g.globalAlpha = cl((1 - hitK) * 2.2); g.lineJoin = 'round';
       for (const [c, w] of [[INK, 7.5], ['#ffffff', 3.6]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(tx - sz * .6, ty); g.lineTo(tx - sz * .1, ty + sz * .5); g.lineTo(tx + sz * .8, ty - sz * .6); g.stroke(); }
     }
     const [cx, cy] = bd.c;

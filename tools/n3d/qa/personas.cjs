@@ -13,11 +13,11 @@ const P = {
     talk: { any: [[40, 'um']] } },
   chatty: { n: 3, title: 'Chatty kid', who: 'asks questions in the game, interrupts her', voice: 'kid3', gain: -20, order: ['energy', 'freeze', 'up', 'wave'],
     door: { name: ['leo', 'Leo'], ask: ['whatfreeze', 'hearme'], pick: { wave: 'wave', up: 'up', freeze: 'freeze1', energy: 'energy' }, bye: 'tired' },
-    body: { up: { amp: 1, rests: [[28, 36], [60, 66]] }, wave: { spec: { amp: .8 }, rests: [[28, 36]] }, freeze: { spec: { hold: 'frog' }, holds: ['hold', 'move'] }, energy: { spec: { dance: 'hype' }, rests: [[10, 16]] } }, wb: 'good',
+    body: { up: { amp: 1, rests: [[28, 36], [60, 66]] }, wave: { spec: { amp: .8 }, rests: [[28, 36]] }, freeze: { spec: { hold: 'frog' }, holds: ['hold', 'move', 'hold', 'hold', 'move'] }, energy: { spec: { dance: 'hype' }, rests: [[10, 16]] } }, wb: 'good',
     talk: { any: [[11, 'hearme'], [29, 'whatdo'], ['talking', 'waitwait', 38], [58, 'hard'], [76, 'again']], energy: [[9, 'hearme'], [11.5, 'whatdo'], ['talking', 'waitwait', 14], [24, 'hard']] } },
   messy: { n: 4, title: 'Messy room', who: 'half in the picture, too close, too far, walks out and back, bad light', voice: 'kid', gain: -30, far: true, order: ['up', 'energy', 'wave', 'freeze'],
     door: { name: ['noa', 'Noa'], pick: { wave: 'wave', up: 'up', freeze: 'freeze1', energy: 'energy' }, room: [[6, 14, { dx: .36 }]] },
-    body: { up: { amp: 1, room: MESSY, messy: 1 }, wave: { spec: { amp: .8 }, room: MESSY, messy: 1 }, freeze: { spec: { hold: 'star' }, holds: ['hold', 'gone'], room: [[0, 9, { zoom: 2.4, cy: .34 }], [22, 28, { dx: .34 }], [60, 70, { light: .13, noise: .06 }]], messy: 1 }, energy: { spec: { dance: 'hype' }, room: [[0, 7, { zoom: 2.4, cy: .34 }], [16, 24, { away: 1 }], [30, 38, { light: .13, noise: .06 }]], messy: 1 } }, wb: 'good',
+    body: { up: { amp: 1, room: MESSY, messy: 1 }, wave: { spec: { amp: .8 }, room: MESSY, messy: 1 }, freeze: { spec: { hold: 'star' }, holds: ['hold', 'gone', 'hold', 'hold', 'gone'], room: [[0, 9, { zoom: 2.4, cy: .34 }], [22, 28, { dx: .34 }], [60, 70, { light: .13, noise: .06 }]], messy: 1 }, energy: { spec: { dance: 'hype' }, room: [[0, 7, { zoom: 2.4, cy: .34 }], [16, 24, { away: 1 }], [30, 38, { light: .13, noise: .06 }]], messy: 1 } }, wb: 'good',
     talk: {} },
   finger: { n: 5, title: 'Finger kid', who: 'never talks, only taps buttons, no camera', voice: null, order: ['up', 'wave', 'freeze', 'energy'], nocam: true,
     door: { skipName: true, tap: true }, body: {}, wb: '',
@@ -30,7 +30,7 @@ const P = {
     talk: { any: [[13, 'hi'], [16, 'hi'], [19, 'hi'], [34, 'choose'], [52, 'notfreeze'], [70, 'skip']], energy: [[8, 'hi'], [10.5, 'hi'], [13, 'hi'], [20, 'choose']] } },
   /* not a child of the brief: the control. Stands in the picture, does nothing, says nothing. Every praise and every counted move here is a false one. */
   statue: { n: 7, title: 'Statue (control)', who: 'stands in the picture and does nothing: every praise is untrue', voice: null, order: ['up', 'wave', 'freeze', 'energy'],
-    door: { skipName: true, tap: true }, body: { up: { amp: 0 }, wave: { spec: { kind: 'stand' } }, freeze: { spec: { dance: 'walk' }, holds: ['move', 'move'] }, energy: { spec: { kind: 'stand' } } }, wb: 'still', talk: {} }
+    door: { skipName: true, tap: true }, body: { up: { amp: 0 }, wave: { spec: { kind: 'stand' } }, freeze: { spec: { dance: 'walk' }, holds: ['move', 'move'], holdsRest: 'move' }, energy: { spec: { kind: 'stand' } } }, wb: 'still', talk: {} }
 };
 const GAMES = { up: 't-up', wave: 't-wave', freeze: 't-freeze', energy: 't-energy' };
 module.exports = { P, GAMES, MESSY };

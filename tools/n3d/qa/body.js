@@ -39,7 +39,7 @@
     } else {
       const view = o.view, mk = s => makePlayer({ game: o.game === 'door' ? 'energy' : o.game, view, fps: 1000, ...s }, films), base = o.game === 'door' ? { kind: 'stand' } : (o.spec || {});
       if (o.game === 'freeze') { const A = mk({ hold: 'star', ...base }), B = mk({ kind: 'moving', dance: base.dance || 'hype' }), S = mk({ kind: 'moving', dance: 'sway' });
-        gen = () => { const i = (window.P.i || 1) - 1, plan = o.holds[i] || 'hold', holding = window.P.n === 'hold'; holdPlan = plan; const src = inRest(now()) ? S : holding && plan === 'move' ? B : holding && plan === 'gone' ? null : A; active = !inRest(now()); if (!src) return null; const r = src.landmarker.detectForVideo(src.video, now() * 1000); return r.landmarks[0] || null; };
+        gen = () => { const i = (R.holdI || window.P.i || 1) - 1, plan = o.holds[i] || o.holdsRest || 'hold', holding = window.P.n === 'hold';   /* the hold's number comes from the `freeze` event (the rebuilt Freeze has 8 holds) */ holdPlan = plan; const src = inRest(now()) ? S : holding && plan === 'move' ? B : holding && plan === 'gone' ? null : A; active = !inRest(now()); if (!src) return null; const r = src.landmarker.detectForVideo(src.video, now() * 1000); return r.landmarks[0] || null; };
       } else { const A = mk(base), S = o.game === 'wave' ? mk({ kind: 'stand' }) : mk({ kind: 'stand' });
         gen = () => { const rest = inRest(now()), src = rest ? S : A; active = !rest && !/^(stand|gone)$/.test(base.kind || ''); const r = src.landmarker.detectForVideo(src.video, now() * 1000); return r.landmarks[0] || null; }; }
     }
@@ -83,6 +83,7 @@
       else tr = win(2.5, r => r[2]) ? (R.spec.small || R.spec.amp < .6 || (R.spec.spec || {}).amp < .6 ? 'small' : 'did') : 'no';
       R.judged.push({ t, game: g, part: d.part, grade: d.grade, page: 'yes', true: tr, cond: condNow() }); });
     api.on('miss', d => { if (!R.spec) return; const g = G(); if (g === 'up' || d.part === 'freeze' || d.part === 'energy') return; R.judged.push({ t: +now().toFixed(2), game: g, part: d.part, why: d.why, page: 'no', true: win(6, r => r[2]) ? (R.spec.small || R.spec.amp < .6 || (R.spec.spec || {}).amp < .6 ? 'small' : 'did') : 'no', cond: condNow() }); });
+    api.on('freeze', d => { R.holdI = (d && d.i) || (R.holdI || 0) + 1; });
     api.on('held', d => { if (!R.spec || G() !== 'freeze') return; const plan = R.holdPlan(); R.judged.push({ t: +now().toFixed(2), game: 'freeze', part: 'hold ' + d.i, page: d.good === true ? 'yes' : d.good === false ? 'no' : 'not measured', true: plan === 'hold' ? 'did' : 'no', plan, m: d.m, danced: d.danced, cond: condNow() }); });
     api.on('level', d => { if (!R.spec) return; R.judged.push({ t: +now().toFixed(2), game: 'energy', part: 'level ' + d.n, page: 'yes', true: win(5, r => r[2]) ? (R.spec.small ? 'small' : 'did') : 'no', cond: condNow() }); });
     api.on('win', () => { if (!R.spec) return; R.judged.push({ t: +now().toFixed(2), game: G(), part: 'WIN', page: 'yes', true: win(12, r => r[2]) ? 'did' : 'no', cond: condNow() }); });

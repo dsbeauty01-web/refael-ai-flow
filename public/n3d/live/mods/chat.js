@@ -126,32 +126,40 @@ export async function make(API) {
       case 'tired': { const d = answer('k_stop', { voice: true }); if (!isDoor) leaveAt = API.clock + d + .4; return d; }
       case 'back': { if (isDoor) return answer('k_door', { voice: true }); const d = answer('k_back', { voice: true }); leaveAt = API.clock + d + .3; return d; }
     } }
-  function input(intent, text, by) {
-    line('You', text); fire('chat', { intent, text, by }); W.log.push([+API.clock.toFixed(2), by, intent || text]);
+  /* what a typed or spoken line is: on the door an answer to her question (a game, the name, "no name"), anywhere one of the buttons, or nothing ({}) */
+  function read(text, by) { const D = window.DOOR;
+    if (isDoor && D && D.mode === 'home') {
+      const g = (CFG.door.games || []).find(g => new RegExp('\\b' + g.label.toLowerCase().split(' ')[0] + '\\b|\\b' + g.id + '\\b', 'i').test(text)); if (g && D.step !== 'idle' && (by !== 'voice' || D.panel === 'games')) return { pick: g.id, label: g.label };   /* a spoken game word counts only while the games are offered ("up" is a common word) */
+      if (D.step === 'askName') { if (/^(no|nope|no name|no name today|skip|לא)$/i.test(text)) return { skip: true, label: 'No name today' };
+        const m = /(?:my name is|i am|i'm|im|call me|it's|קוראים לי|שמי|אני)\s+([\p{L}'-]{2,16})/iu.exec(text), n = m ? m[1] : (/^[\p{L}'-]{2,16}$/u.test(text) ? text : ''); if (n && !match(n)) return { name: n, label: 'Name' }; } }   /* "I'm tired" is not a name */
+    const i = match(text); return i ? { intent: i, label: LABEL[i] } : {}; }
+  function input(intent, text, by, pre) {
+    if (by !== 'voice') line('You', text); /* a spoken line is already in the box (event heard) */ fire('chat', { intent, text, by }); W.log.push([+API.clock.toFixed(2), by, intent || text]);
     if (W.mode === 'live') { if (by === 'button' && (intent === 'again' || intent === 'skip' || intent === 'back' || intent === 'tired')) { if (intent === 'again' || intent === 'skip') { const b = gameBtn(intent === 'skip'); if (b) b.click(); } else leaveAt = API.clock + 4; } return; }   /* live: her brain answers; only the real controls still act */
-    if (by === 'typed') { const D = window.DOOR;
-      if (isDoor && D && D.mode === 'home') {   /* on the door a typed word can be the answer to her question: a game, or the name */
-        const g = (CFG.door.games || []).find(g => new RegExp('\\b' + g.label.toLowerCase().split(' ')[0] + '\\b|\\b' + g.id + '\\b', 'i').test(text)); if (g && D.step !== 'idle') { fire('pick', { game: g.id, by: 'typed' }); return; }
-        if (D.step === 'askName') { const m = /(?:my name is|i am|i'm|im|call me|it's|קוראים לי|שמי|אני)\s+([\p{L}'-]{2,16})/iu.exec(text), n = m ? m[1] : (/^[\p{L}'-]{2,16}$/u.test(text) && !match(text) ? text : ''); if (n) { fire('name', { name: n, by: 'typed' }); return; } } }
-      intent = match(text); if (!intent) { quick.classList.remove('nudge'); void quick.offsetWidth; quick.classList.add('nudge'); W.did.push('unknown'); return answer('k_dunno', { voice: true }); } }
+    if (by === 'typed' || by === 'voice') { const r = pre || read(text, by);   /* [listen lane] spoken words (the listen add-on) take the same road as typed words */
+      if (r.pick) { fire('pick', { game: r.pick, by }); return; }
+      if (r.name) { fire('name', { name: r.name, by }); return; }
+      if (r.skip) { fire('name', { name: '', by: 'skip' }); return; }
+      intent = r.intent; if (!intent) { quick.classList.remove('nudge'); void quick.offsetWidth; quick.classList.add('nudge'); W.did.push('unknown'); return answer('k_dunno', { voice: true }); } }
     return act(intent);
   }
-  W.input = input; W.match = match;
+  W.input = input; W.match = match; W.read = read;
 
   /* [fix lane] the layout keepers (see the CSS note). Her face on the screen comes from her head bone. */
   const seenEl = e => { if (!e || e.hidden) return null; const c = getComputedStyle(e); if (c.display === 'none' || c.visibility === 'hidden' || +c.opacity < .05) return null; const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2 ? r : null; };
   const faceBox = () => { try { const h = API.B.Head; if (!h) return null; const a = h.getWorldPosition(v1), t = v2.copy(a); t.y += .2; a.project(API.cam); t.project(API.cam); const y = (1 - a.y) / 2 * innerHeight, r = Math.abs(y - (1 - t.y) / 2 * innerHeight) * .9, x = (a.x + 1) / 2 * innerWidth; return { left: x - r, right: x + r, top: y - r * 1.3, bottom: y + r * .6 }; } catch (e) { return null; } };
-  function fitSay() { const e = $('say'); if (isDoor || !e) return; e.style.fontSize = ''; e.style.left = ''; e.style.maxWidth = ''; if (!e.textContent || bar.hidden) return; const rows = [badge, mic, open, $('dhome')].map(seenEl).filter(Boolean); if (!rows.length) return;
+  function fitSay() { const e = $('say'); if (isDoor || !e) return; e.style.fontSize = ''; e.style.left = ''; e.style.maxWidth = ''; if (!e.textContent || bar.hidden) return; const rows = [badge, mic, open, $('dhome'), $('lmic'), $('lnote')].map(seenEl).filter(Boolean); if (!rows.length) return;
     if (innerWidth <= innerHeight) { const lim = Math.min(...rows.map(r => r.top)) - 4; let f = parseFloat(getComputedStyle(e).fontSize) || 20; e.style.maxWidth = '94vw'; while (e.getBoundingClientRect().bottom > lim && f > 12) { f -= 1; e.style.fontSize = f + 'px'; } }
     else { const L = Math.max(...rows.map(r => r.right)) + 14, y = seenEl($('you')), R = (y && y.top < 120 ? y.left : innerWidth) - 14; if (R - L > 200) { e.style.left = (L + R) / 2 + 'px'; e.style.maxWidth = (R - L) + 'px'; } } }
-  function place() { if (isDoor) return; const st = document.body.style, tall = innerWidth <= innerHeight, br = bar.hidden ? null : bar.getBoundingClientRect(); if (tall && br) st.setProperty('--cb', Math.round(Math.max(...[badge, mic, open].map(seenEl).filter(Boolean).map(r => r.bottom), br.top) + 6) + 'px'); else st.removeProperty('--cb');
+  function place() { if (isDoor) return; const st = document.body.style, tall = innerWidth <= innerHeight, br = bar.hidden ? null : bar.getBoundingClientRect(); if (tall && br) st.setProperty('--cb', Math.round(Math.max(...[badge, mic, open, $('lmic'), $('lnote')].map(seenEl).filter(Boolean).map(r => r.bottom), br.top) + 6) + 'px'); else st.removeProperty('--cb');
     if (!W.open) return;
     if (!tall) { /* wide: a strip at the bottom left, to the right of whatever stands there (the game's own buttons, the energy meter) */ box.dataset.c = '1'; const band = innerHeight - 176, ob = [...document.querySelectorAll('#uui button,#ui button,#wb button,#en')].map(seenEl).filter(r => r && r.bottom > band && r.left < innerWidth * .3); st.setProperty('--cl', Math.round(Math.max(10, ...ob.map(r => r.right + (r.width < 60 ? 40 : 14)))) + 'px'); return; }
     /* phone: the strip sits just above the You box (or above the game's own buttons when there is no You box), under her face. In a close-up, when there is no room under her face,
        it sits above it, under the badge row. It never lies on her face, the You box or the game's buttons. */
-    const y = seenEl($('you')), btn = [...document.querySelectorAll('#uui button,#ui button,#wb button')].map(seenEl).filter(Boolean), f = faceBox(), bottomY = Math.min(y ? y.top : innerHeight, ...(y ? [] : btn.map(r => r.top)), innerHeight - 4) - 8, rowB = br ? Math.max(br.bottom, ...[badge, mic, open].map(seenEl).filter(Boolean).map(r => r.bottom)) + 6 : 8;
+    const y = seenEl($('you')), btn = [...document.querySelectorAll('#uui button,#ui button,#wb button')].map(seenEl).filter(Boolean), f = faceBox(), bottomY = Math.min(y ? y.top : innerHeight, ...(y ? [] : btn.map(r => r.top)), innerHeight - 4) - 8, rowB = br ? Math.max(br.bottom, ...[badge, mic, open, $('lmic'), $('lnote')].map(seenEl).filter(Boolean).map(r => r.bottom)) + 6 : 8;
     const under = bottomY - Math.max(f ? f.bottom + 22 : 0, rowB), over = f ? f.top - 12 - rowB : 0, up = under < 104 && over > under;
     st.setProperty('--ct', up ? Math.round(rowB) + 'px' : 'auto'); st.setProperty('--cy', up ? 'auto' : Math.round(innerHeight - bottomY) + 'px'); const room = up ? over : under; st.setProperty('--ch', Math.round(Math.max(98, Math.min(236, room))) + 'px'); box.dataset.c = room < 232 ? '1' : '0'; box.dataset.s = room < 150 ? '1' : '0'; }
+  W.faceBox = faceBox; W.seenEl = seenEl;
   on('big', () => { if (mic.dataset.short === '0' && API.clock - W.t0 > 3) { mic.dataset.short = '1'; place(); } });   /* a big game word needs the room under the row: the long sentence has had its seconds, the crossed microphone stays */
   on('say', () => fitSay()); addEventListener('resize', () => { fitSay(); place(); });
   on('start', () => { bar.hidden = false; loadVoice(); W.t0 = API.clock; mic.dataset.short = '0'; });
@@ -164,10 +172,10 @@ export async function make(API) {
   return {
     before() {
       if (!API.started) return; const c = API.clock, B = window.__brain, live = W.mode === 'live';
-      const s = live && B && B.S ? (B.S.state || 'Listening') : API.talking ? 'Talking' : API.pl.src === 'finger' ? 'Camera off' : API.pl.seen ? 'Watching' : 'Looking for you';
+      const LS = window.LISTEN, s = live && B && B.S ? (B.S.state || 'Listening') : API.talking ? 'Talking' : LS && LS.hearing ? 'Listening' : API.pl.src === 'finger' ? 'Camera off' : API.pl.seen ? 'Watching' : 'Looking for you';
       if (s !== W.state) { W.state = s; badge.dataset.s = s; badge.lastChild.textContent = s; if (innerWidth > innerHeight) fitSay(); }
-      mic.hidden = live; if (!live && mic.dataset.short === '0' && c - W.t0 > 12 && !W.open) mic.dataset.short = '1';   /* the whole sentence for the first seconds, and inside the open box; otherwise the crossed microphone stays */
-      if (W.open) mic.dataset.short = '1'; hint.hidden = live;
+      mic.hidden = live || !!LS; if (!live && mic.dataset.short === '0' && c - W.t0 > 12 && !W.open) mic.dataset.short = '1';   /* the whole sentence for the first seconds, and inside the open box; otherwise the crossed microphone stays */
+      if (W.open) mic.dataset.short = '1'; hint.hidden = live || !!(LS && LS.on);
       if (leaveAt && c >= leaveAt) { leaveAt = 0; leave(); }
       if (W.open || tick++ % 6 === 0) place();   /* open: every picture (she moves), closed: now and then */
     }

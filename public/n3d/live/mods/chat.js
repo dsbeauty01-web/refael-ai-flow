@@ -116,7 +116,8 @@ export async function make(API) {
   const doorPage = () => { let d = ''; try { d = (JSON.parse(sessionStorage.getItem(DKEY)) || {}).door || ''; } catch (e) { } return /^[a-z0-9-]{1,30}$/.test(d) ? d : (CFG.door && CFG.door.back) || 'home'; };
   const leave = () => { if (isDoor) return;   /* the door is already the place to be: "I'm tired" there must not load the page again in the middle of a talk */ try { const m = JSON.parse(sessionStorage.getItem(DKEY)) || {}; m.played = API.Q.get('c') || ''; sessionStorage.setItem(DKEY, JSON.stringify(m)); } catch (e) { } const q = new URLSearchParams(location.search); q.set('c', doorPage()); const u = location.pathname + '?' + q.toString(); W.going = u; if (window.__doorGo) return window.__doorGo(u); location.assign(u); };
   let leaveAt = 0, tick = 0; const v1 = new API.T.Vector3(), v2 = new API.T.Vector3();
-  const match = t => { for (const k of ORDER) if (WORDS[k].test(t)) return k; return ''; };
+  const match = t => { if (/\b(can|do|did) (you|u) hear me\b|\bare (you|u) (there|listening)\b|שומעת אותי/i.test(t)) return 'hi';   /* [n9 robots, 28 Dec] "Can you hear me?" is a hello, not a game question and not nonsense: she answers "Hey! I'm right here." (before: typed = the game's help line, spoken = "I didn't get that one") */
+  for (const k of ORDER) if (WORDS[k].test(t)) return k; return ''; };
 
   function act(intent) { W.did.push(intent);
     switch (intent) {

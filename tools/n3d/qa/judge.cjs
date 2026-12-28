@@ -9,7 +9,8 @@ const words = t => String(t || '').trim().split(/\s+/).filter(Boolean).length, p
 
 /* detection numbers of one game: per part, in a clean picture and in a bad one */
 function detection(r) { const J = (r.robot || {}).judged || [], by = {}; for (const j of J) { if (j.part === 'WIN') continue; const clean = !j.cond, k = j.part, o = by[k] = by[k] || { hit: 0, falseHit: 0, falseMiss: 0, trueMiss: 0, small: 0, smallHit: 0, badHit: 0, badMiss: 0, badFalseHit: 0 };
-    if (j.page === 'not measured') continue; const yes = j.page === 'yes';
+    /* Freeze: a hold the page did not judge (it said "dance with me first") although the dummy danced a little and then truly stood still counts as a real move that was not counted */
+    if (j.page === 'not measured') { if (j.true === 'did' && clean) o.falseMiss++; continue; } const yes = j.page === 'yes';
     if (j.true === 'small') { o.small++; if (yes) o.smallHit++; continue; }
     if (!clean) { if (j.true === 'did') yes ? o.badHit++ : o.badMiss++; else if (yes) o.badFalseHit++; continue; }
     if (j.true === 'did') yes ? o.hit++ : o.falseMiss++; else yes ? o.falseHit++ : o.trueMiss++; }

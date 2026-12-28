@@ -44,15 +44,17 @@ const CSS = `
 #lmic{border:0;display:flex;align-items:center;gap:5px;padding:7px 11px 7px 8px;border-radius:999px;background:#fffffff2;color:#34205f;font-family:inherit;font-weight:800;font-size:15px;line-height:1;box-shadow:0 3px 0 #34205f40;cursor:pointer;margin-left:auto;white-space:nowrap}
 #lmic svg{flex:none}#lmic .x{display:block}#lmic[data-s=on] .x{display:none}#lmic[data-s=on]{background:#ff5c8a;color:#fff}#lmic[data-s=none]{background:#ffffffb3;color:#34205fb3}
 #lmic[data-s=on][data-h="1"]{box-shadow:0 3px 0 #34205f40,0 0 0 4px #ff5c8a66}#lmic+#copen{margin-left:0}
-#lnote{order:3;flex:0 1 auto;max-width:100%;padding:6px 11px;border-radius:14px;background:#34205fe6;color:#fff;font:600 12px/1.25 system-ui,sans-serif;text-align:left}#lnote[hidden]{display:none}
+#lnote{order:3;flex:0 0 auto;max-width:100%;padding:6px 11px;border-radius:14px;background:#34205fe6;color:#fff;font:600 12px/1.25 system-ui,sans-serif;text-align:left}#lnote[hidden]{display:none}
 #lsay{position:fixed;left:var(--lx,50%);bottom:var(--lb,300px);transform:translateX(-50%);width:max-content;max-width:var(--lw,330px);background:#34205ff2;color:#fff;font-weight:700;font-size:18px;line-height:1.2;padding:7px 14px 8px;border-radius:18px 18px 18px 6px;text-align:left;pointer-events:none;z-index:5;box-shadow:0 3px 0 #1c123866;overflow-wrap:anywhere}
 #lsay[hidden]{display:none}#lsay b{display:block;font:800 11px/1.3 system-ui,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:#8df5c8}
 #lsay .i{color:#ffffff8c}#lsay em{display:inline-flex;align-items:center;gap:3px;font-style:normal;font:800 12px/1 system-ui,sans-serif;margin-left:8px;padding:3px 8px 3px 6px;border-radius:999px;background:#ffd23f;color:#34205f;vertical-align:2px;white-space:nowrap}#lsay em[data-k=no]{background:#ffffff33;color:#fff}
 #lsay[data-c="1"]{font-size:15px;padding:5px 11px 6px;white-space:nowrap}#lsay[data-c="1"] b{display:none}
-body.listen #dheard{display:none}body.listen:not(.door) #lmic{font-size:14px}
+body.listen #dheard{display:none}
 @media (max-width:350px){#lmic span{display:none}#lmic{padding:7px}#lnote{font-size:11.5px}body.door #cst,body.door #copen{font-size:13px;padding:6px 10px 6px 8px}}   /* a 320 px door: badge, mic and Chat stay in one row beside the You box */
 @media (max-aspect-ratio:1/1) and (max-height:640px){body.chat:not(.door) #lmic{padding:5px;font-size:13px}body.chat:not(.door) #lnote{font-size:11px;padding:4px 9px}}
-@media (min-aspect-ratio:1/1){#lmic{margin-left:0}#lsay{font-size:19px}}
+@media (max-aspect-ratio:1/1){body.door #lmic span{display:none}body.door #lmic{padding:7px}}   /* the door on a phone: the row shares its width with the You box, so the button is the picture only */
+/* a wide screen: the first row stays as it was (badge, Chat), so her bubble keeps its width; the mic button sits under the badge, the note under that, no wider than the first row */
+@media (min-aspect-ratio:1/1){#lmic{margin-left:0;order:2}#cbar::after{content:'';order:1;flex-basis:100%;height:0;margin-top:-6px}#lnote{max-width:226px}#lsay{font-size:19px}}
 @media (prefers-reduced-motion:no-preference){#lmic[data-s=on][data-h="1"]{animation:lpulse 1s ease-in-out infinite}@keyframes lpulse{50%{box-shadow:0 3px 0 #34205f40,0 0 0 7px #ff5c8a33}}}`;
 const SVG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/><path class="x" d="M3 3l18 18"/></svg>';
 const TICK = '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13l5 5L20 6"/></svg>';
@@ -69,10 +71,10 @@ export async function make(API) {
   /* ---------- the button and the note, in the chat add-on's badge row ---------- */
   const btn = document.createElement('button'); btn.id = 'lmic'; btn.type = 'button'; btn.innerHTML = SVG + '<span></span>'; bar.insertBefore(btn, $('copen'));
   const nt = document.createElement('div'); nt.id = 'lnote'; nt.hidden = true; nt.setAttribute('role', 'status'); bar.appendChild(nt);
-  const bub = document.createElement('div'); bub.id = 'lsay'; bub.hidden = true; bub.setAttribute('aria-live', 'polite'); document.body.appendChild(bub);
+  const bub = document.createElement('div'); bub.id = 'lsay'; bub.hidden = true; bub.setAttribute('aria-live', 'off'); /* the player's own words: a screen reader must not read every word back */ document.body.appendChild(bub);
   let noteUntil = 0, noteKey = '';
   const say = (k, sec = L.note) => { noteKey = k; W.note = k; nt.textContent = NOTE[k] || ''; nt.hidden = !nt.textContent; noteUntil = nt.textContent && sec ? API.clock + sec : 0; if (k && k !== 'off') note('note', k); };
-  const paint = () => { const s = !W.can ? 'none' : W.on ? 'on' : 'off'; btn.dataset.s = s; btn.dataset.h = W.hearing ? '1' : '0'; btn.lastChild.textContent = s === 'on' ? 'Mic on' : s === 'none' ? 'No mic' : 'Mic off';
+  const paint = () => { const s = !W.can ? 'none' : W.on ? 'on' : 'off'; btn.dataset.s = s; btn.dataset.h = W.hearing ? '1' : '0'; btn.lastChild.textContent = s === 'on' ? 'On' : s === 'none' ? 'No mic' : 'Mic';   /* short: badge, button and Chat must fit one row on a 390 px phone even when the badge says "Looking for you" */
     btn.setAttribute('aria-pressed', String(W.on)); btn.setAttribute('aria-label', s === 'on' ? 'The microphone is on. Tap to turn it off.' : s === 'none' ? "This browser can't listen. Use the buttons or type." : 'The microphone is off. Tap so Nova can hear you.'); };
 
   /* ---------- the recognizer ---------- */
@@ -171,7 +173,7 @@ export async function make(API) {
   on('start', () => { paint(); if (!W.can) return say('none', 12); if (mem().on && !liveVoice) { W.on = true; note('kept', 'on'); fire('listen', { on: true, why: 'kept' }); start('kept'); paint(); } else if (!W.on) say('off', 12); });
   on('done', () => stop('game over'));
   on('say', d => { if (d && d.t) lastLine = d.t; });
-  on('big', () => { if (noteKey === 'off' && !nt.hidden) say(''); });                           /* a big game word needs the room under the row */
+  on('big', () => { if (!nt.hidden && (noteKey === 'off' || innerWidth > innerHeight)) say(''); });                           /* a big game word needs the room under the row */
   on('pause', () => stop('pause')); document.addEventListener('visibilitychange', () => { if (document.hidden) stop('hidden'); });
   on('voice', d => { liveVoice = !!(d && d.on); btn.hidden = liveVoice; if (liveVoice) { if (W.on) { W.on = false; stop('live voice'); show('', false); fire('listen', { on: false, why: 'live voice' }); } say(''); } paint(); });   /* live voice hears by itself: one boss */
   paint();

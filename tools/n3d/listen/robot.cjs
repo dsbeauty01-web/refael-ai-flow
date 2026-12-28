@@ -31,7 +31,7 @@ const want = n => !ONLY.length || ONLY.some(w => n.includes(w));
   /* ================= 1. the whole door by voice ================= */
   if (want('door')) {
     await open('home'); await run(1); let s = await S();
-    check('door: a mic button is next to Chat, OFF; nothing listens before a tap; the honest line says she cannot hear yet', s.btn === 'off' && /Mic off/.test(s.label) && s.starts === 0 && !s.on && /can't hear you yet\. Tap the mic/.test(s.note) && !s.cmicSeen, `button "${s.label}" · recognizer starts ${s.starts} · note "${s.note}"`); await still('01-door-mic-off');
+    check('door: a mic button is next to Chat, OFF; nothing listens before a tap; the honest line says she cannot hear yet', s.btn === 'off' && /^Mic$/.test(s.label.trim()) && s.starts === 0 && !s.on && /can't hear you yet\. Tap the mic/.test(s.note) && !s.cmicSeen, `button "${s.label}" · recognizer starts ${s.starts} · note "${s.note}"`); await still('01-door-mic-off');
     await tap(); s = await S(); const kept = await p.evaluate(() => sessionStorage.getItem('nova.listen.v1')), cfg = await p.evaluate('FAKE.cfg');
     check('door: one tap turns it on (the recognizer starts from the tap: interim results on, English), with the short honest note', s.on && s.starts === 1 && s.btn === 'on' && /speech service writes your words/.test(s.note) && /Grown-ups only for now/.test(s.note) && cfg.interim && cfg.lang === 'en-US' && /"on":1/.test(kept), `"${s.note}" · kept for this tab: ${kept}`); await still('02-door-first-tap-note');
     check('door: with the mic on, the old line "I can\'t hear you yet" is gone (row and chat box)', !s.cmicSeen && !/can't hear/.test(s.note) && !s.hint);
@@ -68,7 +68,7 @@ const want = n => !ONLY.length || ONLY.some(w => n.includes(w));
   /* ================= 2. inside a game: every chat intent by voice ================= */
   if (want('game')) {
     await open('t-wave'); await run(.5); await tap(); await run(8); await btns(); await p.evaluate('spy()'); let s = await S();
-    check('game: the mic button is in the badge row of a game too, on after one tap', s.on && s.btn === 'on' && s.fl, `label "${s.label}"`);
+    check('game: the mic button is in the badge row of a game too, on after one tap', s.on && s.btn === 'on' && /^On$/.test(s.label.trim()) && s.fl, `label "${s.label}"`);
     await interim('can you show'); await run(.1); await layout('wave game, half a phrase'); await still('10-game-half-spoken');
     await phrase('again'); await run(.2); s = await S(); check('game, "again": the game\'s own AGAIN is pressed', s.cl.again === 1 && s.cl.next === 0 && s.tag === 'Again', `AGAIN clicks ${s.cl.again} · tag "${s.tag}"`); await layout('wave game, finished phrase'); await still('11-game-final-again');
     /* a browser that never says "final" (Safari on an iPhone): unfinished text counts after 1.8 s without a new word */

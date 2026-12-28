@@ -16,7 +16,7 @@
      a gold glow around the whole body grows with the meter; the last quarter of a level shows the closing ring on every beat and the level-up lands on the beat
      (green burst, tick, LEVEL n in the box); a soft mover gets a dashed ripple + MORE! + one spoken "I see you moving! Give me a little more!".
    Numbers marked [look] were tuned on stills (tools/n3d/cues2), the rest is from CUES.md. Debug: window.CUES2. Test handle: window.CUE (as in the cue kit). */
-import { makeNovaCues, drawYouCues, youFrame, PARTS6, GOLD, GREEN, INK, SOFT } from '../cuekit.js';
+import { makeNovaCues, drawYouCues, youFrame, band_, PARTS6, GOLD, GREEN, INK, SOFT } from '../cuekit.js';
 export async function make(API) {
   const { CFG, pl, part, $, clamp } = API;
   const C = Object.assign({ game: CFG.energy ? 'energy' : 'freeze', voice: './voice-up/', signVoice: true, darkBelow: 42, farBelow: .046, deskSign: 7,
@@ -173,10 +173,10 @@ body.c2g #enr{left:27%}body.c2g #ent{bottom:auto;top:max(64px,9vh);font-size:18p
   const fr = { x: .5, y: .5, h: 1, t: 0, on: false }, KS = {}; let tick = 0;
   function drawBox() {
     const w = 240, h = 320, vid = API.vid, cam = pl.src === 'cam'; yc.style.display = cam ? 'block' : 'none'; if (!cam) { if (window.CUE) window.CUE.you = {}; return; }
-    g.fillStyle = '#231546'; g.fillRect(0, 0, w, h); let K = null, maxY = h;
+    if (API.HALF && API.HALF.on) API.HALF.fit(yc, g, w, h); g.fillStyle = '#231546'; band_(g, w, h + (g.__m ? g.__m.y : 0)); let K = null, maxY = h;
     if (vid && vid.videoWidth) { const r = youFrame(g, vid, pl.seen ? pl.pts : null, ok, fr, KS, API.clock); K = r.K; maxY = r.maxY; if (desk && K) K.hipL = K.hipR = K.knL = K.knR = null; }
     if (K && K.shL && K.shR) { Object.assign(YS, S); YS.rings = S.rings.includes('hips') && !(K.hipL && K.hipR) ? ['shoulders'] : S.rings; drawYouCues(g, K, YS, { min: 9, maxY, parts: PARTS6 }); } else if (window.CUE) window.CUE.you = {};
-    { const gr = g.createLinearGradient(0, 0, 0, 74); gr.addColorStop(0, '#1b1238e6'); gr.addColorStop(.7, '#1b123855'); gr.addColorStop(1, '#1b123800'); g.fillStyle = gr; g.fillRect(0, 0, w, 74); }
+    { const gr = g.createLinearGradient(0, 0, 0, 74); gr.addColorStop(0, '#1b1238e6'); gr.addColorStop(.7, '#1b123855'); gr.addColorStop(1, '#1b123800'); g.fillStyle = gr; band_(g, w, 74); }
     const t = API.clock, age = t - D.wordT, E = GAME === 'energy' ? API.energy || window.ENERGY : null;
     if (D.bar >= 0) {                                                    // the hold: one bar that fills to the end of the freeze, so the player knows how long
       g.fillStyle = '#ffffff55'; g.beginPath(); g.roundRect(10, 13, 220, 11, 5.5); g.fill(); g.fillStyle = '#dff3ff'; g.beginPath(); g.roundRect(10, 13, Math.max(11, 220 * D.bar), 11, 5.5); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.5; g.stroke();
@@ -184,8 +184,8 @@ body.c2g #enr{left:27%}body.c2g #ent{bottom:auto;top:max(64px,9vh);font-size:18p
       const N = E.of || 3; g.font = '800 24px system-ui,sans-serif'; g.textAlign = 'center';
       for (let i = 0; i < N; i++) { const on = i < E.level, pop = on && i === E.level - 1 ? 1 + .5 * clamp(1 - (t - en.lvT) / .3) : 1, x = w / 2 + (i - (N - 1) / 2) * 34; g.save(); g.translate(x, 27); g.scale(pop, pop); g.lineWidth = 4; g.lineJoin = 'round'; g.strokeStyle = INK; g.strokeText('\u2605', 0, 0); g.fillStyle = on ? GOLD : '#ffffff66'; g.fillText('\u2605', 0, 0); g.restore(); }
     }
-    { const tx = (GAME === 'energy' && D.phase ? 'YOUR ENERGY' : D.phase === 'dance' ? 'DANCE!' : D.phase === 'hold' ? 'HOLD STILL' : 'YOU') ; g.font = '800 13px "Baloo 2",system-ui,sans-serif'; g.textAlign = 'left'; const tw = g.measureText(tx).width, ly = desk ? 33 : h - 26;
-      if (!(desk && age < D.wordD)) { g.fillStyle = '#1b1238d8'; g.beginPath(); g.roundRect(7, ly, tw + 14, 19, 9.5); g.fill(); g.fillStyle = D.phase ? GOLD : '#fff'; g.fillText(tx, 14, ly + 14); } }
+    { const tx = (GAME === 'energy' && D.phase ? 'YOUR ENERGY' : D.phase === 'dance' ? 'DANCE!' : D.phase === 'hold' ? 'HOLD STILL' : 'YOU') ; g.font = '800 13px "Baloo 2",system-ui,sans-serif'; g.textAlign = 'left'; const tw = g.measureText(tx).width, ly = desk ? 33 : g.__m ? h - 88 : h - 26, lx = g.__m ? 7 - g.__m.x : 7;
+      if (!(desk && age < D.wordD)) { g.fillStyle = '#1b1238d8'; g.beginPath(); g.roundRect(lx, ly, tw + 14, 19, 9.5); g.fill(); g.fillStyle = D.phase ? GOLD : '#fff'; g.fillText(tx, lx + 7, ly + 14); } }
     if (age >= 0 && age < D.wordD && D.word) {
       const k = 1 + .28 * clamp(1 - age / .14), big = !D.wordS; g.save(); g.translate(w / 2, (big ? 58 : 56) - 5 * clamp(age / .3)); g.scale(k, k); g.globalAlpha = clamp((D.wordD - age) / .2) * (big ? 1 : .95);
       g.font = `800 ${big ? (D.word.length > 10 ? 25 : 29) : 19}px "Baloo 2",system-ui,sans-serif`; g.textAlign = 'center'; g.lineWidth = big ? 6 : 5; g.lineJoin = 'round'; g.strokeStyle = INK; g.strokeText(D.word, 0, 0); g.fillStyle = D.wordC; g.fillText(D.word, 0, 0); g.restore();

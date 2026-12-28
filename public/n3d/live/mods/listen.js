@@ -165,7 +165,7 @@ export async function make(API) {
   /* where the bubble goes. First choice: next to the player's own picture (above or under the You box). Then the lowest free place, looked for from the bottom up, in the You box's
      column, the middle, the left, the right. Never on her face, the You box, a button, the badge row, her own bubble, the open chat or the door panel. Her hair is kept free too
      as long as there is another place. No place at all: one short line with the newest words; still none: no bubble (the words are in the chat box). */
-  function place() { if (bub.hidden) return; const Wd = innerWidth, H = innerHeight, wide = Wd > H, wmax = Math.round(Math.min(wide ? Wd * .3 : Wd - 24, wide ? 400 : 340)); bub.style.setProperty('--lw', wmax + 'px');
+  function place() { if (bub.hidden) return; if (API.HALF && API.HALF.on) { W.pos = { half: 1 }; return; }   /* half screen: its place is fixed (split.js) */ const Wd = innerWidth, H = innerHeight, wide = Wd > H, wmax = Math.round(Math.min(wide ? Wd * .3 : Wd - 24, wide ? 400 : 340)); bub.style.setProperty('--lw', wmax + 'px');
     const h = bub.offsetHeight, wNow = bub.offsetWidth, [o, hair] = things(), g = 6;
     const ok = (cx, bot, w, hr) => cx - w / 2 >= 6 && cx + w / 2 <= Wd - 6 && bot - h >= 6 && bot <= H - 6 && ![...o, ...(hr && hair ? [hair] : [])].some(r => hit({ left: cx - w / 2, right: cx + w / 2, top: bot - h, bottom: bot }, r, g));
     const set = (cx, bot, hr) => { W.pos = { cx: Math.round(cx), bot: Math.round(bot), hair: hr }; bub.style.setProperty('--lx', W.pos.cx + 'px'); bub.style.setProperty('--lb', (H - W.pos.bot) + 'px'); return true; };

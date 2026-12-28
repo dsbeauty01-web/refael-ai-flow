@@ -176,7 +176,7 @@ void main(){if(vK.x<.5){float a=texture2D(map,vU).a;gl_FragColor=vec4(vC*a,0.);}
   /* [cues-2 lane, 27 Dec late] a wide screen (a laptop): "pxWide" / "jamPxWide" = the friend's place there, "pxDesk" = its place in desk play (the player sits close, her camera
      is close too). Before: the phone place was used; in her close shot that screen point has no floor behind it, so the friend fell back to a fixed spot on the floor and
      stood large between her and the You box. With these keys a place without floor slides down to the first one that has floor. Without the keys nothing changes. */
-  const anchor0 = anchor, pxNow = () => { if (!A.px || !(X.pxWide || X.pxDesk) || innerWidth <= innerHeight) return A.px; const g = API.game, desk = g && g.st && g.st.desk; return desk && X.pxDesk || (A.jam ? X.jamPxWide : X.pxWide) || A.px; };
+  const anchor0 = anchor, pxNow = () => { if (!A.px || !(X.pxWide || X.pxDesk) || innerWidth <= innerHeight || (API.HALF && API.HALF.on)) return A.px; const g = API.game, desk = g && g.st && g.st.desk; return desk && X.pxDesk || (A.jam ? X.jamPxWide : X.pxWide) || A.px; };
   const anchorW = () => { const px = pxNow(); if (!px || px === A.px) return anchor0(px); if (anchor0(px)) return true; for (let y = px[1] + .03; y < 1; y += .03) if (anchor0([px[0], y, px[2]])) return true; return anchor0([px[0], .998, px[2]]); };
   const QP = k => { const v = (API.Q.get(k) || '').split(',').map(Number); return v.length === 3 ? v : null; };   // ?xpx=x,y,h and ?xjpx= (final dance): only for placing while testing
   const REST = () => ({ arms: [[V(.3, -1, .1), V(.2, -1, .2)], [V(-.3, -1, .1), V(-.2, -1, .2)]], feet: [V(.095, 0, 0), V(-.095, 0, 0)], hip: 1, jump: 0, lean: 0, yaw: 0, roll: 0, hyaw: 0, hpit: 0, x: 0 });
@@ -308,7 +308,7 @@ void main(){if(vK.x<.5){float a=texture2D(map,vU).a;gl_FragColor=vec4(vC*a,0.);}
       if (mine && A.on) { const f = frame(dt, API.full); C.U.crk.value = f.env.crk || 0; C.update(dt, f.I, f.env); C.sync(f.env.ice || 0); }
       if (A.on) {
         const s = A.size * A.grow, pu = .5 + .5 * Math.sin(API.clock * 6); ring.position.set(A.x, .006, A.z + .02); ring.scale.setScalar(s * (.34 + .03 * pu) * (A.leave > 0 ? A.leave / LEAVE : clamp(A.t * 4 + .2, .2, 1))); ring.material.opacity = .8 + .2 * pu;
-        const t = A.tagT - API.clock; if (t > 0) { C.B.head.getWorldPosition(hv); hv.y += .40 * s + .02; hv.project(cam); tag.style.opacity = clamp(t * 3) * clamp(A.t * 6); const tw = tag.offsetWidth / 2 + 4; tag.style.transform = `translate(${clamp((hv.x + 1) / 2 * innerWidth, tw, innerWidth - tw).toFixed(1)}px,${((1 - hv.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-100%)`; } else tag.style.opacity = 0;
+        const t = A.tagT - API.clock; if (t > 0) { C.B.head.getWorldPosition(hv); hv.y += .40 * s + .02; hv.project(cam); tag.style.opacity = clamp(t * 3) * clamp(A.t * 6); const tw = tag.offsetWidth / 2 + 4; const vp = window.__vp || { w: innerWidth, h: innerHeight }; tag.style.transform = `translate(${clamp((hv.x + 1) / 2 * vp.w, tw, vp.w - tw).toFixed(1)}px,${((1 - hv.y) / 2 * vp.h).toFixed(1)}px) translate(-50%,-100%)`; } else tag.style.opacity = 0;
       }
       sprites(dt);
       const idle = !API.started || part.n === 'done' && shelfT > 1e8, show = idle || API.clock < shelfT; shelf.style.opacity = show ? 1 : 0; shelf.classList.toggle('big', idle);

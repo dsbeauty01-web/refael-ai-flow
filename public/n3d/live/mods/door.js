@@ -108,7 +108,7 @@ export async function make(API) {
   const panel = which => { ui.nameBox.hidden = which !== 'name'; ui.skip.hidden = which !== 'name'; ui.gameBox.hidden = which !== 'games'; ui.pan.dataset.on = which ? '1' : '0'; W.panel = which || ''; requestAnimationFrame(() => document.documentElement.style.setProperty('--dp', ui.pan.offsetHeight + 'px')); };
   panel('');
   /* the phone keyboard must not cover the name box */
-  if (window.visualViewport) { const vv = visualViewport, fit = () => { const k = Math.max(0, innerHeight - vv.height - vv.offsetTop); ui.pan.style.marginBottom = matchMedia('(min-aspect-ratio:1/1)').matches ? '' : k + 'px'; }; vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); }
+  if (window.visualViewport) { const vv = visualViewport, fit = () => { const k = Math.max(0, innerHeight - vv.height - vv.offsetTop); ui.pan.style.marginBottom = matchMedia('(min-aspect-ratio:1/1)').matches && !(API.HALF && API.HALF.on) ? '' : k + 'px'; }; vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); }
   inp.addEventListener('input', () => { ok.disabled = !cleanName(inp.value); S.quiet = 0; });        /* typing = the child is answering: she does not invite again over it */
   ui.pan.querySelector('#dname').addEventListener('submit', e => { e.preventDefault(); const n = cleanName(inp.value); if (n) { inp.blur(); fire('name', { name: n, by: 'typed' }); } });
   ui.skip.onclick = () => fire('name', { name: '', by: 'skip' });
@@ -132,7 +132,7 @@ export async function make(API) {
     else if (s === 'offer' || s === 'askGame') { panel('games'); delete ui.grid.dataset.pick; }
     else if (s === 'gotName') panel('');
   }
-  const showName = () => { const n = W.mem.name; ui.chip.hidden = !n; ui.chip.querySelector('span').textContent = n; };
+  const showName = () => { const n = W.mem.name; ui.chip.hidden = !n; document.body.classList.toggle('dnm', !!n); ui.chip.querySelector('span').textContent = n; };
   const live = () => W.voice === 'live';
 
   function begin() {

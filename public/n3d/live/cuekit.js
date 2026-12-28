@@ -65,7 +65,7 @@ void main(){ float d = length(vU), a; vec3 c = vC.rgb; if (d > 1.) discard;
   const m4 = new T.Matrix4(), q = new T.Quaternion(), cq = new T.Quaternion(), col = new T.Color(), c = new T.Vector3(), d = new T.Vector3(), s3 = new T.Vector3(), toCam = new T.Vector3(), Z = new T.Vector3(0, 0, 1), v = new T.Vector3(), right = new T.Vector3();
   const P = SPOT.map(() => new T.Vector3()), R = new Float32Array(N), cG = new T.Color(GOLD), cV = new T.Color(GREEN), cW = new T.Color('#ffffff'), cS = new T.Color(CALM), GD = [1, .80, .22], GR = [.36, 1, .60];
   const amt = Object.fromEntries(PARTS.map(p => [p, 0])); let lastT = 0;
-  const scr = w => { v.copy(w).project(cam); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; };
+  const scr = w => { v.copy(w).project(cam); const vp = window.__vp; return [(v.x + 1) / 2 * (vp ? vp.w : innerWidth), (1 - v.y) / 2 * (vp ? vp.h : innerHeight)]; };
   function update(S) {
     const dt = cl(S.t - lastT, 0, .1); lastT = S.t; cam.getWorldQuaternion(cq); right.set(1, 0, 0).applyQuaternion(cq);
     const U = c.setFromMatrixPosition(B.Head.matrixWorld).distanceTo(d.setFromMatrixPosition(B.Hips.matrixWorld)) * tune.r;   // her own ruler: hips to head
@@ -192,6 +192,17 @@ export function drawYouCues(g, K, S, o = {}) {
    F = { x, y, h, t, on } kept by the caller; k = the tracker's 33 points or null; ok(i) = point i is surely seen and inside the picture.
    Draws the mirrored camera picture and returns { K (box pixels: nose, earL/R, shL/R, wrL/R, hipL/R, knL/R; null = not seen), maxY, sx, sy, Wp, Hp } */
 const KN = { nose: 0, earL: 7, earR: 8, shL: 11, shR: 12, wrL: 15, wrR: 16, hipL: 23, hipR: 24, knL: 25, knR: 26 }, HEADBAND = .23;
+/* the camera picture into a box of w x h units, mirrored: the piece of the camera that starts at sx, sy and is Wp x Hp big.
+   Half screen (g.__m, split.js): the picture goes on past the box to the edges; where the camera has nothing more, a soft blurred copy fills the rest. */
+let softC = null;
+export function camPaint(g, vid, sx, sy, Wp, Hp, w, h) {
+  if (g.__m) g.__cam = { sx, sy, Wp, Hp, w, h };   /* where the camera picture lies in the box: the layout test reads the player's body from it */
+  const m = g.__m, mx = m ? m.x : 0, my = m ? m.y : 0, vw = vid.videoWidth, vh = vid.videoHeight, ax = mx * Wp / w, ay = my * Hp / h, ix0 = Math.max(0, sx - ax), iy0 = Math.max(0, sy - ay), ix1 = Math.min(vw, sx + Wp + ax), iy1 = Math.min(vh, sy + Hp + ay);
+  if (m && (ix0 > sx - ax + 1 || iy0 > sy - ay + 1 || ix1 < sx + Wp + ax - 1 || iy1 < sy + Hp + ay - 1)) { if (!softC) { softC = document.createElement('canvas'); softC.width = 16; softC.height = 14; } const s = softC.getContext('2d'); s.drawImage(vid, 0, 0, 16, 14); g.save(); g.translate(w, 0); g.scale(-1, 1); g.imageSmoothingEnabled = true; g.drawImage(softC, 1, 1, 14, 12, -mx, -my, w + 2 * mx, h + 2 * my); g.fillStyle = '#23154688'; g.fillRect(-mx, -my, w + 2 * mx, h + 2 * my); g.restore(); }
+  if (ix1 > ix0 && iy1 > iy0) { g.save(); g.translate(w, 0); g.scale(-1, 1); g.drawImage(vid, ix0, iy0, ix1 - ix0, iy1 - iy0, (ix0 - sx) / Wp * w, (iy0 - sy) / Hp * h, (ix1 - ix0) / Wp * w, (iy1 - iy0) / Hp * h); g.restore(); }
+}
+/* the dark band behind the word: over the whole width */
+export const band_ = (g, w, hh) => { const m = g.__m; if (m) g.fillRect(-m.x, -m.y, w + 2 * m.x, hh + m.y); else g.fillRect(0, 0, w, hh); };
 export function youFrame(g, vid, k, ok, F, KS, clock) {
   const w = 240, h = 320, vw = vid.videoWidth, vh = vid.videoHeight, dt = cl(clock - F.t, 0, .2); F.t = clock;
   let tx = .5, ty = .5, th = Math.min(1, vw / .75 / vh), K = null;
@@ -203,8 +214,7 @@ export function youFrame(g, vid, k, ok, F, KS, clock) {
     th = H / vh; tx = Wn >= 1 ? .5 : cl((x0 + x1) / 2 / vw, Wn / 2, 1 - Wn / 2); ty = Math.min((y0 - HEADBAND * H + H / 2) / vh, 1 - th / 2);
   }
   if (!F.on) { F.x = tx; F.y = ty; F.h = th; F.on = true; } else { const a = 1 - Math.exp(-dt * 1.4); F.x += (tx - F.x) * a; F.y += (ty - F.y) * a; F.h += (th - F.h) * a * .7; }
-  const Hp = F.h * vh, Wp = Hp * .75, sx = F.x * vw - Wp / 2, sy = F.y * vh - Hp / 2, ix0 = Math.max(0, sx), iy0 = Math.max(0, sy), ix1 = Math.min(vw, sx + Wp), iy1 = Math.min(vh, sy + Hp);
-  if (ix1 > ix0 && iy1 > iy0) { g.save(); g.translate(w, 0); g.scale(-1, 1); g.drawImage(vid, ix0, iy0, ix1 - ix0, iy1 - iy0, (ix0 - sx) / Wp * w, (iy0 - sy) / Hp * h, (ix1 - ix0) / Wp * w, (iy1 - iy0) / Hp * h); g.restore(); }
+  const Hp = F.h * vh, Wp = Hp * .75, sx = F.x * vw - Wp / 2, sy = F.y * vh - Hp / 2; camPaint(g, vid, sx, sy, Wp, Hp, w, h);
   if (k) { K = {}; for (const n in KN) { const i = KN[n]; if (!ok(i)) { K[n] = KS[n] = null; continue; } const x = w - (k[i].x * vw - sx) / Wp * w, y = (k[i].y * vh - sy) / Hp * h, o = KS[n]; K[n] = KS[n] = o ? [o[0] + (x - o[0]) * .65, o[1] + (y - o[1]) * .65] : [x, y]; } }
   return { K, maxY: Math.min(h, (vh - sy) / Hp * h), sx, sy, Wp, Hp };
 }

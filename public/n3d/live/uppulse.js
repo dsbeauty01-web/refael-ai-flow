@@ -5,7 +5,7 @@
    slow drift removed, a size floor so camera noise never counts, and "where is the turning point against the beat".
    Here the TOP must be on the count. Spec: tools/n3d/uppulse/SPEC.md */
 import * as T from 'three';
-import { makeNovaCues, drawYouCues } from './cuekit.js';       // the cue language (tools/n3d/CUES.md); only used when the page json says "uppulse": {"cues": 2}
+import { makeNovaCues, drawYouCues, camPaint, band_ } from './cuekit.js';       // the cue language (tools/n3d/CUES.md); only used when the page json says "uppulse": {"cues": 2}
 
 const Q = new URLSearchParams(location.search), PI = Math.PI, TAU = 2 * PI;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -432,7 +432,7 @@ export function makeUpPulse(X) {
   }
   /* she shows the whole thing; the player just stands, and the camera learns how still "still" is */
   function* intro() {
-    restartBeat(); st.click = true; st.calib = true; X.shot = shotOf('teach'); [X.nX, X.nZ] = C2 && innerWidth < innerHeight ? W.novaTall || [0, -.9] : W.nova || [0, 0]; $('you').classList.add('ubig'); go(novaPose, .5); demo('all'); P('show');
+    restartBeat(); st.click = true; st.calib = true; X.shot = shotOf('teach'); [X.nX, X.nZ] = X.HALF ? W.novaHalf || [0, 0] : C2 && innerWidth < innerHeight ? W.novaTall || [0, -.9] : W.nova || [0, 0]; $('you').classList.add('ubig'); go(novaPose, .5); demo('all'); P('show');
     yield say('u_what') + .3; yield (8 - (beatNow() % 1)) * CT;
     st.calib = false; demo(null); calibrate();
   }
@@ -689,8 +689,7 @@ export function makeUpPulse(X) {
         th = H / vh; tx = Wn >= 1 ? .5 : clamp((x0 + x1) / 2 / vw, Wn / 2, 1 - Wn / 2); ty = Math.min((y0 - HEAD * H + H / 2) / vh, 1 - th / 2);                 // left and right never beyond the camera picture; above it: a dark band for the word
       }
       if (!fr.on) { fr.x = tx; fr.y = ty; fr.h = th; fr.on = true; } else { const a = 1 - Math.exp(-dt * 1.4); fr.x += (tx - fr.x) * a; fr.y += (ty - fr.y) * a; fr.h += (th - fr.h) * a * .7; }
-      const Hp = fr.h * vh, Wp = Hp * .75, sx = fr.x * vw - Wp / 2, sy = fr.y * vh - Hp / 2, ix0 = Math.max(0, sx), iy0 = Math.max(0, sy), ix1 = Math.min(vw, sx + Wp), iy1 = Math.min(vh, sy + Hp);
-      if (ix1 > ix0 && iy1 > iy0) { g.save(); g.translate(w, 0); g.scale(-1, 1); g.drawImage(vid, ix0, iy0, ix1 - ix0, iy1 - iy0, (ix0 - sx) / Wp * w, (iy0 - sy) / Hp * h, (ix1 - ix0) / Wp * w, (iy1 - iy0) / Hp * h); g.restore(); }
+      const Hp = fr.h * vh, Wp = Hp * .75, sx = fr.x * vw - Wp / 2, sy = fr.y * vh - Hp / 2; camPaint(g, vid, sx, sy, Wp, Hp, w, h);
       if (see) { K = {}; for (const n in KN) { const i = KN[n]; if (!inP(i)) { K[n] = KS[n] = null; continue; } const x = w - (k[i].x * vw - sx) / Wp * w, y = (k[i].y * vh - sy) / Hp * h, o = KS[n]; K[n] = KS[n] = o ? [o[0] + (x - o[0]) * .65, o[1] + (y - o[1]) * .65] : [x, y]; } }
       if (st.desk && K) K.hipL = K.hipR = K.knL = K.knR = null;
       YS.maxY = Math.min(h, (vh - sy) / Hp * h);                         // where the camera picture ends in the box
@@ -703,7 +702,7 @@ export function makeUpPulse(X) {
     } else if (window.CUE) window.CUE.you = {};
     if (SHOWCURVE) curve(g, w, h);
     /* the top band: one light per lift, the word for a counted lift, the asked part by name */
-    { const gr = g.createLinearGradient(0, 0, 0, 74); gr.addColorStop(0, '#1b1238e6'); gr.addColorStop(.7, '#1b123855'); gr.addColorStop(1, '#1b123800'); g.fillStyle = gr; g.fillRect(0, 0, w, 74); }
+    { const gr = g.createLinearGradient(0, 0, 0, 74); gr.addColorStop(0, '#1b1238e6'); gr.addColorStop(.7, '#1b123855'); gr.addColorStop(1, '#1b123800'); g.fillStyle = gr; band_(g, w, 74); }
     const age = X.clock - st.flash;
     if (jam) { const j = st.jam; g.fillStyle = '#1b1238d0'; g.beginPath(); g.roundRect(w - 84, 8, 76, 40, 12); g.fill(); g.fillStyle = GOLD; g.font = '800 27px system-ui,sans-serif'; g.textAlign = 'center'; g.fillText(j.hits, w - 46, 38); }
     if (t && !jam) for (let i = 0; i < st.need; i++) {
@@ -712,7 +711,7 @@ export function makeUpPulse(X) {
     }
     { const tx = (jam ? 'YOU' : t ? t.parts === 'all' ? 'WHOLE BODY' : t.parts.join(' + ').toUpperCase() : 'YOU') ; /* [fix lane] no "TOP HALF" tag: the spoken sign says it once, and only the parts she can see get a band */
       g.font = '800 13px "Baloo 2",system-ui,sans-serif'; g.textAlign = 'left'; const tw = g.measureText(tx).width;
-      const ly = st.desk ? 33 : h - 26; if (!(st.desk && t && age < .75)) { g.fillStyle = '#1b1238d8'; g.beginPath(); g.roundRect(7, ly, tw + 14, 19, 9.5); g.fill(); g.fillStyle = t && !jam ? GOLD : '#fff'; g.fillText(tx, 14, ly + 14); } }   // at a desk the chest is at the bottom of the box: the name goes up
+      const ly = st.desk ? 33 : g.__m ? h - 88 : h - 26, lx = g.__m ? 7 - g.__m.x : 7;   /* half screen: at the edge, above the AGAIN button */ if (!(st.desk && t && age < .75)) { g.fillStyle = '#1b1238d8'; g.beginPath(); g.roundRect(lx, ly, tw + 14, 19, 9.5); g.fill(); g.fillStyle = t && !jam ? GOLD : '#fff'; g.fillText(tx, lx + 7, ly + 14); } }   // at a desk the chest is at the bottom of the box: the name goes up
     if (t && !jam && age < .75 && WORD[st.grade]) {
       const [tx, c] = WORD[st.grade], k = 1 + .28 * clamp(1 - age / .14); g.save(); g.translate(w / 2, 56 - 5 * clamp(age / .3)); g.rotate(st.grade === 'perfect' ? -.07 : 0); g.scale(k, k); g.globalAlpha = clamp((.75 - age) / .2);
       g.font = '800 29px "Baloo 2",system-ui,sans-serif'; g.textAlign = 'center'; g.lineWidth = 6; g.lineJoin = 'round'; g.strokeStyle = INK; g.strokeText(tx, 0, 0); g.fillStyle = c; g.fillText(tx, 0, 0); g.restore();

@@ -54,7 +54,7 @@ function inject() {
     await ready('t-wave'); const s0 = await ev(() => ({ off: !!__brain.off, carry: !!__brain.carry, started: __n.api.started })); rec('t-wave', 'brain on the game page', s0);
     await sleep(1500); if (!(await ev(() => __n.api.started))) await tap('#nocam'); const tGame = Date.now(), left = () => MAX * 1000 - (Date.now() - tGame);
     ok.game = await until('__brain.S && __brain.S.mode === "live"', 30000, 'live in the game'); ok.noAsk = !(await ev(() => !!document.getElementById('bok')));
-    if (ok.game) { convs.push(await ev(() => __brain.S.conv)); await until('!__brain.line && __brain.S.said.length > 0', Math.min(20000, left()), 'her first line in the game'); await sleep(500);
+    if (ok.game) { convs.push(await ev(() => __brain.S.conv)); await until('!__brain.line && __brain.S.said.length > 0', Math.min(20000, left()), 'her first line in the game'); /* the game's own hello comes right after hers: speak in the quiet after it, not into it */ await until('!__brain.line && __brain.S.said.length > 1', Math.min(9000, left()), 'the game hello ended'); await sleep(700);
       const n0 = await ev(() => __told.length); await ev(() => __speak('hear')); const heard = await until('__heard.length > 0', Math.min(15000, left()), 'his words arrived');
       ok.hear = heard && await until(n => __told.length > n, Math.min(15000, left()), 'she answered him', n0); rec('t-wave', 'RESULT in the game', await ev(n => ({ he: __heard.slice(-1)[0], she: __told.slice(n) }), n0));
       /* one game fact. The game's own lines ([SAY]) go first, so the fact is put in again (3, 5, 10 in a row) until the page really sent a [GAME] note; only her line AFTER that note counts */

@@ -31,21 +31,22 @@ body.split.door #big#big{top:calc(var(--hy) + 52px)!important}
 body.split #ucin#ucin,body.split #wcin#wcin,body.split #c2cin#c2cin{left:50%;right:auto;width:auto;top:calc(var(--hy) - 15px);bottom:auto;transform:translateX(-50%);z-index:4}
 /* buttons and signs: the bottom corners and the bottom middle of his half */
 body.split #uui#uui,body.split #ui#ui{left:var(--hx);right:auto;width:var(--hw);bottom:max(8px,env(safe-area-inset-bottom));padding:0 9px;justify-content:space-between}body.split #uui button,body.split #ui#ui button{width:clamp(48px,min(14vw,9vh),76px);font-size:clamp(11px,min(3vw,1.9vh),15px)}
-body.split #wb#wb{left:var(--hx);right:auto;width:var(--hw);bottom:max(12px,env(safe-area-inset-bottom));padding:0 12px}
+body.split #wb#wb{left:var(--hx);right:auto;width:var(--hw);bottom:max(12px,env(safe-area-inset-bottom));padding:0 12px;justify-content:space-between}body.split #wb#wb button{flex:0 0 auto;padding:14px clamp(11px,3.4vw,24px);font-size:clamp(15px,min(4.4vw,3vh),20px)}
 body.split #usign#usign,body.split #c2sign#c2sign{left:calc(var(--hx) + var(--hw)/2);right:auto;transform:translateX(-50%);bottom:max(9px,env(safe-area-inset-bottom));width:min(calc(var(--hw) - 2*clamp(48px,min(14vw,9vh),76px) - 34px),440px);font-size:clamp(13px,min(3.6vw,2.3vh),18px)}
 body.split #upick#upick{left:calc(var(--hx) + var(--hw)/2);right:auto;transform:translateX(-50%);bottom:max(9px,env(safe-area-inset-bottom));width:min(calc(var(--hw) - 170px),240px)}
 body.split #ulater#ulater{left:calc(var(--hx) + var(--hw)/2);top:auto!important;bottom:max(9px,env(safe-area-inset-bottom))!important;max-width:calc(var(--hw) - 16px)}body.split #udesk#udesk,body.split #wdesk#wdesk,body.split #wct#wct{display:none}
 body.split #en#en{left:calc(var(--hx) + 10px);right:auto;top:calc(var(--hy) + var(--hh)*.2);bottom:auto;height:calc(var(--hh)*.52);width:24px}body.split #en#en .st{left:28px;right:auto;font-size:20px}body.split #en#en b{display:none}
-body.split #ent#ent{left:calc(var(--hx) + var(--hw)/2);top:auto;bottom:max(9px,env(safe-area-inset-bottom));max-width:calc(var(--hw) - 20px);font-size:clamp(13px,min(3.7vw,2.4vh),18px)}
-body.split #enr#enr{left:calc(var(--hx) + var(--hw)/2);top:auto;bottom:12px;max-width:calc(var(--hw) - 20px);padding:9px 18px}body.split #enr#enr .s{font-size:clamp(28px,min(9vw,6vh),52px)}
+body.split #ent#ent{left:auto;right:calc(100vw - var(--hx) - var(--hw) + 7px);transform:none;top:auto;bottom:max(9px,env(safe-area-inset-bottom));width:min(calc(var(--hw)*.29),190px);max-width:none;padding:6px 7px;font-size:clamp(11.5px,min(3.2vw,2.2vh),17px);line-height:1.2}
+body.split #enr#enr{left:calc(var(--hx) + var(--hw)/2);bottom:auto;top:calc(var(--hy) + 7px);max-width:calc(var(--hw) - 20px);padding:5px 14px 6px;border-radius:16px}body.split #enr#enr .s{font-size:clamp(19px,min(6.4vw,4vh),40px)}body.split #enr#enr .h{font-size:clamp(14px,min(4.4vw,2.7vh),24px);margin-top:1px}body.split #enr#enr .p{font-size:clamp(11px,min(3.2vw,2vh),16px);margin-top:1px}
 body.split #go#go{inset:auto;left:var(--hx);top:var(--hy);width:var(--hw);height:var(--hh);padding:8px 14px max(12px,env(safe-area-inset-bottom));gap:8px}body.split #go#go button{padding:14px 26px;font-size:19px;min-width:min(250px,80%)}body.split #go#go button.s{padding:11px 22px;font-size:16px}
 body.split #cr#cr{left:0;right:auto;width:var(--nw);bottom:auto;top:calc(var(--nh) - 15px);font-size:8.5px;opacity:.75;white-space:nowrap;overflow:hidden}
 /* the friends: a small column at the right edge of her half; at the end one row in the band above his head */
 body.split #xsh#xsh{left:auto;right:calc(100vw - var(--nw) + 5px);bottom:auto;top:calc(var(--nh)*.52);transform:none}body.split #xsh#xsh.big{left:calc(var(--hx) + var(--hw)/2);right:auto;bottom:auto;top:calc(var(--hy) + 26px);transform:translateX(-50%)}
 body.split #xen#xen{top:calc(var(--nh)*.3);height:calc(var(--nh)*.34)}body.split #xenl#xenl{top:calc(var(--nh)*.64 + 8px)}
-/* the chat: he types, so it may lie over the low part of his own half. Never on her */
-body.split #cbox#cbox{left:calc(var(--hx) + 8px);right:auto;width:calc(var(--hw) - 16px);top:auto!important;bottom:8px;max-height:min(236px,calc(var(--hh) - 60px))}
-/* his own words */
+/* the chat: low in her half, under her face (chat.js place gives the room, --ch). His half and its buttons stay free, and a phone keyboard covers his half, not the box he types in */
+body.split #cbox#cbox{left:7px;right:auto;width:calc(var(--nw) - 14px);top:auto!important;bottom:calc(100% - var(--nh) + 17px);max-height:var(--ch,200px);overflow:hidden;padding:8px;gap:6px}
+/* his own words: big, and white from the first one */
+body.split #lsay .i{color:#fff}
 body.split #lsay#lsay{left:calc(var(--hx) + var(--hw)/2);bottom:max(9px,env(safe-area-inset-bottom));max-width:min(calc(var(--hw) - 2*clamp(48px,min(14vw,9vh),76px) - 34px),440px);z-index:5}
 body.split.door #lsay#lsay,body.split.door #dheard#dheard,body.split.door #bkid#bkid,body.split.door #bmic#bmic{left:calc(var(--hx) + var(--hw)/2);right:auto;transform:translateX(-50%);bottom:calc(var(--dp,150px) + 6px);max-width:calc(var(--hw) - 16px)}
 body.split.door #lsay#lsay{font-size:clamp(20px,min(6vw,4vh),30px)}body.split.door #bmic#bmic{width:min(calc(var(--hw) - 16px),430px);padding:9px 12px}
@@ -54,6 +55,7 @@ body.split #dpan#dpan{left:var(--hx);right:auto;top:auto;bottom:0;width:var(--hw
 body.split #dpan#dpan h2{font-size:15px;margin-bottom:3px}body.split #dname input{padding:9px 13px;font-size:19px;border-radius:14px}body.split #dok{min-height:46px;font-size:17px;border-radius:14px}body.split #dskip{padding:3px 8px;font-size:13px}
 body.split #dgames#dgames{grid-template-columns:1fr 1fr;gap:6px}body.split #dgames#dgames button{min-height:46px;padding:5px 11px;font-size:17px;border-radius:15px;box-shadow:0 3px 0 #34205f66;gap:8px}body.split #dgames#dgames button small{display:none}
 @media (min-aspect-ratio:1/1){
+ body.split #cbox#cbox{width:min(calc(var(--nw) - 14px),420px)}
  body.split #you#you::after{border-top:0;border-left:3px solid #fff}body.split #you#you.wturn::after{border:6px solid #ffd23f}
  body.split #ucin#ucin,body.split #wcin#wcin,body.split #c2cin#c2cin{left:var(--hx);top:50%;transform:translate(-50%,-50%);flex-direction:column}
  body.split #big#big{font-size:clamp(28px,7vh,56px)!important}body.split #say#say,body.split #bcap#bcap{font-size:clamp(15px,3vh,24px)}

@@ -184,7 +184,7 @@ export async function make(API) {
   on('start', () => { paint(); if (!W.can) return say('none', 12); if (mem().on && !liveVoice) { W.on = true; note('kept', 'on'); fire('listen', { on: true, why: 'kept' }); start('kept'); paint(); } else if (!W.on) say('off', 12); });
   on('done', () => stop('game over'));
   on('say', d => { if (d && d.t) lastLine = d.t; });
-  on('big', () => { if (!nt.hidden && (noteKey === 'off' || innerWidth > innerHeight)) say(''); });                           /* a big game word needs the room under the row */
+  on('big', () => { if (!nt.hidden && (noteKey === 'off' || innerWidth > innerHeight || (API.HALF && API.HALF.on))) say(''); });                           /* a big game word needs the room under the row */
   on('pause', () => stop('pause')); document.addEventListener('visibilitychange', () => { if (document.hidden) stop('hidden'); });
   on('voice', d => { liveVoice = !!(d && d.on); btn.hidden = liveVoice; if (liveVoice) { if (W.on) { W.on = false; stop('live voice'); show('', false); fire('listen', { on: false, why: 'live voice' }); } say(''); } paint(); });   /* live voice hears by itself: one boss */
   paint();

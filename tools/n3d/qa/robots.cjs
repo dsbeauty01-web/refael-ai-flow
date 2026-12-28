@@ -124,6 +124,8 @@ async function visit(key, size, port) {
       console.log(`   ${g}: ends ${r.end} s (${r.at}), win ${r.win}, ${bad.length ? 'FAIL ' + bad.map(c => c.id).join(', ') : 'all pass'}  [${r.wall} s]`);
       if (CF) { const f = `${dir}/clip-${g}-${clip[0]}-${clip[1]}.mp4`; if (mux(CF, [r], f)) console.log('   clip ' + f); }
       /* goodbye after the last game; otherwise back to the door */
+      /* the page's own log (mods/log.js, lane n7): one text over the whole visit, door and games */
+      if (!left.length) { const nl = await P.p.evaluate(() => window.NLOG && NLOG.text ? NLOG.text() : null).catch(() => null); if (nl) { fs.writeFileSync(`${dir}/nova-log.txt`, nl); V.novaLog = { file: `${dir}/nova-log.txt`, lines: nl.split('\n').length, head: nl.split('\n').slice(0, 14) }; } }
       if (!left.length) { V.bye = await P.p.evaluate(() => ({ end: [...document.querySelectorAll('#go button')].filter(b => b.offsetParent !== null).map(b => b.textContent.trim()), last: (QA.say[QA.say.length - 1] || [])[1], lastText: (QA.say[QA.say.length - 1] || [])[3] })); await L.still(P, `${dir}/end.jpg`); }
       else { const nav = P.p.waitForNavigation({ timeout: 90000 }).catch(() => null), ok = await P.p.evaluate(() => { const b = [...document.querySelectorAll('#go button')].find(b => /another game|All games/.test(b.textContent)); if (b) b.click(); return !!b; }); if (!ok) { V.legs.push({ kind: 'door', error: 'no way back to the door on the end screen' }); break; } await nav; }
     }

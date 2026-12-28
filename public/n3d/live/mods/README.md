@@ -130,3 +130,8 @@ Debug: `__n.wv.cue` (`ck`, `CS` for the 3D lights, `YS` for the You box), `windo
 - Test: `tools/n3d/move/legs.cjs <page> <WxH> <out> <from> <to> ["&legs=off"]` prints knees, weight, slide, steps, lift; `FILM=t0,t1,step` writes pictures.
   Slide on the floor in cm a second, before -> after: Up Groove jam 6.2 -> 0.6, Freeze dance 2.6 -> 0.4, Energy dance 1.8 -> 0.2.
 - Framing: softer knees put her head about 1 cm lower, so the close shot `alive` of t-freeze and t-energy looks at 534 instead of 520 (her chin stays clear of the You box).
+
+## 28 Dec 2026 (n6)
+- `"split": 1` in the page json = half screen (live/split.js, tools/n3d/split/README.md). `API.HALF` (null on other pages), `HALF.on`; her canvas size in pixels is `window.__vp {w, h}`: project 3D points with that, not with innerWidth / innerHeight.
+- brain.js: the microphone has its own sound clock; "ear watch" repairs a sleeping clock, a dead or silent microphone and one dropped socket, and says every failure in plain words (`#bmic`, `#bwake`). Real-speech tests: tools/n3d/brain/real.
+- While live voice is on, the engine does not suspend the sound when the page is hidden for a moment.

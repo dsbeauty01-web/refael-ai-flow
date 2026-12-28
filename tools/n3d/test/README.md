@@ -28,6 +28,7 @@ node tools/n3d/test/all.cjs --md t.md --json t.json
 | `live.html?c=greeter` | waits, answers a tap | both |
 | older tools as they are | `uppulse/robot.cjs cam`, `wave/robot.cjs cam`, `alive/desk.cjs good, still`, `games/robot.cjs` x3, `extra/x.cjs robot` x4 | phone |
 | page guard | a missing code file and a missing voice file must give a red banner | phone |
+| she hears (`listen/robot.cjs`, a pretend speech recognizer) | the door by voice · chat intents by voice in a game, nonsense, her own speech, music words · no recognition, refused microphone, hidden tab · the live-text bubble in pixels | both, and 320x568 for the door and the bubble |
 
 "Camera" players are a drawn pretend child (`person.js`): body points go through the page's real camera path (`__n.fake`), and the child is painted
 into the pretend camera picture, so the You box shows it. Up Groove uses a made-up body that follows the beat; Wave, Freeze and Energy use the real

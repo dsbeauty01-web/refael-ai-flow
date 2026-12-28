@@ -711,7 +711,7 @@ export function makeUpPulse(X) {
     }
     { const tx = (jam ? 'YOU' : t ? t.parts === 'all' ? 'WHOLE BODY' : t.parts.join(' + ').toUpperCase() : 'YOU') ; /* [fix lane] no "TOP HALF" tag: the spoken sign says it once, and only the parts she can see get a band */
       g.font = '800 13px "Baloo 2",system-ui,sans-serif'; g.textAlign = 'left'; const tw = g.measureText(tx).width;
-      const ly = st.desk ? 33 : g.__m ? h - 88 : h - 26, lx = g.__m ? 7 - g.__m.x : 7;   /* half screen: at the edge, above the AGAIN button */ if (!(st.desk && t && age < .75)) { g.fillStyle = '#1b1238d8'; g.beginPath(); g.roundRect(lx, ly, tw + 14, 19, 9.5); g.fill(); g.fillStyle = t && !jam ? GOLD : '#fff'; g.fillText(tx, lx + 7, ly + 14); } }   // at a desk the chest is at the bottom of the box: the name goes up
+      const ly = st.desk ? 33 : g.__m ? h + g.__m.y - g.__m.tag : h - 26, lx = g.__m ? 7 - g.__m.x : 7;   /* half screen: at the edge, above the AGAIN button */ if (!(st.desk && t && age < .75)) { g.fillStyle = '#1b1238d8'; g.beginPath(); g.roundRect(lx, ly, tw + 14, 19, 9.5); g.fill(); g.fillStyle = t && !jam ? GOLD : '#fff'; g.fillText(tx, lx + 7, ly + 14); } }   // at a desk the chest is at the bottom of the box: the name goes up
     if (t && !jam && age < .75 && WORD[st.grade]) {
       const [tx, c] = WORD[st.grade], k = 1 + .28 * clamp(1 - age / .14); g.save(); g.translate(w / 2, 56 - 5 * clamp(age / .3)); g.rotate(st.grade === 'perfect' ? -.07 : 0); g.scale(k, k); g.globalAlpha = clamp((.75 - age) / .2);
       g.font = '800 29px "Baloo 2",system-ui,sans-serif'; g.textAlign = 'center'; g.lineWidth = 6; g.lineJoin = 'round'; g.strokeStyle = INK; g.strokeText(tx, 0, 0); g.fillStyle = c; g.fillText(tx, 0, 0); g.restore();

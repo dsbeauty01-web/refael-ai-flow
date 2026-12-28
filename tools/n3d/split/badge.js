@@ -1,0 +1,2 @@
+/* a stand-in for Lovable's own badge (measured on the live page, 28 Dec 2026): bottom right, about 150 x 26, 10 px from the edges */
+(() => { const d = document.createElement('div'); d.id = 'lov'; d.textContent = 'Edit with Lovable  ✕'; d.style.cssText = 'position:fixed;right:10px;bottom:10px;width:152px;height:27px;background:#111;color:#fff;font:12px/27px sans-serif;text-align:center;border-radius:5px;z-index:99'; document.body.append(d); })();

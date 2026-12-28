@@ -102,6 +102,7 @@ export async function make(API) {
   ui.gameBox = el('div', '', `<h2>${D.pickText || 'Pick a game'}</h2><div id="dgames"></div>`, ui.pan); ui.grid = ui.gameBox.lastChild;
   for (const g of GAMES) { const b = el('button', '', `${svg(g.id)}<span>${g.label}<small>${g.hint || ''}</small></span>`, ui.grid); b.type = 'button'; b.dataset.g = g.id; b.style.background = g.color || '#ffd23f'; b.onclick = () => fire('pick', { game: g.id, by: 'button' }); }
   ui.heard = el('div', 'dheard'); ui.heard.setAttribute('aria-live', 'polite'); ui.txt = el('div', 'dtxt'); ui.txt.hidden = true; ui.red = el('div', 'dred'); ui.red.hidden = true; ui.red.setAttribute('role', 'alert');
+  if (API.HALF) ui.pan.querySelector('#din').placeholder = D.askText || "What's your name?";   /* half screen: the question stands in the box, no title over his picture */
   const inp = ui.pan.querySelector('#din'), ok = ui.pan.querySelector('#dok');
   const red = t => { if (!ui.red.textContent.includes(t)) ui.red.textContent = (ui.red.textContent ? ui.red.textContent + ' ' : '') + t; ui.red.hidden = false; document.body.classList.add('dred'); note('red', t); };
   if (!GAMES.length) red('The door page has no games in its settings ("door.games").');

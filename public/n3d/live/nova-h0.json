@@ -1,0 +1,90 @@
+{
+ "title": "Today's Nova, same lines (compare with nova-h)",
+ "assets": "../puppet/",
+ "voice": "./voice/",
+ "motions": true,
+ "shots": {
+  "wait": [
+   0,
+   560,
+   760
+  ],
+  "alive": [
+   0,
+   590,
+   760
+  ],
+  "talk": [
+   0,
+   528,
+   400,
+   185
+  ]
+ },
+ "shotsWide": {
+  "alive": [
+   0,
+   600,
+   720
+  ],
+  "talk": [
+   0,
+   535,
+   420
+  ]
+ },
+ "show": [
+  {
+   "part": "alive",
+   "shot": "alive",
+   "move": "idle",
+   "smile": 0.6,
+   "dur": 1.0
+  },
+  {
+   "say": "g_hi",
+   "pad": 0.6
+  },
+  {
+   "shot": "talk",
+   "dur": 0.6
+  },
+  {
+   "say": "w_rush",
+   "pad": 0.6
+  },
+  {
+   "say": "end",
+   "smile": 0.8,
+   "pad": 0.9
+  },
+  {
+   "shot": "alive",
+   "smile": 0.6,
+   "dur": 0.8
+  },
+  {
+   "say": "g_hi",
+   "pad": 0.6
+  },
+  {
+   "say": "w_rush",
+   "pad": 0.6
+  },
+  {
+   "say": "end",
+   "pad": 1.0
+  },
+  {
+   "move": "idle",
+   "part": "done",
+   "done": true
+  }
+ ],
+ "say": [
+  "g_hi",
+  "w_rush",
+  "end"
+ ],
+ "credit": "Ellie Rig (CC) Blender Foundation | studio.blender.org \u00b7 moves: mocap.cs.cmu.edu"
+}

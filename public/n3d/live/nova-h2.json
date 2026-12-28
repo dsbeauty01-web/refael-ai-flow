@@ -1,0 +1,115 @@
+{
+ "title": "Human Nova, second look (test)",
+ "assets": "../puppet/",
+ "model": "../human2/nova-h2.glb",
+ "voice": "./voice/",
+ "motions": true,
+ "fit": {
+  "head": 0.9,
+  "arm": 1,
+  "leg": 1.1,
+  "shoulder": 1.3,
+  "hand": 1,
+  "toe": 0,
+  "thumb": 0.45,
+  "tuck": [
+   0,
+   0,
+   0
+  ],
+  "mouth": 1,
+  "hair": 1.1
+ },
+ "shots": {
+  "wait": [
+   0,
+   560,
+   760
+  ],
+  "alive": [
+   0,
+   590,
+   760
+  ],
+  "talk": [
+   0,
+   528,
+   400,
+   185
+  ]
+ },
+ "shotsWide": {
+  "alive": [
+   0,
+   600,
+   720
+  ],
+  "talk": [
+   0,
+   535,
+   420
+  ]
+ },
+ "show": [
+  {
+   "part": "alive",
+   "shot": "alive",
+   "move": "idle",
+   "smile": 0.6,
+   "dur": 1.0
+  },
+  {
+   "say": "g_hi",
+   "pad": 0.6
+  },
+  {
+   "shot": "talk",
+   "dur": 0.6
+  },
+  {
+   "say": "w_rush",
+   "pad": 0.6
+  },
+  {
+   "say": "end",
+   "smile": 0.8,
+   "pad": 0.9
+  },
+  {
+   "shot": "alive",
+   "smile": 0.6,
+   "dur": 0.8
+  },
+  {
+   "say": "g_hi",
+   "pad": 0.6
+  },
+  {
+   "say": "w_rush",
+   "pad": 0.6
+  },
+  {
+   "say": "end",
+   "pad": 1.0
+  },
+  {
+   "move": "idle",
+   "part": "done",
+   "done": true
+  }
+ ],
+ "say": [
+  "g_hi",
+  "w_rush",
+  "end"
+ ],
+ "human2": {
+  "gain": 1,
+  "jaw": 0.12,
+  "brow": 0.3
+ },
+ "mods": [
+  "human"
+ ],
+ "credit": "Human Nova 2 (test): MakeHuman / MPFB assets, CC0 \u00b7 moves: mocap.cs.cmu.edu"
+}

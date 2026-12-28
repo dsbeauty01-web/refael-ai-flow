@@ -1,0 +1,11 @@
+{
+ "_how": "the words of the pretend children. voice: kid = a woman's voice raised 4 half-tones (child-like), adult = a man's voice. Made free on this computer by voices.py (Kokoro).",
+ "voices": { "kid": {"voice": "af_heart", "pitch": 4, "speed": 1.0}, "kid2": {"voice": "af_bella", "pitch": 5, "speed": 0.9}, "kid3": {"voice": "af_nicole", "pitch": 3, "speed": 1.12}, "adult": {"voice": "am_michael", "pitch": 0, "speed": 1.0} },
+ "lines": {
+  "maya": "My name is Maya.", "wave": "I want the wave game!", "bye": "Bye Nova!", "yes": "Yes!",
+  "dana": "Dana.", "freeze1": "Freeze.", "um": "Um.",
+  "leo": "I'm Leo!", "hearme": "Can you hear me?", "whatdo": "What do I do?", "hard": "This is hard!", "waitwait": "Wait, wait!", "energy": "Let's play energy!", "whatfreeze": "What is the freeze game?", "again": "Again!", "tired": "I'm tired.", "hinova": "Hi Nova!",
+  "noa": "I'm Noa.", "up": "Up groove please.",
+  "hi": "Hi.", "refael": "My name is Refael.", "choose": "Can you help me choose?", "notfreeze": "I didn't say freeze.", "playwave": "Let's play the wave game.", "changed": "No wait, I changed my mind. Up groove.", "skip": "Skip."
+ }
+}

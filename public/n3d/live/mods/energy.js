@@ -87,7 +87,7 @@ export async function make(API) {
       if (S.idle > C.help && !S.helped && !API.talking) { S.helped = 1; API.fire('help', {}); line(LN.help); API.go(API.mover('sky'), .4); text('Copy Nova: hands up, side to side!', 6); said = API.clock; }
       if (S.helped && said && API.clock - said > 7) { said = 0; API.go(API.mover(S.level > 1 ? 'big' : S.level ? 'jam' : 'groove'), .5); }
       if (API.talking || S.level !== lastLevel) { news = API.clock; best = 0; } else if (S.charge > best + .2) { best = S.charge; news = API.clock; } else if (S.charge < best) best = S.charge;   /* the light climbs by a good piece = he sees something new; a little wobble is not */
-      if (C.idle && S.level < N && API.clock - news > C.idle && S.idle < C.moveon - 2) invite();
+      if (C.idle && S.level < N && API.clock - news > C.idle && S.idle < C.moveon - 2 && S.t < C.max - 3) invite();
       if (S.idle < 1) S.reminded = 0;                                  // moved again: the next quiet spell gets its own invitation
       /* QA 27 Dec: a player who moves a little (sitting at a laptop) kept the quiet clock near zero, so she said nothing for up to 75 s. No star and no word from her for C.quiet seconds = she invites again (same true lines, no praise). */
       if (S.t - lastWord > (C.quiet || 14) && !API.talking && S.idle < C.remind) {   /* a fully still player already gets the remind / help / move-on lines above */ lastWord = S.t; nudges++; if (nudges % 2) { line(gone() ? LN.gone : LN.remind); text(gone() ? 'Come into the picture' : fing() ? 'Slide your finger, big and fast!' : 'Bigger! Wiggle, wave, bounce: anything counts!', 5); } else { line(LN.help); API.go(API.mover('sky'), .4); text('Copy Nova: hands up, side to side!', 6); said = API.clock; S.helped = 1; } }

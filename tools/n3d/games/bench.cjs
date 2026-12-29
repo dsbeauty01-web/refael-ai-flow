@@ -6,7 +6,7 @@
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const HERE = __dirname, argv = process.argv.slice(2), flag = n => { const i = argv.indexOf('--' + n); return i < 0 ? null : argv.splice(i, 2)[1]; };
 const OLD = flag('old'), MD = flag('md'), JS = flag('json'), SHOTS = flag('shots'), [VW, VH] = (flag('size') || '390x844').split('x').map(Number), CAP = +(flag('cap') || 600);
-const AT = (flag('at') || '').split(',').filter(Boolean).map(Number), STOP = argv.includes('--stop') && argv.splice(argv.indexOf('--stop'), 1);   // --at 12,30 = stills at these game seconds (to --shots); --stop = end the run after the last still
+const AT = (flag('at') || '').split(',').filter(Boolean).map(Number), SEEN = argv.includes('--see') && argv.splice(argv.indexOf('--see'), 1) /* wave: print every counted lift and row with its size and the player's own shake */, STOP = argv.includes('--stop') && argv.splice(argv.indexOf('--stop'), 1);   // --at 12,30 = stills at these game seconds (to --shots); --stop = end the run after the last still
 const GAME = argv.shift() || 'wave', PORT = process.env.PORT || 8983, CFG = process.env.CFG || { wave: 't-wave', freeze: 't-freeze', energy: 't-energy' }[GAME], PAGE = process.env.PAGE || 'play.html';
 const old = f => require('child_process').execSync(`git -C ${HERE} show ${OLD}:public/n3d/${f}`, { maxBuffer: 1e8 });
 const V4 = ['mid', 'far', 'desk2', 'desk'], VN = { mid: 'phone 2.3 m', far: 'phone 3 m', desk2: 'laptop, leaning back', desk: 'laptop, close' };
@@ -90,7 +90,7 @@ const PLAYERS = {
     await p.evaluate(([spec, data, game]) => {
       performance.now = () => __n.now * 1000 + 1e5;                       // one clock for the camera and the game, as on a real phone
       const B = window.BP = makePlayer({ ...spec, game }, data); __n.fake(B.video, B.landmarker);
-      window.TT = 0; window.R0 = __n.renderer.render; window.EV = []; window.BIG = [];
+      window.WSEE = []; window.TT = 0; window.R0 = __n.renderer.render; window.EV = []; window.BIG = [];
       for (const n of ['lift', 'miss', 'streak', 'step', 'stepdone', 'win', 'freeze', 'held', 'level', 'help', 'moveon']) __n.api.on(n, d => EV.push([+TT.toFixed(1), n, d]));
       __n.api.on('big', d => BIG.push([+TT.toFixed(1), d.t])); __n.api.on('say', d => BIG.push([+TT.toFixed(1), '"' + d.n + '"']));
       window.runTo = (to, cap) => { __n.renderer.render = () => { }; while (TT < to && P.n !== 'done' && TT < cap) { step(1 / 30); TT += 1 / 30; } __n.renderer.render = R0; return P.n === 'done' || TT >= cap; };
@@ -102,6 +102,7 @@ const PLAYERS = {
       return { end: +TT.toFixed(0), at: P.n, win: n('win').length, lifts: n('lift').length, miss: n('miss').length, stepsDone: n('stepdone').length, steps: (window.STEPS || []).map(x => `${x[0]}:${x[1]}`), WAVE: window.WAVE || null, notes: (window.NOTES || []).join(', '),
         held: n('held').map(e => [e[2].good, e[2].m == null ? null : +(+e[2].m).toFixed(2)]), levels: n('level').map(e => [e[0], e[2].n]), help: n('help').length, moveon: n('moveon').length, EN: window.ENERGY || null,
         big: BIG.filter(x => /HELD|YES|LEVEL|POWER|WAVE|FURRY|TA-DA|"(held|moved|end|u_end0|w_bye|w_end0|r_fast|c_wow|c_yes|a_end)"/.test(x[1])).map(x => x.join(' ')), friend: !!(window.EXTRA && EXTRA.log.some(l => /new friend|friend back/.test(l.join ? l.join(' ') : l))) }; });
+    if (SEEN) console.log((await p.evaluate(() => (window.WSEE || []).filter(x => x[0] === 'row').map(x => JSON.stringify(x)))).join('\n'));
     r.name = name; r.kind = kind; r.errs = errs.slice(0, 3); rows.push(r); await p.close();
     const short = GAME === 'wave' ? `[${r.steps.map(s => s.replace(/^(.).*?( 2| catch| back)?:(.).*$/, (m, a, b, c) => (c === 'd' ? a.toUpperCase() : a) )).join('')}] steps done ${r.steps.filter(s => s.endsWith(':done')).length}/${r.steps.length} waves ${r.WAVE ? r.WAVE.waves : '-'} animal ${r.WAVE ? r.WAVE.animal : '-'} win ${r.win} end ${r.end}s at ${r.at} | ${r.notes || 'no desk play'}` : GAME === 'freeze' ? `held ${JSON.stringify(r.held)} win ${r.win} end ${r.end}s | ${r.big.join(', ')}` : `levels ${JSON.stringify(r.levels)} win ${r.win} help ${r.help} end ${r.end}s at ${r.at} ${r.EN ? JSON.stringify(r.EN) : ''} | ${r.big.join(', ')}`;
     console.log(`${kind.padEnd(4)} ${name.padEnd(64)} ${short}${errs.length ? '  ERR ' + errs[0] : ''}`); break;

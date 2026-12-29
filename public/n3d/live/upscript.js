@@ -34,18 +34,19 @@ export function makeUpScript(K) {
 #udots i.on{background:#5dff9a;border-color:#fff;color:#34205f;box-shadow:0 0 0 3px #34205f,0 0 16px 5px #5dff9a99}#udots i.pop{transform:scale(1.22)}
 body.split.uyou #you#you::after{border:6px solid #ffd23f}body.split.ume #you#you::after{background:#1b123859}
 body.split.ume #c{box-shadow:none}#uher{position:fixed;left:0;top:0;width:var(--nw,100vw);height:var(--nh,50vh);box-sizing:border-box;border:6px solid #ffd23f;pointer-events:none;z-index:2}#uher[hidden]{display:none}
-body.uscript #ucin{display:none!important}#uturn.pop{transform:translateX(-50%) scale(1.14)}body.split.uscript #lnote#lnote{top:calc(var(--hy) + 44px)}body.split.uscript.uyou #lnote#lnote{top:calc(var(--hy) + 104px)}
+body.uscript #ucin{display:none!important}#uword{position:fixed;left:calc(var(--nw,100vw)/2);top:48px;z-index:5;pointer-events:none;font:800 clamp(30px,min(11vw,6.6vh),64px)/1 "Baloo 2",system-ui,sans-serif;color:#ffd23f;-webkit-text-stroke:2px #34205f;paint-order:stroke fill;text-shadow:0 4px 0 #34205f}#uword[hidden]{display:none}#uturn.pop{transform:translateX(-50%) scale(1.14)}body.split.uscript #lnote#lnote{top:calc(var(--hy) + 44px)}body.split.uscript.uyou #lnote#lnote{top:calc(var(--hy) + 104px)}
 @media (min-aspect-ratio:1/1){#uturn{top:12px}#uturn[data-w=me]{left:calc(var(--nw,50vw)/2);top:auto;bottom:16px}#udots{top:62px}}`; document.head.append(css); document.body.classList.add('uscript');
   const el = id => { const e = document.createElement('div'); e.id = id; e.hidden = true; document.body.append(e); return e; };
-  const uher = el('uher'), sign = el('uturn'), dots = el('udots'); dots.setAttribute('aria-hidden', 'true'); sign.setAttribute('role', 'status');
+  const uher = el('uher'), sign = el('uturn'), dots = el('udots'), cnt_ = el('uword'); dots.setAttribute('aria-hidden', 'true'); sign.setAttribute('role', 'status');
   const UPA = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3l9 11h-6v7H9v-7H3z"/></svg>';
   function turn(who, words) { S.turn = who; document.body.classList.toggle('uyou', who === 'you'); document.body.classList.toggle('ume', who === 'me'); uher.hidden = who !== 'me'; sign.hidden = !who; sign.dataset.w = who;
     const t = words || { me: 'WATCH NOVA', you: 'YOUR TURN', both: 'TOGETHER' }[who] || ''; sign.innerHTML = who === 'me' ? UPA : ''; sign.append(t); if (who) X.fire('turn', { who }); }
-  let dk = ''; function dotsNow() { if (S.pop && X.clock - S.pop > 1.5) { S.pop = 0; sign.classList.remove('pop'); if (sign.lastChild && sign.lastChild.textContent === 'JOIN IN!') sign.lastChild.textContent = S.was; } const t = st.task, n = t && t.mode !== 'jam' && !st.noDots ? st.need : 0, pop = n && X.clock - st.flash < .22, k = n + '/' + st.n + pop; if (k === dk) return; dk = k; dots.hidden = !n; if (!n) return; dots.dataset.n = n;
+  function wordNow() { const w = S.wordsAt; if (!w) return; const x = beatNow() - w.b, i = Math.floor(x + .02); if (i >= w.n) { S.wordsAt = null; cnt_.hidden = true; return; } if (i >= 0 && i !== w.i) { w.i = i; cnt_.textContent = 'UP!'; cnt_.hidden = false; snd('win', .16); } if (i >= 0) cnt_.style.transform = `translateX(-50%) scale(${(1 + .35 * Math.exp(-(x - i) * 9)).toFixed(3)})`; }
+  let dk = ''; function dotsNow() { wordNow(); if (S.pop && X.clock - S.pop > 1.5) { S.pop = 0; sign.classList.remove('pop'); if (sign.lastChild && sign.lastChild.textContent === 'JOIN IN!') sign.lastChild.textContent = S.was; } const t = st.task, n = t && t.mode !== 'jam' && !st.noDots ? st.need : 0, pop = n && X.clock - st.flash < .22, k = n + '/' + st.n + pop; if (k === dk) return; dk = k; dots.hidden = !n; if (!n) return; dots.dataset.n = n;
     if (dots.children.length !== n) { dots.innerHTML = ''; for (let i = 1; i <= n; i++) { const e = document.createElement('i'); e.textContent = i; dots.append(e); } } [...dots.children].forEach((e, i) => e.className = i < st.n ? pop && i === st.n - 1 ? 'on pop' : 'on' : ''); }
 
   /* ---------- what he says, types or taps ---------- */
-  X.on('voice', d => { S.live = !!(d && d.on); });
+  X.on('voice', d => { S.live = !!(d && d.on); S.noLive = !S.live; });
   const words = (text, live) => { const t = String(text || ''); if (!t.trim()) return;
     if (st.asking === 'pick') { const w = PARTS.filter(p => WORD[p].test(t)); if (w.length) { st.picks = [...new Set([...st.picks, ...w])].slice(0, 2); S.chat = 0; return; } }
     if (part() === 'done') { if (/\b(new|other|another|different|games?)\b/i.test(t)) return tap('dhome', 'dback'); if (/\b(again|yes|yeah|one more|once more)\b/i.test(t)) return tap('cam'); }
@@ -79,7 +80,7 @@ body.uscript #ucin{display:none!important}#uturn.pop{transform:translateX(-50%) 
       if (!r && !low) { while (beatNow() < k0 - .5 && !stop()) yield .01; st.env = null; demo(parts); }
       while (beatNow() < k0 - on / CT - .012 && !stop()) yield .01; if (stop()) break;
       (S.said = S.said || []).push([+(X.clock + on).toFixed(3), n]);
-      if (S.live) { const l = has('l_up') ? 'l_up' : n; if (!X.talking) { X.snd(l, 1.15); X.setMouth(LN()[l].m, LN()[l].d); } } else say(n);
+      if (S.live) { if (has('l_up') && !X.talking) { X.snd('l_up', 1.15); X.setMouth(LN().l_up.m, LN().l_up.d); } else S.wordsAt = { b: k0, n: 4 }; } else say(n);   /* live voice: the recorded voice is another voice, so it does not count for her (two people in one mouth). The word stands on the click in big letters, with a small chime. A file l_up in HER live voice in the voice folder is used as soon as it is there */
       k0 += 4; while (beatNow() < k0 - (r < rounds - 1 ? .5 : low ? .92 : .5) && !stop()) yield .02;
     }
     st.lead = false; st.leadParts = null; demoOff();
@@ -154,7 +155,7 @@ body.uscript #ucin{display:none!important}#uturn.pop{transform:translateX(-50%) 
     wrap(); ui.hidden = true; st.click = false; X.shot = shotOf('teach'); [X.nX, X.nZ] = X.HALF ? W.novaHalf || [0, 0] : [0, -.9]; $('you').classList.add('ubig'); turn('me'); P('show');
     go(X.mover('wave'), .35); X.smile = 1;
     /* live voice comes over from the door: wait for it (a few seconds at most), then for its own first line. Otherwise the recorded voice would begin and the live one would come in on top */
-    { const br = window.__brain; if (br && br.carry && br.S && !br.off) { let t = X.clock; while (!S.live && X.clock - t < 7 && !st.skip) yield .05; if (S.live) { t = X.clock; while (!X.talking && X.clock - t < 3) yield .05; while (X.talking && X.clock - t < 9) yield .05; yield .2; } } }
+    { const br = window.__brain; if (br && br.carry && br.S && !br.off) { let t = X.clock; while (!S.live && !S.noLive && X.clock - t < 7 && !st.skip) yield .05; if (S.live) { t = X.clock; while (!X.talking && X.clock - t < 3) yield .05; while (X.talking && X.clock - t < 9) yield .05; yield .2; } } }
     const hi = hello || S.live ? 'g_hi0' : 'g_hi'; yield* line(hi, { on: (t, k) => { if (t > (k.watch || 9) - .5 && !S.g) { S.g = 1; go(novaPose, .5); } } }); S.g = 0; S.chat = 0; st.skip = st.again = false; go(novaPose, .4);
     /* she grooves eight counts, music on, nobody talks. Meanwhile the camera learns how still this player's "still" is */
     X.play(); snd("win", .22); burst(16, 0, 1.0, .3, 1.1); restartBeat(); st.calib = true; const b0 = Math.ceil(beatNow() + .3); demo('all'); while (beatNow() < b0 + 7.55 && !st.skip) yield .03; st.calib = false; calibrate();
@@ -212,5 +213,5 @@ body.uscript #ucin{display:none!important}#uturn.pop{transform:translateX(-50%) 
       X.fire('step', { id: o.id, i, of: STEPS.length }); if (o.do) yield* o.do(o); else yield* lesson({ ...o, line: opening(o.parts[0], o.open) }); }
     yield* finish();
   }
-  return { run, tick: dotsNow, reset() { turn(''); dk = ''; dots.hidden = true; Object.assign(st, { env: null, calm: false, fast: false, asking: '', noDots: false, point: -9 }); S.chat = 0; } };
+  return { run, tick: dotsNow, reset() { turn(''); S.wordsAt = null; cnt_.hidden = true; dk = ''; dots.hidden = true; Object.assign(st, { env: null, calm: false, fast: false, asking: '', noDots: false, point: -9 }); S.chat = 0; } };
 }

@@ -127,10 +127,10 @@ export async function make(API) {
 
   /* ---------- what was heard ---------- */
   function partial(text, key, real, full) {
-    if (taint.has(key) || hers()) { taint.add(key); cur = { key, text, at: API.clock, real, full }; W.dropped++; return show('…', false); }   /* [n13] the words are kept: finished() looks whether they are his or her echo */
+    if (taint.has(key) || hers()) { taint.add(key); cur = { key, text, at: API.clock, real, full }; W.dropped++; const h = window.LIVE && LIVE.on ? LIVE.expects(text) ? text : his(text) : ''; if (h && LIVE.partial(h, true)) return show(h, false); return show('…', false); }   /* [n13] the words are kept: finished() looks whether they are his or her echo */
     if (!text) return; W.hearing = true; hearUntil = API.clock + 1.5;
     fresh.add(key); if (text !== cur.text || key !== cur.key) cur = { key, text, at: API.clock, real, full };
-    fire('heard', { text, final: false, by: 'listen' }); show(text, false);
+    if (window.LIVE && LIVE.on) LIVE.partial(text, false); fire('heard', { text, final: false, by: 'listen' }); show(text, false);
   }
   function settle() { const c = cur; cur = { key: '', text: '', at: 0 }; if (c.text && !done.has(c.key)) { done.add(c.key); if (c.real) used.set(c.real, clean(c.full)); note('settled', c.text); finished(c.text, 0, c.key, true); } }
   /* [n13] words that came in while she spoke: his, hers (the speaker), or both? Her words of the last 6 s are known. The longest run at the start or at the end in which more than 7 in 10 words are not
@@ -142,12 +142,13 @@ export async function make(API) {
   function finished(text, conf, key, settled) {
     if (cur.key === key || settled) cur = { key: '', text: '', at: 0 };
     if (!text) return; let over = taint.has(key) || (hers() && !fresh.has(key));   /* any part of it came in while she spoke; a phrase that was heard clean and only finished late still counts */
-    if (over) { const mine = his(text); if (!mine && isDoor && words(text).length < 3 && !/\bor\b/i.test(text) && CH.read(text, 'voice').pick) { const a = CH.reply('t_louder', false); W.acts.push([+API.clock.toFixed(2), 'over her', text, a]); return show(text, true, '', 0, a); }   /* "Wave" while she lists the games: his pick or her echo? Never a pick; she asks once more, on the screen */
+    if (over) { const mine = window.LIVE && LIVE.on && LIVE.expects(text) ? text : his(text); if (!mine && isDoor && words(text).length < 3 && !/\bor\b/i.test(text) && CH.read(text, 'voice').pick) { const a = CH.reply('t_louder', false); W.acts.push([+API.clock.toFixed(2), 'over her', text, a]); return show(text, true, '', 0, a); }   /* "Wave" while she lists the games: his pick or her echo? Never a pick; she asks once more, on the screen */
       if (!mine) { W.dropped++; note('own voice', text); return show('…', false, '', 1.2); } text = mine; }
     const w = words(text), mine = words(lastLine);                       /* her own line, heard back through the speaker a moment late */
     const same = w.filter(x => mine.includes(x)).length, ago = API.clock - talkEnd;
-    if (!over && mine.length && w.length && (w.length >= 3 ? ago < L.echo && same >= w.length * .8 : ago < L.echoShort && same === w.length)) { W.dropped++; note('echo', text); return show('…', false, '', 1.2); }
+    if (!over && !(window.LIVE && LIVE.on && LIVE.expects(text)) && mine.length && w.length && (w.length >= 3 ? ago < L.echo && same >= w.length * .8 : ago < L.echoShort && same === w.length)) { W.dropped++; note('echo', text); return show('…', false, '', 1.2); }
     hearUntil = API.clock + .8; fire('heard', { text, final: true, by: 'listen' });
+    if (window.LIVE && LIVE.on) { const a = LIVE.final(text, { over, weak: conf > 0 && conf < L.minConf, by: 'voice' }); if (a) { W.acts.push([+API.clock.toFixed(2), 'live ' + a.key, text, a.text || '']); note('final', 'live ' + a.key + ': ' + text); return show(text, true, '', 0, a.text || ''); } }   /* [n19] the talk itself (mods/live.js): she stops, answers, goes on. Gives nothing back = a command or a name, the old road */
     const r = CH.read(text, 'voice'), isAct = !!(r.pick || r.name || r.skip || r.intent), round = !isDoor && (API.song() || L.round.includes(API.part.n)), weak = conf > 0 && conf < L.minConf;
     let did = '', tag = '', ans = '';
     /* said over her: ONE lone word that leaves ("stop") or that would be a name could still be a misheard echo: she asks instead of acting */

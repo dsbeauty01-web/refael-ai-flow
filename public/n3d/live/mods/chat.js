@@ -154,7 +154,7 @@ export async function make(API) {
     if (by !== 'voice') line('You', text); /* a spoken line is already in the box (event heard) */ fire('chat', { intent, text, by }); W.log.push([+API.clock.toFixed(2), by, intent || text]);
     if (W.mode === 'live' && GA() && intent && intent !== 'hi' && intent !== 'back') { GA().act(intent, by); return; }
     if (W.mode === 'live') { if (by === 'button' && (intent === 'again' || intent === 'skip' || intent === 'back' || intent === 'tired')) { if (intent === 'again' || intent === 'skip') { const b = gameBtn(intent === 'skip'); if (b) b.click(); } else leaveAt = API.clock + 4; } return; }   /* live: her brain answers; only the real controls still act */
-    if (by === 'typed' || by === 'voice') { const r = pre || read(text, by);   /* [listen lane] spoken words (the listen add-on) take the same road as typed words */
+    if (by === 'typed' || by === 'voice') { if (by === 'typed' && window.LIVE && LIVE.on && LIVE.final(text, { by })) return;   /* [n19] a typed line is talk too */ const r = pre || read(text, by);   /* [listen lane] spoken words (the listen add-on) take the same road as typed words */
       if (r.pick) { fire('pick', { game: r.pick, by }); return; }
       if (r.name) { fire('name', { name: r.name, by }); return; }
       if (r.skip) { fire('name', { name: '', by: 'skip' }); return; }
@@ -164,7 +164,7 @@ export async function make(API) {
   /* [n13] an answer to a line that is no command. voice: false = only on the screen (the same line was said a moment ago, or the recognizer was not sure). Gives back her words */
   const lastSoft = {}, soft = text => { const m = match(text); if (m === 'hi') return 'k_hi'; const s = SOFT.find(x => x[1].test(text)); return s ? s[0] : m === 'help' ? (isDoor ? 'k_door' : 'k_copy') : m === 'slow' ? 'k_hard' : m === 'tired' || m === 'back' ? 't_leave' : ''; };
   const reply = (key, voice = true) => { const v = voice && key.startsWith('k_') && API.clock - (lastSoft[key] ?? -99) > (key === 'k_ok' ? 12 : 6); if (v) lastSoft[key] = API.clock; answer(key, { voice: v }); return TEXT[key] || key; };
-  W.input = input; W.match = match; W.read = read; W.soft = soft; W.reply = reply;
+  W.TEXT = TEXT; W.shut = () => API.clock < hold; W.clip = key => LN && LN[key] ? { ...LN[key], buf: buf[key] } : null; W.input = input; W.match = match; W.read = read; W.soft = soft; W.reply = reply;
 
   /* [fix lane] the layout keepers (see the CSS note). Her face on the screen comes from her head bone. */
   const seenEl = e => { if (!e || e.hidden) return null; const c = getComputedStyle(e); if (c.display === 'none' || c.visibility === 'hidden' || +c.opacity < .05) return null; const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2 ? r : null; };

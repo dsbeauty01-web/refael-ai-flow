@@ -98,14 +98,14 @@ export async function make(API) {
 
   /* ---------- 1. hello ---------- */
   function* hello(o = {}) {
-    const line = o.line || plain, clear = o.clear || (() => { }), c = () => API.clock, ln = function* (n) { if (!n) return; clear(); yield* line(n); }; S.got = null; S.asks = 0; S.odd = 0; S.stay = false; wrap();
+    const line = o.line || plain, clear = o.clear || (() => { }), c = () => API.clock, ln = function* (n, u) { if (!n) return; clear(); yield* line(n, u); }; S.got = null; S.asks = 0; S.odd = 0; S.stay = false; wrap();
     /* live voice is being asked for, or is on its way: one mouth, so the recorded voice waits for the answer */
     { const b = brain(); let t = c(); while (b && b.pending) { if ($('bok')) t = c(); else if (c() - t > 25) { b.skip && b.skip('the microphone question was not answered'); break; } yield .05; } }
     const mem = door(); S.name = cleanName(mem.name) || cleanName(kept().name); const fromDoor = CAME;
     if (S.live) { yield* helloLive(ln, c, mem); S.step = ''; return S.name; }
     if (S.name) { note('known', fromDoor ? 'door' : 'phone'); keep(S.name); API.smile = 1; API.big('Hi ' + S.name + '!', GOLD, fromDoor ? 1.5 : 2.6); API.snd('win', .3); if (fromDoor) yield .9; else yield* ln(C.known); }
     else if (!mem.skip) {
-      S.step = 'name'; S.asks = 1; note('ask', 1); panel(true); yield* ln(C.hi); const t0 = c(); let t = c(), nud = false; S.act = -9;
+      S.step = 'name'; S.asks = 1; note('ask', 1); panel(true); yield* ln(C.hi, () => !!S.got); const t0 = c(); let t = c(), nud = false; S.act = -9;
       while (!S.got) {
         mic.dataset.on = window.LISTEN && LISTEN.on ? '1' : '0'; const s = mic.lastChild, w = mic.dataset.on === '1' ? 'Listening' : 'Say it'; if (s.textContent !== w) s.textContent = w;
         if (S.odd) { S.odd = 0; if (S.asks >= 2) break; S.asks = 2; note('ask', 2); yield* ln(C.hi2); t = c(); continue; }          // words that hold no name: once more, never a third time

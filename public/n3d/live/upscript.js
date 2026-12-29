@@ -47,16 +47,17 @@ body.uscript #ucin{display:none!important}#uword{position:fixed;left:calc(var(--
 
   /* ---------- what he says, types or taps ---------- */
   X.on('voice', d => { S.live = !!(d && d.on); S.noLive = !S.live; });
+  const ask = () => { if (!(window.LIVE && window.LIVE.on)) S.chat = X.clock; };   /* [n19] with the live add-on the game stands still while they talk (mods/live.js) and goes on at the same word: the turn is not begun again */
   const words = (text, live) => { const t = String(text || ''); if (!t.trim()) return;
     if (st.asking === 'pick') { const w = PARTS.filter(p => WORD[p].test(t)); if (w.length) { st.picks = [...new Set([...st.picks, ...w])].slice(0, 2); S.chat = 0; return; } }
     if (part() === 'done' || part() === 'ask') { if (/\b(new|other|another|different|games)\b/i.test(t)) S.want = '.dgo'; else if (/\b(again|yes|yeah|one more|once more)\b/i.test(t)) S.want = '#cam'; return; }   /* "Again, or a new game?": his word is the button */
-    if (!live) { if (st.asking !== 'pick' && S.turn && S.turn !== 'both' && (/\?/.test(t) || /^(what|who|whose|how|why|when|where|which|is|are|am|can|do|does|should)\b/i.test(t.trim()))) S.chat = X.clock; return; }   /* a spoken question: the free hearing layer answers it, then this turn begins again */
+    if (!live) { if (st.asking !== 'pick' && S.turn && S.turn !== 'both' && (/\?/.test(t) || /^(what|who|whose|how|why|when|where|which|is|are|am|can|do|does|should)\b/i.test(t.trim()))) ask(); return; }   /* a spoken question: the free hearing layer answers it, then this turn begins again */
     const short = t.trim().split(/\s+/).length <= 4;       // live voice: the page's own word list sleeps, so the two real buttons are heard here
-    if (short && /\b(next|skip)\b/i.test(t)) { st.skip = true; return; } if (short && /\b(again|one more|once more)\b/i.test(t)) { st.again = true; return; } S.chat = X.clock; };
+    if (short && /\b(next|skip)\b/i.test(t)) { st.skip = true; return; } if (short && /\b(again|one more|once more)\b/i.test(t)) { st.again = true; return; } ask(); };
   const part = () => X.part.n;
   const wish = () => { if (!S.want || part() !== 'done' || $('go').hidden) return; const e = document.querySelector('#go ' + S.want); S.want = ''; if (e && !e.disabled) e.click(); };
   X.on('heard', d => { if (d && d.final) words(d.text, S.live); });
-  X.on('chat', d => { if (!d) return; if (d.by === 'typed') words(d.text, false); if (/^(again|skip|back|tired)$/.test(d.intent)) return; if (st.asking !== 'pick' || !S.chat) S.chat = st.asking === 'pick' ? 0 : X.clock; });
+  X.on('chat', d => { if (!d) return; if (d.by === 'typed') words(d.text, false); if (/^(again|skip|back|tired)$/.test(d.intent)) return; if (st.asking === 'pick') S.chat = 0; else ask(); });
   /* "knees and chest" said to the free hearing layer while she asks: it is an answer, not a sentence she did not get */
   let wrapped = false; const wrap = () => { const C = window.CHAT; if (wrapped || !C || !C.read) return; wrapped = true; const r0 = C.read; C.read = (t, by) => { if (st.asking === 'pick') { const w = PARTS.filter(p => WORD[p].test(t)); if (w.length) return { pick: 'parts', label: w.map(p => NAME[p]).join(' + ') }; } if ((part() === 'done' || part() === 'ask') && /\b(new|other|another|different|games?|again)\b/i.test(t)) return { pick: 'end', label: 'OK' }; return r0(t, by); }; };
   const stop = () => st.skip || st.again || S.chat > 0;
@@ -65,7 +66,7 @@ body.uscript #ucin{display:none!important}#uword{position:fixed;left:calc(var(--
 
   /* ---------- her lines, with the moves in them ---------- */
   /* [n18] a line of the page in HER live voice (l_*, made once with the same voice): said by the page itself, so its words can lie on a click. She is told what "she" has just said */
-  function liveFile(l) { const L = LN()[l], b = window.__brain; if (b && b.hold) b.hold(L.d, L.t); X.snd(l, 1); X.setMouth(L.m, L.d); return L.d; }
+  function liveFile(l) { const L = LN()[l], b = window.__brain; if (b && b.file) return b.file(l); X.snd(l, 1); X.setMouth(L.m, L.d); return L.d; }
   const twin = n => S.live && has('l_' + n.slice(2)) ? 'l_' + n.slice(2) : '';
   function* line(n, o = {}) {
     const tw = twin(n); if (tw) { const t = X.clock; while (X.talking && X.clock - t < 5 && !stop()) yield .03; if (stop()) return; const t0 = X.clock, L = LN()[tw]; liveFile(tw); if (o.move) st.env = { t0, f: o.move(L.k || {}, L.d) }; while (X.clock < t0 + Math.max(L.d, o.hold || 0) && !stop() && !(o.until && o.until())) yield .03; if (!stop()) yield o.pad ?? .12; return; }
@@ -247,10 +248,10 @@ body.uscript #ucin{display:none!important}#uword{position:fixed;left:calc(var(--
     wrap(); told0 = false; S.stay = false; S.marks = []; S.first = 0; ui.hidden = true; st.click = false; X.shot = 'ask'; [X.nX, X.nZ] = X.HALF ? W.novaHalf || [0, 0] : [0, -.9]; $('you').classList.add('ubig'); turn(''); P('ask'); go(X.mover('wave'), .35); X.smile = 1;
     yield* G.hello({ ...T3(), line: (n, until) => line(n, { until, on: (t, k) => { if (n === X.CFG.start.today && !S.g && t > (k.watch || 9) - .55) { S.g = 1; X.shot = shotOf('teach'); go(novaPose, .5); } } }) }); S.g = 0; S.chat = 0; st.skip = st.again = false; X.shot = shotOf('teach'); go(novaPose, .4); P('show'); turn('me');
     X.play(); snd('win', .22); restartBeat(); st.calib = true; const b0 = Math.ceil(beatNow() + .3); demo('all'); while (beatNow() < b0 + 7.55 && !st.skip && !S.chat) yield .03; st.calib = false; calibrate(); X.halt(); restartBeat(); demoOff(); st.click = true; if (S.chat) yield* answer(); st.skip = st.again = false; S.chat = 0;
-    yield* beatLine('g_most', 'up', { parts: LEGS, move: DROP, hold: 0, marks: [['drop', 'down'], ['up', 'up']], arrows: [['drop', 'down'], ['up', 'up']] }); st.skip = st.again = false;
+    const brief = () => !!(window.LIVE && window.LIVE.brief); /* he said "less talking" or "I know it": straight to the try */ if (!brief()) yield* beatLine('g_most', 'up', { parts: LEGS, move: DROP, hold: 0, marks: [['drop', 'down'], ['up', 'up']], arrows: [['drop', 'down'], ['up', 'up']] }); st.skip = st.again = false;
     demoOff(); const r = yield* placed(false); S.placed = true; if (r === 'desk') { if (!S.stay) { yield* line('u_sTop'); st.env = null; demo(['ribs', 'shoulders']); const k = Math.ceil(beatNow()) + 4; while (beatNow() < k - .5 && !st.skip) yield .03; demoOff(); /* four counts to look at, no words */ } return; }
     if (r === 'along') { yield .4; while (X.talking) yield .05; }
-    turn('me'); P('show'); if (r !== 'along') yield* beatLine('g_bend', 'up', { parts: LEGS, move: BEND, hold: 0, marks: [['bend', 'bend'], ['up', 'up']], arrows: [['up', 'up']] }); if (st.skip) { st.skip = false; demoOff(); return; }
+    turn('me'); P('show'); if (r !== 'along' && !brief()) yield* beatLine('g_bend', 'up', { parts: LEGS, move: BEND, hold: 0, marks: [['bend', 'bend'], ['up', 'up']], arrows: [['up', 'up']] }); if (st.skip) { st.skip = false; demoOff(); return; }
     yield* tryOne(); demoOff(); S.chat = 0; st.skip = st.again = false;
   }
 

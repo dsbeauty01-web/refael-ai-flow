@@ -57,4 +57,4 @@ if (require.main === module) (async () => { const s = +process.env.PORT ? { port
     console.log(`${F.length ? 'FAIL' : 'PASS'} ${key} (${NAMES[key]}) ${size} · talk ${r.talk[0]} s (${r.talk[1]}) · first own move ${r.first} s · messages ${r.max}${F.length ? '\n   ' + F.join('\n   ') : ''}`);
     if (process.env.V) { console.log('   ' + r.say.map(x => x[0].toFixed(1) + ' ' + x[1]).join(' | ')); console.log('   he: ' + r.did.slice(0, 14).map(x => x.join(' ')).join(' | ')); console.log('   ' + JSON.stringify(r.log.map(x => x.slice(0, 3).join(' '))) + ' ' + JSON.stringify(r.steps)); } if (FILM) fs.writeFileSync(FILM + '/r.json', JSON.stringify(r)); }
   await L.closeBrowser(); s.close(); process.exit(bad ? 1 : 0); })().catch(e => { console.error('ROBOT CRASH', e); process.exit(2); });
-module.exports = { run };
+module.exports = { run, page };

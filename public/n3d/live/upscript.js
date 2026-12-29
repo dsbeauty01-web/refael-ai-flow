@@ -50,7 +50,8 @@ body.uscript #ucin{display:none!important}#uword{position:fixed;left:calc(var(--
   const words = (text, live) => { const t = String(text || ''); if (!t.trim()) return;
     if (st.asking === 'pick') { const w = PARTS.filter(p => WORD[p].test(t)); if (w.length) { st.picks = [...new Set([...st.picks, ...w])].slice(0, 2); S.chat = 0; return; } }
     if (part() === 'done') { if (/\b(new|other|another|different|games?)\b/i.test(t)) return tap('dhome', 'dback'); if (/\b(again|yes|yeah|one more|once more)\b/i.test(t)) return tap('cam'); }
-    if (!live) return; const short = t.trim().split(/\s+/).length <= 4;       // live voice: the page's own word list sleeps, so the two real buttons are heard here
+    if (!live) { if (st.asking !== 'pick' && S.turn && S.turn !== 'both' && (/\?/.test(t) || /^(what|who|whose|how|why|when|where|which|is|are|am|can|do|does|should)\b/i.test(t.trim()))) S.chat = X.clock; return; }   /* a spoken question: the free hearing layer answers it, then this turn begins again */
+    const short = t.trim().split(/\s+/).length <= 4;       // live voice: the page's own word list sleeps, so the two real buttons are heard here
     if (short && /\b(next|skip)\b/i.test(t)) { st.skip = true; return; } if (short && /\b(again|one more|once more)\b/i.test(t)) { st.again = true; return; } S.chat = X.clock; };
   const part = () => X.part.n, tap = (...ids) => { for (const i of ids) { const e = $(i); if (e && !e.hidden) { e.click(); return; } } };
   X.on('heard', d => { if (d && d.final) words(d.text, S.live); });

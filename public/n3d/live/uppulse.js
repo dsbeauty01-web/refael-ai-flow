@@ -308,8 +308,9 @@ export function makeUpPulse(X) {
   let invN = 0; const invite = () => { invN++; note('invite'); if (X.cheer) X.cheer(invN % 2 ? 'wave' : 'small'); big(invN % 2 ? 'JOIN IN!' : 'BOUNCE WITH US!', GOLD, 1.6); };
   /* [n14] she leads a small part that the camera does not see: no task = nothing is judged, nothing can be praised */
   function* lead(o) {
-    st.task = null; st.help = false; note('lead ' + o.parts.join('+')); demo(o.parts); P('show'); const d = say(next(o.id + ' lead', (o.again || []).filter(n => n !== 'u_rush' && n !== 'u_click'))); big('DANCE ALONG!', GOLD, 1.6); if (X.cheer) X.cheer('wave');
+    st.task = null; st.help = false; st.lead = true; note('lead ' + o.parts.join('+')); demo(o.parts); P('show'); const d = say(next(o.id + ' lead', (o.again || []).filter(n => n !== 'u_rush' && n !== 'u_click'))); big('DANCE ALONG!', GOLD, 1.6); if (X.cheer) X.cheer('wave');
     const k1 = Math.ceil(beatNow() + d * .4 / CT) + TINY.counts; let half = false; while (beatNow() < k1 && !st.skip) { if (!half && beatNow() > k1 - TINY.counts / 2) { half = true; if (!told.u_with) say('u_with', 0); if (X.cheer) X.cheer('small'); } yield .04; }
+    st.lead = false;
   }
   const along = () => C2 && (pl.src === 'finger' || st.blind);          // she cannot see the player: the lesson goes on as a dance-along, nothing is judged, nothing is praised
   const here = () => pl.src === 'finger' || st.blind || pl.seen && !!seenY;
@@ -655,7 +656,7 @@ export function makeUpPulse(X) {
     CS.t = X.clock; CS.b = beatNow(); CS.done = st.done; CS.hide = talk;
     CS.parts = jam || talk ? [] : t ? (t.parts === 'all' ? PARTS : t.parts) : PARTS.filter(p => st.amtT[p] > 0);   // asked now; in her intro: what she shows
     if (st.desk) CS.parts = CS.parts.filter(p => p !== 'knees' && p !== 'hips');
-    CS.rings = t && t.parts === 'all' ? ['hips'] : CS.parts; CS.cue = !!t && !jam;                               // whole body: one ring (five at once are too many)
+    CS.rings = t && t.parts === 'all' ? ['hips'] : CS.parts; CS.cue = !!t && !jam || !!st.lead;                               // whole body: one ring (five at once are too many)
     CS.dim = t && t.mode === 'alone' && st.amt[CS.parts[0] || 'knees'] < .5 ? 1 : 0; CS.hit = st.hit; CS.near = st.nearP;
     return CS;
   }
@@ -767,7 +768,7 @@ body.uc2 #uui{justify-content:flex-start;gap:14px;bottom:max(18px,3vh)}body.uc2 
     shrug, head: 0, hold: 0, st, step, drawYou, cam: camIn, robotY, lift, get clock() { return X.clock; }, get beat() { return beatNow(); },
     next() { st.skip = true; X.shh(); }, more() { st.again = true; X.shh(); },
     reset() {
-      Object.assign(st, { done: {}, task: null, n: 0, total: 0, downs: 0, downRun: 0, flags: {}, skip: false, again: false, cnt: 0, click: false, calib: false, picks: [], away: 0, seen: [], jam: null, row: 0, off: 0, help: false, from: -1e9, grade: '', movedRow: 0, empty: 0, near: -9, cin: 0, blind: false, hit: null, nearP: null, why: '' });
+      Object.assign(st, { lead: false, done: {}, task: null, n: 0, total: 0, downs: 0, downRun: 0, flags: {}, skip: false, again: false, cnt: 0, click: false, calib: false, picks: [], away: 0, seen: [], jam: null, row: 0, off: 0, help: false, from: -1e9, grade: '', movedRow: 0, empty: 0, near: -9, cin: 0, blind: false, hit: null, nearP: null, why: '' });
       X.useSong(null); demo(null); restartBeat(); USUAL.forEach((f, i) => thr[i] = f); seenY = lastF = GF.means = null; if (GE) GE.means = GE.last = null; earlyK = -9; cal = []; phs = []; vS.fill(0); okS.fill(0); swS = 0; ankOn = false;
       ui.hidden = pick.hidden = later.hidden = true; $('you').classList.remove('ubig', 'uhide'); $('you').style.boxShadow = '';
       api.deskShot = undefined; api.backT = 0; api.deskT = 0; fr.on = false; for (const k in KS) delete KS[k];

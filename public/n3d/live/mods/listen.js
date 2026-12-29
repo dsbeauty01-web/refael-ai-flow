@@ -58,7 +58,7 @@ const CSS = `
 #lsay[hidden]{display:none}#lsay b{display:block;font:800 11px/1.3 system-ui,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:#8df5c8}
 #lsay .i{color:#ffffff8c}#lsay em{display:inline-flex;align-items:center;gap:3px;font-style:normal;font:800 12px/1 system-ui,sans-serif;margin-left:8px;padding:3px 8px 3px 6px;border-radius:999px;background:#ffd23f;color:#34205f;vertical-align:2px;white-space:nowrap}#lsay em[data-k=no]{background:#ffffff33;color:#fff}
 #lsay[data-c="1"]{font-size:15px;padding:5px 11px 6px;white-space:nowrap}#lsay[data-c="1"] b{display:none}
-#lsay s{display:block;text-decoration:none;color:#ffd23f;margin-top:3px}#lsay[data-c="1"] s{margin-top:1px}
+#lsay s{display:block;text-decoration:none;color:#ffd23f}#lsay.a b{display:none}#lsay.a span{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}body.split #lsay#lsay.a{font-size:17px;padding:5px 12px 6px}#lsay[data-c="1"] s{margin-top:1px}
 body.listen #dheard{display:none}
 @media (max-width:350px){#lmic span{display:none}#lmic{padding:7px}#lnote{font-size:11.5px}body.door #cst,body.door #copen{font-size:13px;padding:6px 10px 6px 8px}}   /* a 320 px door: badge, mic and Chat stay in one row beside the You box */
 @media (max-aspect-ratio:1/1) and (max-height:640px){body.chat:not(.door) #lmic{padding:5px;font-size:13px}body.chat:not(.door) #lnote{font-size:11px;padding:4px 9px}}
@@ -154,7 +154,7 @@ export async function make(API) {
     const risky = over && w.length < 2 && !!(r.name || r.intent === 'tired' || r.intent === 'back');
     if (isAct && !weak && !risky && w.length <= (round ? L.roundWords : L.maxWords) && (!round || L.roundOk.includes(r.intent))) {
       const k = r.pick || r.intent || (r.skip ? 'skip-name' : 'name');
-      if (k === lastAct[0] && API.clock - lastAct[1] < 2.5) did = 'twice';                  /* some phones send the same phrase twice */
+      if (k === lastAct[0] && API.clock - lastAct[1] < 2.5) { did = 'twice'; ans = CH.said || ''; }                  /* some phones send the same phrase twice */
       else { lastAct = [k, API.clock]; did = k; tag = r.label || k; const n0 = CH.lines.length; CH.input('', text, 'voice', r); if (over || round || API.talking) { const a = CH.lines.slice(n0).reverse().find(x => x[0] === 'Nova'); if (a) ans = a[1]; } }
     } else if (weak && (round || over)) { did = 'weak'; ans = CH.reply('t_louder', false); }
     else if (risky && r.name) { did = 'over her'; ans = CH.reply('t_louder', false); }
@@ -167,10 +167,11 @@ export async function make(API) {
 
   /* ---------- the player's bubble ---------- */
   let hideAt = 0;
-  function show(text, final, tag = '', sec, ans = '') { W.ans = ans;
+  function show(text, final, tag = '', sec, ans = '') { W.ans = ans; bub.classList.remove('a');
     W.text = text; W.final = !!final; W.tag = tag; if (!text) { bub.hidden = true; hideAt = 0; W.pos = null; return; }
     bub.textContent = ''; const b = document.createElement('b'); b.textContent = 'You'; bub.appendChild(b); const s = document.createElement('span'); s.textContent = text; if (!final) s.className = 'i'; bub.appendChild(s);
     if (tag) { const e = document.createElement('em'); if (tag === '?') { e.dataset.k = 'no'; e.textContent = 'not sure'; } else { e.innerHTML = TICK; e.appendChild(document.createTextNode(tag)); } bub.appendChild(e); }
+    if (isDoor && API.HALF && API.HALF.on) ans = '';   /* on the door her words always stand on the join of the halves; a taller bubble would reach his face */ bub.classList.toggle('a', !!ans);
     if (ans) { const e = document.createElement('s'); e.textContent = 'Nova: ' + ans; bub.appendChild(e); }
     bub.hidden = false; delete bub.dataset.c; hideAt = API.clock + (sec || (final ? L.show : 2.5)); place();
   }

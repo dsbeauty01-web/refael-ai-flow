@@ -214,30 +214,28 @@ body.uscript #ucin{display:none!important}#uword{position:fixed;left:calc(var(--
   const T3 = () => ({ line: (n, until) => line(n, { until }), clear() { S.chat = 0; st.skip = st.again = false; } });
   /* before anything that needs his body. Mid-lesson: the sign of his turn goes away while the card stands, and comes back */
   function* placed(mid) { const w = S.turn, t = sign.textContent; let off = false; const r = yield* G.place({ ...T3(), see: () => { const x = seeing(), y = mid && x === 'knees' && here() ? 'ok' : x; if (!off && G.S.step === 'place') { off = true; turn(''); } return y; }, stay() { S.stay = true; st.desk = true; note('stay'); }, blind() { st.blind = true; note('blind'); }, skip: () => mid && st.skip }); if (mid && off && w && r !== 'skip') turn(w, t); if (off) S.chat = 0; return r; }
-  /* a line whose word `mark` lies on a click, with the move drawn from its words. A question of his: her answer, then the line once more */
+  /* a line whose word `mark` lies on a click, with the move drawn from its words. A question of his does not break it (three seconds): the line ends, then she answers */
   function* beatLine(n, mark, o) {
-    for (let again = 0; again < 2; again++) {
-      const tw = twin(n), L = LN()[tw || n]; if (!L) { red(n); return; } if (S.live && !tw) { yield* line(n, { move: o.move, hold: o.hold }); demoOff(); }   // no file in her live voice: she says it herself, the move follows her voice, not the click
-      else { let t = X.clock; while (X.talking && X.clock - t < 5 && !stop()) yield .02; const a = L.k[mark] / CT, k0 = Math.ceil(beatNow() + a + .1); while (beatNow() < k0 - a - .012 && !stop()) yield .01;
-        if (!stop()) { const t0 = X.clock; tw ? liveFile(tw) : say(n); st.fast = true; st.env = { t0, f: o.move(L.k, L.d), hold0: true }; demo(o.parts); for (const [m, w] of o.marks || []) (S.marks = S.marks || []).push([+(t0 + L.k[m]).toFixed(3), w, n + ' ' + m]); let ai = 0; const A = o.arrows || [];
-          while (X.clock < t0 + Math.max(L.d, o.hold || 0) && !stop()) { if (ai < A.length && X.clock - t0 > L.k[A[ai][0]] - .12) { G.arrow(A[ai][1], .75); ai++; } yield .02; } st.fast = false; } }
-      if (S.chat) { yield* answer(); continue; } st.again = false; return;
-    }
+    const tw = twin(n), L = LN()[tw || n], halt = () => st.skip || st.again; if (!L) { red(n); return; }
+    if (S.live && !tw) { yield* line(n, { move: o.move, hold: o.hold }); demoOff(); }   // no file in her live voice: she says it herself, the move follows her voice, not the click
+    else { const t = X.clock; while (X.talking && X.clock - t < 5 && !halt()) yield .02; const a = L.k[mark] / CT, k0 = Math.ceil(beatNow() + a + .1); while (beatNow() < k0 - a - .012 && !halt()) yield .01;
+      if (!halt()) { const t0 = X.clock; tw ? liveFile(tw) : say(n); st.fast = true; st.env = { t0, f: o.move(L.k, L.d), hold0: true }; demo(o.parts); for (const [m, w] of o.marks || []) (S.marks = S.marks || []).push([+(t0 + L.k[m]).toFixed(3), w, n + ' ' + m]); let ai = 0; const A = o.arrows || [];
+        while (X.clock < t0 + Math.max(L.d, o.hold || 0) && !halt()) { if (ai < A.length && X.clock - t0 > L.k[A[ai][0]] - .12) { G.arrow(A[ai][1], .75); ai++; } yield .02; } st.fast = false; } }
+    if (S.chat) yield* answer(); st.again = false;
   }
   const LEGS = ['knees', 'hips'];
-  const DROP = k => curve([[0, 1], [k.drop - .2, 1], [k.drop, 0], [k.drop + .34, 0], [k.up - .62, .9], [k.up - .5, .9], [k.up - .2, 0], [k.up, 1]]);        // tall, DOWN on "drop", tall again, a breath, UP on "up"
-  const BEND = k => curve([[0, 1], [k.bend - .05, 1], [k.bend + .4, 0], [k.stand, 0], [k.up - .3, .3], [k.up, 1]]);                                            // down on "bend", rises through "stand tall", on top on "Up!"
-  const ONE = k => curve([[0, 1], [k.bend - .05, 1], [k.bend + .3, 0], [k.up - .24, 0], [k.up, 1]]);
+  const DROP = k => curve([[0, 1], [k.drop - .2, 1], [k.drop, 0], [k.drop + .34, .14], [k.up - .62, .9], [k.up - .5, .9], [k.up - .2, 0], [k.up, 1], [k.up + .4, .84]]);        // tall, DOWN on "drop", tall again, a breath, UP on "up"
+  const BEND = k => curve([[0, 1], [k.bend - .05, 1], [k.bend + .4, 0], [k.stand, 0], [k.up - .3, .3], [k.up, 1], [k.up + .4, .84]]);   // down on "bend", rises through "stand tall", on top on "Up!"
+  const ONE = k => curve([[0, 1], [k.bend - .05, 1], [k.bend + .3, 0], [k.up - .24, 0], [k.up, 1], [k.up + .4, .84]]);
   function* tryOne() {
-    if (along()) { yield* beatLine('g_try', 'up', { parts: LEGS, move: ONE, hold: 0 }); demoOff(); yield* line('g_on'); return; }
-    demoOff(); turn('both', 'BEND... AND UP!'); P('show'); Object.assign(st, { task: { parts: ['knees'], mode: 'with' }, taskT: X.clock, n: 0, need: 1, downRun: 0, tGood: X.clock, flags: {}, help: true, empty: 0, seen: [], click: true, from: 1e9 }); const T0 = X.clock; let seen = 0, since = 0, i = 0;
+    if (along()) { turn('both', 'BEND... AND UP!'); yield* line('g_try', { pad: 0 }); st.env = null; demo(LEGS); const k = Math.ceil(beatNow()) + 4; while (beatNow() < k - .5 && !st.skip) yield .03; demoOff(); turn('me'); S.chat = 0; yield* line('g_on', { pad: 0 }); told0 = true; return; }
+    demoOff(); turn('both', 'BEND... AND UP!'); P('show'); Object.assign(st, { task: { parts: ['knees'], mode: 'with' }, taskT: X.clock, n: 0, need: 1, downRun: 0, tGood: X.clock, flags: {}, help: true, empty: 0, seen: [], click: true, from: Math.ceil(beatNow()) + 2 }); const T0 = X.clock; let seen = 0, since = 0, i = 0;
     const got = () => { if (!since) return 0; if (st.n) return X.clock; return risen(since); };
-    const L0 = LN()[twin('g_try') || 'g_try'];
-    while (!seen && i < 4 && !st.skip) { const c0 = X.clock;
-      if (i < 2) { const k = LN()[twin(i ? 'g_one' : 'g_try') || (i ? 'g_one' : 'g_try')].k, go_ = beatLine(i ? 'g_one' : 'g_try', 'up', { parts: LEGS, move: ONE, hold: k.up + .25, marks: [['up', 'up']], arrows: [['up', 'up']] }); st.from = Math.ceil(beatNow()) + 1;
-        for (let r = go_.next(); !r.done; r = go_.next()) { if (!since && st.env && X.clock - st.env.t0 > k.bend - .1) since = X.clock; yield r.value; } }
-      else { const k0 = Math.ceil(beatNow()) + 1, t0 = X.clock, up = (k0 - beatNow()) * CT; st.env = { t0, f: curve([[0, 1], [.1, 1], [up - .45, 0], [up - .24, 0], [up, 1]]), hold0: true }; demo(LEGS); while (beatNow() < k0 && !st.skip) yield .02; snd('win', .16); G.arrow('up'); }
-      const t = X.clock; while (X.clock - t < .55 && !(seen = got())) yield .03;                                                             // his own rise comes a little after hers
+    const show1 = function* (gap) { const k0 = Math.ceil(beatNow() + gap / CT + .95), t0 = X.clock, up = (k0 - beatNow()) * CT; st.env = { t0, f: curve([[0, 1], [up - .8, 1], [up - .42, 0], [up - .24, 0], [up, 1]]), hold0: true }; (S.marks = S.marks || []).push([+(t0 + up).toFixed(3), 'up', 'try one']); demo(LEGS); while (beatNow() < k0 - .15 && !st.skip) yield .02; G.arrow('up'); while (beatNow() < k0 && !st.skip) yield .01; snd('win', .16); };
+    yield* line('g_try', { pad: 0 }); since = X.clock;                                                                                       // "Try one with me." and she does it: no more words, the sign says it. Then once with "Bend... and up!", once without
+    while (!seen && i < 3 && !st.skip) { const c0 = X.clock;
+      if (i % 2) yield* beatLine('g_one', 'up', { parts: LEGS, move: ONE, hold: LN()[twin('g_one') || 'g_one'].k.up + .25, marks: [['up', 'up']], arrows: [['up', 'up']] }); else yield* show1(i ? .6 : 0);
+      const t = X.clock; while (X.clock - t < (i % 2 ? .55 : 1.5) && !(seen = got())) yield .03;                                              // his own rise comes a little after hers
       if (!here() && !seen) { st.task = null; const r = yield* placed(false); if (r !== 'ok') { st.task = null; st.help = false; demoOff(); return r; } st.task = { parts: ['knees'], mode: 'with' }; since = X.clock; }
       i++; if (X.clock === c0) yield .05;
     }
@@ -249,9 +247,9 @@ body.uscript #ucin{display:none!important}#uword{position:fixed;left:calc(var(--
     yield* G.hello({ ...T3(), line: (n, until) => line(n, { until, on: (t, k) => { if (n === X.CFG.start.today && !S.g && t > (k.watch || 9) - .55) { S.g = 1; X.shot = shotOf('teach'); go(novaPose, .5); } } }) }); S.g = 0; S.chat = 0; st.skip = st.again = false; X.shot = shotOf('teach'); go(novaPose, .4); P('show'); turn('me');
     X.play(); snd('win', .22); restartBeat(); st.calib = true; const b0 = Math.ceil(beatNow() + .3); demo('all'); while (beatNow() < b0 + 7.55 && !st.skip && !S.chat) yield .03; st.calib = false; calibrate(); X.halt(); restartBeat(); demoOff(); st.click = true; if (S.chat) yield* answer(); st.skip = st.again = false; S.chat = 0;
     yield* beatLine('g_most', 'up', { parts: LEGS, move: DROP, hold: 0, marks: [['drop', 'down'], ['up', 'up']], arrows: [['drop', 'down'], ['up', 'up']] }); st.skip = st.again = false;
-    const r = yield* placed(false); S.placed = true; demoOff(); if (r === 'desk') { if (!S.stay) yield* line('u_sTop'); return; }
+    demoOff(); const r = yield* placed(false); S.placed = true; if (r === 'desk') { if (!S.stay) yield* line('u_sTop'); return; }
     if (r === 'along') { yield .4; while (X.talking) yield .05; }
-    turn('me'); P('show'); yield* beatLine('g_bend', 'up', { parts: LEGS, move: BEND, hold: 0, marks: [['bend', 'bend'], ['up', 'up']], arrows: [['up', 'up']] }); if (st.skip) { st.skip = false; demoOff(); return; }
+    turn('me'); P('show'); if (r !== 'along') yield* beatLine('g_bend', 'up', { parts: LEGS, move: BEND, hold: 0, marks: [['bend', 'bend'], ['up', 'up']], arrows: [['up', 'up']] }); if (st.skip) { st.skip = false; demoOff(); return; }
     yield* tryOne(); demoOff(); S.chat = 0; st.skip = st.again = false;
   }
 

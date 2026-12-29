@@ -9,7 +9,7 @@
                    only YOUR TURN and the dots stand in his (above his head), so nothing lies on his face.
    The phone's screen stays on while the game runs (he stands two metres away and touches nothing).
    Kept: the first name only, only on this phone (the same place the live voice keeps it, "Forget me on this device" takes it away). Nothing is sent. Debug: window.START. */
-const DOOR = 'nova.door.v1', MEM = 'nova.brain.v1', GOLD = '#ffd23f';
+const DOORK = 'nova.door.v1', MEM = 'nova.brain.v1', GOLD = '#ffd23f';
 const DEF = { hi: 'n_hi', hi2: 'n_hi2', meet: 'n_meet', known: 'n_back', none: 'n_ok', today: '', down: 'n_down', there: 'n_there', stay: 'n_stay', dark: 'u_sDark',
   wait: 8,            /* s of silence at the name question before she goes on without a name (owner) */
   type: 25,           /* [CLI-FILL] s after the last letter before a half typed name is given up */
@@ -44,6 +44,8 @@ body.st1 #uturn#uturn[data-w=me],body.st1 #lnote#lnote,body.st1 #usign#usign,bod
 body.st1 #lnote#lnote,body.st1 #usign#usign,body.st1 #lsay#lsay,body.st1 #bmic#bmic{max-width:min(calc(var(--nw,100vw) - 20px),430px);width:max-content}
 body.st1 #lnote#lnote{font-size:15px;font-weight:700;padding:9px 14px}body.st1 #usign#usign{font-size:clamp(16px,min(4.6vw,3vh),22px);padding:9px 14px;border:4px solid ${GOLD};border-radius:18px}
 body.st1.split #big#big{left:0!important;width:var(--nw)!important;top:auto!important;bottom:calc(var(--slot) + 2px)!important;font-size:clamp(36px,min(14vw,9vh),84px)!important}
+body.st1.split #nrq{display:none}   /* the question about the video belongs to the start screen; it waits there for the next visit */
+body.stbox #nlog{display:none}
 @media (min-aspect-ratio:1/1){body.st1{--slot:18px}}`;
 const PIC = `<svg viewBox="0 0 150 104" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="150" height="104" rx="14" fill="#efe9ff"/><path d="M0 78h150v12a14 14 0 0 1-14 14H14A14 14 0 0 1 0 90z" fill="#d8ccf7"/>
 <path d="M36 88l14 6M36 88l-15 6" stroke="#34205f" stroke-width="4"/><rect x="21" y="30" width="33" height="58" rx="7" transform="rotate(-6 37 59)" fill="#34205f"/><rect x="25" y="36" width="25" height="45" rx="3" transform="rotate(-6 37 59)" fill="#8df5c8"/>
@@ -58,9 +60,9 @@ export async function make(API) {
   const el = (id, html) => { const e = document.createElement('div'); e.id = id; e.innerHTML = html; e.hidden = true; document.body.append(e); return e; };
   const S = window.START = { step: '', name: '', got: null, asks: 0, live: false, stay: false, offer: false, log: [], max: 0 }, note = (k, d) => { S.log.push([+API.clock.toFixed(2), k, d === undefined ? '' : String(d).slice(0, 60)]); if (S.log.length > 200) S.log.shift(); fire('start.step', { k, d: d === undefined ? '' : d }); };
   const store = (b, k) => { try { const o = JSON.parse(b.getItem(k)); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } };
-  const door = () => store(sessionStorage, DOOR), kept = () => store(localStorage, MEM);
-  const keep = n => { try { sessionStorage.setItem(DOOR, JSON.stringify({ ...door(), name: n, skip: !n })); } catch (e) { } if (n) try { const m = kept(); localStorage.setItem(MEM, JSON.stringify(m.v === 1 ? { ...m, name: n } : { v: 1, name: n, visits: 0, lastGame: '', favouriteMove: '', best: [] })); } catch (e) { } };
-  const CAME = !!(window.DOOR && DOOR.mem && DOOR.mem.at && Date.now() - DOOR.mem.at < 30000);   /* straight from the door: she has said hello there a moment ago */
+  const door = () => store(sessionStorage, DOORK), kept = () => store(localStorage, MEM);
+  const keep = n => { try { sessionStorage.setItem(DOORK, JSON.stringify({ ...door(), name: n, skip: !n })); } catch (e) { } if (n) try { const m = kept(); localStorage.setItem(MEM, JSON.stringify(m.v === 1 ? { ...m, name: n } : { v: 1, name: n, visits: 0, lastGame: '', favouriteMove: '', best: [] })); } catch (e) { } };
+  const CAME = !!(window.DOOR && window.DOOR.mem && window.DOOR.mem.at && Date.now() - window.DOOR.mem.at < 30000);   /* straight from the door: she has said hello there a moment ago */
   const brain = () => window.__brain && !window.__brain.off ? window.__brain : null;
 
   /* ---------- the card: put the phone down ---------- */
@@ -146,7 +148,8 @@ export async function make(API) {
   const say2 = function* (line, k) { if (k) yield* line(k); };
 
   /* ---------- 3. one message ---------- */
-  const vis = e => { if (!e || e.hidden) return false; const s = getComputedStyle(e); return s.display !== 'none' && +s.opacity > .05 && !!e.textContent.trim(); };
+  let bigTo = 0; on('big', d => { bigTo = API.clock + (d.d || 1); });   /* a big word shows itself one picture later: it is known here at once, so two never stand together */
+  const vis = e => { if (!e || e.hidden) return false; if (e.id === 'big' && API.clock < bigTo - .05) return !!e.textContent.trim(); const s = getComputedStyle(e); return s.display !== 'none' && +s.opacity > .05 && !!e.textContent.trim(); };
   const RANK = [   /* [element, how much it matters now]. The first that is there is shown, the rest are hushed. A caption is her voice in letters: it gives way to YOUR TURN and to a card, and it wins over WATCH NOVA (while she talks he looks at her anyway) */
     ['lnote', () => window.LISTEN && LISTEN.note === 'first' ? 9 : 2], ['bwake', () => 8], ['bx', () => $('bx').className === 'info' ? 2 : 8], ['scard', () => 7], ['usign', () => 7], ['big', () => 6], ['uword', () => 6], ['lsay', () => 5.5], ['bkid', () => 5.5], ['uturn', () => $('uturn').dataset.w === 'me' ? 3 : 5], ['say', () => 4], ['bcap', () => 4], ['bmic', () => 2.5], ['cmic', () => 2], ['cseam', () => 1]];
   function one() { let best = null, b = -1; const L = []; for (const [id, r] of RANK) { const e = $(id); if (!vis(e)) { if (e && e.dataset.hush) delete e.dataset.hush; continue; } const k = r(); L.push(e); if (k > b) { b = k; best = e; } } for (const e of L) { if (e === best) { if (e.dataset.hush) delete e.dataset.hush; } else if (!e.dataset.hush) e.dataset.hush = '1'; } S.top = best ? best.id : ''; }
@@ -155,7 +158,8 @@ export async function make(API) {
   let lock = null, playing = false; const wake = async () => { try { if (playing && !document.hidden && navigator.wakeLock && !lock) { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); } } catch (e) { lock = null; } };
   on('start', () => { playing = true; wake(); }); on('done', () => { playing = false; if (lock) lock.release().catch(() => { }); }); document.addEventListener('visibilitychange', wake);
 
+  let boxed = false;
   API.starter = { cfg: C, S, hello, place, arrow(d, sec = .7) { arrow.innerHTML = ARR(d); arrow.dataset.d = d; arrow.hidden = false; arrT = API.clock + sec; }, reset() { card.hidden = pan.hidden = arrow.hidden = true; S.step = ''; S.offer = false; } };
   on('start', () => API.starter.reset());
-  return { after() { if (arrT && API.clock > arrT) { arrT = 0; arrow.hidden = true; } if (API.started) one(); } };
+  return { after() { if (arrT && API.clock > arrT) { arrT = 0; arrow.hidden = true; } if (API.started) one(); const bx = !card.hidden || !pan.hidden; if (bx !== boxed) { boxed = bx; document.body.classList.toggle('stbox', bx); } } };
 }

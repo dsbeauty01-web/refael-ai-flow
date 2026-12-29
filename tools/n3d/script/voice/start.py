@@ -9,7 +9,6 @@ L = dict(
     n_down="Put the phone down, and step back until I see your knees.", n_there="There you are!", n_stay="Staying close? Then we use chest, shoulders, head.",
     g_today="Today, the up groove. Watch!", g_most="Most people drop down on the beat. We go UP!", g_bend="Bend your knees, and stand tall on the beat. Up!", g_try="Try one with me. Bend, and up!", g_that="That's the up! Now, just the knees.", g_on="Good, let's go on. Just the knees.")
 MARK = dict(today=['watch'], most=['drop', 'up'], bend=['bend', 'stand', 'up'], one=['bend', 'up'])
-MARK['try'] = ['bend', 'up']
 HEAR = {('g_most', 'drop'): .59, ('l_most', 'drop'): .57}                     # looked up in the sound itself: there is no quiet moment between "people" and "drop", so the automatic cut took "people"
 if __name__ == '__main__':
     D = sys.argv[1]; SR = 24000; CT = 60 / 76; rb = glob.glob('Rhubarb*/rhubarb')[0]; W = WhisperModel('wh', device='cpu', compute_type='int8', cpu_threads=2); f = D + '/lines.json'; O = json.load(open(f))
@@ -47,20 +46,22 @@ if __name__ == '__main__':
                     k[m] = round(vowel(a, HEAR[(n, m)], HEAR[(n, m)] + .16) if (n, m) in HEAR else vowel(a, c[i], c[i + 1]), 3)
                 if rnd or base != 'most': break
                 d = k['up'] - k['drop']; want = round(d / CT) * CT; i = at(ws, 'we'); a = gap(a, c[i], want - d); print('  drop to up', round(d, 2), '->', round(want, 2))   # both words on a click
-        if base in ('try', 'one') and k['up'] - k['bend'] < .95:              # time to bend and time to rise: a small breath before "and"
+        if base == 'one' and k['up'] - k['bend'] < .95:              # time to bend and time to rise: a small breath before "and"
             ws = words(a); i = at(ws, 'and'); c = cuts(a, ws); d = .95 - (k['up'] - k['bend']); a = gap(a, c[i], d); k['up'] = round(k['up'] + d, 3)
         a = np.concatenate([a, np.zeros(int(SR * .10))]); sf.write('p.wav', a, SR); open('t.txt', 'w').write(t); c = subprocess.run([rb, '-f', 'json', '-d', 't.txt', '--extendedShapes', 'GHX', 'p.wav'], capture_output=True, text=True).stdout
         O[n] = dict(t=t, d=round(len(a) / SR, 2), m=[[round(q['start'], 2), q['value']] for q in json.loads(c)['mouthCues']]); O[n].update(k=k) if k else None
         subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', 'p.wav', '-ac', '1', '-b:a', '72k', f'{D}/{n}.mp3']); b, _ = librosa.load(f'{D}/{n}.mp3', sr=16000); h = ' '.join(s.text for s in W.transcribe(b, language='en', beam_size=3)[0]).strip(); print(n, O[n]['d'], k, '|', h, [(w, round(x, 2)) for w, x, _ in words(a)] if k else '', flush=True); return a
     def tail_from(a, w): ws = words(a); c = cuts(a, ws); return a[int(c[at(ws, w, False)] * SR):]
-    SAY = {**L, 'g_bend': 'Bend your knees... and stand tall on the beat. Up!', 'g_try': 'Try one with me. Bend... and up!', 'n_down': 'Put the phone down and step back until I see your knees.'}
+    SAY = {**L, 'g_bend': 'Bend your knees... and stand tall on the beat. Up!', 'g_try': 'Try one with me.', 'n_down': 'Put the phone down and step back until I see your knees.'}
     only = sys.argv[2:]
     for who, pre in (('raw', ''), ('el', 'l')):
         for n in L:
             if only and n not in only: continue
             q = n if not pre else 'l_' + n[2:]; p = f'raw/{n}.wav' if not pre else f'el/{q}.mp3'
             if not os.path.exists(p): continue
-            a, _ = librosa.load(p, sr=SR); put(q, a.astype(np.float64), SAY[n], MARK.get(n[2:], []), not pre)
-            if n == 'g_try': put('l_one' if pre else 'g_one', tail_from(a.astype(np.float64), 'bend'), 'Bend... and up!', MARK['one'], not pre)
+            a, _ = librosa.load(p, sr=SR); full = a.astype(np.float64)
+            if n == 'g_try': ws = words(full); a = full[:int(cuts(full, ws)[at(ws, 'bend', False)] * SR)]   # one take, two files: "Try one with me." and "Bend... and up!"
+            put(q, a.astype(np.float64), SAY[n], MARK.get(n[2:], []), not pre)
+            if n == 'g_try': put('l_one' if pre else 'g_one', tail_from(full, 'bend'), 'Bend... and up!', MARK['one'], not pre)
     if os.path.exists('el/l_up.mp3') and (not only or 'l_up' in only): a, _ = librosa.load('el/l_up.mp3', sr=SR); put('l_up', a.astype(np.float64), 'Up, up, up, up!', [], False)
     json.dump(O, open(f, 'w'))

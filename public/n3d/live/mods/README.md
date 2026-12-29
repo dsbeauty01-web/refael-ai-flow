@@ -206,3 +206,10 @@ Page json: `"mods": [..., "chat", "listen", "start", "log", "brain"]` (after lis
 **brain.js** new, all behind page keys: `"direct": true` = the game opened directly offers the one-tap adult note itself; yes = live from the name question on, no or refused (20 talks a day) = recorded voice, said in one small line. Not asked when he comes from the recorded door. `"hello": {ask, known, named, today}` (`{name}` filled in) = her first message and the exact line after `set_name`. `__brain.pending / busy / skip(why) / hold(sec, text)`; `hold` = the page plays a line from a file in her live voice.
 **Lines in her live voice** (`voice-up2/l_*`): upscript.js plays `l_x` instead of `g_x` when live voice is on, so words lie on clicks there too. Made by `tools/n3d/script/voice/start.py`.
 Tests: `tools/n3d/start/robot.cjs` (16 people, free), `tools/n3d/start/live.cjs` (stand-in; `real=1` costs credits), `tools/n3d/script/check.cjs` (words and moves).
+## The clear round and `API.voice` (29 Dec 2026, lane n16)
+A game may hand out `leads: true`, `read(text)` and `act(intent, by, text)` (see `live/round.js` and `tools/n3d/round/README.md`). Then:
+- **chat.js / listen.js**: a button, a typed word and a spoken word go to `API.game.act` first. Gives `true` (done), `'twice'` (the same wish within 2.5 s) or `false` (not mine: the old road).
+- **brain.js**: game facts stay background notes (no `[GAME]` cue), the silence nudges stay out (the round invites by itself), a lost connection shows no red banner: the recorded lines go on, one quiet reconnect.
+- `API.voice` (only there when the brain is on the page): `live` · `talking` · `lead(text, {soft})` -> `{ how: 'said' | 'cut off' | 'late' | 'no answer' | 'dropped' }` · `drop(h)` · `cut(why)` · `note(text)` · `rec(play, text)` = a recorded line inside a live talk.
+- Events: `turnsign {who, n, k, id}` · `intent {intent, by, text}` · `lead {n, how, wait}` · `side {side, by}`.
+Games without `leads` behave exactly as before.

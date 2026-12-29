@@ -5,7 +5,7 @@ const MESSY = [[0, 9, { zoom: 2.4, cy: .34 }] /* too close: head and chest only 
 const P = {
   good: { n: 1, title: 'Good kid', who: 'says the name, picks by voice, does the moves well', voice: 'kid', gain: -22, order: ['wave', 'up', 'freeze', 'energy'],
     door: { name: ['maya', 'Maya'], pick: { wave: 'wave', up: 'up', freeze: 'freeze1', energy: 'energy' }, bye: 'bye' },
-    body: { up: { amp: 1 }, wave: { spec: { amp: .8 } }, freeze: { spec: { hold: 'star' }, holds: ['hold', 'hold'] }, energy: { spec: { dance: 'hype' } } }, wb: 'good',
+    body: { up: { amp: 1 }, wave: { spec: { amp: .8, pickAfter: 8.6 /* lets her finish the question */ } }, freeze: { spec: { hold: 'star' }, holds: ['hold', 'hold'] }, energy: { spec: { dance: 'hype' } } }, wb: 'good',
     talk: { any: [[18, 'yes']] } },
   shy: { n: 2, title: 'Shy kid', who: 'long silences, one-word answers, slow, small moves', voice: 'kid2', gain: -31, order: ['freeze', 'wave', 'energy', 'up'],
     door: { silence: 24, name: ['dana', 'Dana'], pickSilence: 20, pick: { wave: 'wave', up: 'up', freeze: 'freeze1', energy: 'energy' }, oneWord: true },

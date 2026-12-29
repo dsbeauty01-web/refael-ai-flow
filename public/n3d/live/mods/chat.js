@@ -22,7 +22,7 @@ const WORDS = {   /* [CLI-FILL] the word list: the owner's seven buttons, plus t
   hi: /\b(hi|hello|hey|yo|hiya)\b|שלום|היי|אהלן/i,
   back: /\b(back|games|menu|home|other game|another game)\b|חזרה|משחקים|תפריט|משחק אחר/i };
 const ORDER = ['back', 'tired', 'again', 'slow', 'skip', 'help', 'hi'];
-const LABEL = { again: 'Again', slow: 'Slower', skip: 'Skip', help: 'What do I do?', tired: "I'm tired", hi: 'Hi Nova', back: 'All games' };
+const LABEL = { whose: 'Whose turn?', ready: "I'm ready", again: 'Again', slow: 'Slower', skip: 'Skip', help: 'What do I do?', tired: "I'm tired", hi: 'Hi Nova', back: 'All games' };
 const TEXT = { k_hi: "Hey! I'm right here.", k_cant: "I can't hear you yet. Use the buttons, or type to me.", k_dunno: "Hmm, I didn't get that one. Try a button!", k_slow: "I can't go slower yet. But I'll show it again.",
   k_help: 'Watch me first, then copy me. Tap again to see it once more.', k_help2: 'Just move with me. Any way you like!', k_door: 'Pick a game, and we play!', k_stop: "Okay! Rest time. Come back whenever, I'll be here.", k_back: 'Okay! Back to the games.', k_none: 'Hmm, not right now. Keep going with me!',
   k_hard: "That's okay! Try it slow with me.", k_ok: 'I hear you! Keep going!', k_copy: 'Watch me, and copy me!', k_fun: 'Yay! Me too!', k_wait: "Okay, I'm listening!",   /* [n13] words said while the music plays or while she talks */
@@ -127,7 +127,9 @@ export async function make(API) {
   const match = t => { if (/\b(can|do|did) (you|u) hear me\b|\bare (you|u) (there|listening)\b|שומעת אותי/i.test(t)) return 'hi';   /* [n9 robots, 28 Dec] "Can you hear me?" is a hello, not a game question and not nonsense: she answers "Hey! I'm right here." (before: typed = the game's help line, spoken = "I didn't get that one") */
   for (const k of ORDER) if (WORDS[k].test(t)) return k; return ''; };
 
-  function act(intent) { W.did.push(intent);
+  /* [n16] a game with clear rounds (round.js) does the wish itself; button, typed word and spoken word all end here */
+  const GA = () => API.game && API.game.act ? API.game : null, G_TEXT = { again: 't_again', skip: 't_skip', slow: 'Okay, slower.', help: 'Watch me, then you.', whose: 'Look at the sign!', see: "I'm in the top half!", ready: 'Your turn!', left: 'Left side!', right: 'Right side!', tired: 'k_stop' };
+  function act(intent, by = 'voice') { W.did.push(intent); const g = GA(), done = g && intent !== 'hi' && intent !== 'back' && g.act(intent, by); if (done) return done === 'twice' ? 0 : answer(G_TEXT[intent] || 't_again');
     switch (intent) {
       case 'again': { const b = gameBtn(false); if (b) { b.click(); return answer('t_again'); } return answer('k_none', { voice: true }); }
       case 'skip': { const b = gameBtn(true); if (b) { b.click(); return answer('t_skip'); } return answer('k_none', { voice: true }); }
@@ -147,16 +149,17 @@ export async function make(API) {
       if (g && D.step !== 'idle' && (by !== 'voice' || D.panel === 'games')) { if (ask) return { intent: 'help', label: LABEL.help }; if (!deny) return { pick: g.id, label: g.label }; }   /* a spoken game word counts only while the games are offered ("up" is a common word) */
       if (D.step === 'askName') { if (/^(no|nope|no name|no name today|skip|לא)$/i.test(text)) return { skip: true, label: 'No name today' };
         const m = /(?:my name is|i am|i'm|im|call me|it's|קוראים לי|שמי|אני)\s+([\p{L}'-]{2,16})/iu.exec(text), n = m ? m[1] : (/^[\p{L}'-]{2,16}$/u.test(text) ? text : ''); if (n && !match(n)) return { name: n, label: 'Name' }; } }   /* "I'm tired" is not a name */
-    const i = match(text); return i ? { intent: i, label: LABEL[i] } : {}; }
+    const gr = GA() && !isDoor ? GA().read(text) : null; if (gr) return { intent: gr.intent, label: LABEL[gr.intent] || gr.label }; const i = match(text); return i ? { intent: i, label: LABEL[i] } : {}; }
   function input(intent, text, by, pre) {
     if (by !== 'voice') line('You', text); /* a spoken line is already in the box (event heard) */ fire('chat', { intent, text, by }); W.log.push([+API.clock.toFixed(2), by, intent || text]);
+    if (W.mode === 'live' && GA() && intent && intent !== 'hi' && intent !== 'back') { GA().act(intent, by); return; }
     if (W.mode === 'live') { if (by === 'button' && (intent === 'again' || intent === 'skip' || intent === 'back' || intent === 'tired')) { if (intent === 'again' || intent === 'skip') { const b = gameBtn(intent === 'skip'); if (b) b.click(); } else leaveAt = API.clock + 4; } return; }   /* live: her brain answers; only the real controls still act */
     if (by === 'typed' || by === 'voice') { const r = pre || read(text, by);   /* [listen lane] spoken words (the listen add-on) take the same road as typed words */
       if (r.pick) { fire('pick', { game: r.pick, by }); return; }
       if (r.name) { fire('name', { name: r.name, by }); return; }
       if (r.skip) { fire('name', { name: '', by: 'skip' }); return; }
       intent = r.intent; if (!intent) { quick.classList.remove('nudge'); void quick.offsetWidth; quick.classList.add('nudge'); W.did.push('unknown'); return answer('k_dunno', { voice: true }); } }
-    return act(intent);
+    return act(intent, by);
   }
   /* [n13] an answer to a line that is no command. voice: false = only on the screen (the same line was said a moment ago, or the recognizer was not sure). Gives back her words */
   const lastSoft = {}, soft = text => { const m = match(text); if (m === 'hi') return 'k_hi'; const s = SOFT.find(x => x[1].test(text)); return s ? s[0] : m === 'help' ? (isDoor ? 'k_door' : 'k_copy') : m === 'slow' ? 'k_hard' : m === 'tired' || m === 'back' ? 't_leave' : ''; };

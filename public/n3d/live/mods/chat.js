@@ -12,6 +12,7 @@
       heard speech (event heard) and her answers (event told) show as text. No recorded line and no word list then: the voice service is the one boss.
    Events fired: chat {intent, text, by: 'button' | 'typed'}.  Events read: voice {on}, heard {text, final}, told {text}, start, done.
    A missing chat voice file = red banner, the answer stays as text marked "text only". Debug handle: window.CHAT. */
+import { leaving } from '../meaning.js';
 const DKEY = 'nova.door.v1';
 const WORDS = {   /* [CLI-FILL] the word list: the owner's seven buttons, plus the plain words a child would type for them */
   again: /\b(again|repeat|one more|once more|replay)\b|עוד פעם|שוב|חזור|תחזרי/i,
@@ -125,7 +126,7 @@ export async function make(API) {
   const leave = () => { if (isDoor) return;   /* the door is already the place to be: "I'm tired" there must not load the page again in the middle of a talk */ try { const m = JSON.parse(sessionStorage.getItem(DKEY)) || {}; m.played = API.Q.get('c') || ''; sessionStorage.setItem(DKEY, JSON.stringify(m)); } catch (e) { } const q = new URLSearchParams(location.search); q.set('c', doorPage()); const u = location.pathname + '?' + q.toString(); W.going = u; fire('door', { to: doorPage() });   /* [n13] the same event as the home button: live voice closes and leaves its note for the live door */ if (window.__doorGo) return window.__doorGo(u); location.assign(u); };
   let leaveAt = 0, tick = 0; const v1 = new API.T.Vector3(), v2 = new API.T.Vector3();
   const match = t => { if (/\b(can|do|did) (you|u) hear me\b|\bare (you|u) (there|listening)\b|שומעת אותי/i.test(t)) return 'hi';   /* [n9 robots, 28 Dec] "Can you hear me?" is a hello, not a game question and not nonsense: she answers "Hey! I'm right here." (before: typed = the game's help line, spoken = "I didn't get that one") */
-  for (const k of ORDER) if (WORDS[k].test(t)) return k; return ''; };
+  for (const k of ORDER) if (WORDS[k].test(t) && !(k === 'tired' && !leaving(t))) return k; return ''; };   /* [n19] "I'm not tired", "when does it stop" closed the game: only a clear short wish ends a visit (meaning.js) */
 
   /* [n16] a game with clear rounds (round.js) does the wish itself; button, typed word and spoken word all end here */
   const GA = () => API.game && API.game.act ? API.game : null, G_TEXT = { again: 't_again', skip: 't_skip', slow: 'Okay, slower.', help: 'Watch me, then you.', whose: 'Look at the sign!', see: "I'm in the top half!", ready: 'Your turn!', left: 'Left side!', right: 'Right side!', tired: 'k_stop' };

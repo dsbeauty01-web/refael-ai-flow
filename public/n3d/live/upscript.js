@@ -54,6 +54,7 @@ body.uscript #ucin{display:none!important}#uword{position:fixed;left:calc(var(--
     if (!live) { if (st.asking !== 'pick' && S.turn && S.turn !== 'both' && (/\?/.test(t) || /^(what|who|whose|how|why|when|where|which|is|are|am|can|do|does|should)\b/i.test(t.trim()))) ask(); return; }   /* a spoken question: the free hearing layer answers it, then this turn begins again */
     const short = t.trim().split(/\s+/).length <= 4;       // live voice: the page's own word list sleeps, so the two real buttons are heard here
     if (short && /\b(next|skip)\b/i.test(t)) { st.skip = true; return; } if (short && /\b(again|one more|once more)\b/i.test(t)) { st.again = true; return; } ask(); };
+  X.on('live.sit', () => { S.stay = S.sit = true; st.desk = true; note('sits'); });   /* [n19] he cannot stand: chest, shoulders, head, no word about knees */
   const part = () => X.part.n;
   const wish = () => { if (!S.want || part() !== 'done' || $('go').hidden) return; const e = document.querySelector('#go ' + S.want); S.want = ''; if (e && !e.disabled) e.click(); };
   X.on('heard', d => { if (d && d.final) words(d.text, S.live); });
@@ -215,7 +216,7 @@ body.uscript #ucin{display:none!important}#uword{position:fixed;left:calc(var(--
   let G = null;   /* the add-ons load after the game: looked up when the game begins */ const wide = () => innerWidth > innerHeight; let told0 = false;
   const T3 = () => ({ line: (n, until) => line(n, { until }), clear() { S.chat = 0; st.skip = st.again = false; } });
   /* before anything that needs his body. Mid-lesson: the sign of his turn goes away while the card stands, and comes back */
-  function* placed(mid) { const w = S.turn, t = sign.textContent; let off = false; const r = yield* G.place({ ...T3(), see: () => { const x = seeing(), y = mid && x === 'knees' && here() ? 'ok' : x; if (!off && G.S.step === 'place') { off = true; turn(''); } return y; }, stay() { S.stay = true; st.desk = true; note('stay'); }, blind() { st.blind = true; note('blind'); }, skip: () => mid && st.skip }); if (mid && off && w && r !== 'skip') turn(w, t); if (off) S.chat = 0; return r; }
+  function* placed(mid) { const w = S.turn, t = sign.textContent; let off = false; const r = yield* G.place({ ...T3(), see: () => { if (S.sit) return 'desk'; const x = seeing(), y = mid && x === 'knees' && here() ? 'ok' : x; if (!off && G.S.step === 'place') { off = true; turn(''); } return y; }, stay() { S.stay = true; st.desk = true; note('stay'); }, blind() { st.blind = true; note('blind'); }, skip: () => mid && st.skip }); if (mid && off && w && r !== 'skip') turn(w, t); if (off) S.chat = 0; return r; }
   /* a line whose word `mark` lies on a click, with the move drawn from its words. A question of his does not break it (three seconds): the line ends, then she answers */
   function* beatLine(n, mark, o) {
     const tw = twin(n), L = LN()[tw || n], halt = () => st.skip || st.again; if (!L) { red(n); return; }
@@ -266,5 +267,5 @@ body.uscript #ucin{display:none!important}#uword{position:fixed;left:calc(var(--
       X.fire('step', { id: o.id, i, of: STEPS.length }); if (o.do) yield* o.do(o); else yield* lesson({ ...o, line: opening(o.parts[0], o.open) }); }
     yield* finish();
   }
-  return { run, tick: dotsNow, deskOk: () => !X.CFG.start || S.stay || wide(), own: w => !!X.CFG.start && (!S.placed || !st.jam && (w === 'close' || w === 'nobody' || w === 'desk')), reset() { S.want = ''; S.stay = false; S.placed = !G; turn(''); S.wordsAt = null; cnt_.hidden = true; dk = ''; dots.hidden = true; Object.assign(st, { env: null, calm: false, fast: false, asking: '', noDots: false, point: -9 }); S.chat = 0; } };
+  return { run, tick: dotsNow, sits: () => !!S.sit, deskOk: () => !X.CFG.start || S.stay || wide(), own: w => !!X.CFG.start && (!S.placed || !st.jam && (w === 'close' || w === 'nobody' || w === 'desk')), reset() { S.sit = false; S.want = ''; S.stay = false; S.placed = !G; turn(''); S.wordsAt = null; cnt_.hidden = true; dk = ''; dots.hidden = true; Object.assign(st, { env: null, calm: false, fast: false, asking: '', noDots: false, point: -9 }); S.chat = 0; } };
 }

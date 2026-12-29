@@ -7,6 +7,7 @@
    A game gives: play({ id, n, line, again, prep(), mine(k, top), yours(), count(), counted(c), busy(), watch(), enough, waits }).
    Truth: a ring fills only when the game's own judge counted a move. Moves he makes in her turn are never counted, and nothing is said about them.
    Events: turnsign {who, n, k, id} · intent {intent, by, text} · lead {n, how, wait}.   Handle for tests: window.ROUND. */
+import { leaving } from './meaning.js';
 const CSS = `
 #rdim{position:fixed;pointer-events:none;z-index:1;background:#150d2e;opacity:0;transition:opacity .3s}
 #rdim[data-w=me]{left:var(--hx,0);top:var(--hy,50vh);width:var(--hw,100vw);height:var(--hh,50vh);opacity:.6}
@@ -34,10 +35,10 @@ const few = (t, n) => t.trim().split(/\s+/).length <= n;
 export function readWords(text, picking) {
   const t = String(text || '').toLowerCase().replace(/[’`]/g, "'").trim(); if (!/\p{L}/u.test(t)) return '';
   const q = /\?/.test(t) || /^(what|who|whose|where|when|why|how|which|is|are|do|does|can|could|should)\b/.test(t);
-  if (picking) { const s = t.replace(/\b(all ?right|that'?s right|right now|right\?)/g, ' '), L = Math.max(s.lastIndexOf('left'), s.lastIndexOf('this side'), s.lastIndexOf('this one'), s.lastIndexOf('שמאל')), R = Math.max(s.lastIndexOf('right'), s.lastIndexOf('that side'), s.lastIndexOf('that one'), s.lastIndexOf('ימין')); if (L !== R) return L > R ? 'left' : 'right'; }
+  if (picking) { const nt = /\bnot (?:the |my )?(left|right)\b/.exec(t), s0 = t.replace(/\bnot (?:the |my )?(?:left|right)\b/g, ' '); if (nt && !/\b(left|right)\b/.test(s0)) return nt[1] === 'left' ? 'right' : 'left'; const s = s0.replace(/\b(all ?right|that'?s right|right now|right\?)/g, ' '), L = Math.max(s.lastIndexOf('left'), s.lastIndexOf('this side'), s.lastIndexOf('this one'), s.lastIndexOf('שמאל')), R = Math.max(s.lastIndexOf('right'), s.lastIndexOf('that side'), s.lastIndexOf('that one'), s.lastIndexOf('ימין')); if (L !== R) return L > R ? 'left' : 'right'; }
   if (/\bwho('s|s| is|se)?\b.*\b(turn|start|starts|first|goes|go|last)\b|\b(you|me|i) start\b.*\b(or|you|me|i)\b|\bis it (my|your) turn|\b(my|your) turn\s*\?|תור מי|מי מתחיל/.test(t)) return 'whose';
   if (/\b(can'?t|cannot|can not|don'?t|do not|not) see (you|your|nova|anything|it)\b|\bwhere are you\b|לא רואה/.test(t)) return 'see';
-  if (/\bdon'?t stop\b/.test(t)) return ''; if (few(t, 7) && /\b(stop|i'?m tired|so tired|enough|quit|no more|bye|goodbye)\b|עייף|עייפה|מספיק|להפסיק/.test(t)) return 'tired';
+  if (/\bdon'?t stop\b/.test(t)) return ''; if (leaving(t)) return 'tired';   /* [n19] */
   if (/\b(slow|slower|slowly|slow down|too fast)\b|לאט|מהר מדי/.test(t)) return 'slow';
   if (/\b(again|repeat|one more time|once more)\b|שוב|עוד פעם/.test(t)) return 'again';
   if (!q && few(t, 5) && /\b(skip|next|pass)\b|הבא|דלג/.test(t)) return 'skip';

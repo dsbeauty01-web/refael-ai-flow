@@ -151,7 +151,7 @@ export function makeUpPulse(X) {
     /* sitting close (a laptop): the hips are out of the picture. After 2 s of a sure head and shoulders she plays with the top half only:
        the hips become a slow, flat line (the chair), so knees and hips can never count, and chest, shoulders and head are judged as always. */
     const hipIn = ok(23) && ok(24) && k[23].y < 1.02 && k[24].y < 1.02, top = ok(0) && ok(11) && ok(12) && k[11].y < .97 && k[12].y < .97;
-    if (hipIn) { hipT = X.clock; if (st.desk && X.clock - deskT > 1.5) { st.desk = false; shRef = null; } } else deskT = X.clock;
+    if (hipIn) { hipT = X.clock; if (st.desk && X.clock - deskT > 1.5 && !(SCR && scr.sits())) { st.desk = false; shRef = null; } } else deskT = X.clock;
     if (!hipIn && top && W.desk !== false && (!SCR || scr.deskOk()) && X.clock - hipT > 2 && !st.desk) { st.desk = true; shRef = null; note('desk');
       /* [n9 robots, 28 Dec] desk play can begin in the MIDDLE of a legs step (the player sat down, or was found late). Proven by the robot at a laptop: she said "I can see your top half..."
          and then kept teaching the knees for 38 more seconds. The running round ends now, like NEXT, without a word cut and without praise; practice() leaves the step. */
@@ -516,7 +516,7 @@ export function makeUpPulse(X) {
   const el = (tag, id, hidden = true) => { const e = document.createElement(tag); e.id = id; e.hidden = hidden; document.body.append(e); return e; };
   const ui = el('div', 'uui');
   [['AGAIN', '', 'M12 5V1L6 6l6 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z', 'again'], ['NEXT', 'n', 'M4 4l10 8L4 20zM16 4h4v16h-4z', 'skip']].forEach(([t, c, d, k]) => {
-    const b = document.createElement('button'); b.className = c; b.onclick = () => { st[k] = true; X.shh(); };   /* [fix lane] a button ends the line that is sounding (short fade): fast presses never stack lines */
+    const b = document.createElement('button'); b.className = c; b.onclick = () => { X.fire('tap', { k }); st[k] = true; X.shh(); };   /* [fix lane] a button ends the line that is sounding (short fade): fast presses never stack lines */
     b.innerHTML = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${d}"/></svg>${t}`; ui.append(b);
   });
   const ct = el('div', 'uct', false); ct.setAttribute('aria-hidden', 'true');

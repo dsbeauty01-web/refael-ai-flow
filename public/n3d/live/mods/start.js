@@ -66,6 +66,7 @@ export async function make(API) {
   const store = (b, k) => { try { const o = JSON.parse(b.getItem(k)); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } };
   const door = () => store(sessionStorage, DOORK), kept = () => store(localStorage, MEM);
   const keep = n => { try { sessionStorage.setItem(DOORK, JSON.stringify({ ...door(), name: n, skip: !n })); } catch (e) { } if (n) try { const m = kept(); localStorage.setItem(MEM, JSON.stringify(m.v === 1 ? { ...m, name: n } : { v: 1, name: n, visits: 0, lastGame: '', favouriteMove: '', best: [] })); } catch (e) { } };
+  S.keep = keep;
   const CAME = !!(window.DOOR && window.DOOR.mem && window.DOOR.mem.at && Date.now() - window.DOOR.mem.at < 30000);   /* straight from the door: she has said hello there a moment ago */
   const brain = () => window.__brain && !window.__brain.off ? window.__brain : null;
 

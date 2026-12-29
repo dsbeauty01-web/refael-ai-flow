@@ -16,7 +16,7 @@ const DEF = { hi: 'n_hi', hi2: 'n_hi2', meet: 'n_meet', known: 'n_back', none: '
   most: 45,           /* [CLI-FILL] s at the name question at most, whatever happens */
   grace: .9,          /* [CLI-FILL] s his body may be missing before she says anything: a blink of the tracker is not a sign */
   offer: 15,          /* s before "Stay here" is offered (owner) */
-  again: 13,          /* [CLI-FILL] s after the offer she says "Put the phone down" once more, then she waits quietly */
+  again: 13,          /* [CLI-FILL] s after the offer she says "Put the phone down" once more; the offer once more after that, then she waits quietly */
   nobody: 60, close: 120 };   /* [CLI-FILL] s with nobody in the picture / with somebody who neither steps back nor chooses: she goes on as a dance-along, nothing judged, nothing praised */
 const NO = /^(?:no|nope|no name|no thanks|no thank you|skip|i don'?t want to|not telling|secret)\b|^לא\b/i;
 const NOT_NAME = new Set('nova yes yeah yep no nope hi hello hey ok okay um uh hmm what who why how where when me my name is im i the it you a an and so well ready go start play stop wait again next can hear this that here please thanks good fine nothing today dance up let lets'.split(' '));
@@ -87,6 +87,7 @@ export async function make(API) {
     return r0(t, by); }; };
   on('pick', d => { if (d && d.game === 'stay' && S.offer) { S.stay = true; note('stay', 'words'); } });
   on('heard', d => { if (!d) return; S.act = API.clock; if (d.final && S.live && S.offer && /\b(stay|here|close)\b/i.test(d.text || '')) { S.stay = true; note('stay', 'words'); } });
+  on('heard', d => { if (d && d.final && S.live && S.step === 'name' && !S.got && NO.test(String(d.text || '').trim())) S.got = { name: '', by: 'skip' }; });   /* live: he said no. She answers that herself, the page goes on */
   on('voice', d => { S.live = !!(d && d.on); });
   const told = []; on('told', d => { if (d && d.text) told.push([API.clock, d.text]); if (told.length > 12) told.shift(); });
   const plain = function* (n) { const d = API.say(n); yield d + .1; };
@@ -138,6 +139,7 @@ export async function make(API) {
       const t = c() - shown; if (n === 0) { n = 1; yield* say(dk && API.LINES[C.dark] ? C.dark : C.down); continue; }
       if (n === 1 && t > C.offer) { n = 2; S.offer = true; cB.hidden = false; note('offer'); yield* say(C.stay); continue; }
       if (n === 2 && t > C.offer + C.again) { n = 3; yield* say(C.down); continue; }
+      if (n === 3 && t > C.offer + C.again + 28) { n = 4; yield* say(C.stay); continue; }
       if (c() - seenT > C.nobody || t > C.close) { if (o.blind) o.blind(); res = 'along'; break; }
       yield .05;
     }

@@ -64,7 +64,7 @@ body.uscript #ucin{display:none!important}#uword{position:fixed;left:calc(var(--
 
   /* ---------- her lines, with the moves in them ---------- */
   /* [n18] a line of the page in HER live voice (l_*, made once with the same voice): said by the page itself, so its words can lie on a click. She is told what "she" has just said */
-  function liveFile(l) { const L = LN()[l], b = window.__brain; if (b && b.hold) b.hold(L.d, L.t); X.snd(l, 1.05); X.setMouth(L.m, L.d); return L.d; }
+  function liveFile(l) { const L = LN()[l], b = window.__brain; if (b && b.hold) b.hold(L.d, L.t); X.snd(l, 1); X.setMouth(L.m, L.d); return L.d; }
   const twin = n => S.live && has('l_' + n.slice(2)) ? 'l_' + n.slice(2) : '';
   function* line(n, o = {}) {
     const tw = twin(n); if (tw) { const t = X.clock; while (X.talking && X.clock - t < 5 && !stop()) yield .03; if (stop()) return; const t0 = X.clock, L = LN()[tw]; liveFile(tw); if (o.move) st.env = { t0, f: o.move(L.k || {}, L.d) }; while (X.clock < t0 + Math.max(L.d, o.hold || 0) && !stop() && !(o.until && o.until())) yield .03; if (!stop()) yield o.pad ?? .12; return; }

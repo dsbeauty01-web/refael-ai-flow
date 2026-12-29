@@ -42,22 +42,23 @@ body.uscript #ucin{display:none!important}#uword{position:fixed;left:calc(var(--
   function turn(who, words) { S.turn = who; document.body.classList.toggle('uyou', who === 'you'); document.body.classList.toggle('ume', who === 'me'); uher.hidden = who !== 'me'; sign.hidden = !who; sign.dataset.w = who;
     const t = words || { me: 'WATCH NOVA', you: 'YOUR TURN', both: 'TOGETHER' }[who] || ''; sign.innerHTML = who === 'me' ? UPA : ''; sign.append(t); if (who) X.fire('turn', { who }); }
   function wordNow() { const w = S.wordsAt; if (!w) return; const x = beatNow() - w.b, i = Math.floor(x + .02); if (i >= w.n) { S.wordsAt = null; cnt_.hidden = true; return; } if (i >= 0 && i !== w.i) { w.i = i; cnt_.textContent = 'UP!'; cnt_.hidden = false; snd('win', .16); } if (i >= 0) cnt_.style.transform = `translateX(-50%) scale(${(1 + .35 * Math.exp(-(x - i) * 9)).toFixed(3)})`; }
-  let dk = ''; function dotsNow() { wordNow(); if (S.pop && X.clock - S.pop > 1.5) { S.pop = 0; sign.classList.remove('pop'); if (sign.lastChild && sign.lastChild.textContent === 'JOIN IN!') sign.lastChild.textContent = S.was; } const t = st.task, n = t && t.mode !== 'jam' && !st.noDots ? st.need : 0, pop = n && X.clock - st.flash < .22, k = n + '/' + st.n + pop; if (k === dk) return; dk = k; dots.hidden = !n; if (!n) return; dots.dataset.n = n;
+  let dk = ''; function dotsNow() { wordNow(); wish(); if (S.pop && X.clock - S.pop > 1.5) { S.pop = 0; sign.classList.remove('pop'); if (sign.lastChild && sign.lastChild.textContent === 'JOIN IN!') sign.lastChild.textContent = S.was; } const t = st.task, n = t && t.mode !== 'jam' && !st.noDots ? st.need : 0, pop = n && X.clock - st.flash < .22, k = n + '/' + st.n + pop; if (k === dk) return; dk = k; dots.hidden = !n; if (!n) return; dots.dataset.n = n;
     if (dots.children.length !== n) { dots.innerHTML = ''; for (let i = 1; i <= n; i++) { const e = document.createElement('i'); e.textContent = i; dots.append(e); } } [...dots.children].forEach((e, i) => e.className = i < st.n ? pop && i === st.n - 1 ? 'on pop' : 'on' : ''); }
 
   /* ---------- what he says, types or taps ---------- */
   X.on('voice', d => { S.live = !!(d && d.on); S.noLive = !S.live; });
   const words = (text, live) => { const t = String(text || ''); if (!t.trim()) return;
     if (st.asking === 'pick') { const w = PARTS.filter(p => WORD[p].test(t)); if (w.length) { st.picks = [...new Set([...st.picks, ...w])].slice(0, 2); S.chat = 0; return; } }
-    if (part() === 'done') { if (/\b(new|other|another|different|games?)\b/i.test(t)) return tap('dhome', 'dback'); if (/\b(again|yes|yeah|one more|once more)\b/i.test(t)) return tap('cam'); }
+    if (part() === 'done' || part() === 'ask') { if (/\b(new|other|another|different|games)\b/i.test(t)) S.want = '.dgo'; else if (/\b(again|yes|yeah|one more|once more)\b/i.test(t)) S.want = '#cam'; return; }   /* "Again, or a new game?": his word is the button */
     if (!live) { if (st.asking !== 'pick' && S.turn && S.turn !== 'both' && (/\?/.test(t) || /^(what|who|whose|how|why|when|where|which|is|are|am|can|do|does|should)\b/i.test(t.trim()))) S.chat = X.clock; return; }   /* a spoken question: the free hearing layer answers it, then this turn begins again */
     const short = t.trim().split(/\s+/).length <= 4;       // live voice: the page's own word list sleeps, so the two real buttons are heard here
     if (short && /\b(next|skip)\b/i.test(t)) { st.skip = true; return; } if (short && /\b(again|one more|once more)\b/i.test(t)) { st.again = true; return; } S.chat = X.clock; };
-  const part = () => X.part.n, tap = (...ids) => { for (const i of ids) { const e = $(i); if (e && !e.hidden) { e.click(); return; } } };
+  const part = () => X.part.n;
+  const wish = () => { if (!S.want || part() !== 'done' || $('go').hidden) return; const e = document.querySelector('#go ' + S.want); S.want = ''; if (e && !e.disabled) e.click(); };
   X.on('heard', d => { if (d && d.final) words(d.text, S.live); });
   X.on('chat', d => { if (!d) return; if (d.by === 'typed') words(d.text, false); if (/^(again|skip|back|tired)$/.test(d.intent)) return; if (st.asking !== 'pick' || !S.chat) S.chat = st.asking === 'pick' ? 0 : X.clock; });
   /* "knees and chest" said to the free hearing layer while she asks: it is an answer, not a sentence she did not get */
-  let wrapped = false; const wrap = () => { const C = window.CHAT; if (wrapped || !C || !C.read) return; wrapped = true; const r0 = C.read; C.read = (t, by) => { if (st.asking === 'pick') { const w = PARTS.filter(p => WORD[p].test(t)); if (w.length) return { pick: 'parts', label: w.map(p => NAME[p]).join(' + ') }; } if (part() === 'done' && /\b(new|other|another|different|games?|again)\b/i.test(t)) return { pick: 'end', label: 'OK' }; return r0(t, by); }; };
+  let wrapped = false; const wrap = () => { const C = window.CHAT; if (wrapped || !C || !C.read) return; wrapped = true; const r0 = C.read; C.read = (t, by) => { if (st.asking === 'pick') { const w = PARTS.filter(p => WORD[p].test(t)); if (w.length) return { pick: 'parts', label: w.map(p => NAME[p]).join(' + ') }; } if ((part() === 'done' || part() === 'ask') && /\b(new|other|another|different|games?|again)\b/i.test(t)) return { pick: 'end', label: 'OK' }; return r0(t, by); }; };
   const stop = () => st.skip || st.again || S.chat > 0;
   /* he asked something: she answers (the chat or her live voice), then the turn begins again */
   function* answer() { st.task = null; st.env = null; demo(null); note('asked'); const t0 = X.clock, lim = S.live ? 4.5 : 1.4; let talked = false; while (X.clock - t0 < (talked ? 9 : lim) && !st.skip) { if (X.talking) talked = true; else if (talked) break; yield .05; } S.chat = 0; if (talked) yield .3; }
@@ -214,5 +215,5 @@ body.uscript #ucin{display:none!important}#uword{position:fixed;left:calc(var(--
       X.fire('step', { id: o.id, i, of: STEPS.length }); if (o.do) yield* o.do(o); else yield* lesson({ ...o, line: opening(o.parts[0], o.open) }); }
     yield* finish();
   }
-  return { run, tick: dotsNow, reset() { turn(''); S.wordsAt = null; cnt_.hidden = true; dk = ''; dots.hidden = true; Object.assign(st, { env: null, calm: false, fast: false, asking: '', noDots: false, point: -9 }); S.chat = 0; } };
+  return { run, tick: dotsNow, reset() { S.want = ''; turn(''); S.wordsAt = null; cnt_.hidden = true; dk = ''; dots.hidden = true; Object.assign(st, { env: null, calm: false, fast: false, asking: '', noDots: false, point: -9 }); S.chat = 0; } };
 }

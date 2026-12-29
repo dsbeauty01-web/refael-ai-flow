@@ -213,3 +213,12 @@ A game may hand out `leads: true`, `read(text)` and `act(intent, by, text)` (see
 - `API.voice` (only there when the brain is on the page): `live` · `talking` · `lead(text, {soft})` -> `{ how: 'said' | 'cut off' | 'late' | 'no answer' | 'dropped' }` · `drop(h)` · `cut(why)` · `note(text)` · `rec(play, text)` = a recorded line inside a live talk.
 - Events: `turnsign {who, n, k, id}` · `intent {intent, by, text}` · `lead {n, how, wait}` · `side {side, by}`.
 Games without `leads` behave exactly as before.
+
+## live.js: somebody is there (lane n19, 29 Dec 2026)
+Method and numbers: `.claude/skills/live/SKILL.md`. On in t-up, t-wave, t-freeze, t-energy: `"mods": [..., "chat", "listen", ("start",) "live", "log", "brain"]`, page key `"live"`:
+`{ "game": "up|wave|freeze|energy", "about": line or list (what she says to "what do we do?"; the next one at the next time), "count": [lines that count a move], "turn": line for "your turn" after a talk, "up": true (answers that are only true in the Up Groove) }` and any number of `DEF`.
+- Engine: `API.hold()` stops the show and the game (their clock stands, music too), `API.release(keep, jump)` lets them go on. A game and the add-ons freeze, energy, start read `API.clock` as the game's own clock; every other add-on reads the real one. Do not compare the two.
+- `live/meaning.js`: what he means, pure functions, used by chat.js and round.js too (`leaving()`: only a clear short wish ends a visit). A new sentence goes into `tools/n3d/talk/meaning.mjs` first.
+- Her answers: `live/voice-live/`, words in `tools/n3d/talk/lines.py`, made by `voice.py` ($0).
+- Events: `live {k}` (hold, answer, again, goes on, invite, false alarm, too long ...), `hold {on}`, `tap {k}` (a game button), `live.sit`. Numbers of a visit: `LIVE.report()`.
+- The microphone of the browser's speech service opens by itself only after the grown-up note that names it (`voice {ears: 'told'}`).

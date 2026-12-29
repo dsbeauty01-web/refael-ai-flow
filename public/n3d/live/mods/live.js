@@ -71,7 +71,7 @@ export async function make(API) {
   function take() { const h = API.hold(); S.over = h.line && !isOwn(h.line) && h.line.left > .18 ? h.line : null; S.pose = h.f; if (cur) cur.stop = +(c() - cur.t).toFixed(2); S.talks++; lg('hold', { over: cur && cur.line, stop: cur && cur.stop, left: S.over ? +S.over.left.toFixed(1) : 0 }); if (S.live && B_()) B_().cutFile(); API.go(API.mover('idle'), .3); API.smile = .85; to('floor'); }
 
   /* ---------- 4 answer (recorded voice) ---------- */
-  S.expects = t => !!(S.kind && S.st && (yesNo(t) || /\b(yes|yeah|no|nope|ok|okay|ready|not)\b/i.test(t)));   /* listen.js asks this before it throws a phrase away as her echo: while she waits for a yes or a no, a yes or a no is his */
+  S.expects = t => !!(!(c() - lineEnd < 1.2 && norm(t).split(/\W+/).filter(Boolean).every(w => lineW.includes(w))) && S.kind && S.st && (yesNo(t) || /\b(yes|yeah|no|nope|ok|okay|ready|not)\b/i.test(t)));   /* listen.js asks this before it throws a phrase away as her echo: while she waits for a yes or a no, a yes or a no is his */
   S.partial = (x, over) => { if (S.live || !API.started) return false; const t = x.trim(), w = t.split(/\s+/).length, st = START().step; if (!t || FOLLOW.test(t)) return over; const urgent = NOW.test(t); if (over && !urgent && w < 2) return false; if (st === 'name' && (!over || CH() && CH().read(t, 'voice').name)) return false; return hear(over, urgent, t); };
   const say = (k, kind = '', act = '') => { S.ans = k; S.kind = kind; S.act = act; if (S.st === 'yield') plan.then = true; else to('think'); return { key: k, text: text(k) }; };
   const leave = () => { out(); const W = CH(); W.input('tired', '', 'voice', { intent: 'tired' }); return { key: 'leave', text: W.said || '' }; };
@@ -82,7 +82,7 @@ export async function make(API) {
     if (/^(rush|help)/.test(k)) { if (y === 'yes' || /\b(back|here|ready|go)\b/i.test(t) && !/\bnot\b/i.test(t)) return say('v_on'); if (leaving(t)) return leave(); if (FOLLOW.test(t)) return { key: 'follows', text: '' }; return null; }
     if (y === 'yes') return say('v_on'); if (y === 'no') return leave(); if (/\b(stop|no|done|tired|enough)\b/i.test(t) && k !== 'sure') return say('v_sure', 'sure'); return null; }
   const myName = () => (START().name || (() => { try { return (JSON.parse(sessionStorage.getItem('nova.door.v1')) || {}).name || (JSON.parse(localStorage.getItem('nova.brain.v1')) || {}).name || ''; } catch (e) { return ''; } })());
-  const ctx = () => ({ up: O.up, game: O.game, lifts: S.lifts, name: myName(), pick: API.part.n === 'pick' });
+  const ctx = () => ({ up: O.up, game: O.game, lifts: S.lifts || S.turn === 'you', name: myName(), pick: API.part.n === 'pick' });
   const ABOUT = [].concat(O.about), KEEP = { again: 'v_once', slow: 'v_slower' };
   /* gives { key, text } when the talk is hers, null = a command, a name or a pick: the page's own road */
   S.final = (x, o = {}) => { const W = CH(), t = String(x || '').trim(); if (S.live || !API.started || /^(done|wait)$/.test(API.part.n) || !t || !W) return null; lastHeard = run.him = c(); const st = START().step;
@@ -92,7 +92,7 @@ export async function make(API) {
     if (st === 'name') { if (!m.strong && (r.name || r.skip || !m.list.length || m.list[0].k === 'v_ready')) { drop(); return null; } }
     if (m.cmd === 'back') { drop(); W.input('back', t, 'voice', { intent: 'back' }); return { key: 'back', text: W.said || '' }; }
     /* a real command: next, again, slower, left, right, whose turn. A sentence that turns it around ("I don't want the next one") is none */
-    const g = r.intent || '', game = !!(API.game && API.game.leads !== undefined || window.ROUND && ROUND.on), cmd = !m.strong && (r.pick || r.name || r.skip || /^(back|whose|see)$/.test(g) && !no || /^(again|skip|slow|ready)$/.test(g) && n <= 7 && !no && !/^(what|who|why|how)\b/i.test(t) || /^(left|right)$/.test(g) && !m.list.some(q => /v_(right|soon)/.test(q.k)));
+    const g = r.intent || '', game = !!(API.game && API.game.leads !== undefined || window.ROUND && ROUND.on), cmd = !m.strong && (r.pick || r.name || r.skip || (/^(whose|see)$/.test(g) || g === 'back' && (n < 3 || /\b(games?|menu|home)\b|משחק|תפריט|חזרה/i.test(t) && n < 7)) && !no || /^(again|skip|slow|ready)$/.test(g) && n <= 7 && !no && !/^(what|who|why|how)\b/i.test(t) || /^(left|right)$/.test(g) && !m.list.some(q => /v_(right|soon)/.test(q.k)));
     if (cmd) { const held = !!API.held, had = !!API.lineNow(); if (g === 'slow' && !(window.ROUND && ROUND.on)) return ask1([{ k: 'k_slow', act: '' }], t, o); drop(); if (KEEP[g] && (held || had) && can()) utter(KEEP[g]); lg('command', { text: t, k: g || r.pick || 'name' }); return null; }
     if (no && /^(again|skip)$/.test(g) && !m.strong) return ask1([{ k: 'v_stay', act: '' }], t, o);
     let L = m.list.slice(0, 2); if (!L.length) { const u = o.weak ? 'v_again' : n < 3 ? 'v_more' : ['v_lost', 'v_more'][nLost++ % 2]; L = [{ k: u, act: u === 'v_lost' ? '' : 'more' }]; }
@@ -118,6 +118,8 @@ export async function make(API) {
     if (bridge && L.pos > .5 && !S.live && c() - bridgeAt > 25) { bridgeAt = c(); S.end = c() + utter(O.bridge[nBridge++ % O.bridge.length]); return to('bridge'); } S.end = c() + (S.live ? .1 : .05); to('bridge'); }
   function again() { const L = S.over, l = L.l, a = S.from, x = { t: l.t, m: l.m.map(q => [q[0] - a, q[1]]).filter((q, i, A) => q[0] >= 0 || (A[i + 1] && A[i + 1][0] > 0)).map(q => [Math.max(0, q[0]), q[1]]), d: l.d - a, buf: API.bufOf(L.n), off: a, file: L.n, by: 'again', show: true }; if (S.pose) API.go(S.pose, .25); lg('again', { n: L.n, from: +a.toFixed(2), at: +L.pos.toFixed(2) }); if (S.live && B_()) B_().file(L.n, x); else API.say(L.n, 2, x); S.end = c() + Math.max(0, L.pos - a); to('again'); if (S.end <= c() + .01) done(L.skip || 0); }
 
+  /* her last words and when they end: "Ready?" coming back from the speaker is not his yes */
+  let lineW = [], lineEnd = -9; on('say', d => { if (d && d.t) { lineW = norm(d.t).split(/\W+/).filter(Boolean); lineEnd = c() + (d.d || 1); } });
   on('turn', d => { S.turn = d && d.who || ''; }); on('turnsign', d => { S.turn = d && d.who || ''; });
   on('start', () => { wipe(); Object.assign(S, { brief: false, cuts: {}, falses: 0, mono: 0, lifts: 0, talks: 0, late: null, unduck: 0 }); S.log.length = 0; run = { a: 0, z: -9, him: -9 }; bridgeAt = invAt = -99; deaf = -9; API.voiceVol = API.musicVol = 1; load(); });
   for (const k of ['pause', 'done', 'camlost']) on(k, () => { if (API.held) API.release(false); wipe(); S.late = null; });

@@ -33,6 +33,18 @@ Order when they disagree: **the person talking > her answer > the lesson > the m
 
 Not held: music on, a freeze, the end screen. There she answers over the music (music at 40 %) and the game runs on; in a freeze and its countdown she waits.
 
+## Meaning before wit (learned the hard way: first version 3 out of 10 from an honest tester)
+Stopping fast is half. If she then says "got it!" to "my dog died", it is worse than a monologue. Decide what he MEANS in this order, and let the first that fits win:
+1. **Body** (hurts, dizzy, can't breathe, fell): "Stop. Are you okay?" and wait. No lesson until he says yes. "No" = "Sit down, and call somebody near you."
+2. **Heart** (somebody died, sad, nobody likes me): "Oh, I'm so sorry. We can dance, or stop. You choose." Wait. Words about ending his life: "Please talk to somebody you trust, right now", and the lesson does not come back by itself.
+3. **He can't stand** (wheelchair): "Do it sitting", and really take the knees out of the lesson.
+4. **Leaving or waiting.** Only a clear short wish ("stop", "I'm tired", "bye") counts, and she asks once: "Shall we go on?". "Please don't stop", "I'm not tired", "when does it stop" are not a goodbye. "My mom is calling" = "Say go when you're ready", and keep that promise.
+5. **He does not understand** (any broken English, "what?"): say it another way, then "Okay?" and wait. Never the same sentence twice.
+6. **Sound**: "your voice is loud" = really make it softer.
+7. Questions about the lesson, then about her, then small talk. Two questions in one breath get two answers.
+8. **Nothing fits: say so.** "Hm, I didn't get that. Say it another way?" Never "got it", never "I hear you" as a cover.
+Every sentence that went wrong goes into the table (`meaning.mjs`) before it is fixed.
+
 ## When he complains about her
 "You talk too much", "just start", "I know this", "I'm a dancer" = the talking part is over. One line ("You're right, less talking. Let's move!") and straight to the first thing HE does. Never explain why she explained.
 "Stop" = she stops and asks "Shall we go on?". Yes = on. No = back to the games. 8 s of nothing = on.

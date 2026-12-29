@@ -155,7 +155,7 @@ export async function make(API) {
     if (by !== 'voice') line('You', text); /* a spoken line is already in the box (event heard) */ fire('chat', { intent, text, by }); W.log.push([+API.clock.toFixed(2), by, intent || text]);
     if (W.mode === 'live' && GA() && intent && intent !== 'hi' && intent !== 'back') { GA().act(intent, by); return; }
     if (W.mode === 'live') { if (by === 'button' && (intent === 'again' || intent === 'skip' || intent === 'back' || intent === 'tired')) { if (intent === 'again' || intent === 'skip') { const b = gameBtn(intent === 'skip'); if (b) b.click(); } else leaveAt = API.clock + 4; } return; }   /* live: her brain answers; only the real controls still act */
-    if (by === 'typed' || by === 'voice') { if (by === 'typed' && window.LIVE && LIVE.on && LIVE.final(text, { by })) return;   /* [n19] a typed line is talk too */ const r = pre || read(text, by);   /* [listen lane] spoken words (the listen add-on) take the same road as typed words */
+    if (by === 'typed' || by === 'voice') { if (by === 'typed' && window.LIVE && LIVE.on) { const a = LIVE.final(text, { by }); if (a) { if (a.text && a.key !== 'leave' && a.key !== 'back') line('Nova', a.text); return; } }   /* [n19] a typed line is talk too */ const r = pre || read(text, by);   /* [listen lane] spoken words (the listen add-on) take the same road as typed words */
       if (r.pick) { fire('pick', { game: r.pick, by }); return; }
       if (r.name) { fire('name', { name: r.name, by }); return; }
       if (r.skip) { fire('name', { name: '', by: 'skip' }); return; }

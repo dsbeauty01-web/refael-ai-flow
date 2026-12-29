@@ -67,7 +67,10 @@ export function makeRound(X, C = {}) {
   const T_ = n => X.LINES[n] ? X.LINES[n].t : '';
   function* rest(d, cut = stop) { const t = X.clock; while (X.clock - t < d) { if (cut()) return false; yield .03; } return true; } R.rest = rest;
   R.tell = function* (names, o = {}) { const L = [].concat(names).filter(n => X.LINES[n]), cut = o.cut || stop; if (!L.length || cut()) return; const rec = { n: L.join('+'), at: +X.clock.toFixed(1), how: '' }, t0 = X.clock; R.leads.push(rec);
-    const v = V(); if (v) { const h = v.lead(L.map(T_).join(' '), o); while (!h.how && X.voice.live) { if (cut()) { X.voice.drop(h); rec.how = h.started ? 'live, cut' : 'cut'; return; } if (h.started && rec.wait == null) { rec.wait = +(X.clock - t0).toFixed(1); } yield .04; } if (h.how === 'said') { rec.how = 'live'; X.fire('lead', { n: rec.n, how: rec.how, wait: rec.wait }); return; } X.voice.drop(h); rec.why = h.why || 'no connection'; }
+    const v = V(); let again = 0; while (v && X.voice.live) { const h = v.lead(L.map(T_).join(' '), o); while (!h.how && X.voice.live) { if (cut()) { X.voice.drop(h); rec.how = h.started ? 'live, cut' : 'cut'; return; } if (h.started && rec.wait == null) { rec.wait = +(X.clock - t0).toFixed(1); } yield .04; } if (h.how === 'said') { rec.how = 'live'; X.fire('lead', { n: rec.n, how: rec.how, wait: rec.wait }); return; }
+      /* he spoke over it: his words first, her answer, and then the line once more when he had not heard most of it */
+      if (h.how === 'cut off') { rec.how = 'live, he spoke'; const t1 = X.clock; while (X.voice.live && X.clock - t1 < 3.5 && !R.asking && !cut()) yield .04; if (cut()) return; if (R.asking) yield* R.answer(); if (cut() || h.part > .7 || again++) return; continue; }
+      X.voice.drop(h); rec.why = h.why || 'no connection'; break; }
     rec.how = v ? 'recorded in live' : 'recorded'; X.fire('lead', { n: rec.n, how: rec.how }); for (const n of L) { const d = X.voice && X.voice.rec ? X.voice.rec(() => R.say(n), T_(n)) : R.say(n); if (!(yield* rest(d + .08, cut))) { X.shh(); if (X.voice && X.voice.recEnd) X.voice.recEnd(); return; } } };
   /* a small word in between (a nudge): never waited for */
   R.hint = n => { if (!n) return; const v = V(); v ? v.lead(T_(n), { soft: 1 }) : R.say(n, 0); };
@@ -83,7 +86,7 @@ export function makeRound(X, C = {}) {
     if (v && (spoken || ASKING[intent])) R.asking = { t: c, lines: v.lines, kind: intent };        /* she answers him first; the round waits for that */
     if (intent === 'left' || intent === 'right') { R.pick(intent === 'right' ? 1 : 0); return true; }
     if (intent === 'slow') R.slow = Math.min(O.slowMax, R.slow * O.slowBy);
-    if (intent === 'skip') R.skip = true; else if (intent === 'ready') R.ready = true; else if (intent === 'tired') { if (R.leave) R.leave(!!v); } else { R.restart = intent; }
+    if (intent === 'skip') R.skip = true; else if (intent === 'ready') R.ready = true; else if (intent === 'tired') { if (R.leave) R.leave(!!v); } else if (!R.pick) R.restart = intent;
     if (R.onAct) R.onAct(intent); return true; };
   R.read = text => { const i = R.on ? readWords(text, !!R.pick) : ''; return i && i !== 'ask' ? { intent: i, label: LABEL[i] || '' } : null; };
   /* live voice: his words come from the service; the page reads them itself */
@@ -107,15 +110,15 @@ export function makeRound(X, C = {}) {
       if (o.rest) o.rest(); if (R.skip) break; if (R.restart) { R.was = 'me'; continue; }
       /* 3. YOUR TURN */
       R.ready = false; yield* rest(.25); R.sign('you', o.n, 0); X.snd('win', .3); o.yours(pass); if (V()) V().note(`Now it is the CHILD's turn: the ${o.what || o.id}${o.n > 1 ? ', ' + o.n + ' times' : ', one time'}. You watch.`); else { const L = pass ? ['r_youC', 'u_alone3', 'r_youB'] : o.n === 3 ? ['r_you'] : ['r_youC', 'r_youB'], n = L.filter(n => X.LINES[n]).sort((a, b) => (R.told[a] || 0) - (R.told[b] || 0) || (a === R.lastY) - (b === R.lastY))[0]; if (n && (R.told[n] || 0) < 3) { R.lastY = n; R.say(n, 1); } }
-      let end = X.clock, t0 = X.clock, said = false, over = false; c = 0; const lim = W_[Math.min(pass, W_.length - 1)];
+      let end = X.clock, t0 = X.clock, tryT = X.clock, said = false, over = false; c = 0; const lim = W_[Math.min(pass, W_.length - 1)];
       while (!R.skip && !R.restart && !over) { const w = o.watch ? yield* o.watch() : ''; if (w === 'restart') { R.restart = 'again'; break; } if (w) end = X.clock;
         const n = Math.min(o.n, o.count()); if (n > c) { c = n; end = X.clock; R.sign('you', o.n, c); if (o.counted) o.counted(c); } if (c >= o.n) { done = true; break; }
         if (o.busy && o.busy() && X.clock - t0 < lim * o.n + O.patience) end = Math.max(end, X.clock - lim + 3.2);       /* never over a try */
         if (R.asking) { const a = R.asking, v = V(); if (!v || v.lines > a.lines && !v.talking || X.clock - a.t > O.answer) R.asking = null; end = X.clock; }   /* he only told her something: his turn goes on */
-        if (!said && X.clock - end > lim * .55 && !X.talking && !(V() && V().talking)) { said = true; R.hint(o.hint ? o.hint(c) : c ? 'w_rush' : 'r_youB'); }
+        if (o.busy && o.busy()) tryT = X.clock; if (!said && X.clock - end > lim * .55 && X.clock - tryT > 3 && !X.talking && !(V() && V().talking)) { said = true; R.hint(o.hint ? o.hint(c) : c ? 'w_rush' : 'r_youB'); }
         if (X.clock - end > lim) over = true; yield .02; }
       best = Math.max(best, c); if (done || R.skip) break; if (R.restart) { R.was = 'you'; continue; }
-      if (c >= (o.enough || 1)) { done = true; break; } if (++pass >= (o.shows || 2)) { moved = true; break; } }
+      if (c >= (typeof o.enough === 'function' ? o.enough() : o.enough || 1)) { done = true; break; } if (++pass >= (o.shows || 2)) { moved = true; break; } }
     const s = R.skip; R.skip = R.ready = false; R.restart = ''; R.sign('', 0, 0); note('end', o.id, done ? 'done' : moved ? 'moveon' : 'next', c); if (o.close) o.close();
     if (!done) R.pend = ['r_next']; return { ok: done, c, best, how: done ? 'done' : moved ? 'moveon' : 'next', skip: s, secs: +(X.clock - T0).toFixed(1), shows: pass + 1 }; };
 

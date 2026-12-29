@@ -115,7 +115,7 @@ const want = n => !ONLY.length || ONLY.some(w => n.includes(w));
   if (want('cannot')) {
     await open('t-up', { none: true }); await run(1); let s = await S();
     check('browser without speech recognition: the button says so kindly, nothing is started, no red banner', !s.can && s.btn === 'none' && /No mic/.test(s.label) && /This browser can't listen\. Use the buttons or type\./.test(s.note) && s.made === 0 && !s.banners.length, `button "${s.label}" · note "${s.note}"`); await still('20-no-recognition');
-    await tap(); await run(.3); s = await S(); const open1 = await p.evaluate('CHAT.open'); await p.evaluate(() => document.querySelector('#cq button[data-i=hi]').click()); await run(.3); const s2 = await S();
+    await until('!__n.api.talking', 10); /* [n17] her hello starts earlier now; the tap opens the box when she is silent, as before */ await tap(); await run(.3); s = await S(); const open1 = await p.evaluate('CHAT.open'); await p.evaluate(() => document.querySelector('#cq button[data-i=hi]').click()); await run(.3); const s2 = await S();
     check('browser without speech recognition: a tap opens the buttons and the typing box, and they work as before', open1 && s2.did.includes('hi') && !s2.banners.length && /can't listen/.test(s.note), `chat open ${open1} · did ${s2.did.join()}`);
     await open('t-up', { mode: 'refuse' }); await run(1); await tap(); await run(.3); s = await S();
     check('microphone refused: a kind line, the button is off again, no red banner, the game goes on', !s.on && s.btn === 'off' && /microphone is blocked.*Use the buttons or type/.test(s.note) && !s.banners.length, `note "${s.note}"`); await still('21-mic-refused'); await run(6); s = await S(); check('microphone refused: no new start by itself', s.starts === 1 && !s.on, `starts ${s.starts}`);
@@ -140,7 +140,7 @@ const want = n => !ONLY.length || ONLY.some(w => n.includes(w));
   /* ================= 5. layout of the bubble on every page, half-spoken and final, chat closed and open ================= */
   if (want('layout')) {
     const LONG = 'can you show me that one again please';
-    for (const [c, times] of [['home', ['askName', 'askGame']], ['t-up', [20, 132]], ['t-wave', [16, 112]], ['t-freeze', [12, 52]], ['t-energy', [9]]]) { await open(c); await run(.5); await tap(); let t = .6;
+    for (const [c, times] of [['home', ['askName', 'askGame']], ['t-up', [20, 108]], ['t-wave', [16, 112]], ['t-freeze', [12, 52]], ['t-energy', [9]]]) { await open(c); await run(.5); await tap(); let t = .6;
       for (const at of times) { if (typeof at === 'string') { await until(`DOOR.step === "${at}"`, 40); await quiet(); } else { await run(at - t); t = at; if (await p.evaluate('__n.api.talking')) { await until('!__n.api.talking', 10); await run(.6); t = -1; } }
         if (t < 0) t = await p.evaluate('QA.t');
         await interim('can you show'); await run(.1); await layout(`${c} at ${at}, half a phrase`); if (c !== 'home' || at === 'askGame') await still(`30-${c}-${at}-half`);

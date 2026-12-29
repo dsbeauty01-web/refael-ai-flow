@@ -10,8 +10,9 @@
    The phone's screen stays on while the game runs (he stands two metres away and touches nothing).
    Kept: the first name only, only on this phone (the same place the live voice keeps it, "Forget me on this device" takes it away). Nothing is sent. Debug: window.START. */
 const DOORK = 'nova.door.v1', MEM = 'nova.brain.v1', GOLD = '#ffd23f';
-const DEF = { hi: 'n_hi', hi2: 'n_hi2', meet: 'n_meet', known: 'n_back', none: 'n_ok', today: '', down: 'n_down', there: 'n_there', stay: 'n_stay', dark: 'u_sDark',
+const DEF = { hi: 'n_hi', hi2: 'n_hi2', meet: 'n_meet', known: 'n_back', none: 'n_ok', today: '', down: 'n_down', there: 'n_there', stay: 'n_stay', dark: 'u_sDark', wide: 'u_sClose',
   wait: 8,            /* s of silence at the name question before she goes on without a name (owner) */
+  nudge: 4.5,         /* [CLI-FILL] s of silence after which the name box moves once, with a soft sound: she is waiting for him, nothing is broken */
   type: 25,           /* [CLI-FILL] s after the last letter before a half typed name is given up */
   most: 45,           /* [CLI-FILL] s at the name question at most, whatever happens */
   grace: .9,          /* [CLI-FILL] s his body may be missing before she says anything: a blink of the tracker is not a sign */
@@ -38,6 +39,7 @@ body.st1{--slot:calc(100% - var(--nh,50vh) + 18px)}
 #sname button{border:0;font-family:inherit;font-weight:800;color:#34205f;cursor:pointer}#sok{border-radius:16px;padding:0 18px;font-size:18px;background:${GOLD};min-height:46px}#sok[disabled]{opacity:.55}
 #srow{display:flex;gap:10px;align-items:center;margin-top:8px}#smic{flex:none;display:flex;align-items:center;gap:7px;border-radius:999px;padding:9px 15px 9px 11px;background:#fff;font-size:17px;line-height:1}#smic[data-on="1"]{background:#ff5c8a;color:#fff}#smic[hidden]{display:none}
 #srow small{flex:1;font:600 11.5px/1.25 system-ui,sans-serif;color:#fff;opacity:.92}#sno{flex:none;background:none!important;color:#fff!important;text-decoration:underline;font:600 14px/1 system-ui,sans-serif!important;padding:9px 4px}
+#sname.nudge{animation:stn .5s ease-in-out 2}@keyframes stn{50%{transform:translateX(-50%) scale(1.04)}}@media (prefers-reduced-motion:reduce){#sname.nudge{animation:none}}
 #sname button:focus-visible,#scard button:focus-visible{outline:4px solid #fff}
 #sarr{position:fixed;left:calc(var(--nw,100vw)*.84);top:calc(var(--nh,50vh)*.40);transform:translate(-50%,-50%);width:clamp(46px,14vw,84px);z-index:4;pointer-events:none;color:#c9bdf0}#sarr[data-d=up]{color:${GOLD}}#sarr svg{width:100%;height:auto;display:block;filter:drop-shadow(0 3px 0 #34205f)}
 body.st1 #uturn#uturn[data-w=me],body.st1 #lnote#lnote,body.st1 #usign#usign,body.st1 #lsay#lsay,body.st1 #bmic#bmic{top:auto!important;right:auto;left:calc(var(--nw,100vw)/2)!important;transform:translateX(-50%);bottom:var(--slot)!important}
@@ -103,10 +105,11 @@ export async function make(API) {
     if (S.live) { yield* helloLive(ln, c, mem); S.step = ''; return S.name; }
     if (S.name) { note('known', fromDoor ? 'door' : 'phone'); keep(S.name); API.smile = 1; API.big('Hi ' + S.name + '!', GOLD, fromDoor ? 1.5 : 2.6); API.snd('win', .3); if (fromDoor) yield .9; else yield* ln(C.known); }
     else if (!mem.skip) {
-      S.step = 'name'; S.asks = 1; note('ask', 1); panel(true); yield* ln(C.hi); const t0 = c(); let t = c(); S.act = -9;
+      S.step = 'name'; S.asks = 1; note('ask', 1); panel(true); yield* ln(C.hi); const t0 = c(); let t = c(), nud = false; S.act = -9;
       while (!S.got) {
         mic.dataset.on = window.LISTEN && LISTEN.on ? '1' : '0'; const s = mic.lastChild, w = mic.dataset.on === '1' ? 'Listening' : 'Say it'; if (s.textContent !== w) s.textContent = w;
         if (S.odd) { S.odd = 0; if (S.asks >= 2) break; S.asks = 2; note('ask', 2); yield* ln(C.hi2); t = c(); continue; }          // words that hold no name: once more, never a third time
+        if (!nud && c() - t > C.nudge && document.activeElement !== inp && !(window.LISTEN && LISTEN.hearing)) { nud = true; pan.classList.remove('nudge'); void pan.offsetWidth; pan.classList.add('nudge'); API.snd('win', .12); }
         if (S.act > t) t = S.act; if (API.talking) t = c(); const writing = document.activeElement === inp && inp.value;
         if (c() - t > (writing ? Math.max(C.wait, C.type) : document.activeElement === inp ? C.wait * 1.6 : C.wait) && c() - typed > (writing ? C.type : 0) || c() - t0 > C.most) break;
         yield .05;
@@ -127,20 +130,20 @@ export async function make(API) {
   }
 
   /* ---------- 2. his place. o: see() -> 'ok' | 'desk' | 'along' | 'dark' | anything else = she cannot see enough; stay() = the game may play with the top half; line, clear, skip() ---------- */
-  const TX = { down: 'Put the phone down. Step back until I see your knees.', dark: 'It is too dark to see you. Can you turn on a light?' };
+  const TX = { down: 'Put the phone down. Step back until I see your knees.', dark: 'It is too dark to see you. Can you turn on a light?', wide: 'Move back a little, so I see your head and shoulders.' };   // wide = a laptop: there is no phone to put down
   function* place(o) {
     const line = o.line || plain, clear = o.clear || (() => { }), c = () => API.clock, t0 = c(); let shown = 0, good = 0, bad = 0, n = 0, dark = false, seenT = c(), res = ''; S.offer = S.stay = false;
     const say = function* (k) { if (!k) return; clear(); yield* line(k, () => { const w = o.see(); return S.stay || w === 'ok' || w === 'desk' || w === 'along'; }); };
     for (; ;) {
       const w = o.see(); if (o.skip && o.skip()) { res = 'skip'; break; } if (w === 'along') { res = 'along'; break; }
       if (S.stay) { o.stay(); res = 'desk'; break; }
-      if (w === 'ok' || w === 'desk') { good = good || c(); bad = 0; if (c() - good > (shown ? .5 : .15)) { res = w; break; } yield .04; continue; }
+      if (w === 'ok' || w === 'desk') { good = good || c(); if (c() - good > .3) bad = 0; /* he comes and goes at the edge of the picture: that is not "seen" */ if (c() - good > (shown ? .5 : bad ? .4 : .15)) { res = w; break; } yield .04; continue; }
       good = 0; bad = bad || c(); if (w !== 'nobody' && w !== 'dark') seenT = c();
       if (!shown) { if (c() - bad < C.grace) { yield .04; continue; } shown = c(); S.step = 'place'; note('place', w); }
-      const dk = w === 'dark'; if (dk !== dark || card.hidden) { dark = dk; cP.textContent = dk ? TX.dark : C.downText || TX.down; card.firstElementChild.style.visibility = dk ? 'hidden' : ''; card.hidden = false; }
-      const t = c() - shown; if (n === 0) { n = 1; yield* say(dk && API.LINES[C.dark] ? C.dark : C.down); continue; }
+      const dk = w === 'dark'; const wd = innerWidth > innerHeight; if (dk !== dark || card.hidden) { dark = dk; cP.textContent = dk ? TX.dark : wd ? TX.wide : C.downText || TX.down; card.firstElementChild.style.display = dk || wd ? 'none' : ''; card.style.gridTemplateColumns = dk || wd ? '1fr' : ''; card.hidden = false; }
+      const t = c() - shown; if (n === 0) { n = 1; yield* say(dk && API.LINES[C.dark] ? C.dark : wd && API.LINES[C.wide] ? C.wide : C.down); continue; }
       if (n === 1 && t > C.offer) { n = 2; S.offer = true; cB.hidden = false; note('offer'); yield* say(C.stay); continue; }
-      if (n === 2 && t > C.offer + C.again) { n = 3; yield* say(C.down); continue; }
+      if (n === 2 && t > C.offer + C.again) { n = 3; yield* say(wd && API.LINES[C.wide] ? C.wide : C.down); continue; }
       if (n === 3 && t > C.offer + C.again + 28 && c() - seenT < 3) { n = 4; yield* say(C.stay); continue; }
       if (c() - seenT > C.nobody || t > C.close) { if (o.blind) o.blind(); res = 'along'; break; }
       yield .05;

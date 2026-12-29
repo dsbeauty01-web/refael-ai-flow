@@ -247,7 +247,7 @@ body.uscript #ucin{display:none!important}#uword{position:fixed;left:calc(var(--
     yield* G.hello({ ...T3(), line: (n, until) => line(n, { until, on: (t, k) => { if (n === X.CFG.start.today && !S.g && t > (k.watch || 9) - .55) { S.g = 1; X.shot = shotOf('teach'); go(novaPose, .5); } } }) }); S.g = 0; S.chat = 0; st.skip = st.again = false; X.shot = shotOf('teach'); go(novaPose, .4); P('show'); turn('me');
     X.play(); snd('win', .22); restartBeat(); st.calib = true; const b0 = Math.ceil(beatNow() + .3); demo('all'); while (beatNow() < b0 + 7.55 && !st.skip && !S.chat) yield .03; st.calib = false; calibrate(); X.halt(); restartBeat(); demoOff(); st.click = true; if (S.chat) yield* answer(); st.skip = st.again = false; S.chat = 0;
     yield* beatLine('g_most', 'up', { parts: LEGS, move: DROP, hold: 0, marks: [['drop', 'down'], ['up', 'up']], arrows: [['drop', 'down'], ['up', 'up']] }); st.skip = st.again = false;
-    demoOff(); const r = yield* placed(false); S.placed = true; if (r === 'desk') { if (!S.stay) yield* line('u_sTop'); return; }
+    demoOff(); const r = yield* placed(false); S.placed = true; if (r === 'desk') { if (!S.stay) { yield* line('u_sTop'); st.env = null; demo(['ribs', 'shoulders']); const k = Math.ceil(beatNow()) + 4; while (beatNow() < k - .5 && !st.skip) yield .03; demoOff(); /* four counts to look at, no words */ } return; }
     if (r === 'along') { yield .4; while (X.talking) yield .05; }
     turn('me'); P('show'); if (r !== 'along') yield* beatLine('g_bend', 'up', { parts: LEGS, move: BEND, hold: 0, marks: [['bend', 'bend'], ['up', 'up']], arrows: [['up', 'up']] }); if (st.skip) { st.skip = false; demoOff(); return; }
     yield* tryOne(); demoOff(); S.chat = 0; st.skip = st.again = false;

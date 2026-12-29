@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* [n7, 28 Dec 2026] The $0 proof that she stays LIVE inside the game the live door opens, against the stand-in (mock-el.cjs). No ElevenLabs call.
-   Run:  NODE_PATH=/opt/npm-tools/node_modules MOCK=8232 node tools/n3d/brain/carry.cjs [carry direct leave hidden twice back no miss]
+   Run:  NODE_PATH=/opt/npm-tools/node_modules MOCK=8232 node tools/n3d/brain/carry.cjs [carry direct leave hidden twice back no miss once]
    carry  = home-talk (grown-up yes, name and "wave" by voice) -> t-wave: no second question, ONE new talk, page "game", the name, no greeting, one mouth,
             "Can you hear me?" answered, a [GAME] fact answered, a quick button sent as the player's own words, the game's end closes the talk, log events
    direct = t-wave opened directly, with an old note, with a note for another page: the brain is not there at all
@@ -134,8 +134,16 @@ async function miss() {
   mock.conn.say('This is a line that she says to the end, whatever happens in the room.'); await until('!!__brain.line', 8000); await sleep(400); await ev(() => __kid.speak(700)); const seen = await until('/a bit louder/.test(document.getElementById("bmic").textContent) && !document.getElementById("bmic").hidden', 12000, 'the message'); const gone = await until('document.getElementById("bmic").hidden', 9000, 'gone again');
   check('n13 · a sound over her line that the service did not turn into words: "Say it once more, a bit louder!" on the screen, gone after 4.5 s', seen && gone, ''); await B.close(); await mock.close();
 }
+/* the page starts by itself after the door; a tap while its sounds are still loading must not start the game a second time */
+async function once() {
+  for (const first of ['the page itself', 'the tap']) {
+    const B = await open('t-freeze', { note: { name: 'Maya', game: 'Freeze', page: 'x' } }), { p, ev } = B; await p.route('**/live/fin.mp3', async r => { await sleep(3500); r.continue(); });
+    await p.addInitScript(tap => { sessionStorage.setItem('nova.door.v1', JSON.stringify({ name: 'Maya', src: 'finger', at: Date.now(), door: 'home' })); if (tap) { const iv = setInterval(() => { if (window.ready) { clearInterval(iv); document.getElementById('nocam').click(); } }, 5); } }, first === 'the tap'); await p.reload(); await B.ready(); await ev(() => { window.__st = 0; __n.api.on('start', () => { window.__st++; }); });
+    await sleep(1200); await ev(() => document.getElementById('nocam').click()); await B.until('__n.api.started', 15000); await sleep(4500); const s = await ev(() => ({ starts: __st, auto: DOOR.auto || '', hello: __says.filter(x => x[1] === 'hello2').length, dis: document.getElementById('nocam').disabled }));
+    check('n13 · one start: ' + first + ' first, then a tap while the sounds still load', s.starts === 1 && s.hello <= 1 && !s.dis && (first === 'the tap' ? !s.auto : s.auto === 'finger'), JSON.stringify(s)); await B.close(); }
+}
 (async () => {
-  const srv = await L.serve(PORT); PORT = srv.port; const runs = { carry, direct, leave, hidden, twice, back, no, miss }; let crash = '';
+  const srv = await L.serve(PORT); PORT = srv.port; const runs = { carry, direct, leave, hidden, twice, back, no, miss, once }; let crash = '';
   for (const n of Object.keys(runs)) if (!ONLY.length || ONLY.includes(n)) { console.log('--- ' + n); OPEN.length = 0; try { await runs[n](); } catch (e) { crash = n + ': ' + e.message; check('run "' + n + '" finished', false, e.message); } for (const x of OPEN) await x.close().catch(() => { }); }
   await srv.close(); const bad = R.filter(r => !r.ok); console.log(JSON.stringify({ checks: R.length, pass: R.length - bad.length, fail: bad.map(b => b.name.slice(0, 80)), crash }));
   process.exit(bad.length ? 1 : 0);

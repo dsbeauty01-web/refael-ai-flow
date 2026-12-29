@@ -73,8 +73,10 @@ export async function make(API) {
   /* [fix lane 27 Dec] ONE TAP AT MOST between the door and a game. The page before this one saved how the child plays (camera or finger) a moment ago. When the browser lets sound
      start without a new tap (it does after a tap on the page before, on most browsers), the game begins by itself; if not, the start screen stays: one tap, as before.
      The camera question of the browser comes as always when the camera was chosen. Not in tests (film, robot). */
+  /* [n13] ONE start. A tap while the page is already starting by itself (a slow phone, a big download) began the game twice: hello and music came again in the middle of the round */
+  for (const id of ['cam', 'nocam']) if ($(id)) $(id).addEventListener('click', () => { W.tapped = true; for (const k of ['cam', 'nocam']) if ($(k)) $(k).disabled = true; }); on('start', () => { W.tapped = false; for (const k of ['cam', 'nocam']) if ($(k)) $(k).disabled = false; });
   { const m = W.mem; if (m.src && Date.now() - m.at < 20000 && !API.FILM && !API.BOT) { const t0 = Date.now(), iv = setInterval(async () => { if (Date.now() - t0 > 30000) return clearInterval(iv); if (!window.ready) return; clearInterval(iv); if (API.started) return;
-      try { const K = window.AudioContext || window.webkitAudioContext, a = new K(); await Promise.race([a.resume(), new Promise(r => setTimeout(r, 400))]); const ok = a.state === 'running'; a.close(); if (ok && !API.started) { W.auto = m.src; window.begin(m.src === 'cam'); } } catch (e) { } }, 120); }
+      try { const K = window.AudioContext || window.webkitAudioContext, a = new K(); await Promise.race([a.resume(), new Promise(r => setTimeout(r, 400))]); const ok = a.state === 'running'; a.close(); if (ok && !API.started && !W.tapped) { W.auto = m.src; for (const k of ['cam', 'nocam']) if ($(k)) $(k).disabled = true; window.begin(m.src === 'cam'); } } catch (e) { } }, 120); }
     if (m.at) { const k = load(); k.at = 0; save(k); } }
   /* ================= a game page: the way back, and the name ================= */
   if (!D.home) {

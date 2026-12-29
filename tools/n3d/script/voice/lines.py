@@ -12,7 +12,7 @@ g_c="Just the chest. Like a big breath in.",
 g_s="Shoulders to your ears.",
 g_d="Last one, the head. A little chin up.",
 g_upA="Up! Up! Up! Up!",
-g_upB="And up! Up! Up! Up!",
+g_upB="Up! Up! Up! Up!",   # words of the two takes g_upA and g_upC (mix_b.py)
 g_upC="Up, up, up, up!",
 s_you="Your turn!", s_you2="You!", s_you3="Now you!", s_go="Go!",
 g_kP="There's the bounce!", g_hP="Hips are awake!", g_cP="Big chest!",

@@ -34,14 +34,14 @@ export function makeUpScript(K) {
 #udots i.on{background:#5dff9a;border-color:#fff;color:#34205f;box-shadow:0 0 0 3px #34205f,0 0 16px 5px #5dff9a99}#udots i.pop{transform:scale(1.22)}
 body.split.uyou #you#you::after{border:6px solid #ffd23f}body.split.ume #you#you::after{background:#1b123859}
 body.split.ume #c{box-shadow:none}#uher{position:fixed;left:0;top:0;width:var(--nw,100vw);height:var(--nh,50vh);box-sizing:border-box;border:6px solid #ffd23f;pointer-events:none;z-index:2}#uher[hidden]{display:none}
-body.uscript #ucin{display:none!important}body.split.uscript #lnote#lnote{top:calc(var(--hy) + 44px)}body.split.uscript.uyou #lnote#lnote{top:calc(var(--hy) + 104px)}
+body.uscript #ucin{display:none!important}#uturn.pop{transform:translateX(-50%) scale(1.14)}body.split.uscript #lnote#lnote{top:calc(var(--hy) + 44px)}body.split.uscript.uyou #lnote#lnote{top:calc(var(--hy) + 104px)}
 @media (min-aspect-ratio:1/1){#uturn{top:12px}#uturn[data-w=me]{left:calc(var(--nw,50vw)/2);top:auto;bottom:16px}#udots{top:62px}}`; document.head.append(css); document.body.classList.add('uscript');
   const el = id => { const e = document.createElement('div'); e.id = id; e.hidden = true; document.body.append(e); return e; };
   const uher = el('uher'), sign = el('uturn'), dots = el('udots'); dots.setAttribute('aria-hidden', 'true'); sign.setAttribute('role', 'status');
   const UPA = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3l9 11h-6v7H9v-7H3z"/></svg>';
   function turn(who, words) { S.turn = who; document.body.classList.toggle('uyou', who === 'you'); document.body.classList.toggle('ume', who === 'me'); uher.hidden = who !== 'me'; sign.hidden = !who; sign.dataset.w = who;
     const t = words || { me: 'WATCH NOVA', you: 'YOUR TURN', both: 'TOGETHER' }[who] || ''; sign.innerHTML = who === 'me' ? UPA : ''; sign.append(t); if (who) X.fire('turn', { who }); }
-  let dk = ''; function dotsNow() { const t = st.task, n = t && t.mode !== 'jam' && !st.noDots ? st.need : 0, pop = n && X.clock - st.flash < .22, k = n + '/' + st.n + pop; if (k === dk) return; dk = k; dots.hidden = !n; if (!n) return; dots.dataset.n = n;
+  let dk = ''; function dotsNow() { if (S.pop && X.clock - S.pop > 1.5) { S.pop = 0; sign.classList.remove('pop'); if (sign.lastChild && sign.lastChild.textContent === 'JOIN IN!') sign.lastChild.textContent = S.was; } const t = st.task, n = t && t.mode !== 'jam' && !st.noDots ? st.need : 0, pop = n && X.clock - st.flash < .22, k = n + '/' + st.n + pop; if (k === dk) return; dk = k; dots.hidden = !n; if (!n) return; dots.dataset.n = n;
     if (dots.children.length !== n) { dots.innerHTML = ''; for (let i = 1; i <= n; i++) { const e = document.createElement('i'); e.textContent = i; dots.append(e); } } [...dots.children].forEach((e, i) => e.className = i < st.n ? pop && i === st.n - 1 ? 'on pop' : 'on' : ''); }
 
   /* ---------- what he says, types or taps ---------- */
@@ -84,6 +84,8 @@ body.uscript #ucin{display:none!important}body.split.uscript #lnote#lnote{top:ca
     }
     st.lead = false; st.leadParts = null; demoOff();
   }
+  const target = () => { if ((S.clicks || 0) < 2 && say('g_click', 0)) S.clicks = (S.clicks || 0) + 1; };   // twice in the lessons, once in the dance: not a nag
+  const join = n => { if (X.cheer) X.cheer('small'); if (!n && sign.lastChild) { S.pop = X.clock; S.was = sign.lastChild.textContent; sign.lastChild.textContent = 'JOIN IN!'; sign.classList.add('pop'); X.fire('turn', { who: S.turn, invite: true }); } };   // nobody moves: the friends wave, two words on the same sign; an invitation, never a praise
   const demoOff = () => { st.env = null; demo(null); };
 
   /* ---------- his turn ---------- */
@@ -103,9 +105,9 @@ body.uscript #ucin{display:none!important}body.split.uscript #lnote#lnote{top:ca
       if (tiny && !st.n && t > TINY.see + (st.near > t1 ? TINY.almost : 0)) { how = 'lead'; break; }
       if (!together && (st.n ? quiet > O.stop : t > O.idle) && !X.talking) { together = true; st.help = true; note('together'); turn('both'); st.calm = false; demo(parts); P('show', o.i); say('s_tog'); st.tGood = X.clock; if (X.cheer) X.cheer('wave'); continue; }
       if (st.n ? together && quiet > 9 : t > O.try) { how = 'moved'; break; }
-      if (st.downRun >= O.down && X.clock - tar > 7 && !X.talking) { tar = X.clock; st.downRun = 0; note('down'); say('g_click', 0); }   // his top is not on the click: only the next target
-      if (together && !st.n && !told && X.clock - st.tGood > 5 && !X.talking) { told = true; say('g_click', 0); }
-      if (X.clock - Math.max(wav, st.tGood) > 6.5 && !X.talking) { wav = X.clock; if (X.cheer) X.cheer('small'); }
+      if (st.downRun >= O.down && X.clock - tar > 7 && !X.talking) { tar = X.clock; st.downRun = 0; note('down'); target(); }   // his top is not on the click: only the next target
+      if (together && !st.n && !told && X.clock - st.tGood > 5 && !X.talking) { told = true; target(); }
+      if (X.clock - Math.max(wav, st.tGood) > 6.5 && !X.talking) { wav = X.clock; join(st.n); }
       yield .03;
     }
     const ok = how === 'done' || how === 'some'; log(o.id, together ? 'together' : 'alone', how, +(X.clock - T0).toFixed(1), st.n, ''); st.movedRow = how === 'moved' ? st.movedRow + 1 : ok ? 0 : st.movedRow;
@@ -115,9 +117,9 @@ body.uscript #ucin{display:none!important}body.split.uscript #lnote#lnote{top:ca
 
   /* one part: she names it with a slow move, shows four, he does four */
   function* lesson(o) {
-    ui.hidden = false; st.click = true; st.skip = st.again = false; S.chat = 0; st.taskT = X.clock; let first = true;
+    ui.hidden = false; st.click = true; st.skip = st.again = false; S.chat = 0; st.taskT = X.clock; let first = true, opened = 0;
     for (; ;) {
-      turn('me', o.head); P('show', o.i); if (first && o.line) yield* o.line();
+      turn('me', o.head); P('show', o.i); if (first && o.line && opened++ < 2) yield* o.line();   /* asked or again: from its beginning, but nobody hears the same sentence a third time */
       if (S.chat) { yield* answer(); if (!st.skip) continue; }
       if (st.again) { st.again = false; continue; }
       if (!st.skip) { yield* count(o.parts, o.show || 1); if (S.chat) { yield* answer(); if (!st.skip) continue; } if (st.again) { st.again = false; continue; } }
@@ -189,8 +191,8 @@ body.uscript #ucin{display:none!important}body.split.uscript #lnote#lnote{top:ca
   function* dance(o) {
     ui.hidden = false; st.skip = st.again = false; S.chat = 0; st.click = false; demoOff(); turn('both', 'DANCE!'); X.shot = shotOf('jam'); [X.nX, X.nZ] = [0, 0]; X.smile = 1; X.useSong(X.CFG.song2);
     go(X.mover('wave'), .3); X.play(); restartBeat(); P('dance'); X.songGain && X.songGain(.6, .1); say('g_jam'); const b0 = Math.ceil(beatNow() + .6); go(() => jamMove(beatNow() - b0), .5);
-    st.task = { parts: 'all', mode: 'jam' }; Object.assign(st, { taskT: X.clock, n: 0, need: 0, from: -1e9, help: false, seen: [], downRun: 0, jam: { counts: 0, hits: 0, run: 0, best: 0, big: 0 } }); const calls = [[7, 'g_j1'], [15, 'g_click'], [23, 'g_j2']]; let i = 0, loud = false; const T0 = X.clock;
-    while (beatNow() - b0 < (o.counts || 32) && !st.skip) { const b = beatNow() - b0, j = st.jam; if (!loud && b > 2) { loud = true; X.songGain && X.songGain(1, .4); } if (i < calls.length && b > calls[i][0]) { const c = calls[i++][1]; if (here() && (c === 'g_click' || j.run >= 3)) say(c, 0); } if (S.chat) S.chat = 0; if (st.again) st.again = false; yield .03; }
+    st.task = { parts: 'all', mode: 'jam' }; Object.assign(st, { taskT: X.clock, n: 0, need: 0, from: -1e9, help: false, seen: [], downRun: 0, jam: { counts: 0, hits: 0, run: 0, best: 0, big: 0 } }); const calls = [[7, 'g_j1'], [15, 'g_click'], [23, 'g_j2']]; let i = 0, loud = false, wav = X.clock, hits = 0; const T0 = X.clock;
+    while (beatNow() - b0 < (o.counts || 32) && !st.skip) { const b = beatNow() - b0, j = st.jam; if (!loud && b > 2) { loud = true; X.songGain && X.songGain(1, .4); } if (i < calls.length && b > calls[i][0]) { const c = calls[i++][1]; if (here() && (c === 'g_click' ? (S.clicks || 0) < 3 : j.run >= 3)) say(c, 0); } if (j.hits !== hits) { hits = j.hits; wav = X.clock; } if (X.clock - wav > 6.5 && !X.talking) { wav = X.clock; join(0); } if (S.chat) S.chat = 0; if (st.again) st.again = false; yield .03; }
     const j = st.jam; st.jam = null; st.task = null; const skip = st.skip; st.skip = false; ui.hidden = true; turn(''); X.halt(); X.useSong(null); restartBeat(); log(o.id, 'jam', skip ? 'next' : 'done', +(X.clock - T0).toFixed(1), j.hits + '/' + j.counts, 'best ' + j.best); window.JAM = j;
   }
   function* finish() {
@@ -203,7 +205,7 @@ body.uscript #ucin{display:none!important}body.split.uscript #lnote#lnote{top:ca
     { id: 'knees', parts: ['knees'], open: 'g_k', say: 's_you', praise: 'g_kP' }, { id: 'hips', parts: ['hips'], open: 'g_h', say: 's_you2', praise: 'g_hP' }, { id: 'ribs', parts: ['ribs'], open: 'g_c', say: 's_you3', praise: 'g_cP' },
     { id: 'shoulders', parts: ['shoulders'], open: 'g_s', say: 's_go', enough: 1 }, { id: 'head', parts: ['head'], open: 'g_d', say: 's_you2', enough: 1 }, { id: 'two', do: two }, { id: 'all', do: all }, { id: 'dance', do: dance, counts: 32 }];
   function* run() {
-    S.up = 0; S.said = []; cnt = 0; st.noDots = false; yield* intro();
+    S.up = S.clicks = 0; S.said = []; cnt = 0; st.noDots = false; yield* intro();
     for (let i = 0; i < STEPS.length; i++) { const o = { ...STEPS[i], i };
       if (st.movedRow >= 3 && o.id !== 'dance') { log(o.id, 'skip', 'moved', 0, 0, ''); continue; }
       if (st.desk && (o.id === 'all' || o.parts && o.parts.every(p => p === 'knees' || p === 'hips'))) { log(o.id, 'skip', 'desk', 0, 0, ''); continue; }

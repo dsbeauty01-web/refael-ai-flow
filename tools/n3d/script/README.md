@@ -32,8 +32,20 @@ Page keys: `script: {stop 3.4 (s without a new lift = together), idle 8 (nothing
 A dot comes .06 to .08 s after the top of a lift when the lift before was seen too, .23 s for the first one. When the first lift alone is too small to be sure, both dots come together with the second lift (about one count later).
 Shoulders and head: the drawn child cannot shrug for the tracker, the small lift is added by the test (qa/README.md, declared bypass). Not proven on a real person.
 
+## The start (n18, 29 Dec 2026, replaces the first five rows of the table above on t-up)
+| Line | What she does |
+|---|---|
+| Hi, I'm Nova! What's your name? | waves, name box and microphone button; waits 8 s |
+| Nice to meet you! (his name big) / Hi again! So good to see you! / That's okay. Let's dance! | |
+| Today, the up groove. Watch! | goes into her stance; 8 counts, music, nobody talks |
+| Most people drop down on the beat. We go UP! | lowest point on "drop", highest on "up" (both on a click, .01 s) |
+| (only when she cannot see his knees) Put the phone down and step back until I see your knees. / There you are! / Staying close? Then we use chest, shoulders, head. | one card, she waits |
+| Bend your knees... and stand tall on the beat. Up! | down on "bend", top on "Up!" (.01 s) |
+| Try one with me. | she does it without words, then once with "Bend... and up!", then once more without |
+| That's the up! Now, just the knees. / Good, let's go on. Just the knees. | the first only after a rise the camera saw |
+
 ## Live voice
 The teaching lines go to her as [SAY] notes; the slow move of a line starts when her voice really starts (about 1.4 s after the note), and his turn does not wait for it.
 The counted words can not come from her: a note is answered about a second late, never on a click. The recorded voice is another voice, so it does not count for her either (two people in one mouth):
-in live talk the word UP! stands on every click in big letters with a small chime, and she is silent. A file `l_up` (four times "up", 60/76 s apart) in her live voice in `voice-up2/`, with its line in lines.json and in the page's `say` list, is used as soon as it is there.
+before 29 Dec evening the word UP! stood on every click in big letters and she was silent. Now the file `l_up` is there (her live voice, eleven_flash_v2_5): `l_up` (four times "up", 60/76 s apart) in her live voice in `voice-up2/`, with its line in lines.json and in the page's `say` list, is used as soon as it is there.
 Tested against the stand-in only: on 29 Dec the real agent had used its 20 talks of the day.

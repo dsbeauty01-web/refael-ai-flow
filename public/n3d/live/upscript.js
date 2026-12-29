@@ -18,7 +18,7 @@ const NAME = { knees: 'KNEES', hips: 'HIPS', ribs: 'CHEST', shoulders: 'SHOULDER
 export const curve = pts => t => { if (t <= pts[0][0]) return pts[0][1]; for (let i = 1; i < pts.length; i++) if (t < pts[i][0]) { const [a, u] = pts[i - 1], [b, v] = pts[i]; return u + (v - u) * ss((t - a) / (b - a)); } return pts[pts.length - 1][1]; };
 
 export function makeUpScript(K) {
-  const { X, W, st, CT, PARTS, TINY, beatNow, restartBeat, demo, say, go, novaPose, jamMove, here, gone, along, log, note, calibrate, shotOf, pick, ui, paint } = K, { P, snd, burst, $ } = X;
+  const { X, W, st, CT, PARTS, TINY, beatNow, restartBeat, demo, say, go, novaPose, jamMove, here, gone, along, log, note, calibrate, shotOf, pick, ui, paint, risen, seeing } = K, { P, snd, burst, $ } = X;
   const O = Object.assign({ stop: 3.4, idle: 8, try: 20, down: 2, room: .35 }, W.script);   // seconds: stopped halfway, nothing yet = together, nothing at all = next; clicks upside down before the kind target
   const S = { live: false, last: '', turn: '', chat: 0, up: 0 }; window.UPS = S;
   const LN = () => X.LINES, has = n => !!LN()[n];
@@ -63,12 +63,16 @@ body.uscript #ucin{display:none!important}#uword{position:fixed;left:calc(var(--
   function* answer() { st.task = null; st.env = null; demo(null); note('asked'); const t0 = X.clock, lim = S.live ? 4.5 : 1.4; let talked = false; while (X.clock - t0 < (talked ? 9 : lim) && !st.skip) { if (X.talking) talked = true; else if (talked) break; yield .05; } S.chat = 0; if (talked) yield .3; }
 
   /* ---------- her lines, with the moves in them ---------- */
+  /* [n18] a line of the page in HER live voice (l_*, made once with the same voice): said by the page itself, so its words can lie on a click. She is told what "she" has just said */
+  function liveFile(l) { const L = LN()[l], b = window.__brain; if (b && b.hold) b.hold(L.d, L.t); X.snd(l, 1.05); X.setMouth(L.m, L.d); return L.d; }
+  const twin = n => S.live && has('l_' + n.slice(2)) ? 'l_' + n.slice(2) : '';
   function* line(n, o = {}) {
+    const tw = twin(n); if (tw) { const t = X.clock; while (X.talking && X.clock - t < 5 && !stop()) yield .03; if (stop()) return; const t0 = X.clock, L = LN()[tw]; liveFile(tw); if (o.move) st.env = { t0, f: o.move(L.k || {}, L.d) }; while (X.clock < t0 + Math.max(L.d, o.hold || 0) && !stop() && !(o.until && o.until())) yield .03; if (!stop()) yield o.pad ?? .12; return; }
     const L = LN()[n]; if (!L) { red(n); return; } const c0 = X.clock, d = say(n); let t0 = c0 + Math.max(0, d - L.d), end = t0 + L.d;
     if (S.live) { yield .06; while (!X.talking && X.clock - c0 < 2.9 && !stop()) yield .03; t0 = X.clock; end = X.talking ? t0 + 7 : t0 + L.d * .8; }   // her live voice starts about a second after the note: the move waits for it. Not said at all: the words are on the screen, the move is shown all the same
     else while (X.clock < t0 && !stop()) yield .02;
     if (o.move) { st.env = { t0, f: o.move(L.k || {}, L.d) }; } let quiet = 0; const last = o.move ? t0 + (o.hold || 0) : 0;
-    while ((X.clock < end || X.clock < last) && !stop()) { if (S.live) { if (X.talking) quiet = 0; else if ((quiet += .03) > .25 && X.clock > last) break; } if (o.on) o.on(X.clock - t0, L.k || {}); yield .03; }
+    while ((X.clock < end || X.clock < last) && !stop() && !(o.until && o.until())) { if (S.live) { if (X.talking) quiet = 0; else if ((quiet += .03) > .25 && X.clock > last) break; } if (o.on) o.on(X.clock - t0, L.k || {}); yield .03; }
     if (!stop()) yield o.pad ?? .12;
   }
   /* the counted words. n words, one on each click; her lift is lift(b), its top is the click */
@@ -76,12 +80,12 @@ body.uscript #ucin{display:none!important}#uword{position:fixed;left:calc(var(--
   function* count(parts, rounds = 1, tempo) {
     const low = parts === 'all' || parts.some(p => p === 'knees' || p === 'hips');   // knees and hips rest tall (they sink first), the other parts rest low (they lift first): the move joins and leaves without an extra lift
     let k0 = 0; for (let r = 0; r < rounds && !stop(); r++) {
-      const n = UPC[cnt++ % UPC.length], L = LN()[n]; if (!L) { red(n); return; } const on = (L.k && L.k.w1) || .05;
+      const n = UPC[cnt++ % UPC.length], L = S.live && has('l_up') ? LN().l_up : LN()[n]; if (!L) { red(n); return; } const on = (L.k && L.k.w1) || .05;
       if (!r) { k0 = Math.ceil(beatNow() + on / CT + .55); while (beatNow() < k0 - .95 && !stop()) yield .02; if (stop()) break; st.leadParts = parts; st.lead = true; if (low) { st.env = null; demo(parts); } }
       if (!r && !low) { while (beatNow() < k0 - .5 && !stop()) yield .01; st.env = null; demo(parts); }
       while (beatNow() < k0 - on / CT - .012 && !stop()) yield .01; if (stop()) break;
       (S.said = S.said || []).push([+(X.clock + on).toFixed(3), n]);
-      if (S.live) { if (has('l_up') && !X.talking) { X.snd('l_up', 1.15); X.setMouth(LN().l_up.m, LN().l_up.d); } else S.wordsAt = { b: k0, n: 4 }; } else say(n);   /* live voice: the recorded voice is another voice, so it does not count for her (two people in one mouth). The word stands on the click in big letters, with a small chime. A file l_up in HER live voice in the voice folder is used as soon as it is there */
+      if (S.live) { if (has('l_up') && !X.talking) liveFile('l_up'); else S.wordsAt = { b: k0, n: 4 }; } else say(n);   /* live voice: the recorded voice is another voice, so it does not count for her (two people in one mouth). The word stands on the click in big letters, with a small chime. A file l_up in HER live voice in the voice folder is used as soon as it is there */
       k0 += 4; while (beatNow() < k0 - (r < rounds - 1 ? .5 : low ? .92 : .5) && !stop()) yield .02;
     }
     st.lead = false; st.leadParts = null; demoOff();
@@ -100,7 +104,7 @@ body.uscript #ucin{display:none!important}#uword{position:fixed;left:calc(var(--
     while (!how) {
       if (st.desk && legs) { st.skip = false; how = 'desk'; break; }
       if (st.skip) { how = 'next'; break; } if (st.again) { how = 'again'; break; } if (S.chat) { how = 'ask'; break; }
-      if (!here()) { yield* gone(); if (st.blind) { how = 'along'; break; } t1 = st.tGood = X.clock; }
+      if (!here()) { if (G) { const r = yield* placed(true); if (r === 'skip') { how = 'next'; break; } } else yield* gone(); if (st.blind) { how = 'along'; break; } t1 = st.tGood = X.clock; }
       if (st.n >= st.need) { how = 'done'; break; }
       if (o.enough && st.n >= o.enough && n0() > (o.need || 4) + (tiny ? .6 : 2.2)) { how = 'some'; break; }   // small parts, and the eight counts: what was clearly seen is enough
       const quiet = X.clock - st.tGood, t = X.clock - t1;
@@ -119,7 +123,7 @@ body.uscript #ucin{display:none!important}#uword{position:fixed;left:calc(var(--
 
   /* one part: she names it with a slow move, shows four, he does four */
   function* lesson(o) {
-    ui.hidden = false; st.click = true; st.skip = st.again = false; S.chat = 0; st.taskT = X.clock; let first = true, opened = 0;
+    ui.hidden = false; st.click = true; st.skip = st.again = false; S.chat = 0; st.taskT = X.clock; let first = !o.told, opened = 0;
     for (; ;) {
       turn('me', o.head); P('show', o.i); if (first && o.line && opened++ < 2) yield* o.line();   /* asked or again: from its beginning, but nobody hears the same sentence a third time */
       if (S.chat) { yield* answer(); if (!st.skip) continue; }
@@ -203,16 +207,64 @@ body.uscript #ucin{display:none!important}#uword{position:fixed;left:calc(var(--
     go(X.mover('talk'), .35); yield* line(kept ? 'g_end' : 'g_end0'); $('you').classList.remove('ubig'); go(X.mover('wave'), .35); yield* line('s_again'); go(X.mover('idle'), .5); P('done');
     window.UP = { lifts: st.total, downs: st.downs, parts: PARTS.filter(p => st.done[p]).length, away: +st.away.toFixed(1), jam: j };
   }
+  /* ---------- [n18, 29 Dec 2026] THE START AS A CONVERSATION (page json "start", live/mods/start.js) ----------
+     name -> "Today, the up groove. Watch!" + 8 counts, nobody talks -> "Most people drop down on the beat. We go UP!" one drop, one rise, each on its word and on a click -> can she see his knees? if not she waits ->
+     "Bend your knees, and stand tall on the beat. Up!" once -> "Try one with me. Bend... and up!" he does one, seen by the camera -> "That's the up! Now, just the knees." -> the lesson. The five parts are not listed: each one is named when it comes. */
+  let G = null;   /* the add-ons load after the game: looked up when the game begins */ const wide = () => innerWidth > innerHeight; let told0 = false;
+  const T3 = () => ({ line: (n, until) => line(n, { until }), clear() { S.chat = 0; st.skip = st.again = false; } });
+  /* before anything that needs his body. Mid-lesson: the sign of his turn goes away while the card stands, and comes back */
+  function* placed(mid) { const w = S.turn, t = sign.textContent; let off = false; const r = yield* G.place({ ...T3(), see: () => { const x = seeing(), y = mid && x === 'knees' && here() ? 'ok' : x; if (!off && G.S.step === 'place') { off = true; turn(''); } return y; }, stay() { S.stay = true; st.desk = true; note('stay'); }, blind() { st.blind = true; note('blind'); }, skip: () => mid && st.skip }); if (mid && off && w && r !== 'skip') turn(w, t); if (off) S.chat = 0; return r; }
+  /* a line whose word `mark` lies on a click, with the move drawn from its words. A question of his: her answer, then the line once more */
+  function* beatLine(n, mark, o) {
+    for (let again = 0; again < 2; again++) {
+      const tw = twin(n), L = LN()[tw || n]; if (!L) { red(n); return; } if (S.live && !tw) { yield* line(n, { move: o.move, hold: o.hold }); demoOff(); }   // no file in her live voice: she says it herself, the move follows her voice, not the click
+      else { let t = X.clock; while (X.talking && X.clock - t < 5 && !stop()) yield .02; const a = L.k[mark] / CT, k0 = Math.ceil(beatNow() + a + .1); while (beatNow() < k0 - a - .012 && !stop()) yield .01;
+        if (!stop()) { const t0 = X.clock; tw ? liveFile(tw) : say(n); st.fast = true; st.env = { t0, f: o.move(L.k, L.d), hold0: true }; demo(o.parts); for (const [m, w] of o.marks || []) (S.marks = S.marks || []).push([+(t0 + L.k[m]).toFixed(3), w, n + ' ' + m]); let ai = 0; const A = o.arrows || [];
+          while (X.clock < t0 + Math.max(L.d, o.hold || 0) && !stop()) { if (ai < A.length && X.clock - t0 > L.k[A[ai][0]] - .12) { G.arrow(A[ai][1], .75); ai++; } yield .02; } st.fast = false; } }
+      if (S.chat) { yield* answer(); continue; } st.again = false; return;
+    }
+  }
+  const LEGS = ['knees', 'hips'];
+  const DROP = k => curve([[0, 1], [k.drop - .2, 1], [k.drop, 0], [k.drop + .34, 0], [k.up - .62, .9], [k.up - .5, .9], [k.up - .2, 0], [k.up, 1]]);        // tall, DOWN on "drop", tall again, a breath, UP on "up"
+  const BEND = k => curve([[0, 1], [k.bend - .05, 1], [k.bend + .4, 0], [k.stand, 0], [k.up - .3, .3], [k.up, 1]]);                                            // down on "bend", rises through "stand tall", on top on "Up!"
+  const ONE = k => curve([[0, 1], [k.bend - .05, 1], [k.bend + .3, 0], [k.up - .24, 0], [k.up, 1]]);
+  function* tryOne() {
+    if (along()) { yield* beatLine('g_try', 'up', { parts: LEGS, move: ONE, hold: 0 }); demoOff(); yield* line('g_on'); return; }
+    demoOff(); turn('both', 'BEND... AND UP!'); P('show'); Object.assign(st, { task: { parts: ['knees'], mode: 'with' }, taskT: X.clock, n: 0, need: 1, downRun: 0, tGood: X.clock, flags: {}, help: true, empty: 0, seen: [], click: true, from: 1e9 }); const T0 = X.clock; let seen = 0, since = 0, i = 0;
+    const got = () => { if (!since) return 0; if (st.n) return X.clock; return risen(since); };
+    const L0 = LN()[twin('g_try') || 'g_try'];
+    while (!seen && i < 4 && !st.skip) { const c0 = X.clock;
+      if (i < 2) { const k = LN()[twin(i ? 'g_one' : 'g_try') || (i ? 'g_one' : 'g_try')].k, go_ = beatLine(i ? 'g_one' : 'g_try', 'up', { parts: LEGS, move: ONE, hold: k.up + .25, marks: [['up', 'up']], arrows: [['up', 'up']] }); st.from = Math.ceil(beatNow()) + 1;
+        for (let r = go_.next(); !r.done; r = go_.next()) { if (!since && st.env && X.clock - st.env.t0 > k.bend - .1) since = X.clock; yield r.value; } }
+      else { const k0 = Math.ceil(beatNow()) + 1, t0 = X.clock, up = (k0 - beatNow()) * CT; st.env = { t0, f: curve([[0, 1], [.1, 1], [up - .45, 0], [up - .24, 0], [up, 1]]), hold0: true }; demo(LEGS); while (beatNow() < k0 && !st.skip) yield .02; snd('win', .16); G.arrow('up'); }
+      const t = X.clock; while (X.clock - t < .55 && !(seen = got())) yield .03;                                                             // his own rise comes a little after hers
+      if (!here() && !seen) { st.task = null; const r = yield* placed(false); if (r !== 'ok') { st.task = null; st.help = false; demoOff(); return r; } st.task = { parts: ['knees'], mode: 'with' }; since = X.clock; }
+      i++; if (X.clock === c0) yield .05;
+    }
+    const ok = !!seen; if (ok) { st.n = 1; st.flash = X.clock; snd('win', .45); X.gold = Math.max(X.gold, .5); X.smile = 1; S.first = +(X.clock - 0).toFixed(1); X.fire('start.seen', {}); } log('try one', 'with', ok ? 'done' : 'moved', +(X.clock - T0).toFixed(1), ok ? 1 : 0, ''); yield ok ? .3 : .05;
+    st.task = null; st.help = false; st.skip = st.again = false; demoOff(); turn('me'); S.chat = 0; yield* line(ok ? 'g_that' : 'g_on', { pad: 0 }); S.chat = 0; told0 = true;
+  }
+  function* begin_() {
+    wrap(); told0 = false; S.stay = false; S.marks = []; S.first = 0; ui.hidden = true; st.click = false; X.shot = 'ask'; [X.nX, X.nZ] = X.HALF ? W.novaHalf || [0, 0] : [0, -.9]; $('you').classList.add('ubig'); turn(''); P('ask'); go(X.mover('wave'), .35); X.smile = 1;
+    yield* G.hello({ ...T3(), line: (n, until) => line(n, { until, on: (t, k) => { if (n === X.CFG.start.today && !S.g && t > (k.watch || 9) - .55) { S.g = 1; X.shot = shotOf('teach'); go(novaPose, .5); } } }) }); S.g = 0; S.chat = 0; st.skip = st.again = false; X.shot = shotOf('teach'); go(novaPose, .4); P('show'); turn('me');
+    X.play(); snd('win', .22); restartBeat(); st.calib = true; const b0 = Math.ceil(beatNow() + .3); demo('all'); while (beatNow() < b0 + 7.55 && !st.skip && !S.chat) yield .03; st.calib = false; calibrate(); X.halt(); restartBeat(); demoOff(); st.click = true; if (S.chat) yield* answer(); st.skip = st.again = false; S.chat = 0;
+    yield* beatLine('g_most', 'up', { parts: LEGS, move: DROP, hold: 0, marks: [['drop', 'down'], ['up', 'up']], arrows: [['drop', 'down'], ['up', 'up']] }); st.skip = st.again = false;
+    const r = yield* placed(false); S.placed = true; demoOff(); if (r === 'desk') { if (!S.stay) yield* line('u_sTop'); return; }
+    if (r === 'along') { yield .4; while (X.talking) yield .05; }
+    turn('me'); P('show'); yield* beatLine('g_bend', 'up', { parts: LEGS, move: BEND, hold: 0, marks: [['bend', 'bend'], ['up', 'up']], arrows: [['up', 'up']] }); if (st.skip) { st.skip = false; demoOff(); return; }
+    yield* tryOne(); demoOff(); S.chat = 0; st.skip = st.again = false;
+  }
+
   const STEPS = [
     { id: 'knees', parts: ['knees'], open: 'g_k', say: 's_you', praise: 'g_kP' }, { id: 'hips', parts: ['hips'], open: 'g_h', say: 's_you2', praise: 'g_hP' }, { id: 'ribs', parts: ['ribs'], open: 'g_c', say: 's_you3', praise: 'g_cP' },
     { id: 'shoulders', parts: ['shoulders'], open: 'g_s', say: 's_go', enough: 1 }, { id: 'head', parts: ['head'], open: 'g_d', say: 's_you2', enough: 1 }, { id: 'two', do: two }, { id: 'all', do: all }, { id: 'dance', do: dance, counts: 32 }];
   function* run() {
-    S.up = S.clicks = 0; S.said = []; cnt = 0; st.noDots = false; yield* intro();
-    for (let i = 0; i < STEPS.length; i++) { const o = { ...STEPS[i], i };
+    S.up = S.clicks = 0; S.said = []; cnt = 0; st.noDots = false; G = X.CFG.start && X.starter || null; if (X.CFG.start && !G) red('(the start add-on is not in "mods")'); S.placed = !G; if (G) yield* begin_(); else yield* intro();
+    for (let i = 0; i < STEPS.length; i++) { const o = { ...STEPS[i], i, told: !i && told0 };
       if (st.movedRow >= 3 && o.id !== 'dance') { log(o.id, 'skip', 'moved', 0, 0, ''); continue; }
       if (st.desk && (o.id === 'all' || o.parts && o.parts.every(p => p === 'knees' || p === 'hips'))) { log(o.id, 'skip', 'desk', 0, 0, ''); continue; }
       X.fire('step', { id: o.id, i, of: STEPS.length }); if (o.do) yield* o.do(o); else yield* lesson({ ...o, line: opening(o.parts[0], o.open) }); }
     yield* finish();
   }
-  return { run, tick: dotsNow, reset() { turn(''); S.wordsAt = null; cnt_.hidden = true; dk = ''; dots.hidden = true; Object.assign(st, { env: null, calm: false, fast: false, asking: '', noDots: false, point: -9 }); S.chat = 0; } };
+  return { run, tick: dotsNow, deskOk: () => !X.CFG.start || S.stay || wide(), own: w => !!X.CFG.start && (!S.placed || !st.jam && (w === 'close' || w === 'nobody' || w === 'desk')), reset() { S.stay = false; S.placed = !G; turn(''); S.wordsAt = null; cnt_.hidden = true; dk = ''; dots.hidden = true; Object.assign(st, { env: null, calm: false, fast: false, asking: '', noDots: false, point: -9 }); S.chat = 0; } };
 }

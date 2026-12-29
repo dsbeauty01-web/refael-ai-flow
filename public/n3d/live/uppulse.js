@@ -152,7 +152,7 @@ export function makeUpPulse(X) {
        the hips become a slow, flat line (the chair), so knees and hips can never count, and chest, shoulders and head are judged as always. */
     const hipIn = ok(23) && ok(24) && k[23].y < 1.02 && k[24].y < 1.02, top = ok(0) && ok(11) && ok(12) && k[11].y < .97 && k[12].y < .97;
     if (hipIn) { hipT = X.clock; if (st.desk && X.clock - deskT > 1.5) { st.desk = false; shRef = null; } } else deskT = X.clock;
-    if (!hipIn && top && W.desk !== false && X.clock - hipT > 2 && !st.desk) { st.desk = true; shRef = null; note('desk');
+    if (!hipIn && top && W.desk !== false && (!SCR || scr.deskOk()) && X.clock - hipT > 2 && !st.desk) { st.desk = true; shRef = null; note('desk');
       /* [n9 robots, 28 Dec] desk play can begin in the MIDDLE of a legs step (the player sat down, or was found late). Proven by the robot at a laptop: she said "I can see your top half..."
          and then kept teaching the knees for 38 more seconds. The running round ends now, like NEXT, without a word cut and without praise; practice() leaves the step. */
       if (st.task && st.task.mode !== 'jam' && st.task.parts !== 'all' && st.task.parts.every(p => p === 'knees' || p === 'hips')) st.skip = true; }
@@ -538,7 +538,7 @@ export function makeUpPulse(X) {
     [...ct.children].forEach((x, i) => x.className = i + 1 === st.cnt ? 'on' : '');
   }
 
-  const scr = SCR ? makeUpScript({ X, W, st, CT, PARTS, TINY, beatNow, restartBeat, demo, say, go, novaPose, jamMove, here, gone, along, log, note, calibrate, shotOf, pick, ui, paint }) : null;
+  const scr = SCR ? makeUpScript({ X, W, st, CT, PARTS, TINY, beatNow, restartBeat, demo, say, go, novaPose, jamMove, here, gone, along, log, note, calibrate, shotOf, pick, ui, paint, risen, seeing }) : null;
 
   /* ---------- lights on her body: where the pulse is now ---------- */
   const tex = (() => {
@@ -697,7 +697,7 @@ export function makeUpPulse(X) {
     return '';
   }
   function sign() {
-    const w = part.n === 'wait' || part.n === 'alive' || part.n === 'done' || part.n === 'pick' || part.n === 'ask' || !X.started ? '' : whyNow();
+    let w = part.n === 'wait' || part.n === 'alive' || part.n === 'done' || part.n === 'pick' || part.n === 'ask' || !X.started ? '' : whyNow(); if (w && scr && scr.own(w)) w = '';   /* [n18] the start add-on has its own card for these */
     if (w !== whyC) { whyC = w; whyT = X.clock; }
     const hold = w === 'desk' || w === 'finger' || w === 'blind' ? .2 : 1.2;                                      // a blink of the tracker is not a sign
     const now = X.clock - whyT >= (w ? hold : .4) ? w : shown;
@@ -714,6 +714,12 @@ export function makeUpPulse(X) {
     for (let j = n - 2; j >= 0 && buf[j].b > last.b - 1; j--) if (buf[j].v[i] < lo) lo = buf[j].v[i];
     return isNaN(lo) ? 0 : clamp((last.v[i] - lo) / (thr[i] * 4));
   }
+  /* [n18 start] what she can see of him for a move of the legs: 'ok' = down to the knees, 'desk' = the top half only, and that is agreed, 'along' = nothing is judged; anything else = why not */
+  function seeing() { if (pl.src === 'bot') return 'ok'; const w = whyNow(); if (w === 'finger' || w === 'blind') return 'along'; if (w === 'dark' || w === 'nobody' || w === 'close') return w; if (st.desk) return 'desk'; return seenY && okS[25] && okS[26] && pl.pts && pl.pts[25].y < 1 && pl.pts[26].y < 1 ? 'ok' : 'knees'; }
+  /* [n18 start] ONE rise, seen by itself (the counts need a pulse of two or three; here he does one, together with her): the hips over the feet go from low to high by a clear bit inside 1.6 s, and the shoulders
+     go with them (a slip of the tracker moves one point, a person moves all). Size: .09 shoulder widths, or twice his own shake. Three pictures are put together, so one odd picture is nothing. */
+  function risen(since) { const leg = !buf.some(b => b.t >= since && isNaN(b.v[0])), i = leg ? 0 : 5, S = buf.filter(b => b.t >= since), need = Math.max(.09, 2 * thr[0]); if (S.length < 6) return 0; const m = (a, j) => (S[a - 1].v[j] + S[a].v[j] + S[a + 1].v[j]) / 3;
+    for (let a = 1; a < S.length - 1; a++) for (let b = a + 1; b < S.length - 1 && S[b].t - S[a].t <= 1.6; b++) if (S[b].t - S[a].t > .12 && m(b, i) - m(a, i) >= need && m(b, 6) - m(a, 6) >= need * .5) return S[b].t; return 0; }
   function drawYou2(g, vid) {
     const w = 240, h = 320, e = $('you'), t = st.task, jam = !!st.jam; g.fillStyle = '#231546'; g.fillRect(0, 0, w, h); let K = null;
     if (pl.src === 'cam' && vid && vid.videoWidth) {

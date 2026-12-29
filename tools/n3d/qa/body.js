@@ -30,7 +30,7 @@
         if (wv && wv.robotY && !inRest(t)) { const y = wv.robotY(), task = st.task, hip = y.hip + 1.5, chest = y.sh; /* robotY gives heights; turn them back into the five lifts */
           const ps = task ? (task.parts === 'all' ? PARTS : task.parts) : []; const kn = ps.includes('knees'), hp = ps.includes('hips'), den = (kn ? .22 : 0) + (hp ? .10 : 0);
           const hipL = den ? cl(hip / den, 0, 1.2) : 0; if (kn) l.knees = hipL; if (hp) l.hips = hipL; const ch0 = y.hip + 1.5; l.ribs = ps.includes('ribs') ? cl((y.ear - .85 - ch0) / .09, 0, 1.2) : 0; const chest2 = y.ear - .85; l.shoulders = ps.includes('shoulders') ? cl((y.sh - chest2) / .13, 0, 1.2) : 0; l.head = ps.includes('head') ? cl((y.nose - chest2 - .95) / .07, 0, 1.2) : 0; }
-        for (const p of PARTS) l[p] = l[p] < .15 ? 0 : l[p] * o.amp; lifts = l; active = PARTS.some(p => l[p] > .25);
+        for (const p of PARTS) l[p] = l[p] < .15 || (o.skip || []).includes(p) /* parts this child does not move (or no camera could see) */ ? 0 : l[p] * o.amp; lifts = l; active = PARTS.some(p => l[p] > .25);
         const y = bodyY(l), sway = Math.sin(t * .7) * .04, k = Array.from({ length: 33 }, () => at(0, 0, 0)), arm = .0;
         k[0] = at(sway, y.nose); k[7] = at(.2 + sway, y.ear); k[8] = at(-.2 + sway, y.ear); k[11] = at(.5 + sway, y.sh); k[12] = at(-.5 + sway, y.sh);
         k[13] = at(.62 + sway, y.sh - .75); k[14] = at(-.62 + sway, y.sh - .75); k[15] = at(.6 + sway, y.sh - 1.45); k[16] = at(-.6 + sway, y.sh - 1.45);

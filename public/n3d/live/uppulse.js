@@ -54,7 +54,7 @@ export function makeUpPulse(X) {
      seen in the first `see` seconds that are judged (`almost` seconds more when small rises were seen), or nothing new for `stall` seconds after a counted lift, she does not go on asking: she leads the part
      as a dance-along for `counts` counts (nothing judged, nothing praised, no lights on the player) and goes on with the next part. Seen lifts count exactly as before. "uppulse": {"tiny": false} = off.
      IDLE: a player who does nothing gets something new after this many seconds: her other words, a small show, the friends who wave (join in). */
-  const TINY = W.tiny === false ? null : Object.assign({ parts: ['shoulders', 'head'], see: 7, almost: 4, stall: 8, max: 20, counts: 8 }, W.tiny), IDLE = W.idle ?? 7;
+  const TINY = W.tiny === false ? null : Object.assign({ parts: ['shoulders', 'head'], see: 7, almost: 4, stall: 7, max: 14, counts: 8 }, W.tiny), IDLE = W.idle ?? 7;
   /* cues 2 (27 Dec 2026): the same gold band on the same body part on her and on the player, one ring that lands on the click, honest signs. Off = everything as before. */
   const kit = W.cues === 2 ? makeNovaCues(X, W.cue) : null, C2 = !!kit, BLIND = W.blindAfter || 25;
   if (W.cues === 2 && !kit) console.warn('uppulse: cues 2 needs the standard skeleton, old lights are used');
@@ -309,7 +309,7 @@ export function makeUpPulse(X) {
   /* [n14] she leads a small part that the camera does not see: no task = nothing is judged, nothing can be praised */
   function* lead(o) {
     st.task = null; st.help = false; note('lead ' + o.parts.join('+')); demo(o.parts); P('show'); const d = say(next(o.id + ' lead', (o.again || []).filter(n => n !== 'u_rush' && n !== 'u_click'))); big('DANCE ALONG!', GOLD, 1.6); if (X.cheer) X.cheer('wave');
-    const k1 = Math.ceil(beatNow() + d * .4 / CT) + TINY.counts; let half = false; while (beatNow() < k1 && !st.skip) { if (!half && beatNow() > k1 - TINY.counts / 2) { half = true; say('u_with', 0); if (X.cheer) X.cheer('small'); } yield .04; }
+    const k1 = Math.ceil(beatNow() + d * .4 / CT) + TINY.counts; let half = false; while (beatNow() < k1 && !st.skip) { if (!half && beatNow() > k1 - TINY.counts / 2) { half = true; if (!told.u_with) say('u_with', 0); if (X.cheer) X.cheer('small'); } yield .04; }
   }
   const along = () => C2 && (pl.src === 'finger' || st.blind);          // she cannot see the player: the lesson goes on as a dance-along, nothing is judged, nothing is praised
   const here = () => pl.src === 'finger' || st.blind || pl.seen && !!seenY;
@@ -357,13 +357,13 @@ export function makeUpPulse(X) {
       }
       yield .03;
     }
-    if (led) { yield* lead(o); st.n = 0; }
+    if (led) { if (mode === 'with' || !o.first) yield* lead(o); st.n = 0; }   /* the first round was counted: he did it, she does not ask on */
     const ok = st.n >= st.need, how = ok ? helped ? 'helped' : 'done' : st.skip ? 'next' : st.blind || led ? 'along' : 'moved'; st.cin = 0;
     st.movedRow = how === 'moved' ? st.movedRow + 1 : ok ? 0 : st.movedRow;
     log(o.id, mode, how, +(X.clock - T0).toFixed(1), st.n, Object.keys(st.flags).join('+'));
     const flags = st.flags, facts = read(fixes); st.task = null; st.help = false; ui.hidden = true; st.skip = false; demo(null);
     if (how === 'moved' && !said.moved) { said.moved = true; note('moved'); yield say(next('moved', ['u_rush'])) + .1; }   // kind, once; later she simply goes on
-    return { ok, how, flags, facts };
+    return { ok, how, flags, facts, led };
   }
   /* what really happened in this round, from the measured counts (never invented) */
   function read(fixes) {
@@ -398,7 +398,7 @@ export function makeUpPulse(X) {
     const legs = o.parts !== 'all' && o.parts.every(p => p === 'knees' || p === 'hips');
     for (let i = 0; i < o.rounds.length; i++) {
       if (st.desk && legs) { all = false; log(o.id, 'cut', 'desk', 0, 0, ''); break; }   // [n9] top half only from now on: no (further) round of a legs part
-      const r = yield* round(o, o.rounds[i], i); R.push(r); all = all && r.ok; Object.assign(flags, r.flags);
+      const r = yield* round({ ...o, first: i > 0 && all }, o.rounds[i], i); if (TINY && r.led && i && all) break; /* [n14] a small part that was counted in the first round is done, also when the second round was not seen */ R.push(r); all = all && r.ok; Object.assign(flags, r.flags);
       if (st.desk && legs) { all = false; log(o.id, 'cut', 'desk', 0, 0, ''); break; }
       if (r.how === 'moved' || r.how === 'along') break;                // she moved on: no second round of the same part
       if (r.ok && i < o.rounds.length - 1) yield .3;
@@ -442,11 +442,12 @@ export function makeUpPulse(X) {
     ui.hidden = false; st.skip = false; st.click = false; st.cnt = 0; X.shot = shotOf('jam'); [X.nX, X.nZ] = [0, 0]; X.smile = 1;
     X.useSong(CFG.song2); go(X.mover('wave'), .3); yield say(o.say) * .8; X.play(); restartBeat(); P('dance'); const b0 = Math.ceil(beatNow() + .6); go(() => jamMove(beatNow() - b0), .5);
     st.task = { parts: 'all', mode: 'jam' }; st.taskT = X.clock; st.n = 0; st.need = 0; st.from = -1e9; st.help = false; st.seen = []; st.downRun = 0; st.jam = { counts: 0, hits: 0, run: 0, best: 0, big: 0 };
-    let i = 0, seen = 0; const T0 = X.clock;
+    let i = 0, seen = 0, quietT = X.clock; const T0 = X.clock;
     while (beatNow() - b0 < o.counts && !st.skip) {
       const b = beatNow() - b0, j = st.jam;
       if (i < o.shout.length && b > o.shout[i][0]) { const k = o.shout[i++][1]; if (k !== 'u_jam1' && k !== 'u_jam2' || j.hits > 2) say(k); }
       if (j.run >= 4 && j.run % 4 === 0 && j.run !== seen) { seen = j.run; big(j.run + ' IN A ROW', GREEN, .8); X.gold = Math.max(X.gold, .4); burst(14, 0, 1.0, .3, 1.2); }
+      if (j.run) quietT = X.clock; if (IDLE && X.clock - Math.max(quietT, SV.quiet) > IDLE - 1.5) { quietT = X.clock; invite(); }   /* [n14] he stands still in the dance */
       if (!j.run) seen = 0; yield .03;
     }
     const j = st.jam; st.jam = null; st.task = null; ui.hidden = true; const skip = st.skip; st.skip = false; X.halt(); X.useSong(null); restartBeat();

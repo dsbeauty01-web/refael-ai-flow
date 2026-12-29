@@ -24,8 +24,14 @@
       g.moveTo(A[0], A[1] - sw * .1); g.lineTo(B[0], B[1] - sw * .1); g.lineTo(C[0], C[1] + sw * .08); g.lineTo(Dd[0], Dd[1] + sw * .08); g.closePath(); g.fill(); g.lineJoin = 'round'; g.lineWidth = sw * .2; g.strokeStyle = SHIRT; g.stroke();
       /* neck */
       limb(g, [sh, mid(sh, nose, .7)], sw * .2, SKIN);
-      /* arms: sleeve to the wrist, hand */
-      for (const [s, e, wr] of [[11, 13, 15], [12, 14, 16]]) { limb(g, [P(s), P(e), P(wr)], sw * .27, SHIRT2); const W = P(wr), E = P(e), fi = wr === 15 ? 19 : 20, F = k[fi] && k[fi].visibility > .3 && (Math.abs(k[fi].x - k[wr].x) + Math.abs(k[fi].y - k[wr].y)) > 1e-4 ? P(fi) : null, T = F || [W[0] + (W[0] - E[0]), W[1] + (W[1] - E[1])], l = Math.hypot(T[0] - W[0], T[1] - W[1]) || 1, hx = W[0] + (T[0] - W[0]) / l * sw * .2, hy = W[1] + (T[1] - W[1]) / l * sw * .2; /* the hand points where the finger point is: a wrist that bends shows */ limb(g, [W, [hx, hy]], sw * .2, SKIN); g.fillStyle = SKIN; g.beginPath(); g.arc(hx, hy, sw * .13, 0, 7); g.fill(); }
+      /* arms: sleeve to the middle of the forearm, bare wrist, and a real hand (n14, 29 Dec 2026: it was a short stub with a ball on it, .33 of a shoulder width long, in a sleeve of the same width.
+         Now palm, four fingers and a thumb, .44 long like a child's hand). It points where the finger point is, so a wrist that bends shows. */
+      for (const [s, e, wr] of [[11, 13, 15], [12, 14, 16]]) { const W = P(wr), E = P(e), fi = wr === 15 ? 19 : 20, F = k[fi] && k[fi].visibility > .3 && (Math.abs(k[fi].x - k[wr].x) + Math.abs(k[fi].y - k[wr].y)) > 1e-4 ? P(fi) : null, T = F || [W[0] + (W[0] - E[0]), W[1] + (W[1] - E[1])], l = Math.hypot(T[0] - W[0], T[1] - W[1]) || 1, ux = (T[0] - W[0]) / l, uy = (T[1] - W[1]) / l, at = (a, b) => [W[0] + (ux * a - uy * b) * sw, W[1] + (uy * a + ux * b) * sw];
+        limb(g, [mid(E, W, .3), W], sw * .17, SKIN); limb(g, [P(s), E, mid(E, W, .45)], sw * .27, SHIRT2);
+        const up = ux * ((wr === 15 ? 1 : -1)) >= 0 ? -1 : 1, th = (wr === 15 ? 1 : -1) * (Math.abs(ux) > Math.abs(uy) ? up * -1 : 1);   /* the thumb: up when the arm is out, to the body when it hangs */
+        g.fillStyle = SKIN; g.beginPath(); g.moveTo(...at(-.02, -.08)); g.lineTo(...at(.10, -.115)); g.lineTo(...at(.23, -.11)); g.lineTo(...at(.23, .11)); g.lineTo(...at(.10, .115)); g.lineTo(...at(-.02, .08)); g.closePath(); g.fill();
+        for (const [b, L] of [[-.085, .38], [-.03, .43], [.03, .42], [.085, .36]]) limb(g, [at(.18, b), at(L, b * 1.15)], sw * .058, SKIN);
+        limb(g, [at(.05, .07 * th), at(.17, .19 * th)], sw * .065, SKIN); g.strokeStyle = '#d9a37f'; g.lineWidth = Math.max(.6, sw * .012); for (const b of [-.06, 0, .06]) { g.beginPath(); g.moveTo(...at(.24, b)); g.lineTo(...at(.38, b * 1.15)); g.stroke(); } }
       /* head: hair behind, face, ears, eyes, brows, nose, mouth */
       const hx = nose[0], hy = nose[1] - head * .12, tilt = Math.atan2(P(7)[1] - P(8)[1], P(7)[0] - P(8)[0]) || 0;
       g.save(); g.translate(hx, hy); g.rotate(Math.abs(tilt) < 1 ? tilt : 0);

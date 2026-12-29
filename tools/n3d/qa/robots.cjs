@@ -5,13 +5,14 @@
      node tools/n3d/qa/robots.cjs --video               also a film of every visit (1 picture a second + the sound, rebuilt from the page's own sound log)
      node tools/n3d/qa/robots.cjs --clip good:wave:20:55  a smooth clip (8 pictures a second) of one game from second 20 to 55
      node tools/n3d/qa/robots.cjs --shots chatty:up:150,152,171 --nodoor     stills of one game at these seconds (the robot plays that game only)
-     --out <folder> (default /dev/shm/out/robots)   --direct = the true points go to the page without the tracker (only to compare)   --list
+     --out <folder> (default /dev/shm/out/robots)   --noassist = Up Groove without the declared bypass: what a child sees whose shoulders and head the tracker does not see
+     --direct = the true points go to the page without the tracker (only to compare)   --list
    Needs: Playwright (NODE_PATH), three.js 0.188 at /dev/shm/t/package (THREE_DIR), @mediapipe/tasks-vision 0.10.14 unpacked (MP_DIR, default /dev/shm/p/mp/package),
    robot voices for the sound of the films (VOICES, default /dev/shm/n9/voices, made by voices.py; without them the films have her voice only).
    What is real and what is not: README.md next to this file. */
 const L = require('../test/lib.cjs'), { P: PERSONAS, GAMES } = require('./personas.cjs'), { judgeGame, judgeDoor, CHECKS } = require('./judge.cjs'), fs = require('fs'), path = require('path'), { spawnSync } = require('child_process');
 const argv = process.argv.slice(2), flag = n => { const i = argv.indexOf('--' + n); if (i < 0) return null; const v = argv[i + 1]; argv.splice(i, 2); return v; }, has = n => { const i = argv.indexOf('--' + n); if (i < 0) return false; argv.splice(i, 1); return true; };
-const OUT = flag('out') || '/dev/shm/out/robots', ONLYG = (flag('games') || '').split(',').filter(Boolean), CLIP = flag('clip'), SHOTS = flag('shots'), VIDEO = has('video'), DIRECT = has('direct'), LIST = has('list'), NODOOR = has('nodoor'), WORDS = argv;
+const OUT = flag('out') || '/dev/shm/out/robots', ONLYG = (flag('games') || '').split(',').filter(Boolean), CLIP = flag('clip'), SHOTS = flag('shots'), VIDEO = has('video'), DIRECT = has('direct'), LIST = has('list'), NODOOR = has('nodoor'), NOASSIST = has('noassist'), WORDS = argv;
 const has0 = n => process.argv.includes('--' + n);
 const MP = process.env.MP_DIR || '/dev/shm/p/mp/package', VOICES = process.env.VOICES || '/dev/shm/n9/voices', SIZES = ['390x844', '1280x720'], CAP = +(process.env.CAP || 460);
 const VIDX = fs.existsSync(VOICES + '/index.json') ? JSON.parse(fs.readFileSync(VOICES + '/index.json')) : {}, LINES = JSON.parse(fs.readFileSync(path.join(__dirname, 'lines.json'))).lines;
@@ -29,7 +30,7 @@ async function attach(P) { const p = P.p; await p.waitForFunction('window.ready 
   P.c = new URL(p.url()).searchParams.get('c'); return P.c; }
 const films = view => { const dir = path.join(__dirname, '../games/lm'), o = {}; for (const f of fs.readdirSync(dir)) if (f.endsWith('-' + view + '.json')) o[f.slice(0, -5)] = JSON.parse(fs.readFileSync(path.join(dir, f))); return o; };
 async function body(P, game, extra = {}) { const pers = P.pers, wide = !P.phone, b = { ...(pers.body[game] || {}), ...(wide && pers.wide && pers.wide[game] || {}), ...extra }; if (pers.nocam) return null;
-  const view = b.view || 'mid', spec = { game, wide, view, direct: DIRECT, ...b }; if (!DIRECT) await P.p.evaluate(() => ROBOT.tracker()); await P.p.evaluate(([s, f]) => ROBOT.body(s, f), [spec, game === 'up' ? {} : films(view)]); return spec; }
+  const view = b.view || 'mid', spec = { game, wide, view, direct: DIRECT, ...(NOASSIST && game === 'up' ? { assist: false } : {}), ...b }; if (!DIRECT) await P.p.evaluate(() => ROBOT.tracker()); await P.p.evaluate(([s, f]) => ROBOT.body(s, f), [spec, game === 'up' ? {} : films(view)]); return spec; }
 
 /* ---- pictures and sound of a run ---- */
 function Film(dir, fps) { fs.mkdirSync(dir, { recursive: true }); return { dir, fps, n: 0, t0: null, marks: [] }; }

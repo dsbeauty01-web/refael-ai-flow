@@ -67,3 +67,15 @@ So the tracker CAN tell a hand that bends up from one that drops. Bars: wrist .0
 
 ## Tools
 `check-wave.cjs`, `rescue-wave.cjs` (both in test/all.cjs), `wavelab2.cjs`.
+Rules on top of the script: "Let's do it together!" and "Let's try the next one." are spoken three times at most, later only the sign says it. A child who never made a wave gets one try of the catch game, then the kind end. A bucket counts only when the upper arm has left the body.
+
+## Before and after (robots, real tracker, 390x844, recorded voice). Before = lane n16
+| | before | after |
+|---|---|---|
+| good kid, whole game | 152 s | 183 s |
+| shy kid | 243 s, win | 268 s, win |
+| talkative kid | 182 s | 217 s, win |
+| statue | 101 s, nothing counted | 140 s, nothing counted |
+| first own move that counts | 17 to 21 s | 26 s (good), 30 s (shy) |
+| longest time without a sign whose turn it is | 5 s | 2.2 s |
+Longer because the script has more in it: a full wave first, both arms, three catches with a send back. Counted: good 17, shy 15.

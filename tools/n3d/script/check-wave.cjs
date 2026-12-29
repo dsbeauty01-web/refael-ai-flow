@@ -1,6 +1,6 @@
 // Wave script: do her words and her moves meet, and how fast does a dot come? Free, no drawing.   node tools/n3d/script/check-wave.cjs [WxH]
 const L = require('../test/lib.cjs');
-(async () => { const size = process.argv[2] || '390x844', s = await L.serve(0), P = await L.open({ c: 't-wave', size, bot: false, wb: 'good', port: s.port }); await L.begin(P); await L.person(P, { game: 'wave', how: 'good', view: 'mid', fps: 18, spec: { amp: 1 } });
+(async () => { const size = process.argv.slice(2).find(x => /^\d+x\d+$/.test(x)) || '390x844', s = await L.serve(0), P = await L.open({ c: 't-wave', size, bot: false, wb: 'good', port: s.port }); await L.begin(P); await L.person(P, { game: 'wave', how: 'good', view: 'mid', fps: 18, spec: { amp: 1 } });
   const r = await P.p.evaluate(() => { const T = __n.T, B = __n.B, v = new T.Vector3(), S = [], y = n => B[n].getWorldPosition(v).y, w = __n.wv, t0 = QA.tick, dots = [], his = [];
     /* wrist = the finger tips over the wrist · elbow = the elbow over the shoulder · shoulder = the shoulder over the chest, on both sides */
     const side = n => { const h = B[n + 'HandMiddle3'] ? y(n + 'HandMiddle3') : y(n + 'HandMiddle1'); return [h - y(n + 'Hand'), y(n + 'ForeArm') - y(n + 'Arm'), y(n + 'Arm') - y('Spine1')]; };

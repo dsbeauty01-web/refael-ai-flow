@@ -19,7 +19,7 @@ export function makeWaveScript(K) {
   const wishes = (d, t) => { if (P_() !== 'done' && P_() !== 'ask') return; if (/\b(new|other|another|different|games)\b/i.test(t)) S.want = '.dgo'; else if (/\b(again|yes|yeah|one more|once more)\b/i.test(t)) S.want = '#cam'; }, P_ = () => X.part.n;
   X.on('heard', d => { if (d && d.final) wishes(d, d.text || ''); }); X.on('chat', d => { if (d && d.by === 'typed') wishes(d, d.text || ''); });
   /* live talk: her counted words as big words on the beat (see onWords) */
-  const cs = document.createElement('style'); cs.textContent = '#wword{position:fixed;left:calc(var(--nw,100vw)/2);top:48px;transform:translateX(-50%);z-index:5;pointer-events:none;font:800 clamp(30px,min(11vw,6.6vh),64px)/1 "Baloo 2",system-ui,sans-serif;color:#ffd23f;-webkit-text-stroke:2px #34205f;paint-order:stroke fill;text-shadow:0 4px 0 #34205f}#wword[hidden]{display:none}'; document.head.append(cs); const ww = document.createElement('div'); ww.id = 'wword'; ww.hidden = true; document.body.append(ww); let wT = -9; const showWord = t => { ww.textContent = t; ww.hidden = false; wT = X.clock; };
+  const cs = document.createElement('style'); cs.textContent = '#wword{position:fixed;left:calc(var(--nw,100vw)/2);top:48px;transform:translateX(-50%);z-index:5;pointer-events:none;font:800 clamp(30px,min(11vw,6.6vh),64px)/1 "Baloo 2",system-ui,sans-serif;color:#ffd23f;-webkit-text-stroke:2px #34205f;paint-order:stroke fill;text-shadow:0 4px 0 #34205f}#wword[hidden]{display:none}body.split:not(.door):has(#wb:not([hidden])) #lsay#lsay{bottom:calc(var(--lb) + 62px)}'; document.head.append(cs); const ww = document.createElement('div'); ww.id = 'wword'; ww.hidden = true; document.body.append(ww); let wT = -9; const showWord = t => { ww.textContent = t; ww.hidden = false; wT = X.clock; };
   const tickW = () => { const a = X.clock - wT; if (!ww.hidden) { ww.style.transform = `translateX(-50%) scale(${(1 + .35 * Math.exp(-a * 9)).toFixed(3)})`; if (a > .75) ww.hidden = true; } if (S.want && P_() === 'done' && !$('go').hidden) { const e = document.querySelector('#go ' + S.want); S.want = ''; if (e && !e.disabled) e.click(); } };
 
   /* two things at once: her line and her move */
@@ -50,7 +50,7 @@ export function makeWaveScript(K) {
         if (R.asking && !R.restart) { R.restart = 'talk'; break; }                                    // live voice: he said something: her answer first, then this turn again
         const idle = X.clock - end, busy = o.busy && o.busy(), t = X.clock - t1;
         if (o.enough && c >= o.enough && t > o.enoughT && !busy) { how = 'some'; break; }
-        if (!together && !busy && !lineOn && !X.talking && (c ? idle > o.stop : t > o.idle)) { together = true; end = X.clock; R.sign('you', o.n, c, 'TOGETHER!'); R.hint('s_tog'); st.act = o.act ?? -1; if (X.cheer) X.cheer('wave'); if (o.tog) o.tog(X.clock + .9); }
+        if (!together && !busy && !lineOn && !X.talking && (c ? idle > o.stop : t > o.idle)) { together = true; end = X.clock; R.sign('you', o.n, c, 'TOGETHER!'); if ((S.tog = (S.tog || 0) + 1) < 4) R.hint('s_tog'); /* the words three times at most, then only the sign */ st.act = o.act ?? -1; if (X.cheer) X.cheer('wave'); if (o.tog) o.tog(X.clock + .9); }
         if (together && c && idle > 9 && !busy) { how = 'some'; break; } if (!c && t > o.try && !(busy && t < o.try + 4)) { how = 'moved'; break; }
         if (X.clock - Math.max(wavT, end) > 6.5 && !X.talking) { wavT = X.clock; if (X.cheer) X.cheer('small'); }
         yield .02; }
@@ -58,7 +58,7 @@ export function makeWaveScript(K) {
     st.task = null; ck.dj = ck.run = null; ck.need = 0; st.cur = null; quiet(); still(); if (o.close) o.close(); const ok = how === 'done' || how === 'some'; R.skip = R.ready = false; R.restart = ''; R.sign('', 0, 0);
     (window.STEPS = window.STEPS || []).push([o.id, how, +(X.clock - T0).toFixed(1), shows, c]); st.fails = ok ? 0 : st.fails + (how === 'moved' && !ck.nearS ? 1 : 0); if (how === 'moved') { st.failAll = (st.failAll || 0) + 1; X.fire('miss', { part: o.id, why: 'moveon' }); X.fire('streak', { n: 0 }); }
     if (ok) { X.fire('stepdone', { id: o.id }); if (o.key && (how === 'done' || c >= (o.key === 'wrist' || o.key === 'elbow' ? 2 : 1))) S.seen.add(o.key); if (how === 'done') S.full = (S.full || 0) + 1; X.smile = 1; X.gold = Math.max(X.gold, .5); yield .25; const l = o.after ? o.after(how, c) : how === 'done' ? o.praise : ''; if (l) yield* R.tell(l, { cut: () => R.skip }); }
-    else if (!st.quit) yield* R.tell(how === 'next' ? 's_next' : 's_try', { cut: () => false }); R.skip = false; return ok; }
+    else if (!st.quit) { const l = how === 'next' ? 's_next' : 's_try'; S[l] = (S[l] || 0) + 1; if (S[l] < 4) yield* R.tell(l, { cut: () => false }); } R.skip = false; return ok; }
 
   /* ---------- the three joints ---------- */
   const shp = { wrist: v => { st.hu = v; return new Array(8).fill(0); }, elbow: v => { st.bk = v; return new Array(8).fill(0); }, shoulder: null };
@@ -102,7 +102,7 @@ export function makeWaveScript(K) {
 
   /* catch my wave, with music: she sends, he catches it with a wave and sends it back */
   function* catchIt(o) { const n = 8; R.bright = true; P('show'); X.shot = 'both'; R.sign('me', 0, 0, 'CATCH MY WAVE'); st.outT = [1, 1]; st.coolT = 1; go(novaPose, .45); uiR('you'); yield* R.tell(o.say, { cut: () => R.skip }); R.skip = st.skip = false; st.outT = [0, 1]; st.slopeT = [0, W.slope ?? -.45]; st.bounceT = 1; X.smile = .9; X.play();
-    let miss = 0; for (let i = 0; i < 3 && !R.skip && miss < 2; i++) { const a = yield* K.turn(o, 1, n); if (a) S.waves++; if (st.skip || R.skip) break; const b = yield* K.turn(o, -1, n); if (b) S.waves++; miss = a || b ? 0 : miss + 1; const c = cl(Math.round(st.cur ?? 0), 0, 5); yield* fly(() => at6(c, wa), () => tipN(wb), K.CT); st.cur = null; R.sign('me', 0, 0, b ? 'NOVA GOT IT!' : 'WATCH NOVA'); yield* receive(n); X.gold = Math.max(X.gold, .4); yield .2; }
+    let miss = 0; for (let i = 0; i < 3 && !R.skip && miss < 2; i++) { const a = yield* K.turn(o, 1, n); if (a) S.waves++; if (st.skip || R.skip || !a && !S.waves && !S.seen.has('row') /* he never made a wave today: one friendly try, then the end */) break; const b = yield* K.turn(o, -1, n); if (b) S.waves++; miss = a || b ? 0 : miss + 1; const c = cl(Math.round(st.cur ?? 0), 0, 5); yield* fly(() => at6(c, wa), () => tipN(wb), K.CT); st.cur = null; R.sign('me', 0, 0, b ? 'NOVA GOT IT!' : 'WATCH NOVA'); yield* receive(n); X.gold = Math.max(X.gold, .4); yield .2; }
     if (S.waves) st.earned = true; }
   function* finale() { P('ask'); R.sign('', 0, 0); R.map(null, -1); st.cur = null; ui.hidden = true; if (X.song()) yield* beatWait(); X.halt(); tick(0, 8); st.bounceT = 0; st.slopeT = [0, 0]; st.outT = [0, 0]; const won = S.waves > 0 || S.seen.has('row');
     if (won || S.full > 1) { /* a stray count of arms that only fly about is not a win */ X.fire('win', {}); X.gold = 1; burst(80, 0, 1.0, .2, 1.7); snd('win', .9); snd('fin', .8); go(X.mover('cheer'), .3); X.smile = 1; yield 1.2; } else { snd('fin', .7); X.smile = .95; yield .4; } go(X.mover('talk'), .35);
@@ -117,7 +117,7 @@ export function makeWaveScript(K) {
     { id: 'other arm', map: 'Other arm', run: o => row({ ...o, n: 1, side: 'other', say: 'v_other', you: 's_you3' }) },
     { id: 'hand to hand', map: 'Big wave', run: o => full({ ...o, say: 'v_5', you: 's_you2' }) },
     { id: 'catch', map: 'Catch it', run: o => catchIt({ ...o, told: true, say: 'v_6', again: ['r_youB'], againBack: ['w_send2'] }) }];
-  function* run_() { Object.assign(S, { said: [], tops: [], waves: 0, full: 0 }); S.seen.clear(); const M = STEPS.filter(x => x.map); yield* deskTurn(null); yield* intro();
+  function* run_() { Object.assign(S, { said: [], tops: [], waves: 0, full: 0, tog: 0, s_next: 0, s_try: 0 }); S.seen.clear(); const M = STEPS.filter(x => x.map); yield* deskTurn(null); yield* intro();
     for (let i = 0; i < STEPS.length; i++) { const o = STEPS[i]; if (st.quit || st.fails >= FAIR.quit) continue; if (i) yield* deskTurn(o.id === 'other arm' ? 1 - st.first : st.first); X.fire('step', { id: o.id, i, of: STEPS.length }); if (o.map) R.map(M.map(x => x.map), M.indexOf(o)); st.skip = st.again = false; yield* o.run(o); }
     yield* finale(); }
   return { run: run_, S, tick: tickW };

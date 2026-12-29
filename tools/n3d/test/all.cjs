@@ -13,7 +13,7 @@ const MD = flag('md'), JS = flag('json'), has = n => { const i = argv.indexOf('-
 const SIZES = QUICK ? ['390x844'] : ['390x844', '1280x720'], T = path.join(__dirname, '..');
 
 /* her lines that say "I saw you do it". A player who did nothing must never hear one (truth gate). */
-const PRAISE = /^(u_k[12]|u_h[12]|u_r[12]|u_s[12]|u_d[12]|u_row|u_mix|u_allP|u_flip|u_bigger|u_jamBeat|u_jamBig|u_jam1|held|r_high|r_low|r_lean|r_fast|a_got|a_end|c_wow|c_yes|w_p[123]|w_fur2?|w_you|w_got|w_fast)$/;
+const PRAISE = /^(g_kP|g_hP|g_cP|g_j1|g_j2|g_end|v_1P|v_2P|v_3P|v_end|u_k[12]|u_h[12]|u_r[12]|u_s[12]|u_d[12]|u_row|u_mix|u_allP|u_flip|u_bigger|u_jamBeat|u_jamBig|u_jam1|held|r_high|r_low|r_lean|r_fast|a_got|a_end|c_wow|c_yes|w_p[123]|w_fur2?|w_you|w_got|w_fast)$/;
 /* layout: things that may not sit on each other. Her face under words or buttons, words on a control, a control on a control. */
 const LAYOUT_OK = [/^say over big$/ /* judged apart, see below */];
 const PLAY = ['t-up', 't-wave', 't-freeze', 't-energy'], OLD = ['nova', 'uppulse', 'wave', 'creature', 'groove2'];
@@ -66,6 +66,9 @@ function cases(port) {
         for (const i of btns.filter(b => b !== 'tired' && b !== 'back')) { const n0 = await P.p.evaluate('CHAT.lines.length'); await P.p.evaluate(i => document.querySelector(`#cq button[data-i=${i}]`).click(), i); await P.p.evaluate('QA.run(3.4)'); const n1 = await P.p.evaluate('CHAT.lines.filter(l => l[0] === "Nova").length + "/" + CHAT.lines.length'); if (+n1.split('/')[1] < n0 + 2) bad.push(`button "${i}": no answer from her`); }
         const r = await P.p.evaluate(() => ({ b: QA.banners(), o: QA.overlaps(), open: CHAT.open, cov: QA.cov })); if (r.b.length) bad.push('red banner: ' + r.b[0]); if (r.o.length) bad.push('two lines at once: ' + r.o[0]); if (P.log.errors.length) bad.push('console error: ' + P.log.errors[0]);
         const cov = Object.keys(r.cov).filter(k => /cbox|face over/.test(k)); if (cov.length) bad.push('layout with the chat open: ' + cov.slice(0, 4).join(', ')); return [bad, btns.join(' ')]; } finally { await P.close(); } });
+    /* [n17, 29 Dec] the owner's script: every counted word on the top of her lift (.15 s), and the rescue rules */
+    add(`script t-up · her words and her lifts meet (tools/n3d/script/check.cjs) · ${size}`, async () => { const r = await tool('script/check.cjs', ['good', size], env); return [r.code ? ['a word is off the top of her lift: ' + (r.out.match(/worst .*/) || [r.out.slice(-200)])[0]] : [], (r.out.match(/worst .*/) || [''])[0]]; });
+    add(`script t-up · next, again, a question, stops halfway, off the beat, statue (tools/n3d/script/rescue.cjs) · ${size}`, async () => { const r = await tool('script/rescue.cjs', [size], env), f = r.out.split('\n').filter(l => /^FAIL|ROBOT CRASH/.test(l)); return [r.code ? (f.length ? f.slice(0, 3).map(l => l.slice(0, 220)) : ['exit code ' + r.code + ' ' + r.out.slice(-200)]) : [], r.code ? '' : 'all pass']; });
     /* [n9, 28 Dec] robot players (tools/n3d/qa): a drawn dummy in front of the page's REAL body tracker, and the door by voice. Phone size only (the long runs are `node tools/n3d/qa/robots.cjs`). */
     if (size === '390x844') for (const [name, run] of require('../qa/robots.cjs').cheap) add(`${name} · ${size}`, () => run(port));
     /* [fix lane] one mouth under fast button presses: a player who taps NEXT every 1.6 s */

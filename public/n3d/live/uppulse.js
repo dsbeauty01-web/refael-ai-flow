@@ -524,7 +524,7 @@ export function makeUpPulse(X) {
   const dk = el('div', 'udesk'); dk.textContent = 'DESK PLAY · I see your top half. Stand 2 m back for the full game.';
   const pick = el('div', 'upick'), pb = {};
   PARTS.slice().reverse().forEach(p => {                                 // head on top, knees at the bottom, like the body
-    const b = pb[p] = document.createElement('button'); b.textContent = p.toUpperCase(); pick.append(b);
+    const b = pb[p] = document.createElement('button'); b.textContent = SCR && p === 'ribs' ? 'CHEST' : p.toUpperCase(); pick.append(b);
     b.onclick = () => { const i = st.picks.indexOf(p); if (i >= 0) st.picks.splice(i, 1); else if (st.picks.length < 2) st.picks.push(p); };
   });
   function paint() { pb.knees.style.display = pb.hips.style.display = st.desk ? 'none' : '';                                                    // chosen = gold; the neighbours of one chosen part are hinted
@@ -670,7 +670,7 @@ export function makeUpPulse(X) {
     CS.parts = jam || talk ? [] : t ? (t.parts === 'all' ? PARTS : t.parts) : PARTS.filter(p => st.amtT[p] > 0);   // asked now; in her intro: what she shows
     if (st.desk) CS.parts = CS.parts.filter(p => p !== 'knees' && p !== 'hips');
     if (SCR) { CS.done = {}; if (t && t.mode === 'alone' && !PARTS.some(p => st.amtT[p] > 0)) CS.parts = [];   /* his turn: the light is on him only */ if (!t && st.lead && st.leadParts) CS.parts = st.leadParts === 'all' ? PARTS : st.leadParts; }
-    CS.rings = t && t.parts === 'all' ? ['hips'] : CS.parts; if (SCR && CS.parts.length > 3) { CS.parts = CS.rings = [sweep(CS.b)]; } CS.cue = !!t && !jam || !!st.lead;                               // whole body: one ring (five at once are too many)
+    CS.rings = t && t.parts === 'all' ? ['hips'] : CS.parts; if (SCR && CS.parts.length > 3) { CS.parts = [sweep(CS.b)]; CS.rings = ['head']; } CS.cue = !!t && !jam || !!st.lead;                               // whole body: one ring (five at once are too many)
     CS.dim = t && t.mode === 'alone' && st.amt[CS.parts[0] || 'knees'] < .5 ? 1 : 0; const mine = SCR && t && !jam && !CS.parts.length; CS.hit = mine ? null : st.hit; CS.near = mine ? null : st.nearP;
     return CS;
   }
@@ -735,7 +735,7 @@ export function makeUpPulse(X) {
     }
     if (K && K.shL && K.shR) {
       const act = jam ? [K.hipL && K.hipR ? 'hips' : 'ribs'] : t ? t.parts === 'all' ? PARTS : t.parts : [];
-      YS.t = X.clock; YS.b = beatNow(); YS.parts = act; YS.rings = t && t.parts === 'all' ? ['hips'] : act; YS.cue = !!t && !jam; YS.done = jam || SCR ? {} : st.done; if (SCR && t && !jam && t.parts === 'all') YS.parts = YS.rings = [sweep(YS.b)]; YS.hit = st.hit; YS.near = st.nearP;
+      YS.t = X.clock; YS.b = beatNow(); YS.parts = act; YS.rings = t && t.parts === 'all' ? ['hips'] : act; YS.cue = !!t && !jam; YS.done = jam || SCR ? {} : st.done; if (SCR && t && !jam && t.parts === 'all') { YS.parts = [sweep(YS.b)]; YS.rings = ['head']; } YS.hit = st.hit; YS.near = st.nearP;
       for (const p of PARTS) YS.rise[p] = act.includes(p) && !jam ? rise(p) : 0;
       drawYouCues(g, K, YS, { min: 9, maxY: YS.maxY });
     } else if (window.CUE) window.CUE.you = {};
@@ -743,14 +743,14 @@ export function makeUpPulse(X) {
     /* the top band: one light per lift, the word for a counted lift, the asked part by name */
     { const gr = g.createLinearGradient(0, 0, 0, 74); gr.addColorStop(0, '#1b1238e6'); gr.addColorStop(.7, '#1b123855'); gr.addColorStop(1, '#1b123800'); g.fillStyle = gr; band_(g, w, 74); }
     const age = X.clock - st.flash;
-    if (jam) { const j = st.jam; g.fillStyle = '#1b1238d0'; g.beginPath(); g.roundRect(w - 84, 8, 76, 40, 12); g.fill(); g.fillStyle = GOLD; g.font = '800 27px system-ui,sans-serif'; g.textAlign = 'center'; g.fillText(j.hits, w - 46, 38); }
+    if (jam && !SCR) { const j = st.jam; g.fillStyle = '#1b1238d0'; g.beginPath(); g.roundRect(w - 84, 8, 76, 40, 12); g.fill(); g.fillStyle = GOLD; g.font = '800 27px system-ui,sans-serif'; g.textAlign = 'center'; g.fillText(j.hits, w - 46, 38); }
     if (t && !jam && !SCR) for (let i = 0; i < st.need; i++) {
       const on = i < st.n, pop = on && i === st.n - 1 ? 1 + .5 * clamp(1 - age / .25) : 1, bw = 220 / st.need - 6, x = 10 + i * (220 / st.need) + bw / 2;
       g.fillStyle = on ? GREEN : '#ffffff66'; g.beginPath(); g.roundRect(x - bw / 2 * (on ? 1 : .96), 22 - 5.5 * pop, bw * (on ? 1 : .96), 11 * pop, 5.5 * pop); g.fill(); if (on) { g.strokeStyle = INK; g.lineWidth = 1.5; g.stroke(); }
     }
     { const tx = (jam ? 'YOU' : t ? t.parts === 'all' ? 'WHOLE BODY' : t.parts.join(' + ').toUpperCase() : 'YOU') ; /* [fix lane] no "TOP HALF" tag: the spoken sign says it once, and only the parts she can see get a band */
       g.font = '800 13px "Baloo 2",system-ui,sans-serif'; g.textAlign = 'left'; const tw = g.measureText(tx).width;
-      const ly = st.desk ? 33 : g.__m ? h + g.__m.y - g.__m.tag : h - 26, lx = g.__m ? 7 - g.__m.x : 7;   /* half screen: at the edge, above the AGAIN button */ if (!(st.desk && t && age < .75)) { g.fillStyle = '#1b1238d8'; g.beginPath(); g.roundRect(lx, ly, tw + 14, 19, 9.5); g.fill(); g.fillStyle = t && !jam ? GOLD : '#fff'; g.fillText(tx, lx + 7, ly + 14); } }   // at a desk the chest is at the bottom of the box: the name goes up
+      const ly = st.desk ? 33 : g.__m ? h + g.__m.y - g.__m.tag : h - 26, lx = g.__m ? 7 - g.__m.x : 7;   /* half screen: at the edge, above the AGAIN button */ if (!SCR && !(st.desk && t && age < .75)) { g.fillStyle = '#1b1238d8'; g.beginPath(); g.roundRect(lx, ly, tw + 14, 19, 9.5); g.fill(); g.fillStyle = t && !jam ? GOLD : '#fff'; g.fillText(tx, lx + 7, ly + 14); } }   // at a desk the chest is at the bottom of the box: the name goes up
     if (SCR) { /* [n17] the dots are the answer (upscript.js): no second word on top of him */ } else if (t && !jam && age < .75 && WORD[st.grade]) {
       const [tx, c] = WORD[st.grade], k = 1 + .28 * clamp(1 - age / .14); g.save(); g.translate(w / 2, 56 - 5 * clamp(age / .3)); g.rotate(st.grade === 'perfect' ? -.07 : 0); g.scale(k, k); g.globalAlpha = clamp((.75 - age) / .2);
       g.font = '800 29px "Baloo 2",system-ui,sans-serif'; g.textAlign = 'center'; g.lineWidth = 6; g.lineJoin = 'round'; g.strokeStyle = INK; g.strokeText(tx, 0, 0); g.fillStyle = c; g.fillText(tx, 0, 0); g.restore();

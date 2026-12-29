@@ -26,7 +26,7 @@ export function makeUpScript(K) {
 
   /* ---------- whose turn: one sign ---------- */
   const css = document.createElement('style'); css.textContent = `
-#uturn{position:fixed;left:calc(var(--hx,0px) + var(--hw,100vw)/2);transform:translateX(-50%);top:calc(var(--hy,50vh) + 5px);z-index:5;display:flex;align-items:center;gap:8px;padding:5px 16px 6px;border-radius:999px;font:800 clamp(18px,min(5.6vw,3.4vh),30px)/1.1 "Baloo 2","Nunito",system-ui,sans-serif;white-space:nowrap;pointer-events:none;background:#ffd23f;color:#34205f;box-shadow:0 3px 0 #34205f66}
+#uturn{position:fixed;left:calc(var(--hx,0px) + var(--hw,100vw)/2);transform:translateX(-50%);top:calc(var(--hy,50vh) + 5px);z-index:5;display:flex;align-items:center;gap:8px;padding:5px 16px 6px;border-radius:999px;font:800 clamp(16px,min(5vw,3.4vh),30px)/1.1 "Baloo 2","Nunito",system-ui,sans-serif;white-space:nowrap;pointer-events:none;background:#ffd23f;color:#34205f;box-shadow:0 3px 0 #34205f66}
 #uturn[hidden],#udots[hidden]{display:none}#uturn[data-w=me]{background:#34205fe6;color:#fff}#uturn svg{width:.95em;height:.95em}
 #udots{position:fixed;left:calc(var(--hx,0px) + var(--hw,100vw)/2);transform:translateX(-50%);top:calc(var(--hy,50vh) + 46px);z-index:4;display:flex;gap:clamp(5px,1.8vw,12px);pointer-events:none;--d:clamp(34px,min(11.5vw,6.4vh),62px)}
 #udots[data-n="8"]{--d:clamp(26px,min(8.6vw,5vh),46px);gap:clamp(3px,1vw,8px)}
@@ -89,10 +89,10 @@ body.uscript #ucin{display:none!important}body.split.uscript #lnote#lnote{top:ca
   /* ---------- his turn ---------- */
   function* yours(o) {
     const parts = o.parts, tiny = !!TINY && parts !== 'all' && parts.some(p => TINY.parts.includes(p)), legs = parts !== 'all' && parts.every(p => p === 'knees' || p === 'hips');
-    demoOff(); st.calm = true; turn('you', o.words); P('watch', o.i);
+    demoOff(); st.calm = true; turn('you', 'YOUR TURN: ' + (parts === 'all' ? 'ALL OF IT' : parts.map(p => NAME[p]).join(' + '))); P('watch', o.i);
     Object.assign(st, { task: { parts, mode: 'alone' }, taskT: X.clock, n: 0, need: o.need || 4, downRun: 0, tGood: X.clock, flags: {}, help: false, empty: 0, from: 1e9, seen: [], click: true, skip: false, again: false }); S.chat = 0;
     const T0 = X.clock; st.point = X.clock; st.from = Math.ceil(beatNow() + .55);   /* he may start on her word: the first click half a count after it is already his */ if (o.say) yield* line(o.say, { pad: 0 });
-    st.tGood = X.clock; let t1 = X.clock, together = false, how = '', tar = -9, wav = X.clock; X.fire('cue', { part: parts === 'all' ? 'hips' : parts[0], parts, at: st.from, mode: 'alone' }); const n0 = () => beatNow() - LATE - st.from;
+    st.tGood = X.clock; let t1 = X.clock, together = false, how = '', tar = -9, told = false, wav = X.clock; X.fire('cue', { part: parts === 'all' ? 'hips' : parts[0], parts, at: st.from, mode: 'alone' }); const n0 = () => beatNow() - LATE - st.from;
     while (!how) {
       if (st.desk && legs) { st.skip = false; how = 'desk'; break; }
       if (st.skip) { how = 'next'; break; } if (st.again) { how = 'again'; break; } if (S.chat) { how = 'ask'; break; }
@@ -104,6 +104,7 @@ body.uscript #ucin{display:none!important}body.split.uscript #lnote#lnote{top:ca
       if (!together && (st.n ? quiet > O.stop : t > O.idle) && !X.talking) { together = true; st.help = true; note('together'); turn('both'); st.calm = false; demo(parts); P('show', o.i); say('s_tog'); st.tGood = X.clock; if (X.cheer) X.cheer('wave'); continue; }
       if (st.n ? together && quiet > 9 : t > O.try) { how = 'moved'; break; }
       if (st.downRun >= O.down && X.clock - tar > 7 && !X.talking) { tar = X.clock; st.downRun = 0; note('down'); say('g_click', 0); }   // his top is not on the click: only the next target
+      if (together && !st.n && !told && X.clock - st.tGood > 5 && !X.talking) { told = true; say('g_click', 0); }
       if (X.clock - Math.max(wav, st.tGood) > 6.5 && !X.talking) { wav = X.clock; if (X.cheer) X.cheer('small'); }
       yield .03;
     }
@@ -149,9 +150,12 @@ body.uscript #ucin{display:none!important}body.split.uscript #lnote#lnote{top:ca
     let hello = false, back = false; try { hello = !!(JSON.parse(sessionStorage.getItem('nova.door.v1') || 'null') || {}).door; back = !!localStorage.getItem('nova.up.seen'); localStorage.setItem('nova.up.seen', '1'); } catch (e) { }
     if (X.FILM && O.back == null) back = false; if (O.back != null) back = O.back;
     wrap(); ui.hidden = true; st.click = false; X.shot = shotOf('teach'); [X.nX, X.nZ] = X.HALF ? W.novaHalf || [0, 0] : [0, -.9]; $('you').classList.add('ubig'); turn('me'); P('show');
-    go(X.mover('wave'), .35); X.smile = 1; const hi = hello || S.live ? 'g_hi0' : 'g_hi'; yield* line(hi, { on: (t, k) => { if (t > (k.watch || 9) - .5 && !S.g) { S.g = 1; go(novaPose, .5); } } }); S.g = 0; S.chat = 0; st.skip = st.again = false; go(novaPose, .4);
+    go(X.mover('wave'), .35); X.smile = 1;
+    /* live voice comes over from the door: wait for it (a few seconds at most), then for its own first line. Otherwise the recorded voice would begin and the live one would come in on top */
+    { const br = window.__brain; if (br && br.carry && br.S && !br.off) { let t = X.clock; while (!S.live && X.clock - t < 7 && !st.skip) yield .05; if (S.live) { t = X.clock; while (!X.talking && X.clock - t < 3) yield .05; while (X.talking && X.clock - t < 9) yield .05; yield .2; } } }
+    const hi = hello || S.live ? 'g_hi0' : 'g_hi'; yield* line(hi, { on: (t, k) => { if (t > (k.watch || 9) - .5 && !S.g) { S.g = 1; go(novaPose, .5); } } }); S.g = 0; S.chat = 0; st.skip = st.again = false; go(novaPose, .4);
     /* she grooves eight counts, music on, nobody talks. Meanwhile the camera learns how still this player's "still" is */
-    X.play(); restartBeat(); st.calib = true; const b0 = Math.ceil(beatNow() + .3); demo('all'); while (beatNow() < b0 + 7.55 && !st.skip) yield .03; st.calib = false; calibrate();
+    X.play(); snd("win", .22); burst(16, 0, 1.0, .3, 1.1); restartBeat(); st.calib = true; const b0 = Math.ceil(beatNow() + .3); demo('all'); while (beatNow() < b0 + 7.55 && !st.skip) yield .03; st.calib = false; calibrate();
     if (!back && !st.skip) {
       X.songGain && X.songGain(O.room, .4); yield* line('g_beat', { pad: 0 });
       const L = LN().g_five; if (!L) red('g_five'); else {
@@ -186,7 +190,7 @@ body.uscript #ucin{display:none!important}body.split.uscript #lnote#lnote{top:ca
     ui.hidden = false; st.skip = st.again = false; S.chat = 0; st.click = false; demoOff(); turn('both', 'DANCE!'); X.shot = shotOf('jam'); [X.nX, X.nZ] = [0, 0]; X.smile = 1; X.useSong(X.CFG.song2);
     go(X.mover('wave'), .3); X.play(); restartBeat(); P('dance'); X.songGain && X.songGain(.6, .1); say('g_jam'); const b0 = Math.ceil(beatNow() + .6); go(() => jamMove(beatNow() - b0), .5);
     st.task = { parts: 'all', mode: 'jam' }; Object.assign(st, { taskT: X.clock, n: 0, need: 0, from: -1e9, help: false, seen: [], downRun: 0, jam: { counts: 0, hits: 0, run: 0, best: 0, big: 0 } }); const calls = [[7, 'g_j1'], [15, 'g_click'], [23, 'g_j2']]; let i = 0, loud = false; const T0 = X.clock;
-    while (beatNow() - b0 < (o.counts || 32) && !st.skip) { const b = beatNow() - b0, j = st.jam; if (!loud && b > 2) { loud = true; X.songGain && X.songGain(1, .4); } if (i < calls.length && b > calls[i][0]) { const c = calls[i++][1]; if (c === 'g_click' || j.run >= 3) say(c, 0); } if (S.chat) S.chat = 0; if (st.again) st.again = false; yield .03; }
+    while (beatNow() - b0 < (o.counts || 32) && !st.skip) { const b = beatNow() - b0, j = st.jam; if (!loud && b > 2) { loud = true; X.songGain && X.songGain(1, .4); } if (i < calls.length && b > calls[i][0]) { const c = calls[i++][1]; if (here() && (c === 'g_click' || j.run >= 3)) say(c, 0); } if (S.chat) S.chat = 0; if (st.again) st.again = false; yield .03; }
     const j = st.jam; st.jam = null; st.task = null; const skip = st.skip; st.skip = false; ui.hidden = true; turn(''); X.halt(); X.useSong(null); restartBeat(); log(o.id, 'jam', skip ? 'next' : 'done', +(X.clock - T0).toFixed(1), j.hits + '/' + j.counts, 'best ' + j.best); window.JAM = j;
   }
   function* finish() {

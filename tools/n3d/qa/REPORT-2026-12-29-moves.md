@@ -29,3 +29,5 @@ Lines worth recording later (NOT made, nothing paid): the turn cues work now wit
 
 Only a real person on a real phone can prove: a real child's wrist at 2 to 3 m (the drawn hand is a drawing, the real films show an adult dancer); a real shrug and chin lift; whether the friends make a shy child move.
 Not changed: desk play numbers of the Wave (only: the wrist counts up or down); a child out of the picture still waits up to 20 s between two calls.
+
+Checks on the published code (main with the voice lane's work of 29 Dec): `test/all.cjs` 155 of 155 cases pass (run in parts: 78 phone size, 62 laptop size, 15 others). `games/bench.cjs wave`, 56 pretend players: every child on a phone wins (8 of 8), every "must not pass" player on a phone gets nothing it did not do; a slow child at a laptop passes 14 of 16 steps and wins.

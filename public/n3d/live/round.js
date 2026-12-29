@@ -68,7 +68,7 @@ export function makeRound(X, C = {}) {
   const T_ = n => X.LINES[n] ? X.LINES[n].t : '';
   function* rest(d, cut = stop) { const t = X.clock; while (X.clock - t < d) { if (cut()) return false; yield .03; } return true; } R.rest = rest;
   R.tell = function* (names, o = {}) { const L = [].concat(names).filter(n => X.LINES[n]), cut = o.cut || stop; if (!L.length || cut()) return; const rec = { n: L.join('+'), at: +X.clock.toFixed(1), how: '' }, t0 = X.clock; R.leads.push(rec);
-    const v = V(); let again = 0; while (v && X.voice.live) { const h = v.lead(L.map(T_).join(' '), o); while (!h.how && X.voice.live) { if (cut()) { X.voice.drop(h); rec.how = h.started ? 'live, cut' : 'cut'; return; } if (h.started && rec.wait == null) { rec.wait = +(X.clock - t0).toFixed(1); } yield .04; } if (h.how === 'said') { rec.how = 'live'; X.fire('lead', { n: rec.n, how: rec.how, wait: rec.wait }); return; }
+    const v = V(); let again = 0; while (v && X.voice.live) { const h = v.lead(L.map(T_).join(' '), o); while (!h.how && X.voice.live) { if (cut()) { X.voice.drop(h); rec.how = h.started ? 'live, cut' : 'cut'; return; } if (h.started && rec.wait == null) { rec.wait = +(X.clock - t0).toFixed(1); } yield .04; } if (h.how === 'dropped' && cut()) { rec.how = 'cut'; return; } if (h.how === 'said') { rec.how = 'live'; X.fire('lead', { n: rec.n, how: rec.how, wait: rec.wait }); return; }
       /* he spoke over it: his words first, her answer, and then the line once more when he had not heard most of it */
       if (h.how === 'cut off') { rec.how = 'live, he spoke'; const t1 = X.clock; while (X.voice.live && X.clock - t1 < 3.5 && !R.asking && !cut()) yield .04; if (cut()) return; if (R.asking) yield* R.answer(); if (cut() || h.part > .7 || again++) return; continue; }
       X.voice.drop(h); rec.why = h.why || 'no connection'; break; }
@@ -80,6 +80,7 @@ export function makeRound(X, C = {}) {
   let last = ['', -9]; const TOLD = { again: 'this part starts again from its beginning', slow: 'this part starts again from its beginning, slower', skip: 'the game goes on to the next part', ready: 'it is the child\'s turn now', left: 'the left arm is chosen', right: 'the right arm is chosen', tired: 'the game stops now' };
   R.act = (intent, by = 'button', text = '') => { if (!R.on || !LABEL.hasOwnProperty(intent)) return false; const c = X.clock; if (intent === last[0] && c - last[1] < O.twice) { note('twice', intent, by); return 'twice'; }
     if ((intent === 'left' || intent === 'right') && !R.pick) return false; if (intent === 'ready' && (R.who !== 'me' || R.pick)) { if (by === 'button') return 'late'; return false; }
+    if (intent === 'tired' && !V()) return false;   /* recorded voice: the page's own way (her stop line, then back to the games) */
     last = [intent, c]; note('act', intent, by, text); X.fire('intent', { intent, by, text }); const v = V(), spoken = by !== 'button';
     if (v && TOLD[intent]) v.note(spoken ? `The child said it, and the page did it: ${TOLD[intent]}.` : `The child tapped the button "${LABEL[intent]}". The page did it: ${TOLD[intent]}.`);
     if (spoken && v && LABEL[intent]) showOk('✓ ' + LABEL[intent]); if (R.lit) R.lit(intent);

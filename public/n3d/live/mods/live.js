@@ -27,7 +27,7 @@ const DEF = {
   long: 5.2,      /* [CLI-FILL] s of her talk with nothing from him, then she asks "Ready?" at the end of the line and gives him the turn */
   give: 1.7,      /* [CLI-FILL] s she waits for his word after "Ready?"; quiet = go on */
   mono: 8,        /* s she may talk with nothing from him (owner's order of 29 Dec) */
-  duck: .4, about: 'v_groove', turn: '', bridge: ['v_so', 'v_so2'], ask: ['v_q1', 'v_q2', 'v_q3'] };
+  duck: .4, count: [], /* lines that count a move she shows: that is dancing, not talk; no "Ready?" after them, his turn comes next */ about: 'v_groove', turn: '', bridge: ['v_so', 'v_so2'], ask: ['v_q1', 'v_q2', 'v_q3'] };
 const FOLLOW = /^(?:(?:yeah|yea|yep|yes|yup|ok|okay|uh|huh|uh-huh|mm|mmm|mhm|hm|hmm|right|wow|whoa|cool|nice|great|sure|aha|ah|oh|ooh|haha|ha|lol|good|alright|all|got|it|i|see|so|really|awesome|amazing)[\s,.!-]*){1,3}$/i;
 const NOW = /^(?:(?:hey|hi|yo|oh|no|please)\W+)?(?:wait|stop|hold on|nova|excuse me|hey|hello|sorry|one (?:second|sec|moment)|listen)\b/i;
 /* what he said -> her recorded line. Order matters. act: 'brief' = the talking part is cut short, 'shall' = she asks whether to go on */
@@ -61,7 +61,7 @@ export async function make(API) {
   const lg = (k, d = {}) => { S.log.push([+c().toFixed(2), k, d]); if (S.log.length > 300) S.log.shift(); fire('live', { k, ...d }); };
   const red = t => { let e = document.getElementById('liverr'); if (!e) { e = document.createElement('div'); e.id = 'liverr'; e.setAttribute('role', 'alert'); e.style.cssText = 'position:fixed;left:8px;right:8px;top:8px;background:#c8102e;color:#fff;font:700 13px/1.3 system-ui,sans-serif;padding:8px 12px;border-radius:12px;text-align:center;z-index:9'; document.body.append(e); } e.textContent = t; };
   const VO = new URL('../voice-live/', import.meta.url).href; try { LN = await fetch(VO + 'lines.json').then(r => { if (!r.ok) throw 0; return r.json(); }); } catch (e) { red('Her answers (voice-live/lines.json) are missing. She can not answer in her recorded voice.'); }
-  if (CH()) for (const k in LN) CH().TEXT[k] = LN[k].t;
+  S.keys = Object.keys(LN); if (CH()) for (const k in LN) CH().TEXT[k] = LN[k].t;
   let loading = null; const load = () => loading || (loading = (async () => { const AC = API.AC; if (!AC || API.FILM) return; await Promise.all(Object.keys(LN).map(k => fetch(VO + k + '.mp3').then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(b => { buf[k] = b; }).catch(() => red('Voice file missing: ' + k)))); })());
   const clip = k => LN[k] ? { ...LN[k], buf: buf[k] } : CH() && CH().clip(k);
   const utter = (k, pr = 2) => { const l = clip(k); if (!l) { red('Voice line missing: ' + k); return 0; } const d = API.say(k, pr, { t: l.t, m: l.m, d: l.d, buf: l.buf, by: 'live' }); if (d && CH()) CH().reply ? (CH().said = l.t) : 0; return d; };
@@ -83,7 +83,7 @@ export async function make(API) {
   const to = s => { S.st = s; S.at = c(); };
 
   /* ---------- 4 answer (recorded voice) ---------- */
-  const find = t => { const r = BANK.find(x => x[1].test(t)); return r ? [r[0] === '@about' ? O.about : r[0], r[2]] : null; };
+  const find = t => { const r = BANK.find(x => x[1].test(t) && (O.up || !/^v_(up|whyup|beat)$/.test(x[0])));   /* those three are true in the Up Groove only ("up": true) */ return r ? [r[0] === '@about' ? O.about : r[0], r[2]] : null; };
   const small = () => ['v_ohh', 'v_ohh2'][n++ % 2];
   S.partial = (text, over) => { if (S.live) return false; const t = text.trim(), w = t.split(/\s+/).length, st = START().step; if (!t || FOLLOW.test(t)) return over; const urgent = NOW.test(t); if (over && !urgent && w < 2) return false; if (st === 'name' && !over) return false; if (st === 'name' && CH() && CH().read(t, 'voice').name) return false; return hear(over, urgent, t); };
   /* she has just asked "Shall we go on?" or "Ready?": a yes or a no is his, also when the rest of it are words she used a moment ago (listen.js asks this before it throws a phrase away as her echo) */
@@ -94,14 +94,14 @@ export async function make(API) {
     if (S.asked && S.st) { if (/^(no|nope|not yet|not ready|no wait)\b/i.test(t)) { S.ans = 'v_rush'; S.act = 'shall'; S.rush = 1; S.asked = false; to('think'); return { key: 'v_rush', text: LN.v_rush.t }; } if (FOLLOW.test(t) || /^(i'?m |i am )?ready\b|^let'?s go|^go\b/i.test(t)) { lg('follows', { text: t }); API.smile = 1; done(); return { key: 'follows', text: '' }; } }
     if (FOLLOW.test(t)) { if (S.st === 'floor' || S.st === 'yield') { if (S.st === 'yield') { S.st = ''; plan = null; } else back(false); } else if (!START().step) { lg('follows', { text: t }); API.smile = 1; return { key: 'follows', text: '' }; } return START().step ? null : { key: 'follows', text: '' }; }
     const st = START().step, picking = window.UPS && API.part.n === 'pick'; let f = find(t); if (st === 'name') { const r = W.read(t, 'voice'); if (r.name || r.skip) { drop(); return null; } if (!f || f[0] === 'v_ready') return null; } if (st === 'place' && START().S && 0) return null;
-    const r = W.read(t, 'voice'), cmd = r.pick || r.name || r.skip || /^(again|skip|back|slow|left|right|ready|whose|see)$/.test(r.intent || '') || r.intent === 'tired' && !(f && /^(v_stop|v_less|v_hurt)$/.test(f[0]));
+    const r = W.read(t, 'voice'), cmd = r.pick || r.name || r.skip || /^(again|skip|back|slow|left|ready|whose|see)$/.test(r.intent || '') || /^(left|right)$/.test(r.intent || '') && !(f && f[0] === 'v_right') || r.intent === 'tired' && !(f && /^(v_stop|v_less|v_hurt)$/.test(f[0]));
     if (cmd && !(f && /^(v_less|v_sorry|v_hurt|v_stop|v_know|v_dancer|@)/.test(f[0])) || picking && r.pick) { drop(); return null; }
     let k = f ? f[0] : o.weak ? 'v_again' : small(), act = f && f[1]; if (!f && r.intent === 'help') k = O.about; if (last[k] && c() - last[k] < 25 && /^v_(less|know|dancer|how|who|real|age|long|thanks)$/.test(k)) k = small(); last[k] = c();
     if (act === 'brief') { S.brief = true; } if (act === 'shall' && !can()) return null; const words_ = (clip(k) || {}).t || ''; W.lines && W.reply && 0;
     if (!S.st || S.st === 'yield') { if (!S.st && !hear(false, true, t) || S.st === 'yield' && !can()) { const d = API.talking || shut() ? 0 : utter(k, 0); if (d) API.songGain && API.song() && (API.songGain(O.duck, .1), S.unduck = c() + d + .1); else S.late = { k, t: c() }; lg('answer', { key: k, text: t, over: 'music' }); return { key: k, text: words_ }; } }
     S.ans = k; S.act = act || ''; if (S.st === 'yield') plan.then = true; else to('think'); if (cur) cur.text = t; return { key: k, text: words_ }; };
   function drop() { if (S.st && S.st !== 'yield') out(S.over ? S.over.left : 0); S.st = ''; plan = null; if (API.lineNow() && !isOwn(API.lineNow())) API.shh(); }     // a command or a name: the line it cuts off is not said again
-  function out(jump = 0) { const was = S.st; API.release(true, jump); S.st = ''; S.over = null; S.ans = null; S.asked = false; if (S.pose && was !== 'again') API.go(S.pose, .3); S.pose = null; }
+  function out(jump = 0) { const was = S.st; API.release(true, jump); S.st = ''; S.over = null; S.ans = null; S.asked = false; cur = null; if (S.pose && was !== 'again') API.go(S.pose, .3); S.pose = null; }
 
   /* ---------- 6 resume ---------- */
   function back(bridge = true) { const L = S.over; S.ans = null; if (S.act === 'brief' && L) { lg('left out', { n: L.n }); return done(L.left); } S.act = '';
@@ -124,26 +124,29 @@ export async function make(API) {
     /* no live voice, but the grown-up allowed the microphone: she still listens (the note about the speech service stands first) */
     if (!S.live && d && d.ears && window.LISTEN && LISTEN.can && !LISTEN.on) { if (d.ears === 'told') try { const k = 'nova.listen.v1', o = JSON.parse(sessionStorage.getItem(k) || '{}') || {}; sessionStorage.setItem(k, JSON.stringify({ ...o, told: 1 })); } catch (e) { } const b = document.getElementById('lmic'); if (b) { lg('ears', { why: d.ears }); b.click(); } } });
   on('heard', d => { if (!S.live || !d) return; run.him = c(); if (!d.final) { if (!S.st) S.onset = c(); else if (S.st === 'open') to('floor'); return; }
-    const t = String(d.text || '').trim(); if (!t) return; if (FOLLOW.test(t)) { if (S.st === 'floor') S.ok = true; return; } if (START().step === 'name' && !API.lineNow()) return;
+    const t = String(d.text || '').trim(); if (!t) return; if (FOLLOW.test(t)) { if (S.st === 'floor' || S.st === 'give') { S.short = 2.4; S.words = c(); if (S.st === 'give') to('floor'); } return; }   /* "yeah": her brain may say a word to it; the game goes on after that, or after 2.4 s */ if (START().step === 'name' && !API.lineNow()) return;
     if (!S.st) hear(!!API.lineNow(), NOW.test(t), t); if (cur) cur.text = t; const f = find(t); S.act = f && f[1] === 'brief' ? 'brief' : ''; if (S.act) S.brief = true; S.words = c(); lines0 = B_() ? B_().S.lines : 0; });
   on('bargein', d => { if (!S.live) return; const s = said && c() - said.t < 14 ? said : null; if (s) { const x = d.shown || '', cut = Math.max(x.lastIndexOf('. '), x.lastIndexOf('! '), x.lastIndexOf('? ')); S.rest = s.text.length - x.length > 6 ? s.text.slice(cut > 0 && cut < s.text.length - 4 ? cut + 2 : 0) : ''; said = null; } if (!S.st) hear(true, true, ''); });
   on('say', d => { if (S.live && d && !d.by && !/^l_/.test(d.n)) said = { t: c(), text: d.t || '' }; });
   function liveStep() { const b = B_(), t = c(); if (!b) return; const file = API.lineNow();
     if (!S.st) { if (S.onset && t - S.onset < 3) { if (b.kid) { if (file) { API.duck(.35); if (t - S.onset > O.onset && S.falses < 2) hear(true, false, ''); } else if (can() && t - S.onset > .15 && START().step !== 'name') hear(false, false, ''); } else if (t - S.onset > .5) { S.onset = 0; API.duck(1); } } if (API.song()) { const k = b.kid || b.line ? O.duck : 1; if (k !== S.sg) { S.sg = k; API.songGain(k, .15); } } return; }
-    if (S.st === 'give' && b.kid) to('floor'); if (S.st === 'floor') { if (b.kid) S.at = t; if (S.words && t - S.words < 6) { S.words = 0; to('wait'); } else if (S.ok) { S.ok = false; back(false); } else if (t - S.at > 1.9) { S.falses++; lg('false alarm'); cur = null; back(false); } }
-    else if (S.st === 'wait') { if (b.line && b.audible()) { if (cur && cur.ans === undefined) cur.ans = +(t - S.at).toFixed(2); API.go(API.mover('talk'), .3); to('answer'); } else if (b.kid) S.at = Math.max(S.at, t - 1); else if (t - S.at > O.wait) { lg('no answer', cur || {}); back(false); } }
+    if (S.st === 'give' && b.kid) to('floor'); if (S.st === 'floor') { if (b.kid) S.at = t; if (S.words && t - S.words < 6) { S.words = 0; to('wait'); } else if (b.line && b.audible()) to('answer'); else if (t - S.at > 1.9) { S.falses++; lg('false alarm'); cur = null; back(false); } }
+    else if (S.st === 'wait') { if (b.line && b.audible()) { if (cur && cur.ans === undefined) cur.ans = +(t - S.at).toFixed(2); S.short = 0; API.go(API.mover('talk'), .3); to('answer'); } else if (b.kid) S.at = Math.max(S.at, t - 1); else if (t - S.at > (S.short || O.wait)) { if (!S.short) lg('no answer', cur || {}); S.short = 0; back(false); } }
     else if (S.st === 'answer') { if (!b.line) { lg('answer', { text: cur && cur.text, ans: cur && cur.ans }); to('open'); } }
     else if (S.st === 'open') { if (b.kid) to('floor'); else if (b.line) to('answer'); else if (t - S.at > O.open && !b.think) { if (S.rest) { const r = S.rest; S.rest = ''; if (S.act !== 'brief') { b.resay(r); S.end = t + 9; return to('resay'); } } back(); } }
     else if (S.st === 'resay') { if (b.line) S.sp = 1; else if (S.sp || t > S.end - 5 && !b.q) { S.sp = 0; done(); } } }
 
+  /* the guard's numbers of this visit */
+  S.report = () => { const L = S.log, of = k => L.filter(x => x[1] === k), v = (k, f) => of(k).map(x => x[2][f]).filter(x => typeof x === 'number'), top = a => a.length ? Math.max(...a) : 0;
+    return { talked: of('hold').length + of('answer').filter(x => x[2].over === 'music').length, overHer: of('hold').filter(x => x[2].over).length, stopS: top(v('goes on', 'stop')), answerS: top(v('goes on', 'ans')), follows: of('follows').length, lost: of('lost').length + of('no answer').length, falseAlarms: of('false alarm').length, invites: of('invite').length, again: of('again').length, longestTalk: S.mono, at: S.monoAt, voice: S.live ? 'live' : 'recorded' }; };
   return { before(dt = .03) {
-    if (!API.started) return; const t = c(), L = API.lineNow(), b = B_(), talk = API.talking || !!L;
+    if (!API.started) return; const t = c(), L = API.lineNow(), b = B_(), show = !!L && !isOwn(L) && O.count.includes(L.n), talk = !show && (API.talking || !!L); if (show && run.z > run.a) { run.a += dt; run.z = t; }
     /* the guard: how long does she talk with nothing from him? Pauses under 2.5 s do not end a stretch */
     if (talk) { if (t - run.z > 2.5) run.a = t; else if (run.him > run.a) run.a = Math.min(t, run.him); run.z = t; if (t - run.a > S.mono) { S.mono = +(t - run.a).toFixed(1); S.monoAt = L ? L.n : S.monoAt; } }
     if (S.unduck && t > S.unduck) { S.unduck = 0; API.songGain(1, .3); }
     if (S.late) { if (t - S.late.t > 3.5) S.late = null; else if (!API.talking && !shut()) { const d = utter(S.late.k, 0); if (d) { S.late = null; if (API.song()) { API.songGain(O.duck, .1); S.unduck = t + d + .1; } } } }
     if (S.st === 'yield') { if (t >= plan.at || !API.lineNow() && plan.L) { if (!can()) { S.st = ''; const k = S.ans; S.ans = null; if (k) S.late = { k, t }; } else { take(); if (S.ans) to('think'); } } return; }
-    if (!S.st && L && !isOwn(L) && L.left <= .045 + dt * 1.4 && t - run.a > O.long && t - (S.inv || -99) > 6 && S.turn !== 'you' && !START().step && ears() && can()) { S.inv = t; lg('invite', { n: L.n, after: +(t - run.a).toFixed(1) }); API.hold(); S.over = null; S.act = ''; S.asked = true; if (S.live) { S.end = t; return to('give'); } S.end = t + utter(O.ask[(S.q = (S.q || 0) + 1) % O.ask.length]); return to('give'); }
+    if (!S.st && L && !isOwn(L) && L.left <= .045 + dt * 1.4 && t - run.a > O.long && t - (S.inv || -99) > 6 && S.turn !== 'you' && !O.count.includes(L.n) && !START().step && ears() && can()) { S.inv = t; lg('invite', { n: L.n, after: +(t - run.a).toFixed(1) }); API.hold(); S.over = null; S.act = ''; S.asked = true; if (S.live) { S.end = t; return to('give'); } S.end = t + utter(O.ask[(S.q = (S.q ?? -1) + 1) % O.ask.length]); return to('give'); }
     if (S.st === 'give' && t >= S.end) { if (S.live ? !(b && b.kid) && t - S.end > O.give * .6 : t - S.end > O.give) { run.a = t; done(); } if (!S.live) return; }
     if (S.live && !/^(bridge|again|turn)$/.test(S.st)) return liveStep(); if (!S.st) return;
     if (S.st === 'floor') { if (window.LISTEN && LISTEN.hearing) S.at = Math.max(S.at, lastHeard); if (t - Math.max(S.at, lastHeard) > O.lost) { lg('lost', cur || {}); if (!S.lost) { S.lost = 1; S.ans = 'v_again'; to('think'); } else back(false); } }

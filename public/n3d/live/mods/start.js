@@ -46,6 +46,8 @@ body.st1 #lnote#lnote{font-size:15px;font-weight:700;padding:9px 14px}body.st1 #
 body.st1.split #big#big{left:0!important;width:var(--nw)!important;top:auto!important;bottom:calc(var(--slot) + 2px)!important;font-size:clamp(36px,min(14vw,9vh),84px)!important}
 body.st1.split #nrq{display:none}   /* the question about the video belongs to the start screen; it waits there for the next visit */
 body.stbox #nlog{display:none}
+/* the open chat line needs the bottom of her half: his words go back to his half, WATCH NOVA waits */
+body.st1.split.copen #lsay#lsay{left:calc(var(--hx) + var(--hw)/2)!important;bottom:var(--lb)!important}body.st1.copen #uturn#uturn[data-w=me]{display:none}
 @media (min-aspect-ratio:1/1){body.st1{--slot:18px}}`;
 const PIC = `<svg viewBox="0 0 150 104" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="150" height="104" rx="14" fill="#efe9ff"/><path d="M0 78h150v12a14 14 0 0 1-14 14H14A14 14 0 0 1 0 90z" fill="#d8ccf7"/>
 <path d="M36 88l14 6M36 88l-15 6" stroke="#34205f" stroke-width="4"/><rect x="21" y="30" width="33" height="58" rx="7" transform="rotate(-6 37 59)" fill="#34205f"/><rect x="25" y="36" width="25" height="45" rx="3" transform="rotate(-6 37 59)" fill="#8df5c8"/>
@@ -139,7 +141,7 @@ export async function make(API) {
       const t = c() - shown; if (n === 0) { n = 1; yield* say(dk && API.LINES[C.dark] ? C.dark : C.down); continue; }
       if (n === 1 && t > C.offer) { n = 2; S.offer = true; cB.hidden = false; note('offer'); yield* say(C.stay); continue; }
       if (n === 2 && t > C.offer + C.again) { n = 3; yield* say(C.down); continue; }
-      if (n === 3 && t > C.offer + C.again + 28) { n = 4; yield* say(C.stay); continue; }
+      if (n === 3 && t > C.offer + C.again + 28 && c() - seenT < 3) { n = 4; yield* say(C.stay); continue; }
       if (c() - seenT > C.nobody || t > C.close) { if (o.blind) o.blind(); res = 'along'; break; }
       yield .05;
     }

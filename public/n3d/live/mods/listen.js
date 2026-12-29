@@ -194,10 +194,11 @@ export async function make(API) {
     W.noroom++; note('no room', W.text); bub.hidden = true; W.pos = null; }
 
   /* ---------- the tap ---------- */
+  let tapped = false;
   btn.onclick = () => {
     if (!W.can) { say('none'); if (CH.input && !API.talking) { /* her own recorded honest line, as before */ const m = $('cmic'); if (m) m.click(); } return note('tap', 'no recognition'); }
     if (W.on) { note('tap', 'off'); return off('tap'); }
-    W.on = true; quick = 0; keep({ on: 1 }); note('tap', 'on'); if (!mem().told) { keep({ told: 1 }); say('first', L.first || 9); if (L.before) { fire('listen', { on: true, why: 'tap' }); paint(); setTimeout(() => { if (W.on) start('tap'); }, L.before * 1000); return; } /* [n18] the note stands alone for a moment, then she listens */ } else say(''); fire('listen', { on: true, why: 'tap' }); start('tap'); paint(); };   /* the browser's own microphone question comes from this tap */
+    W.on = true; quick = 0; keep({ on: 1 }); note('tap', 'on'); if (!mem().told) { keep({ told: 1 }); say('first', L.first || 9); if (L.before) { fire('listen', { on: true, why: 'tap' }); tapped = true; retryAt = API.clock + L.before; paint(); return; } /* [n18] the note stands alone for a moment, then she listens (started below, in the picture loop) */ } else say(''); fire('listen', { on: true, why: 'tap' }); start('tap'); paint(); };   /* the browser's own microphone question comes from this tap */
   on('start', () => { paint(); if (!W.can) return say('none', 12); if (mem().on && !liveVoice) { W.on = true; note('kept', 'on'); fire('listen', { on: true, why: 'kept' }); start('kept'); paint(); } else if (!W.on && !L.quiet) say('off', 12); });   /* [n18] quiet: the start of the game has its own microphone button */
   on('done', () => stop('game over'));
   on('say', d => { if (d && d.t) { lastLine = d.t; recent.push({ w: words(d.t), end: API.clock + (d.d || 2) }); if (recent.length > 6) recent.shift(); } });
@@ -217,7 +218,7 @@ export async function make(API) {
       if (hideAt && c > hideAt && !cur.text) show('', false);
       if (!bub.hidden) place();
       /* one place starts it again: after the service ended by itself, after a hidden tab, after a pause */
-      if (W.on && !rec && !document.hidden && !API.away && c >= retryAt && API.part.n !== 'done') start('again');
+      if (W.on && !rec && !document.hidden && !API.away && c >= retryAt && API.part.n !== 'done') { const w = tapped ? 'tap' : 'again'; tapped = false; start(w); }
     }
   };
 }

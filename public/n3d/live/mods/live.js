@@ -35,7 +35,7 @@ const DEF = {
   mono: 8,        /* s she may talk with nothing from him (owner's order of 29 Dec) */
   duck: .4, count: [], /* lines that count a move she shows: that is dancing, not talk; no "Ready?" after them, his turn comes next */ about: 'v_groove', turn: '', game: '', up: false, bridge: ['v_so', 'v_so2'], ask: ['v_q1', 'v_q2', 'v_q3'] };
 /* [CLI-FILL] s she waits for a yes or a no before the next thing: [what she asked, seconds, then] */
-const WAITS = { shall: [20, 'v_on'], sure: [15, 'v_on'], care: [12, 'v_still', 'care2'], care2: [30, 'leave'], sad: [12, 'v_on'], rush: [25, 'v_still', 'rush2'], rush2: [45, 'v_on'], help: [30, 'v_still', 'care2'], give: [1.7, ''] };
+const WAITS = { shall: [20, 'v_on'], sure: [15, 'v_on'], care: [12, 'v_still', 'care2'], care2: [30, 'leave'], sad: [12, 'v_on'], rush: [25, 'v_still', 'rush2'], rush2: [45, 'v_on'], help: [30, 'v_still', 'care2'], give: [1.7, ''], talk: [40, 'v_talk', 'talk2'], talk2: [1e9, ''] };   /* talk: he spoke about hurting himself. She says it once more and then stays quiet with him; the lesson never comes back by itself, no cheerful line follows */
 const FOLLOW = /^(?:(?:yeah|yea|yep|yes|yup|ok|okay|uh|um|er|huh|uh-huh|mm|mmm|mhm|hm|hmm|right|wow|whoa|cool|nice|great|sure|aha|ah|oh|ooh|haha|ha|lol|good|alright|all|got|it|i|see|so|really|awesome|amazing)[\s,.!-]*){1,4}$/i;
 const NOW = /^(?:(?:hey|hi|yo|oh|no|please)\W+)?(?:wait|stop|hold on|nova|excuse me|hey|hello|sorry|one (?:second|sec|moment)|listen|ouch)\b/i;
 
@@ -78,6 +78,7 @@ export async function make(API) {
   /* his word to her question */
   function reply(t) { const y = yesNo(t), k = S.kind; if (k === 'give') { if (y === 'yes' || FOLLOW.test(t)) { lg('follows', { text: t }); API.smile = 1; done(); return { key: 'follows', text: '' }; } if (y === 'no' && !leaving(t) || /^not? (yet|ready)/.test(norm(t))) return say('v_rush', 'rush'); return null; }
     if (/^care/.test(k)) { if (y === 'yes' && !/\bnot\b/.test(norm(t))) return say('v_soft'); const m = mean(t, ctx()); if (m.list[0] && m.list[0].k === 'v_rush') return say('v_rush', 'rush'); return say('v_help', 'help'); }
+    if (/^talk/.test(k)) return /\b(dance|play|go on)\b/i.test(t) && y !== 'no' && !mean(t, ctx()).list.some(q => q.act === 'talk') ? say('v_on') : say('v_talk', 'talk2');
     if (k === 'sad') { if (y === 'yes' || /\bdance|play\b/i.test(t) && y !== 'no') return say('v_on'); if (y === 'no') return leave(); return say('v_ohh', 'sad'); }
     if (/^(rush|help)/.test(k)) { if (y === 'yes' || /\b(back|here|ready|go)\b/i.test(t) && !/\bnot\b/i.test(t)) return say('v_on'); if (leaving(t)) return leave(); if (FOLLOW.test(t)) return { key: 'follows', text: '' }; return null; }
     if (y === 'yes') return say('v_on'); if (y === 'no') return leave(); if (/\b(stop|no|done|tired|enough)\b/i.test(t) && k !== 'sure') return say('v_sure', 'sure'); return null; }
@@ -97,12 +98,12 @@ export async function make(API) {
     if (no && /^(again|skip)$/.test(g) && !m.strong) return ask1([{ k: 'v_stay', act: '' }], t, o);
     let L = m.list.slice(0, 2); if (!L.length) { const u = o.weak ? 'v_again' : n < 3 ? 'v_more' : ['v_lost', 'v_more'][nLost++ % 2]; L = [{ k: u, act: u === 'v_lost' ? '' : 'more' }]; }
     return ask1(L, t, o); };
-  function ask1(L, t, o) { const q = L[0], strong = /^(care|help|sad|sit|shall|rush|check|quiet|music)$/.test(q.act); L = L.map(z => ({ ...z, k: z.k === '@about' ? ABOUT[nAbout++ % ABOUT.length] : z.k })); const k = L[0].k;
+  function ask1(L, t, o) { const q = L[0], strong = /^(care|help|talk|sad|sit|shall|rush|check|quiet|music)$/.test(q.act); L = L.map(z => ({ ...z, k: z.k === '@about' ? ABOUT[nAbout++ % ABOUT.length] : z.k })); const k = L[0].k;
     if (q.act === 'brief') S.brief = true; if (q.act === 'quiet') API.voiceVol = .55; if (q.act === 'music') API.musicVol = .4; if (q.act === 'sit') fire('live.sit', {});
     if (q.act === 'name') { const nm = nameIn(t.replace(/\bnot \w+.*$/i, '')); if (nm) { START().keep && START().keep(nm); START().name = nm; API.big(nm + '!', '#ffd23f', 2); } } if (q.act === 'showname') API.big(myName() + '!', '#ffd23f', 2.4);
     if (!S.st || S.st === 'yield' && !can(plan && plan.must)) { if (S.st === 'yield') wipe(); if (!hear(false, true, t, strong)) {   /* music, or a freeze: over the music as soon as her mouth is free and the freeze is over */
       S.late = { k, t: c(), q: 1 }; const d = lateNow(); lg('answer', { key: k, text: t, over: 'music', now: !!d }); return { key: k, text: text(k) }; } }
-    S.more = L.slice(1).map(z => z.k); if (cur) cur.text = t; const kind = { shall: 'shall', care: 'care', help: 'help', sad: 'sad', rush: 'rush' }[q.act] || (/^(rush|help|sad)/.test(S.kind) ? S.kind : ''); return say(k, kind, q.act); }
+    S.more = L.slice(1).map(z => z.k); if (cur) cur.text = t; const kind = { shall: 'shall', care: 'care', help: 'help', talk: 'talk', sad: 'sad', rush: 'rush' }[q.act] || (/^(rush|help|sad)/.test(S.kind) ? S.kind : ''); return say(k, kind, q.act); }
   function lateNow() { if (!S.late || API.talking || shut()) return 0; const d = utter(S.late.k, 0); if (d) { S.late = null; if (API.song()) { API.songGain(O.duck, .1); S.unduck = c() + d + .1; } } return d; }
   function drop() { const jump = S.over ? S.over.left : 0; if (API.held) out(jump); else wipe(); const L = API.lineNow(); if (L && !isOwn(L)) API.shh(); }     // a command, a button or a name: the line it cuts off is not said again
   function out(jump = 0) { const was = S.st, p = S.pose; API.release(true, jump); wipe(); if (p && was !== 'again') API.go(p, .3); }

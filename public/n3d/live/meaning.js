@@ -13,7 +13,7 @@ export function mean(x, c = {}) {
   const raw = String(x || ''), T = norm(raw), t = T.replace(/^(?:(?:hi|hey|hello|yo|ok|okay|um|uh|so|nova|please|wait|no no|but)[\s,!.]+)+(?=\S+ \S)/, ''), L = [], add = (k, act) => { if (!L.some(q => q.k === k)) L.push({ k, act: act || '' }); }, n = t.split(/\s+/).length, no = neg.test(t);
   const out = strong => ({ list: L, strong: !!strong, cmd: '' });
   /* --- his body, his heart --- */
-  if (/\b(kill(ing)? myself|want to die|hurt(ing)? myself|end my life|suicid\w*|don't want to live)\b/.test(t)) { add('v_talk', 'help'); return out(1); }
+  if (/\b(kill(ing)? myself|want to die|hurt(ing)? myself|end my life|suicid\w*|don't want to live)\b/.test(t)) { add('v_talk', 'talk'); return out(1); }
   if (BODY.test(t) && !NOBODY.test(t)) { add('v_care', 'care'); return out(1); }
   if (/\b(wheelchair|crutch\w*|can't (?:stand|walk|move my|use my)|(?:only|just) one (?:leg|arm))\b/.test(t)) { add('v_sit', 'sit'); return out(1); }
   if (/\b(died|passed away|dead|funeral|nobody (?:likes|loves|plays)|(?:hates?|left|bullie[sd]|laugh\w* at) me|(?:in|at) (?:the )?hospital|i(?:'m| feel| am) (?:so |very |really |a bit |a little )?(?:sad|lonely|alone|depressed|upset|crying|scared of)|i miss my|bad day)\b/.test(t) && !/\bnot sad\b/.test(t)) { add('v_sad', 'sad'); return out(1); }

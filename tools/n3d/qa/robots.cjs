@@ -14,7 +14,7 @@ const L = require('../test/lib.cjs'), { P: PERSONAS, GAMES } = require('./person
 const argv = process.argv.slice(2), flag = n => { const i = argv.indexOf('--' + n); if (i < 0) return null; const v = argv[i + 1]; argv.splice(i, 2); return v; }, has = n => { const i = argv.indexOf('--' + n); if (i < 0) return false; argv.splice(i, 1); return true; };
 const OUT = flag('out') || '/dev/shm/out/robots', ONLYG = (flag('games') || '').split(',').filter(Boolean), CLIP = flag('clip'), SHOTS = flag('shots'), VIDEO = has('video'), DIRECT = has('direct'), LIST = has('list'), NODOOR = has('nodoor'), NOASSIST = has('noassist'), WORDS = argv;
 const has0 = n => process.argv.includes('--' + n);
-const MP = process.env.MP_DIR || '/dev/shm/p/mp/package', VOICES = process.env.VOICES || '/dev/shm/n9/voices', SIZES = ['390x844', '1280x720'], CAP = +(process.env.CAP || 460);
+const MP = process.env.MP_DIR || '/dev/shm/p/mp/package', VOICES = process.env.VOICES || '/dev/shm/n9/voices', SIZES = (process.env.SIZES || '390x844,1280x720').split(','), CAP = +(process.env.CAP || 460);
 const VIDX = fs.existsSync(VOICES + '/index.json') ? JSON.parse(fs.readFileSync(VOICES + '/index.json')) : {}, LINES = JSON.parse(fs.readFileSync(path.join(__dirname, 'lines.json'))).lines;
 const line = (pers, name) => { const k = (pers.voice || 'kid') + '-' + name, v = VIDX[k]; return { text: LINES[name] || name, sec: v ? v.sec : Math.max(.6, (LINES[name] || name).split(' ').length * .38), wav: v ? k : null }; };
 const say = s => String(s).replace(/[.!?,]/g, '').toLowerCase();

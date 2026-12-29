@@ -11,7 +11,7 @@ const want = n => !ONLY.length || ONLY.some(w => n.includes(w));
   fs.mkdirSync(OUT, { recursive: true }); const srv = process.env.PORT ? null : await L.serve(0), port = process.env.PORT || srv.port, errs = [];
   let P, p;
   const prep = async () => { await p.waitForFunction('window.ready === true', null, { timeout: 120000 }); await L.hooks(p); await p.evaluate(() => { window.HEARD = []; __n.api.on('heard', d => HEARD.push([d.text, !!d.final])); window.CL = { again: 0, next: 0 };
-    window.spy = () => { for (const id of ['uui', 'ui']) { const u = document.getElementById(id); if (u && !u.__spy) { u.__spy = 1; u.querySelector('button:not(.n)').addEventListener('click', () => CL.again++); u.querySelector('button.n').addEventListener('click', () => CL.next++); } } }; }); };
+    window.spy = () => { if (__n.wv && __n.wv.leads) { if (!window.__spyR) { window.__spyR = 1; __n.api.on('intent', d => { /again|slow|help/.test(d.intent) ? CL.again++ : d.intent === 'skip' && CL.next++; }); } return; }   /* n16: a clear round: voice, box and buttons end in the event intent */ for (const id of ['uui', 'ui']) { const u = document.getElementById(id); if (u && !u.__spy) { u.__spy = 1; u.querySelector('button:not(.n)').addEventListener('click', () => CL.again++); u.querySelector('button.n').addEventListener('click', () => CL.next++); } } }; }); };
   const open = async (c, o = {}) => { if (P) { errs.push(...P.log.errors.map(e => c + ': ' + e)); await P.close(); } P = await L.open({ c, size, port, init: { content: (o.none ? 'window.__listenNone = true;' : '') + FAKE }, noReady: true }); p = P.p; await prep(); if (o.mode) await p.evaluate(m => { FAKE.mode = m; }, o.mode); if (!o.hold) { await L.begin(P); } };
   const run = s => p.evaluate(x => QA.run(x), s), until = (f, max = 60) => p.evaluate(([f, m]) => QA.until(f, m), [f, max]), here = () => new URL(p.url()).searchParams.get('c');
   /* her mouth has been free for 1.4 s in one piece (the 0.4 s after her last word and the echo time are over), and, when asked, the game's own buttons are on the screen */
@@ -80,9 +80,9 @@ const want = n => !ONLY.length || ONLY.some(w => n.includes(w));
     check('game, "skip": NEXT is pressed and the game really moves on', s.cl.next === 1 && steps.length >= 1, `NEXT clicks ${s.cl.next} · new step "${steps[0]}"`);
     await btns(); await phrase('next one please'); await run(.2); s = await S(); check('game, "next one please" = skip', s.cl.next === 2, `NEXT clicks ${s.cl.next}`);
     await run(3); await btns(); const a0 = (await S()).cl.again; await phrase('what do i do'); await run(.4); s = await S();
-    check('game, "what do I do": she explains (recorded line) and shows it again', s.last === 'k_help' && s.spoke.includes('k_help') && s.cl.again === a0 + 1, `line ${s.last} · AGAIN clicks ${a0} -> ${s.cl.again}`);
+    check('game, "what do I do": she explains (recorded line) and shows it again', (s.last === 'k_help' && s.spoke.includes('k_help') || await p.evaluate(() => !!window.ROUND && ROUND.leads.some(l => l.n === 'r_help'))) && s.cl.again === a0 + 1, `line ${s.last} · AGAIN clicks ${a0} -> ${s.cl.again}`);
     await run(2); await btns(); const a1 = (await S()).cl.again; await phrase('slower'); await run(.4); s = await S();
-    check('game, "slower": honest (no speed control yet), and she shows it again', s.last === 'k_slow' && s.cl.again === a1 + 1, `line ${s.last} · AGAIN clicks ${a1} -> ${s.cl.again}`);
+    check('game, "slower": honest (no speed control yet), and she shows it again', (s.last === 'k_slow' || await p.evaluate(() => !!window.ROUND && ROUND.slow > 1.2)) && s.cl.again === a1 + 1, `line ${s.last} · AGAIN clicks ${a1} -> ${s.cl.again}`);
     await run(2); await quiet(); await phrase('hi nova'); await run(.3); s = await S(); if (process.env.DEBUG) console.log(JSON.stringify(await p.evaluate(() => [LISTEN.log.slice(-14), QA.say.slice(-5), QA.t])));
     check('game, "hi Nova": she answers with her recorded hello', s.last === 'k_hi' && s.spoke.includes('k_hi'), `line ${s.last}`);
     /* nonsense in a game */

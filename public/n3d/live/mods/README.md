@@ -192,3 +192,11 @@ The page key `"freeze"` (the engine's own small judge for a freeze show step) is
 - **uppulse.js `"tiny"`** `{parts: ['shoulders','head'], see: 7, almost: 4, stall: 7, max: 14, counts: 8}`: nothing seen in the first seconds = she leads the part as a dance-along (no judging, no praise, no lights on the player) and goes on. `"idle": 7` = after so many quiet seconds with a still player: her other words, the friends wave, JOIN IN!
 - **energy.js `"energy": {"idle": 7}`**: the same for Energy: friends, two words, a new small move of hers. `API.cheer` (pals.js) is used by all three; without that add-on only the words come.
 - Tests: four robot cases in `test/all.cjs` (search "n14 moves" in `qa/robots.cjs`); `qa/robots.cjs --noassist`; `qa/wavelab.cjs`; `games/bench.cjs wave --see`.
+
+## The clear round and `API.voice` (29 Dec 2026, lane n16)
+A game may hand out `leads: true`, `read(text)` and `act(intent, by, text)` (see `live/round.js` and `tools/n3d/round/README.md`). Then:
+- **chat.js / listen.js**: a button, a typed word and a spoken word go to `API.game.act` first. Gives `true` (done), `'twice'` (the same wish within 2.5 s) or `false` (not mine: the old road).
+- **brain.js**: game facts stay background notes (no `[GAME]` cue), the silence nudges stay out (the round invites by itself), a lost connection shows no red banner: the recorded lines go on, one quiet reconnect.
+- `API.voice` (only there when the brain is on the page): `live` · `talking` · `lead(text, {soft})` -> `{ how: 'said' | 'cut off' | 'late' | 'no answer' | 'dropped' }` · `drop(h)` · `cut(why)` · `note(text)` · `rec(play, text)` = a recorded line inside a live talk.
+- Events: `turnsign {who, n, k, id}` · `intent {intent, by, text}` · `lead {n, how, wait}` · `side {side, by}`.
+Games without `leads` behave exactly as before.

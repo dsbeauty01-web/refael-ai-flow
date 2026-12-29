@@ -149,7 +149,7 @@ export async function make(API) {
       if (g && D.step !== 'idle' && (by !== 'voice' || D.panel === 'games')) { if (ask) return { intent: 'help', label: LABEL.help }; if (!deny) return { pick: g.id, label: g.label }; }   /* a spoken game word counts only while the games are offered ("up" is a common word) */
       if (D.step === 'askName') { if (/^(no|nope|no name|no name today|skip|לא)$/i.test(text)) return { skip: true, label: 'No name today' };
         const m = /(?:my name is|i am|i'm|im|call me|it's|קוראים לי|שמי|אני)\s+([\p{L}'-]{2,16})/iu.exec(text), n = m ? m[1] : (/^[\p{L}'-]{2,16}$/u.test(text) ? text : ''); if (n && !match(n)) return { name: n, label: 'Name' }; } }   /* "I'm tired" is not a name */
-    const gr = GA() && !isDoor ? GA().read(text) : null; if (gr) return gr; const i = match(text); return i ? { intent: i, label: LABEL[i] } : {}; }
+    const gr = GA() && !isDoor ? GA().read(text) : null; if (gr) return { intent: gr.intent, label: LABEL[gr.intent] || gr.label }; const i = match(text); return i ? { intent: i, label: LABEL[i] } : {}; }
   function input(intent, text, by, pre) {
     if (by !== 'voice') line('You', text); /* a spoken line is already in the box (event heard) */ fire('chat', { intent, text, by }); W.log.push([+API.clock.toFixed(2), by, intent || text]);
     if (W.mode === 'live' && GA() && intent && intent !== 'hi' && intent !== 'back') { GA().act(intent, by); return; }

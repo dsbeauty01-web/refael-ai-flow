@@ -88,6 +88,7 @@ export function makeRound(X, C = {}) {
   R.read = text => { const i = R.on ? readWords(text, !!R.pick) : ''; return i && i !== 'ask' ? { intent: i, label: LABEL[i] || '' } : null; };
   /* live voice: his words come from the service; the page reads them itself */
   X.on('heard', d => { if (!d || !d.final || !d.text || !V() || !R.on) return; const i = readWords(d.text, !!R.pick); if (i) R.act(i, 'voice', d.text); else R.asking = R.asking || (R.who === 'me' ? { t: X.clock, lines: X.voice.lines, kind: 'talk' } : null); });
+  R.told = {}; X.on('say', d => { if (d && d.n) R.told[d.n] = (R.told[d.n] || 0) + 1; });
   X.on('resume', () => { if (R.on) R.restart = 'again'; });
   /* she answers him: wait until that line is over (live), or say the recorded answer */
   R.answer = function* () { const a = R.asking, why = R.restart; R.asking = null; if (a && V()) { const v = V(); while (X.voice.live && X.clock - a.t < O.answer && !(v.lines > a.lines && !v.talking)) yield .05; return v.lines > a.lines; }
@@ -98,20 +99,20 @@ export function makeRound(X, C = {}) {
     for (; ;) { if (o.ready) yield* o.ready(); if (R.skip) break;
       /* 1. one line: what, how many, who first (after a question of his: her answer, then the round from its beginning) */
       const why = R.restart; R.sign('me', o.n, 0); o.prep(pass, why); const answered = R.asking || why ? yield* R.answer() : false; if (R.skip) break; if (R.restart && R.restart !== why) continue; R.restart = ''; R.ready = false;
-      if (first) { const p = R.pend.splice(0); yield* R.tell(p.concat(o.line)); first = !!R.restart; } else if (!answered) yield* R.tell(why === 'slow' ? 'r_slow' : 'r_again');
+      if (first) { const p = R.pend.splice(0); yield* R.tell(p.concat(o.line)); first = !!R.restart; } else if (!answered) yield* R.tell(why === 'slow' ? 'r_slow' : !why && o.again && (R.told.r_again || 0) > 1 ? [o.again[pass % o.again.length]] : 'r_again');
       if (R.skip) break; if (R.restart) continue;
       /* 2. MY TURN */
       if (V()) V().note(`Now it is YOUR turn, Nova: you show the ${o.what || o.id}${o.n > 1 ? ', ' + o.n + ' times' : ', one time'}. The child watches. After that it is the child's turn.`);
       for (let k = 1; k <= o.n && !stop(); k++) { for (const y of o.mine(k, () => { R.sign('me', o.n, k); if (o.voice !== false && !V() && !X.talking) R.say('r_' + k, 0); })) { yield y; if (stop()) break; } }
       if (o.rest) o.rest(); if (R.skip) break; if (R.restart) { R.was = 'me'; continue; }
       /* 3. YOUR TURN */
-      R.ready = false; yield* rest(.25); R.sign('you', o.n, 0); X.snd('win', .3); o.yours(pass); if (V()) V().note(`Now it is the CHILD's turn: the ${o.what || o.id}${o.n > 1 ? ', ' + o.n + ' times' : ', one time'}. You watch.`); else R.say(pass ? 'r_youB' : o.n === 3 ? 'r_you' : 'r_youC', 1);
+      R.ready = false; yield* rest(.25); R.sign('you', o.n, 0); X.snd('win', .3); o.yours(pass); if (V()) V().note(`Now it is the CHILD's turn: the ${o.what || o.id}${o.n > 1 ? ', ' + o.n + ' times' : ', one time'}. You watch.`); else { const L = pass ? ['r_youC', 'u_alone3', 'r_youB'] : o.n === 3 ? ['r_you'] : ['r_youC', 'r_youB'], n = L.filter(n => X.LINES[n]).sort((a, b) => (R.told[a] || 0) - (R.told[b] || 0) || (a === R.lastY) - (b === R.lastY))[0]; if (n && (R.told[n] || 0) < 3) { R.lastY = n; R.say(n, 1); } }
       let end = X.clock, t0 = X.clock, said = false, over = false; c = 0; const lim = W_[Math.min(pass, W_.length - 1)];
       while (!R.skip && !R.restart && !over) { const w = o.watch ? yield* o.watch() : ''; if (w === 'restart') { R.restart = 'again'; break; } if (w) end = X.clock;
         const n = Math.min(o.n, o.count()); if (n > c) { c = n; end = X.clock; R.sign('you', o.n, c); if (o.counted) o.counted(c); } if (c >= o.n) { done = true; break; }
         if (o.busy && o.busy() && X.clock - t0 < lim * o.n + O.patience) end = Math.max(end, X.clock - lim + 3.2);       /* never over a try */
         if (R.asking) { const a = R.asking, v = V(); if (!v || v.lines > a.lines && !v.talking || X.clock - a.t > O.answer) R.asking = null; end = X.clock; }   /* he only told her something: his turn goes on */
-        if (!said && X.clock - end > lim * .55 && !X.talking && !(V() && V().talking)) { said = true; R.hint(o.hint && o.hint(c) || (c ? 'w_rush' : 'r_youB')); }
+        if (!said && X.clock - end > lim * .55 && !X.talking && !(V() && V().talking)) { said = true; R.hint(o.hint ? o.hint(c) : c ? 'w_rush' : 'r_youB'); }
         if (X.clock - end > lim) over = true; yield .02; }
       best = Math.max(best, c); if (done || R.skip) break; if (R.restart) { R.was = 'you'; continue; }
       if (c >= (o.enough || 1)) { done = true; break; } if (++pass >= (o.shows || 2)) { moved = true; break; } }
@@ -121,6 +122,6 @@ export function makeRound(X, C = {}) {
   /* the phone's screen must not go to sleep in the middle of a dance (nobody touches it): a sleeping screen hides the page and cuts her live voice */
   let lock = null; const wake = async () => { try { if (R.on && !document.hidden && navigator.wakeLock && !lock) { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); note('screen stays on'); } } catch (e) { lock = null; } };
   document.addEventListener('visibilitychange', wake); X.on('start', () => { if (R.on) wake(); }); X.on('done', () => { R.on = false; R.sign('', 0, 0); R.map(null, -1); showOk(''); if (lock) lock.release().catch(() => { }); });
-  R.reset = () => { Object.assign(R, { slow: 1, skip: false, restart: '', ready: false, asking: null, pend: [], leads: [], log: [], on: true, pick: null, bright: false, was: '', part: '' }); last = ['', -9]; R.at = -2; R.sign('', 0, 0); document.body.classList.add('rnd'); };
+  R.reset = () => { Object.assign(R, { slow: 1, skip: false, restart: '', ready: false, asking: null, pend: [], leads: [], log: [], told: {}, on: true, pick: null, bright: false, was: '', part: '' }); last = ['', -9]; R.at = -2; R.sign('', 0, 0); document.body.classList.add('rnd'); };
   R.tick = () => { if (flashT && X.clock > flashT) { flashT = 0; if (tab.dataset.t) tab.firstChild.textContent = tab.dataset.t; } if (okT && X.clock > okT) { okT = 0; ok.style.opacity = 0; } };
   return R; }

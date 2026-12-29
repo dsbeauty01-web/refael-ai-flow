@@ -33,3 +33,22 @@ His last talk also ended without a goodbye ("No user message received"): the pag
 - `talk.cjs <short|owner|words> max=..` REAL VOICE, costs about 7.5 credits a second. `mock=1` = free.
 - `stills.cjs <out> sizes=..` pictures of every part. `trace.cjs [good|shy]` what the judge sees of every lift. `measure.cjs <before> <after>` the four numbers from robot runs.
 - `voice.py` the recorded lines `r_*` (31, free local voice, read back by Whisper).
+
+## Before and after (robots in front of the real tracker on the drawn child, 390x844, recorded voice)
+| | before (main c802e49) | after |
+|---|---|---|
+| good kid, whole game | 199 s | 152 s |
+| shy kid | 315 s, win | 243 s, win |
+| talkative kid | 214 s | 182 s |
+| statue | 180 s, nothing counted | 101 s, nothing counted |
+| longest time without a sign whose turn it is | 11 to 22 s | 5 s (he turns into the animal: nobody's turn) |
+| teaching lines lost in live voice (stand-in) | 6 of 25, with his questions 11 of 25 | 0 |
+First own move that counts: 17 to 21 s. Before it was 11 s, but that was the child copying her inside her own show; that no longer counts.
+A real round trip with the real agent (conv_8901mb0p1rmfff5r1np0y89sej3f, 27 s): "Side right" -> the page did it in the same instant as his words arrived; "You start or me start? Who starts?" -> "I go first! Watch my wrist, then it's your turn."; "First the wrist" said in full by her.
+The second, long real talk was refused: the agent's 20 talks of the day were used up (code 4300). That run showed the other road: the whole game went on with recorded lines.
+
+## Weak
+- The shoulder: the tracker sees .1 to 1.0 of the bar for the drawn child's true shoulder lifts. The bar was not lowered (a still arm would pass). She asks once, then goes on without praise.
+- She restarts the round after every question of his. Three questions in one round make that round about a minute long.
+- Nobody has listened to the 31 new recorded lines; Whisper read all of them back.
+- NOT proven: a real phone, a real person, live voice to the end of a whole game with the real agent, the wake lock on his phone.

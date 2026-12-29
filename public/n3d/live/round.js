@@ -112,12 +112,12 @@ export function makeRound(X, C = {}) {
       if (o.rest) o.rest(); if (R.skip) break; if (R.restart) { R.was = 'me'; continue; }
       /* 3. YOUR TURN */
       R.ready = false; yield* rest(.25); R.sign('you', o.n, 0); X.snd('win', .3); o.yours(pass); if (V()) V().note(`Now it is the CHILD's turn: the ${o.what || o.id}${o.n > 1 ? ', ' + o.n + ' times' : ', one time'}. You watch.`); else { const L = pass ? ['r_youC', 'u_alone3', 'r_youB'] : o.n === 3 ? ['r_you'] : ['r_youC', 'r_youB'], n = L.filter(n => X.LINES[n]).sort((a, b) => (R.told[a] || 0) - (R.told[b] || 0) || (a === R.lastY) - (b === R.lastY))[0]; if (n && (R.told[n] || 0) < 3) { R.lastY = n; R.say(n, 1); } }
-      let end = X.clock, t0 = X.clock, tryT = X.clock, said = false, over = false; c = 0; const lim = W_[Math.min(pass, W_.length - 1)];
+      let end = X.clock, t0 = X.clock /* his last counted move, or the start of his turn */, tryT = X.clock, said = false, over = false; c = 0; const lim = W_[Math.min(pass, W_.length - 1)];
       while (!R.skip && !R.restart && !over) { const w = o.watch ? yield* o.watch() : ''; if (w === 'restart') { R.restart = 'again'; break; } if (w) end = X.clock;
-        const n = Math.min(o.n, o.count()); if (n > c) { c = n; end = X.clock; R.sign('you', o.n, c); if (o.counted) o.counted(c); } if (c >= o.n) { done = true; break; }
-        if (o.busy && o.busy() && X.clock - t0 < lim * o.n + O.patience) end = Math.max(end, X.clock - lim + 3.2);       /* never over a try */
+        const n = Math.min(o.n, o.count()); if (n > c) { c = n; end = t0 = X.clock; R.sign('you', o.n, c); if (o.counted) o.counted(c); } if (c >= o.n) { done = true; break; }
+        if (o.busy && o.busy() && X.clock - t0 < lim + O.patience) end = Math.max(end, X.clock - lim + 3.2);       /* never over a try */
         if (R.asking) { const a = R.asking, v = V(); if (!v || v.lines > a.lines && !v.talking || X.clock - a.t > O.answer) R.asking = null; end = X.clock; }   /* he only told her something: his turn goes on */
-        if (o.busy && o.busy()) tryT = X.clock; if (!said && X.clock - end > lim * .55 && X.clock - tryT > 3 && !X.talking && !(V() && V().talking)) { said = true; R.hint(o.hint ? o.hint(c) : c ? 'w_rush' : 'r_youB'); }
+        if (o.busy && o.busy()) tryT = X.clock; if (!said && X.clock - end > lim * .55 && (X.clock - tryT > 3 || X.clock - t0 > lim) && !X.talking && !(V() && V().talking)) { said = true; R.hint(o.hint ? o.hint(c) : c ? 'w_rush' : 'r_youB'); }
         if (X.clock - end > lim) over = true; yield .02; }
       best = Math.max(best, c); if (done || R.skip) break; if (R.restart) { R.was = 'you'; continue; }
       if (c >= (typeof o.enough === 'function' ? o.enough() : o.enough || 1)) { done = true; break; } if (++pass >= (o.shows || 2)) { moved = true; break; } }

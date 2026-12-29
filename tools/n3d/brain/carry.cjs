@@ -56,7 +56,7 @@ async function carry() {
   await until('__brain.S.said.length > 0', 15000, 'first line in the game'); await sleep(900); const inNote = /You are in the game Wave/.test(notes(mock));
   check('a background note says where she is: "You are in the game Wave ... do not greet, do not ask the name"', inNote && /Do not greet, do not ask the name/.test(notes(mock)), notes(mock).slice(0, 200));
   /* one mouth: every recorded game line that starts while live voice is on is stopped at once and handed to her as [SAY] */
-  await until('__says.filter(s => s[0] === "live").length >= 2', 40000, 'two game lines while live'); await sleep(600);
+  await until('window.ROUND && ROUND.on && ROUND.leads.some(l => l.how === "live") || __says.filter(s => s[0] === "live").length >= 2', 40000, 'two game lines while live'); await sleep(600);
   const m1 = await ev(() => ({ liveSays: __says.filter(s => s[0] === 'live').map(s => s[1]), muted: __brain.S.mutedRec })), says = msgs(mock, /^\[SAY\]/);
   check('one mouth: the game\'s recorded lines are kept silent while she is live and go to her as [SAY] notes', (m1.liveSays.length >= 2 && m1.muted === m1.liveSays.length || await ev(() => !!(__n.wv && __n.wv.leads)) && m1.liveSays.length === 0 /* n16: a game with clear rounds hands its lines to her first, no recorded sound is started at all */) && says.length >= 1, JSON.stringify({ lines: m1.liveSays, muted: m1.muted, say: says.length }));
   /* he talks to her in the middle of the game */

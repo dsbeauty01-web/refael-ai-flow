@@ -58,7 +58,7 @@ body.door #bb{left:10px;bottom:auto;top:calc(max(10px,env(safe-area-inset-top)) 
 #go .dgo{background:#ffffffe6;font-size:18px;padding:14px 28px}#go .dhi{font-weight:800;font-size:22px;line-height:1.1;text-align:center;text-shadow:0 2px 0 #34205f}
 `;
 const TEXT = {   /* the words of every door line, used only when its sound file is missing (then marked "text only") */
-  d_hi: "Yo! Hi! I'm Nova. What's your name?", d_hi2: "I'd love to know your name. You can type it right here.", d_hi3: "No rush. Tell me your name when you're ready.",
+  d_hi: "Hi! I'm Nova, your dance teacher! What's your name?", d_hi2: "I'd love to know your name. You can type it right here.", d_hi3: "No rush. Tell me your name when you're ready.",
   d_name: "Ohh, I love that name! I'm so happy you're here.", d_name2: "Whoa, cool name! Okay, I'll remember it.", d_skip: "Okay okay! No name today. You're my dance buddy.",
   d_games: 'So, what do you want to play? Up Groove, Wave, Freeze, or Energy?', d_games2: 'Which one looks fun? Tap any game you like.', d_games3: "Take your time. I'm right here. Pick one when you're ready.", d_games4: "Hmm, they're all fun. You choose!",
   d_up: "Ohh, the Up Groove! Let's bounce!", d_wave: "The Wave! Ohh yes, let's go!", d_freeze: "Freeze! I love that one. Let's go!", d_energy: "Energy! Boom, let's fill the room!", d_back: "Hey, you're back! What do we play now?" };

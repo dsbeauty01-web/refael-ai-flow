@@ -1,0 +1,34 @@
+/* The buttons of the test page (31 Dec 2026, lane n28). Big, few words. "Old Nova" opens today's Nova (page nova-real-old) in the same place and gives her the same order at the same beat. No camera, nothing leaves the device. */
+export function ui(API, S) {
+  const { Q, $ } = API, st = document.createElement('style'), A = S.api; st.textContent = `
+  #rb{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:26px 10px max(24px,calc(env(safe-area-inset-bottom) + 20px));background:linear-gradient(#2a154800,#2a1548d9 38%);display:flex;flex-direction:column;gap:6px;align-items:center}
+  #rb .r{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:min(100%,440px)}#rb button,#rt button{font:800 17px/1 "Baloo 2","Nunito",system-ui,sans-serif;border:0;border-radius:16px;height:46px;padding:0 6px;color:#34205f;background:#fff;cursor:pointer;touch-action:manipulation;white-space:nowrap}
+  #rb button.on{background:#ffd23f}#rb button:active,#rt button:active{transform:scale(.97)}#rb button:focus-visible,#rt button:focus-visible{outline:3px solid #8df5c8;outline-offset:2px}
+  #rt{position:fixed;left:0;right:0;top:0;z-index:5;display:flex;justify-content:space-between;align-items:flex-start;padding:max(12px,env(safe-area-inset-top)) 12px 0;pointer-events:none}#rt>*{pointer-events:auto}#rt i{font:700 13px/1 system-ui,sans-serif;background:#34205fcc;color:#fff;border-radius:99px;padding:8px 12px;pointer-events:none}
+  #ab{display:flex;background:#fff;border-radius:99px;padding:4px}#ab button{height:38px;border-radius:99px;font-size:15px;padding:0 14px;background:none}#ab button.on{background:#34205f;color:#fff}
+  #rn{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:6;font:700 15px/1.3 system-ui,sans-serif;background:#fff;color:#34205f;border-radius:14px;padding:9px 14px;max-width:84vw;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none}
+  #cr{left:0!important;right:0;max-width:none!important;text-align:center;z-index:6;bottom:max(5px,env(safe-area-inset-bottom))!important;opacity:.9!important;font-size:9.5px!important;padding:0 6px}#say{top:66px!important;z-index:6}#old{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:3;visibility:hidden}
+  @media (min-aspect-ratio:1/1){#rb{align-items:flex-start;left:auto;right:0;width:270px;top:0;justify-content:center;background:none;padding:0 22px}#rb .r{grid-template-columns:1fr 1fr}#rn{top:20px}#say{top:20px!important;left:42%!important}}
+  @media (max-height:660px){#rb button{height:44px;font-size:16px}}`; document.head.append(st);
+  const el = (t, p, x) => { const e = document.createElement(t); if (x) e.textContent = x; p.append(e); return e; };
+  const top = el('div', document.body); top.id = 'rt'; const tag = el('i', top, 'Test'), ab = el('div', top); ab.id = 'ab'; const bO = el('button', ab, 'Old Nova'), bN = el('button', ab, 'New Nova'); bN.className = 'on';
+  const bar = el('div', document.body), note = el('div', document.body), say = t => { note.textContent = t; note.style.opacity = t ? 1 : 0; clearTimeout(say.t); if (t) say.t = setTimeout(() => { note.style.opacity = 0; }, 2600); }; bar.id = 'rb'; note.id = 'rn'; note.setAttribute('aria-live', 'polite');
+  const r1 = el('div', bar); r1.className = 'r'; const BT = {}, MAIN = [['dance', 'Dance'], ['groove', 'Groove'], ['turn', 'Turn'], ['freeze', 'Freeze'], ['wave', 'Wrist wave'], ['talk', 'Talk']], PT = [['wrist', 'Wrist'], ['elbow', 'Elbow'], ['shoulder', 'Shoulder'], ['knees', 'Knees'], ['hips', 'Hips'], ['chest', 'Chest'], ['head', 'Head']];
+  for (const [k, t] of MAIN) { const b = BT[k] = el('button', r1, t); b.onclick = () => press(k); } const r2 = el('div', bar); r2.className = 'r'; const more = el('button', r2, 'Parts'), stop = el('button', r2, 'Stop'), hi = el('button', r2, 'Say hi'); let parts = false;
+  const r3 = el('div', bar); r3.className = 'r'; r3.hidden = true; for (const [k, t] of PT) { const b = BT['p:' + k] = el('button', r3, t); b.onclick = () => press('part', k); }
+  { const b = el('button', r3, 'Back'); b.onclick = () => flip(false); } const flip = v => { parts = v; r1.hidden = r2.hidden = v; r3.hidden = !v; }; more.onclick = () => flip(true); stop.onclick = () => press('stop'); hi.onclick = () => press('hello');
+  /* sound opens with the first tap; the move does not wait for it */
+  let opened = null; const sound = () => opened = opened || API.sound().then(() => { if (S.wasOn) { API.halt(); API.play(); } });
+  let last = 'calm', lastX; const mark = () => { const m = A.mode; for (const k in BT) BT[k].classList.toggle('on', k === m || m === 'part' && k === 'p:' + lastX); };
+  async function press(k, x) { const fresh = !opened; if (fresh) { say('Sound on…'); await Promise.race([sound(), new Promise(r => setTimeout(r, 6000))]); say(''); } last = k; lastX = x; A.do(k, x); mark(); if (old.on) old.order(k, x); }
+  setInterval(mark, 300);
+  /* she greets by herself. A phone gives sound only after a tap: then she says it */
+  let hello = false; const greet = () => { if (hello) return; hello = true; A.do('hello'); }; setTimeout(() => { if (A.mode === 'calm') A.do('hello'); }, 900); $('c').addEventListener('pointerdown', () => press('hello'));
+  /* today's Nova in the same place */
+  let hide = false; const rd = API.renderer, sal = rd.setAnimationLoop.bind(rd); rd.setAnimationLoop = f => sal(f && ((...a) => { if (!hide) f(...a); }));
+  const old = { on: false, f: null, w: null, ready: null, load() { return this.ready = this.ready || new Promise((ok, no) => { const f = this.f = document.createElement('iframe'); f.id = 'old'; f.title = "Today's Nova"; f.src = location.pathname + '?c=nova-real-old' + (API.LITE ? '&lite=1' : ''); document.body.append(f); const t0 = Date.now(), q = setInterval(() => { const w = f.contentWindow; if (w && w.OLDNOVA && w.ready) { clearInterval(q); this.w = w; ok(); } else if (Date.now() - t0 > 60000) { clearInterval(q); no(Error('slow')); } }, 120); }); },
+    order(k, x) { const o = this.w && this.w.OLDNOVA; if (o) { const r = o.do(k, x, { beat: () => API.beat(), song: () => API.song() }); if (r) say(r); } } };
+  async function show(o) { bO.classList.toggle('on', o); bN.classList.toggle('on', !o); if (o) { say("Loading today's Nova…"); try { await old.load(); } catch (e) { say("Today's Nova did not load. Try again."); old.ready = null; bO.classList.remove('on'); bN.classList.add('on'); return; } if (!bO.classList.contains('on')) return; say(''); old.w.OLDNOVA.pause(false); old.on = true; old.order(A.mode === 'calm' || A.mode === 'hello' ? 'calm' : A.mode, lastX); old.f.style.visibility = 'visible'; hide = true; } else { hide = false; old.on = false; if (old.f) old.f.style.visibility = 'hidden'; if (old.w) old.w.OLDNOVA.pause(true); } }
+  bO.onclick = () => { sound(); show(true); }; bN.onclick = () => { sound(); show(false); };
+  API.on('say', d => { if (old.on) old.w.OLDNOVA.mouth(API.LINES[d.n]); }); S.ui = { press, show, old };
+}

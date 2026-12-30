@@ -13,6 +13,7 @@ body.iso #rt,body.iso #rdim,body.iso #rmap,body.iso #uturn,body.iso #udots,body.
 #isign{position:fixed;z-index:5;transform:translate(-50%,0);padding:4px 18px 5px;border-radius:999px;font:800 clamp(22px,min(7vw,4.4vh),40px)/1.1 "Baloo 2","Nunito",system-ui,sans-serif;white-space:nowrap;pointer-events:none;letter-spacing:.02em}
 #isign[hidden]{display:none}#isign[data-w=me]{left:calc(var(--nw,100vw)/2);bottom:calc(100% - var(--nh,50vh) + 14px);background:#34205fe6;color:#fff}#isign[data-w=you]{left:calc(var(--hx,0px) + var(--hw,100vw)/2);top:calc(var(--hy,50vh) + 6px);background:#ffd23f;color:#34205f;box-shadow:0 3px 0 #34205f66}
 @media (min-aspect-ratio:1/1){#isign[data-w=me]{bottom:16px}#isign[data-w=you]{top:12px}}
+body.iso:has(#usign:not([hidden])) #isign[data-w=me]{visibility:hidden} /* an honest note stands on the same place: never two texts on top of each other */
 @media (prefers-reduced-motion:no-preference){#isign.pop{animation:isp .32s cubic-bezier(.2,1.7,.4,1)}@keyframes isp{0%{scale:.5}100%{scale:1}}}`;
 
 export function makeIso(X, G) {
@@ -40,7 +41,7 @@ export function makeIso(X, G) {
   const setBus = (t = .06) => { if (bus) bus.gain.setTargetAtTime(duckK * sg, X.AC.currentTime, t); };
   X.on('under', d => { duckK = d.k; setBus(d.k < 1 ? .05 : .22); });
   { const f = X.songGain; X.songGain = (k, sec) => { sg = k; f(k * baseK, sec); setBus((sec || .05) / 3); }; }
-  function start1(n) { const AC = X.AC, b = X.bufOf(n); if (!AC || X.FILM || !b || nodes[n]) return; if (!bus) { bus = AC.createGain(); bus.connect(AC.destination); setBus(.001); } const s = AC.createBufferSource(), v = AC.createGain(), t = AC.currentTime + .03, L = S.stems[n].len || G.base.len; s.buffer = b; s.loop = true; s.loopStart = 0; s.loopEnd = L; v.gain.value = 0; s.connect(v).connect(bus); s.start(t, (pos() + .03) % L); v.gain.setTargetAtTime(S.stems[n].g * vol(), t, .02); nodes[n] = { s, v }; }
+  function start1(n) { const AC = X.AC, b = X.bufOf(n); if (!AC || X.FILM || !b || nodes[n]) return; if (!bus) { bus = AC.createGain(); bus.connect(X.out()); setBus(.001); } const s = AC.createBufferSource(), v = AC.createGain(), t = AC.currentTime + .03, L = S.stems[n].len || G.base.len; s.buffer = b; s.loop = true; s.loopStart = 0; s.loopEnd = L; v.gain.value = 0; s.connect(v).connect(bus); s.start(t, (pos() + .03) % L); v.gain.setTargetAtTime(S.stems[n].g * vol(), t, .02); nodes[n] = { s, v }; }
   S.stem = (n, k, sec = .05, len) => { const o = S.stems[n] = S.stems[n] || { g: 0, len }; if (o.g === k) return; o.g = k; (window.LOG || []).push([+X.clock.toFixed(3), 'stem', n, k]); if (!run) return; if (!nodes[n]) start1(n); else nodes[n].v.gain.setTargetAtTime(k * vol(), X.AC.currentTime, Math.max(.005, sec / 3)); };
   S.baseGain = (k, sec = .1) => { baseK = k; X.songGain(sg, sec); (window.LOG || []).push([+X.clock.toFixed(3), 'base', k]); };
   const stopAll = () => { for (const n in nodes) { const { s, v } = nodes[n]; try { v.gain.setTargetAtTime(0, X.AC.currentTime, .02); s.stop(X.AC.currentTime + .15); } catch (e) { } } nodes = {}; };
@@ -50,7 +51,7 @@ export function makeIso(X, G) {
   S.musicEnd = () => { S.mine = false; music(); S.stems = {}; baseK = 1; };
 
   /* her own notes, laid exactly on the click ahead of time; a wish in the middle takes the ones back that have not sounded */
-  let ahead = []; S.note = (n, v, b) => { const dt = Math.max(0, (b - X.beat()) / G.base.bps), rec = [+(X.clock + dt).toFixed(3), n, v], L = window.LOG || []; L.push(rec); const a = { t: X.clock + dt, rec }; ahead = ahead.filter(q => q.t > X.clock); ahead.push(a); const AC = X.AC, bf = X.bufOf(n); if (!AC || X.FILM || !bf) return; const s = AC.createBufferSource(), g_ = AC.createGain(); s.buffer = bf; g_.gain.value = v; s.connect(g_).connect(AC.destination); s.start(AC.currentTime + dt); a.s = s; };
+  let ahead = []; S.note = (n, v, b) => { const dt = Math.max(0, (b - X.beat()) / G.base.bps), rec = [+(X.clock + dt).toFixed(3), n, v], L = window.LOG || []; L.push(rec); const a = { t: X.clock + dt, rec }; ahead = ahead.filter(q => q.t > X.clock); ahead.push(a); const AC = X.AC, bf = X.bufOf(n); if (!AC || X.FILM || !bf) return; const s = AC.createBufferSource(), g_ = AC.createGain(); s.buffer = bf; g_.gain.value = v; s.connect(g_).connect(X.out()); s.start(AC.currentTime + dt); a.s = s; };
   const takeBack = () => { for (const a of ahead) if (a.t > X.clock + .01) { const L = window.LOG || [], i = L.indexOf(a.rec); if (i >= 0) L.splice(i, 1); try { a.s && a.s.stop(); } catch (e) { } } ahead = []; };
 
   /* ---------- he moved: the only place where a sound, a light and the picture answer him ---------- */

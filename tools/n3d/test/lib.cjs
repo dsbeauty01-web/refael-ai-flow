@@ -3,7 +3,7 @@
 process.env.TMPDIR = process.env.TMPDIR || '/dev/shm/tmp-qa';
 const fs = require('fs'), path = require('path'), http = require('http'); fs.mkdirSync(process.env.TMPDIR, { recursive: true });
 let chromium; try { ({ chromium } = require('playwright')); } catch (e) { ({ chromium } = require('/opt/npm-tools/node_modules/playwright')); }
-const ROOT = path.resolve(__dirname, '../../..'), SITE = path.join(ROOT, 'public/n3d'), THREE = process.env.THREE_DIR || '/dev/shm/t/package/';
+const ROOT = path.resolve(__dirname, '../../..'), SITE = process.env.SITE_DIR || path.join(ROOT, 'public/n3d'), THREE = process.env.THREE_DIR || '/dev/shm/t/package/';
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.mp3': 'audio/mpeg', '.jpg': 'image/jpeg', '.png': 'image/png', '.glb': 'model/gltf-binary', '.bin': 'application/octet-stream', '.wasm': 'application/wasm', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.css': 'text/css' };
 
 /* the test's own small web server: /site/ = public/n3d of THIS checkout. PORT=0 picks a free port. */

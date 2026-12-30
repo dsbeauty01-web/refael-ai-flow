@@ -15,3 +15,4 @@ Object.assign(exports.SC, {
 exports.SC.D = { c: 'home-talk', name: 'Rafi', say: [[5, 'wave']], max: 32, tap2: 1 };   /* the change door -> game, short */
 exports.SC.R = { c: 't-wave', name: 'Rafi', session: carry, say: [[4, 'hearme'], [26, 'hard'], [47, 'whatdo']], cut: [[20, 'stop']], max: 60 };   /* the line dies without a word (his 29 and 30 Dec endings) in the middle of a game; he goes on talking */
 exports.SC.X = { c: 't-wave', name: 'Rafi', session: carry, say: [[4, 'hearme'], [30, 'hearme']], cut: [[20, 'drop']], max: 45 };      /* the line is cut (1006) */
+exports.SC.H = { c: 't-wave', name: 'Rafi', session: carry, say: [[4, 'hearme'], [19, 'hard']], hang: [[17, 7000]], max: 34 };      /* the page stands still for 7 s while he talks: does the line live on? */

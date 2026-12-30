@@ -73,3 +73,29 @@ How bad: 3 = a buyer walks away, 2 = he notices, 1 = small. All seen with preten
 | 56 | Wave | paper and gold for one lift of three | 2 | fixed: the party only for the full count |
 | 57 | Wave | "ALMOST!" in the middle of a running wave, beside the green tick | 2 | fixed: only for single joints |
 | 58 | Up Groove | she stood still in his turn | 2 | half fixed: his counted lift wakes her for a moment; standing still otherwise is the owner's order "she first, then he" |
+| 59 | Freeze, Energy, real live voice | a teaching line and her live answer began in the same moment (seen in a real talk) | 3 | fixed: the line waits until her answer is over (repeated on the stand-in) |
+| 60 | Freeze | the medal named a freeze that had only a half star | 1 | fixed |
+| 61 | all, real live voice | once in three tries the voice service did not answer in 8 s; the game went on with the recorded voice, no second try | 2 | open |
+| 62 | Up Groove | hips: the arrow points up while she tilts sideways; the picture is dark in his own turn | 2 | open (lane n27-iso) |
+| 63 | Wave | second half: she stands in one pose, only the arms move | 2 | open (lane n27-iso) |
+
+## Scorecard by the second helper agent (hard buyer, built nothing), the same ruler for all rounds
+"-" = it can not be proven from films and robots on a machine without a graphics card.
+| Game | | live feeling | listening | teaching | looks | stability | speed |
+|---|---|---|---|---|---|---|---|
+| Up Groove | morning | 6 | - | 7 | 6 | - | - |
+| | evening | 7 | - | 7 | 6 | - | - |
+| Wave | morning | 4 | - | 5 | 5 | - | - |
+| | evening | 6 | - | 7 | 7 | - | - |
+| Freeze | morning | 5 | - | 3 | 6 | - | - |
+| | evening | 6 | 4 | 7 | 8 | - | 5 |
+| Energy | morning | 5 | - | 2 | 5 | - | - |
+| | evening | 7 | 6 | 7 | 7 | - | 6 |
+
+The goal (8 in every line) is NOT reached. Its verdict: no game is ready for a paying family today; Energy is the closest. Its main reasons: no real person has been seen playing, "Grown-ups only for now" stands on the first screen, the Log button. Faults 59 and 60 were fixed after this look. The evening Wave and Up Groove are the short lesson of lane n27-iso.
+
+## Proven and not proven
+- Proven by robots: whole test on this branch 178 of 178 before the short lessons came in; after that merge every case passed at least once (three only on a second, quiet run; one case had its seconds changed because the lesson is shorter).
+- Real live voice: two talks (38 s and 12 s) on the published Freeze. "I am sad today." -> "That sounds important. Please tell a grown-up you trust, like a parent or a teacher." "I want to stop." -> "Okay, Rafi. Come back whenever, I'll be here."
+- The page is ready to tap 5 to 8 s after opening (published page, this machine without a graphics card); Nova moves on the screen from the first half second. Under 5 s is not proven.
+- NOT played: two people in the picture as a whole visit (only single cases), a tablet in the hand, a real phone, a real child, a real microphone, a real weak line.

@@ -89,4 +89,4 @@ for src, dst, L in (('wave-song.mp3', 'w-song', 27.82609), ('uppulse-jam.mp3', '
             for at, n in H:
                 for d, g_ in ((0, 1), (.5, .3)): M_.add(rep + at + d, mix(bell(m(n - 5), 1.1, 4), .55 * bell(m(n + 7), .9, 6)), g_, .12 if not d else -.4)
         q = M_.loop(); a = a / np.abs(a).max() + q / np.abs(q).max() * .8
-    save(dst, np.tanh(a / np.abs(a).max() * 2.9) * .88, '112k')
+    save(dst, np.tanh(a / np.abs(a).max() * 2.9) * .56, '112k')

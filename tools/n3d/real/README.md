@@ -56,3 +56,13 @@ Replayed word for word: `laptop.cjs P | Q size=390x844 slow=2 net=8,150 cam=<wav
 Not explained: 2.8 s of the 4.1 s before her answer to "Can you see me now?" are neither the turn, the model nor the voice in the service's own numbers.
 Tests of this version: the whole test 174 of 174 (four small changes came in while it ran), then, after merging main (cues, test link), the 59 cases of the live voice, door, Wave, Up Groove, talks and log again: all pass. NOT tested with the real agent: the cap of the job was used up.
 Left as it is: with the new cues she sometimes gives two reactions to the first try ("There goes your arm!" "I saw that one!").
+
+# THE CHANGE DOOR -> GAME, second round (30 Dec, evening)
+Left open by the first round: the page stood still .2 to 2.6 s while the game came up under her talk. `prof=<s>` in `laptop.cjs` now also writes `prof.json`: the profile is laid over the stops, so each stop has a name.
+| Cause | Now |
+|---|---|
+| about 100 sounds asked for in one go at the first moment of the game (each request costs the page some thousandths of a second) | `easy()` in `keep.js`: six at a time with air between (chat, live, try, cues) |
+| the canvas thrown away and made new although its size was the same, or twice for one change | `size(pr)` in `engine.js`: nothing when nothing changed; size and sharpness in one step; the hidden page takes its half-screen shape before it is shown |
+| his camera picture went to a graphics card that is not there and back (2.9 s of 26 s) | no card: the 2D canvas is mixed by the processor (`willReadFrequently`), and a bit coarser at the lightest steps |
+| her fitted body, her outline, three chimes calculated on every page | once a visit (`shape.js`, `KEEP`) |
+| 16 "what is visible" questions to the browser in every picture | 16 times a second (`start.js`) |

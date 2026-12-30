@@ -3,6 +3,8 @@
 Owner: "u need to add a log", "and record? each game, all full logs and even record the mp4".
 On in `home`, `home-talk`, `t-up`, `t-wave`, `t-freeze`, `t-energy` (`"mods": [..., "log"]`, before `brain`). `&log=off` or `"log": {"off": true}` = the page without it.
 
+**The owner's test link** (30 Dec 2026, lane n26-qa): with a code on the device the same log and film send themselves, nothing is asked. See `tools/n3d/qa/README.md`, part "The test link". Everything below is what everybody else gets, unchanged.
+
 ## What the player sees
 - A small **Log** button (in a game: the low right corner of Nova's half; on the start screen: the left edge). While a video records it reads **● REC 1:23 · Log**.
 - Once, on the start screen: "Record this game so we can fix it? The video stays on your phone until you send it." Yes / No. The answer is kept

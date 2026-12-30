@@ -10,6 +10,7 @@
    The page itself uploads NOTHING: sending is the phone's own share sheet (navigator.share), a download, or the clipboard.
    Other add-ons can write lines: API.fire('log', {k: 'voice.socket', ...}) or window.NLOG.add('kind', {...}). A microphone the page already opened is mixed
    into the video when an add-on fires `mic {stream}`; this file never opens a microphone itself.
+   [n26, 30 Dec 2026] The owner's test link (mods/qa.js, window.NQA, only with a code on this device): the same log and film send themselves; every `QA` below is a hook for it and does nothing without it.
    Debug handle: window.NLOG. Test: tools/n3d/log/rec.cjs. Notes: tools/n3d/log/README.md. */
 const BUILD = 'n7-log 2026-12-28 b1';
 const SKEY = 'nova.log.v1', CKEY = 'nova.rec.v1', DBN = 'nova-log', KEEP_VISITS = 5, KEEP_RECS = 3;
@@ -61,17 +62,18 @@ const ss = { get(k) { try { return sessionStorage.getItem(k); } catch (e) { retu
 export async function make(API) {
   API.on('start', () => { if (API.CFG.split && !(API.CFG.door && API.CFG.door.home)) document.body.classList.add('nplay'); }); API.on('done', () => document.body.classList.remove('nplay'));
   const CF = API.CFG.log || {}; if (CF.off || API.Q.get('log') === 'off') return {};
-  const $ = API.$, PAGE = API.Q.get('c') || 'nova', now = () => Date.now();
+  const QA = window.NQA || null, $ = API.$, PAGE = API.Q.get('c') || 'nova', now = () => Date.now();
   try { const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); } catch (e) { }
 
   /* ================= 1. THE LOG ================= */
   let V = null; try { V = JSON.parse(ss.get(SKEY)); } catch (e) { }
   if (!V || !V.id || now() - (V.last || 0) > 30 * 60000) { if (V && V.id) for (let i = 0; i <= (V.seq || 0); i++) ss.del(SKEY + '.p' + i); V = { id: 'v' + now().toString(36), t0: now(), seq: -1, pages: [], sum: {} }; }   /* [CLI-FILL] 30 min without a page = a new visit */
   V.seq++; V.pages.push(PAGE); const PKEY = SKEY + '.p' + V.seq, lines = [], SUM = V.sum = Object.assign({ hit: {}, near: {}, miss: {}, steps: 0, stepsDone: 0, wins: 0, said: 0, live: 0, heard: 0, chat: 0, err: [], ban: [], warn: 0, warn1: '', fps: [], fpsLow: 999, pose: [], poseLow: 999, camS: 0, seenS: 0, fullS: 0, dist: [], cam: '', mic: '', voiceOn: 0, sockO: 0, sockC: [], tools: 0, rec: [], ended: '', lastStep: '', starts: 0 }, V.sum || {});
-  let dirty = true, full = false;
+  let dirty = true, full = false; if (QA) QA.start(V, V.seq);
   const T = () => (now() - V.t0) / 1000;
-  function add(kind, data) { const t = T(), s = typeof data === 'string' ? data : fmt(data); lines.push(t.toFixed(1).padStart(7) + ' ' + String(kind).padEnd(9) + ' ' + s); dirty = true; if (lines.length > 9000) lines.splice(0, lines.length - 9000, '        (older lines of this page were dropped: more than 9000)'); }
-  function flush() { if (!dirty) return; dirty = false; V.last = now(); let body = lines.join('\n'); if (!ss.set(PKEY, body)) { /* the phone's small store is full: keep the game events, drop the once-a-second lines */ if (!full) { full = true; add('log', 'storage full: the once-a-second lines of this page are not kept'); } body = lines.filter(l => !/^ *[\d.]+ (pose|fps) /.test(l)).join('\n'); ss.set(PKEY, body); } ss.set(SKEY, JSON.stringify(V)); }
+  function add(kind, data) { const t = T(), s = typeof data === 'string' ? data : fmt(data); lines.push(t.toFixed(1).padStart(7) + ' ' + String(kind).padEnd(9) + ' ' + s); dirty = true; if (QA) QA.line(lines[lines.length - 1]); if (lines.length > 9000) lines.splice(0, lines.length - 9000, '        (older lines of this page were dropped: more than 9000)'); }
+  function flush() { if (!dirty) return; dirty = false; V.last = now(); let body = lines.join('\n'); if (!ss.set(PKEY, body)) { /* the phone's small store is full: keep the game events, drop the once-a-second lines */ if (!full) { full = true; add('log', 'storage full: the once-a-second lines of this page are not kept'); } body = lines.filter(l => !/^ *[\d.]+ (pose|fps) /.test(l)).join('\n'); ss.set(PKEY, body); } if (!newer()) ss.set(SKEY, JSON.stringify(V)); }
+  const newer = () => { try { const o = JSON.parse(ss.get(SKEY)); return !!o && o.id === V.id && o.seq > V.seq; } catch (e) { return false; } };   /* [n26] the door stays alive under the game it opened (shell.js): it must not write the visit back to its own page number */
   const cnt = (o, k) => { o[k] = (o[k] || 0) + 1; }, med = a => { if (!a.length) return 0; const b = a.slice().sort((x, y) => x - y); return b[b.length >> 1]; };
   const SP = { worst: 0, over: 0, gap: 0, gaps: 0, tool: 0, ans: [], fps: [], lv: 0 };
   function header() { const s = SUM, P = V.pages.join(' > '), d = new Date(V.t0), hits = Object.entries(s.hit), near = Object.entries(s.near), miss = Object.entries(s.miss), nHit = hits.reduce((a, e) => a + e[1], 0);
@@ -127,7 +129,7 @@ export async function make(API) {
   const plain = ['freeze', 'held', 'streak', 'cue', 'lost', 'found', 'pause', 'resume', 'camlost', 'name', 'pick', 'door', 'listen', 'level', 'help', 'moveon', 'still', 'wave', 'saycut', 'live'];
   for (const k of plain) API.on(k, d => add(k, d));
   API.on('start', d => { startAt = now(); SUM.starts++; SUM.ended = ''; add('START', { src: d && d.src, sound: API.AC ? API.AC.state : 'none', rate: API.AC ? API.AC.sampleRate : 0 }); if (API.AC && !API.AC.__nlog) { API.AC.__nlog = 1; API.AC.addEventListener('statechange', () => add('sound', 'clock ' + API.AC.state)); } if (d && d.src !== 'cam' && !SUM.cam) SUM.cam = 'not used (' + (d && d.src) + ' play)'; recStart('start'); });
-  API.on('done', d => { SUM.ended = 'done' + (SUM.wins ? ', won' : ''); add('DONE', d); flush(); keepVisit(); setTimeout(() => recStop('done'), 3000); endButtons(); });
+  API.on('done', d => { SUM.ended = 'done' + (SUM.wins ? ', won' : ''); add('DONE', d); flush(); keepVisit(); clearTimeout(R.endT); R.endT = setTimeout(() => recStop('done'), QA ? 60000 : 3000); if (QA) QA.end(); else endButtons(); });
   API.on('step', d => { SUM.steps++; SUM.lastStep = d.id || ''; add('STEP', d); }); API.on('stepdone', d => { SUM.stepsDone++; add('stepdone', d); });
   API.on('lift', d => { cnt(SUM.hit, d.part || '?'); add('HIT', d); }); API.on('near', d => { cnt(SUM.near, d.part || '?'); add('almost', d); }); API.on('miss', d => { cnt(SUM.miss, (d.part || '?') + '/' + (d.why || '?')); add('MISS', d); });
   API.on('win', d => { SUM.wins++; add('WIN', d); });
@@ -141,8 +143,10 @@ export async function make(API) {
   API.on('chat', d => { SUM.chat++; add('chat', d); });
   API.on('log', d => { if (!d) return; const k = d.k || 'note', o = Object.assign({}, d); delete o.k; if (/tool/.test(k)) SUM.tools++; add(k, o); });
   document.addEventListener('click', e => { const b = e.target && e.target.closest && e.target.closest('button,[role=button],a'); if (b && !b.closest('#nsheet')) add('tap', (b.id ? '#' + b.id + ' ' : '') + JSON.stringify((b.textContent || b.getAttribute('aria-label') || '').trim().slice(0, 40))); }, true);
-  document.addEventListener('visibilitychange', () => { add('page', document.hidden ? 'HIDDEN' : 'visible again'); if (document.hidden) { flush(); keepVisit(); recHide(); } else recShow(); });
-  addEventListener('pagehide', () => { add('page', 'leaving' + (SUM.ended ? '' : ' (part ' + (API.part && API.part.n) + ')')); flush(); recStop('leave'); keepVisit(); });
+  document.addEventListener('visibilitychange', () => { add('page', document.hidden ? 'HIDDEN' : 'visible again'); if (document.hidden) { flush(); keepVisit(); recHide(); if (QA) QA.leave(); } else recShow(); });
+  addEventListener('pagehide', () => { add('page', 'leaving' + (SUM.ended ? '' : ' (part ' + (API.part && API.part.n) + ')')); flush(); recStop('leave'); keepVisit(); if (QA) QA.leave(); });
+  /* [n26] a live talk opens the next page in a frame over this one (shell.js): this film ends when that one stands in front */
+  if (QA) API.on('stage.go', () => { const iv = setInterval(() => { try { const S = window.top.__STAGE; if (S && S.next) return; } catch (e) { } clearInterval(iv); add('page', 'the next page stands in front'); recStop('stage'); QA.leave(); }, 150); });
   let lastPart = '';
 
   /* ---- once a second: the body tracker. Every 5 s: the frame rate of the 3D picture ---- */
@@ -169,18 +173,18 @@ export async function make(API) {
   const iv1 = setInterval(poseTick, 1000), iv5 = setInterval(fpsTick, 5000), iv2 = setInterval(flush, 2000), iv10 = setInterval(keepVisit, 10000); void iv1; void iv5; void iv2; void iv10;
 
   /* ================= 2. THE VIDEO ================= */
-  const RC = Object.assign({ w: 540, fps: 20, kbit: 900 }, CF.rec), R = { on: false, mr: null, id: '', cv: null, g: null, k: 1, ops: [], scanAt: 0, paintAt: 0, mime: '', t0: 0, bytes: 0, n: 0, fps: RC.fps, frames: 0, paused: false, puts: [], hideT: 0, wasOn: false, stopping: null, tick: 0 };
-  const consent = () => ls.get(CKEY);
+  const RC = Object.assign({ w: 540, fps: 20, kbit: 900 }, CF.rec, QA && QA.rec), R = { on: false, mr: null, id: '', cv: null, g: null, k: 1, ops: [], scanAt: 0, paintAt: 0, mime: '', t0: 0, bytes: 0, n: 0, fps: RC.fps, frames: 0, paused: false, puts: [], hideT: 0, wasOn: false, stopping: null, tick: 0 };
+  const consent = () => QA ? QA.on ? 'yes' : 'no' : ls.get(CKEY);
   /* the sound: everything the page plays goes to its AudioContext's destination. connect() is taught to also feed a recording tap of that context (only after the yes). */
   const taps = new WeakMap(), tapList = []; let mainCtx = null;
   function tapFor(ctx) { let t = taps.get(ctx); if (!t) { try { t = ctx.createMediaStreamDestination(); } catch (e) { return null; } taps.set(ctx, t); tapList.push([ctx, t]); if (mainCtx && ctx !== mainCtx) bridge(t); } return t; }
   function bridge(t) { try { const s = mainCtx.createMediaStreamSource(t.stream); c0.call(s, tapFor(mainCtx)); t.__br = s; } catch (e) { add('rec', 'second sound clock not mixed: ' + e.message); } }
   const AN = window.AudioNode, c0 = AN && AN.prototype.connect, d0 = AN && AN.prototype.disconnect;
   if (AN && !AN.prototype.__nlog) { AN.prototype.__nlog = 1;
-    AN.prototype.connect = function (to, ...r) { const out = c0.call(this, to, ...r); try { if (to && to === this.context.destination && consent() === 'yes' && this.context.createMediaStreamDestination) { const t = tapFor(this.context); if (t && this !== t.__br) c0.call(this, t); } } catch (e) { } return out; };
+    AN.prototype.connect = function (to, ...r) { const out = c0.call(this, to, ...r); try { if (to && to === this.context.destination && (QA || consent() === 'yes') && this.context.createMediaStreamDestination) { const t = tapFor(this.context); if (t && this !== t.__br) c0.call(this, t); } } catch (e) { } return out; };
     AN.prototype.disconnect = function (to, ...r) { try { if (to && to === this.context.destination) { const t = taps.get(this.context); if (t) d0.call(this, t); } } catch (e) { } return d0.call(this, ...(to === undefined ? [] : [to, ...r])); }; }
   const micNodes = new WeakSet(); function micIn(s) { try { if (!R.on || !mainCtx || !s || micNodes.has(s) || !s.getAudioTracks().some(t => t.readyState === 'live')) return; micNodes.add(s); const src = mainCtx.createMediaStreamSource(s); c0.call(src, tapFor(mainCtx)); R.mic = src; add('rec', 'his microphone is mixed into the video'); } catch (e) { add('rec', 'microphone not mixed: ' + e.message); } }
-  function pickMime() { const M = window.MediaRecorder, c = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4;codecs=avc1.42E01E,opus', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp8,opus', 'video/webm;codecs=vp9,opus', 'video/webm']; if (API.Q.get('recmime')) c.unshift(API.Q.get('recmime')); for (const m of c) { try { if (M.isTypeSupported(m)) return m; } catch (e) { } } return ''; }
+  function pickMime() { const M = window.MediaRecorder, c = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4;codecs=avc1.42E01E,opus', 'video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp8,opus', 'video/webm;codecs=vp9,opus', 'video/webm']; if (QA) c.unshift('video/webm;codecs=vp8,opus', 'video/webm;codecs=vp9,opus');   /* [n26] measured on a busy processor: in mp4 the sound came out up to 7 s shorter than the picture, in webm every piece of sound carries its time (largest gap .08 s) */ if (API.Q.get('recmime')) c.unshift(API.Q.get('recmime')); for (const m of c) { try { if (!(QA && QA.badMime.has(m.split(';')[0])) && M.isTypeSupported(m)) return m; } catch (e) { } } return ''; }
 
   /* the picture: one small canvas; her 3D canvas and the camera canvases are copied in, words and buttons are drawn again from the page (5 times a second they are read, every picture they are drawn) */
   function scan() { const ops = [], k = R.k, g = R.g, W = innerWidth, H = innerHeight;
@@ -203,24 +207,24 @@ export async function make(API) {
       if (o.L) { g.font = o.font; g.textAlign = o.al; g.textBaseline = 'middle'; g.fillStyle = o.col; for (let i = 0; i < o.L.length; i++) { const y = o.ty + i * o.lh; if (o.sw) { g.lineJoin = 'round'; g.lineWidth = o.sw; g.strokeStyle = o.sc; g.strokeText(o.L[i], o.tx, y); } g.fillText(o.L[i], o.tx, y); } } }
     g.globalAlpha = 1; const s = Math.max(0, Math.round((now() - R.t0) / 1000)), lab = 'REC ' + pad(Math.floor(s / 60)) + ':' + pad(s % 60) + ' · ' + PAGE + ' · ' + T().toFixed(0) + ' s'; g.font = '600 11px system-ui,sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; const w = g.measureText(lab).width + 22; g.fillStyle = '#000a'; g.fillRect(0, cv.height - 16, w, 16); g.fillStyle = '#ff3b3b'; g.beginPath(); g.arc(8, cv.height - 8, 4, 0, 7); g.fill(); g.fillStyle = '#fff'; g.fillText(lab, 16, cv.height - 7.5); R.frames++; }
   function draw() { const t = performance.now(); fD.push(t - fT); fT = t; if (fD.length > 600) fD.shift(); const pl = API.pl; if (pl && pl.pts !== pLast) { pLast = pl.pts; pN++; }
-    if (!R.on || R.paused) return; if (t - R.paintAt < 1000 / (API.level >= 1 ? Math.min(R.fps, 15) : R.fps) - 4) return;   /* a phone the engine has already slowed down: 15 pictures a second */ R.paintAt = t; if (t - R.scanAt > 200) { R.scanAt = t; scan(); } paint(); }
+    if (!R.on || R.paused) return; if (t - R.paintAt < 1000 / (QA ? QA.fps(R.fps) : API.level >= 1 ? Math.min(R.fps, 15) : R.fps) - 4) return;   /* a phone the engine has already slowed down: 15 pictures a second */ R.paintAt = t; if (t - R.scanAt > 200) { R.scanAt = t; scan(); } paint(); }
 
-  async function recStart(why) { try { if (R.on && !R.stopping) await recStop('restart'); if (R.stopping) await R.stopping; if (R.on) return;
+  async function recStart(why) { try { clearTimeout(R.endT); if (R.on && !R.stopping) await recStop('restart'); if (R.stopping) await R.stopping; if (R.on) return;
     if (consent() !== 'yes') { add('rec', 'not recording (' + (consent() === 'no' ? 'the answer was no' : 'not asked yet') + ')'); return; } rq.hidden = true;
     if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) { add('rec', 'this browser cannot record'); SUM.rec.push('browser cannot record'); return; } const mime = pickMime(); if (!mime) { add('rec', 'no video format this browser can write'); return; }
     const W = innerWidth, H = innerHeight, k = W <= H ? RC.w / W : RC.w / H, cv = R.cv = document.createElement('canvas'); cv.width = Math.round(W * k / 2) * 2; cv.height = Math.round(H * k / 2) * 2; R.k = k; R.g = cv.getContext('2d', { alpha: false }); R.fps = API.level >= 1 ? Math.min(RC.fps, 15) : RC.fps; R.t0 = now(); R.frames = 0; R.ops = []; R.scanAt = 0;
     scan(); paint(); const stream = cv.captureStream(R.fps); mainCtx = API.AC || null; let audio = 'no sound clock';
-    if (mainCtx) { const t = tapFor(mainCtx); if (t) { for (const [c, o] of tapList) if (c !== mainCtx && !o.__br && c.state !== 'closed') bridge(o); const a = t.stream.getAudioTracks()[0]; if (a) { stream.addTrack(a); audio = 'page sound'; } } }
-    const mr = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: RC.kbit * 1000, audioBitsPerSecond: 64000 }); R.mr = mr; R.mime = mr.mimeType || mime; R.id = 'r' + now().toString(36); R.bytes = 0; R.n = 0; R.puts = []; R.paused = false; const id = R.id, meta = { id, t: now(), visit: V.id, page: PAGE, mime: R.mime, w: cv.width, h: cv.height, bytes: 0, sec: 0, state: 'recording' }; R.meta = meta;
-    mr.ondataavailable = e => { if (!e.data || !e.data.size) return; meta.bytes += e.data.size; R.bytes = meta.bytes; meta.sec = Math.round((now() - meta.t) / 1000); const p = idb.tx(['chunks', 'recs'], 'readwrite', t => { t.objectStore('chunks').put({ rec: id, n: R.n++, blob: e.data }); t.objectStore('recs').put(meta); }).catch(err => add('rec', 'could not keep a piece: ' + (err && err.message))); R.puts.push(p); if (R.puts.length > 4) R.puts.shift(); };
+    if (mainCtx && !(QA && QA.noSound)) { const t = tapFor(mainCtx); if (t) { for (const [c, o] of tapList) if (c !== mainCtx && !o.__br && c.state !== 'closed') bridge(o); const a = t.stream.getAudioTracks()[0]; if (a) { stream.addTrack(a); audio = 'page sound'; } } }
+    const mr = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: RC.kbit * 1000, audioBitsPerSecond: 64000, ...(QA ? { videoKeyFrameIntervalDuration: 2000 } : {}) }); R.mr = mr; R.mime = mr.mimeType || mime; R.id = 'r' + now().toString(36); R.bytes = 0; R.n = 0; R.puts = []; R.paused = false; const id = R.id, meta = { id, t: now(), visit: V.id, page: PAGE, mime: R.mime, w: cv.width, h: cv.height, bytes: 0, sec: 0, state: 'recording' }; R.meta = meta;
+    mr.ondataavailable = e => { if (!e.data || !e.data.size) return; meta.bytes += e.data.size; R.bytes = meta.bytes; meta.sec = Math.round((now() - meta.t) / 1000); if (QA) QA.piece(meta, e.data); const p = idb.tx(['chunks', 'recs'], 'readwrite', t => { t.objectStore('chunks').put({ rec: id, n: R.n++, blob: e.data }); t.objectStore('recs').put(meta); }).catch(err => add('rec', 'could not keep a piece: ' + (err && err.message))); R.puts.push(p); if (R.puts.length > 4) R.puts.shift(); };
     mr.onerror = e => { add('rec', 'recorder error: ' + (e.error && e.error.message || e.type)); };
     await idb.put('recs', meta); const all = (await idb.all('recs')).sort((a, b) => b.t - a.t); for (const r of all.slice(KEEP_RECS)) await idb.delRec(r.id);
-    mr.start(2000); R.on = true; btn.classList.add('rec'); if (micStream) micIn(micStream); if (window.__brain && window.__brain.micStream) micIn(window.__brain.micStream);
+    if (QA) QA.recBegin(meta); mr.start(QA ? 4000 : 2000); R.on = true; btn.classList.add('rec'); if (micStream) micIn(micStream); if (window.__brain && window.__brain.micStream) micIn(window.__brain.micStream);
     if (!window.__doorGo) window.__doorGo = window.__nlogGo = async u => { add('page', 'opens ' + u); await Promise.race([recStop('door'), new Promise(r => setTimeout(r, 1500))]); flush(); location.assign(u); };
     add('rec', { ON: why, format: R.mime, size: cv.width + 'x' + cv.height, fps: R.fps, kbit: RC.kbit, sound: audio, id });
   } catch (e) { add('rec', 'could not start: ' + (e && e.message)); R.on = false; btn.classList.remove('rec'); } }
   function recStop(why) { if (!R.on) return Promise.resolve(); if (R.stopping) return R.stopping; const mr = R.mr, meta = R.meta; clearTimeout(R.hideT);
-    return R.stopping = new Promise(ok => { let done = false; const fin = async () => { if (done) return; done = true; try { await Promise.all(R.puts); meta.state = 'done'; meta.why = why; meta.sec = Math.round((now() - meta.t) / 1000); await idb.put('recs', meta); } catch (e) { } R.on = false; R.mr = null; R.stopping = null; btn.classList.remove('rec'); if (window.__doorGo === window.__nlogGo) window.__doorGo = window.__nlogGo = undefined;
+    return R.stopping = new Promise(ok => { let done = false; const fin = async () => { if (done) return; done = true; try { await Promise.all(R.puts); meta.state = 'done'; meta.why = why; meta.sec = Math.round((now() - meta.t) / 1000); await idb.put('recs', meta); } catch (e) { } if (QA) QA.recEnd(meta, why); R.on = false; R.mr = null; R.stopping = null; btn.classList.remove('rec'); if (window.__doorGo === window.__nlogGo) window.__doorGo = window.__nlogGo = undefined;
         const kind = /mp4/.test(meta.mime) ? 'mp4' : 'webm', s = kind + ' ' + meta.sec + ' s ' + (meta.bytes / 1e6).toFixed(1) + ' MB (' + meta.page + ')'; add('rec', { OFF: why, format: meta.mime, sec: meta.sec, bytes: meta.bytes, frames: R.frames, perMin: meta.sec ? Math.round(meta.bytes / meta.sec * 60) : 0 }); SUM.rec.push(s); if (SUM.rec.length > 4) SUM.rec.shift(); flush(); ok(); };
       try { mr.onstop = () => setTimeout(fin, 30); if (mr.state !== 'inactive') mr.stop(); else fin(); } catch (e) { fin(); } setTimeout(fin, 1300); }); }
   function recHide() { if (!R.on || R.stopping) return; try { R.mr.requestData(); R.mr.pause(); R.paused = true; add('rec', 'paused (page hidden)'); } catch (e) { } R.hideT = setTimeout(() => { R.wasOn = true; recStop('hidden'); }, 20000); }   /* [CLI-FILL] a short look away keeps one file; 20 s hidden closes it */
@@ -259,7 +263,7 @@ export async function make(API) {
   let endRow = null; function endButtons() { if (endRow || !$('go')) return; endRow = mk('div', 'nend', '<button>Send log</button><button>Send video</button>'); const [a, b] = endRow.querySelectorAll('button'); a.onclick = async () => { const r = await sendLog(); if (r === 'copy') { a.textContent = 'Log copied'; } }; b.onclick = async () => { b.textContent = 'Getting it ready…'; const r = await sendVideo(); b.textContent = r === 'download' ? 'Saved to downloads' : r === 'none' ? 'No video' : 'Send video'; }; if (consent() !== 'yes') b.hidden = true; $('go').insertBefore(endRow, $('go').firstChild); }
   let recLab = 0; setInterval(() => { if (R.on) { const s = Math.round((now() - R.t0) / 1000); btn.lastChild.textContent = 'REC ' + mmss(s) + ' · Log'; recLab = 1; } else if (recLab) { recLab = 0; btn.lastChild.textContent = 'Log'; } }, 1000);
 
-  window.NLOG = { BUILD, add, text, flush, lines, V, SUM, R, idb, consent, answer, recStart, recStop, recFile, sendLog, sendVideo, copyLog, open: openSheet, close: closeSheet, lastLines, header, scan, paint, keepVisit };
+  window.NLOG = { BUILD, add, text, flush, lines, V, SUM, R, idb, consent, answer, recStart, recStop, recFile, sendLog, sendVideo, copyLog, open: openSheet, close: closeSheet, lastLines, header, scan, paint, keepVisit }; if (QA) QA.ready(window.NLOG);
   flush(); keepVisit();
-  return { draw };
+  API.shown = () => { if (API.off) draw(); }; return { draw() { if (!API.off) draw(); } };   /* [n26] without a graphics card she is drawn beside the screen first (engine.js OFF): copied then, she was missing in the film */
 }

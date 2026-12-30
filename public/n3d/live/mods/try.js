@@ -38,7 +38,7 @@ export async function make(API) {
   for (const k of new Set(Object.values(SAY).flat())) if (Object.keys(LN).length && !LN[k]) red('Voice line missing: ' + k);
   const load = () => loading || (loading = (async () => { const AC = API.AC; if (!AC || API.FILM) return; await Promise.all(Object.keys(LN).map(k => fetch(VO + k + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => AC.decodeAudioData(b)).then(b => { buf[k] = b; }).catch(() => red('Voice file missing: ' + k)))); })());
   const brain = () => { const b = window.__brain; return b && b.S && API.voice && API.voice.live ? b : null; }, note = t => { const b = brain(); if (b && b.note) b.note(t); };
-  let lastSay = -9, sayEnd = -9, lastMine = -9; on('say', d => { lastSay = c(); sayEnd = c() + ((d && d.d) || 0); if (!d || d.by !== 'try') S.gameSaid = d && d.n; });
+  let togT = -9, lastSay = -9, sayEnd = -9, lastMine = -9; on('say', d => { lastSay = c(); sayEnd = c() + ((d && d.d) || 0); if (d && /s_tog$|l_tog$/.test(d.n || '')) togT = c(); });
   function utter(k, pr = 0) { const b = brain(), n = b ? 'l_' + k : k, l = LN[n]; if (!l) return 0; if (b && (b.kid || b.line || b.think)) return 0; if (pr < 1 && API.talking) return 0; const x = { t: l.t, m: l.m, d: l.d, buf: buf[n], by: 'try', show: true }; const d = b ? b.file(n, x) : API.say(k, pr, x); if (!d) return 0; if (b && b.note) b.note(`The page has just said in your voice: "${l.t}"`); lastMine = c(); S.words.push([+c().toFixed(2), k, l.t]); return d; }
 
   /* ---- counting: this round, this game ---- */
@@ -100,6 +100,7 @@ export async function make(API) {
   const room = a => { const F = window.FZ; if (a && a.cue || API.frozen) return false; if (F && F.on && (F.cutB - API.beat()) / 2 < 3.2) return false; return true; };
   function words() { const a = S.ask, t = c(); if (!pend || t < pend.t) return; const w = S.R, g0 = S.G, k = pend.k; if (t - pend.t > O.wait + (k === 'part' ? O.first : 0) + (k === 'stop' ? 2 : 0)) { pend = null; return; }
     if (k === 'part' && t - pend.t < O.first) return; if (k === 'part' && w.clean > (pend.n || 0)) { pend = null; return; } if (/^(part|back|close|best)$/.test(k) && !w.clear && !(J.cur && (J.cur.pulse || J.cur.k > bar(J.cur.part))) && !ends.some(e => e.d.pulse || e.d.k > bar(e.d.part))) return;   /* counted meanwhile: the game has its own word for it */
+    if (k === 'tiny' && togT > pend.t - 2.4) { pend = null; return; }   /* the lesson has just said "Let's do it together!": that is the same help */
     const help = k === 'tiny' || k === 'other' || k === 'walk' || k === 'ask'; if (w.words >= O.perRound && !help || g0.words >= O.perGame || t - lastMine < (a && a.music ? O.gapMusic : O.gap) && k !== 'stop' || t - sayEnd < (help ? .5 : O.apart) && k !== 'stop' || API.talking || k !== 'stop' && !room(a)) return;
     if (J.cur && !(a && a.part === 'body')) return;                                                                      /* not on top of his move */
     const n = pick(k, pend.part || (a && a.part) || '') || (k === 'part' && a && a.part !== 'body' ? pick('try') : ''); if (!n || !LN[n]) { pend = null; return; }
@@ -111,7 +112,7 @@ export async function make(API) {
     if (r.state === 1 && r.sure) { away += dt; stillFrom = otherFrom = 0; S.still = false; return; } if (away > 1.5 && r.state > 1) { cameBack = t; } if (r.state > 1) away = 0;
     if (r.state === 2) { if (!stillFrom) stillFrom = t; if (t - stillFrom > .8) otherFrom = 0; } else if (r.state >= 4 && r.sure) { stillFrom = otherFrom = 0; S.still = false; } else if (r.state === 3) { if (r.sure && !otherFrom) otherFrom = t; if (stillFrom) stillFrom += dt; if (r.sure) stillFrom = 0; } 
     const q = stillFrom ? t - stillFrom : 0; if (API.talking) { if (stillFrom) stillFrom += dt * .6; return; }        /* while she talks he listens: that is no standing about */
-    if (!S.still && q > O.still && !a.music) { S.still = true; if (!w.stillN++ && c() - lastMine > 4) { pend = { k: 'tiny', t }; } fire('log', { k: 'try.still', part: a.part, s: +q.toFixed(1) }); fact(`Camera: the child stands still. The page shows the ${NAME[a.part] || a.part} smaller and slower, together. No praise for a move now; a kind invitation is fine.`); }
+    if (!S.still && q > O.still && !a.music) { S.still = true; if (!w.stillN++ && c() - lastMine > 4) { pend = { k: 'tiny', t: t + 1.4 }; } fire('log', { k: 'try.still', part: a.part, s: +q.toFixed(1) }); fact(`Camera: the child stands still. The page shows the ${NAME[a.part] || a.part} smaller and slower, together. No praise for a move now; a kind invitation is fine.`); }
     if (S.still && q > O.ask && !S.G.askedPart && !a.music) { S.G.askedPart = true; pend = { k: 'ask', t }; }
     if (otherFrom && t - otherFrom > O.other && w.otherN < 1 && (S.G.told.t_other || 0) + (S.G.told.t_other2 || 0) + (S.G.told.t_come || 0) < 3) { w.otherN++; pend = { k: r.why === 'walks' ? 'walk' : 'other', t }; otherFrom = 0; } }
   /* facts for her live brain: at most one in 5 s, in plain words, only what the camera is sure of */

@@ -25,3 +25,21 @@ The body tracker asked the graphics card for its answer on the page's own thread
 | Teaching lines as files in her live voice `l_*` | `voice-wave2`, `voice-up2` | on the move, never lost |
 Switches for tests: `&trk=main`, `&sock=main`, `&stage=0`.
 The Log has a line `speed` every 5 s and header line 11.
+
+## Found with the real agent (30 Dec, evening)
+- ONE SHORT WORD WAS NEVER ANSWERED. The service closes his turn when it hears QUIET after his word. The page keeps silence back to spare a weak line, so after "Wave." the service waited for ever, and every note of ours waited with it. Now the quiet is sent on until the service has written his words or she speaks (8 s at most), also after a note of ours. Stand-in: `eot=2600` behaves like the real service. Real agent, published page: "Wave." answered 2.4 s after his word, tool answered, she went on ("The Wave! Woo, my favourite!").
+- THE LIVE HOST LETS THE BROWSER KEEP NO FILE: every change door -> game -> door fetched about 5 MB and 80 files again, and the game waited for all of them. In the real talk she said three lines and then stood silent for 25 s. Now `live/keep.js`: one visit = one download, the games' files come while they talk at the door, the game starts without the last voice files, and she goes on chatting until the game is there.
+## Films
+`node laptop.cjs FW slow=1 film=1 player=1 stop=1 out=<dir>` then `python3 film.py <dir> film.mp4`: door -> whole game -> "A new game." -> door, by voice only. `say.py` makes free words for him and, with `MOCK_VOICE=<folder>`, for the stand-in. In a film the live answers are the stand-in with a free voice, only the `l_*` lines are her live voice; the player is drawn and its points go straight to the game.
+## Before / after, his talk A at 1366x768, main thread 4x slower, software graphics
+| | before | after |
+|---|---|---|
+| longest stop of the page in the open talk | 2,677 ms (50 over .5 s) | about 120 ms |
+| stop while loading | 9,901 ms | about 650 ms |
+| microphone gaps over 300 ms | 72, worst 2,654 ms | 0 |
+| tool answer | 859 to 970 ms | 7 to 54 ms |
+| his last word -> her sound | 5.1 to 6.5 s | 1.1 to 1.2 s |
+| the talk opens after the tap | 26.5 s | .6 to 1.5 s |
+| "Wave." opens the game | never | yes |
+NOT reached: in the change door -> game the page still stands .5 to .9 s once or twice (her voice, the microphone and the tools go on); in the Wave 1 to 3 stops of .2 to .34 s right after the start.
+

@@ -1,0 +1,6 @@
+#!/usr/bin/env node
+/* Stills of the short lesson: node stills.cjs <wave|up> <kid> <WxH> <out folder> t1,t2,...   (seconds after the end of her hello). --real, --extra &lesson=1 */
+const { open, L } = require('./mock.cjs'), fs = require('fs'); const a = process.argv.slice(2), fl = n => { const i = a.indexOf('--' + n); return i < 0 ? null : a.splice(i, 2)[1]; }, real = a.includes('--real') && a.splice(a.indexOf('--real'), 1), extra = fl('extra') || '', [game, kid, size, out, ts] = a;
+(async () => { fs.mkdirSync(out, { recursive: true }); const srv = await L.serve(0), P = await open(kid, game, srv.port, { size, real: !!real, extra }); await P.p.evaluate(() => QA.until(() => QA.say.some(s => /today$/.test(s[1]) && QA.t > s[0] + s[2]), 40, 1 / 30)); const t0 = await P.p.evaluate('QA.t');
+  for (const t of ts.split(',').map(Number)) { await P.p.evaluate(x => QA.until(() => QA.t >= x, 200, 1 / 30), t0 + t); for (let i = 0; i < 2; i++) await P.p.evaluate('QA.run(1/30); QA.draw()'); await P.p.screenshot({ path: `${out}/${game}-${kid.replace(/\W/g, '')}-${size}-${String(t).padStart(5, '0')}.jpg`, type: 'jpeg', quality: 80 }); }
+  await P.close(); await L.closeBrowser(); await srv.close(); })().catch(e => { console.error('CRASH', e); process.exit(2); });

@@ -120,7 +120,7 @@ export function makeUpPulse(X) {
     /* the lift climbs through her: every part a little after the one below it, like a person */
     const at = d => LF(b - d), L = at(0), sink = (1 - L) * SIZE * (1 - .35 * whole);
         const GN = SCR ? { knees: 1.25, hips: 2, ribs: 2.9, shoulders: 2.2, head: 2.6 } : { knees: 1, hips: 1, ribs: 1, shoulders: 1, head: 1 };   /* [n17] bigger: every move must be clear on a phone at 2 m */
-        hip(p, 0, -(.105 * a.knees * GN.knees + .045 * a.hips * GN.hips) * sink);                 // soft between counts, tall on the count
+        hip(p, 0, -(.105 * a.knees * GN.knees * (1 + .4 * iq) + .045 * a.hips * GN.hips) * sink);                 // soft between counts, tall on the count
     turn(p, 0, XA, -.22 * a.hips * L * SIZE * (SCR ? 1.3 : 1)); turn(p, 1, XA, .14 * a.hips * L * SIZE);   // pelvis lifts, belly answers
     const Lr = at(.04), Ls = at(.06), Lh = at(.09);
     turn(p, 2, XA, (-.18 * Lr + (SCR ? .10 * (1 - Lr) : 0)) * a.ribs * SIZE); turn(p, 3, XA, (-.25 * Lr + (SCR ? .16 * (1 - Lr) : 0)) * a.ribs * SIZE);  // chest opens up
@@ -787,7 +787,6 @@ body.uc2 #uui{justify-content:flex-start;gap:14px;bottom:max(18px,3vh)}body.uc2 
 
   /* ---------- what the engine calls ---------- */
   const api = {
-    ...(scr && scr.iso ? { /* [n27 iso] a word, a typed line and a chat button do the same thing at once */ get act() { return window.ISO && ISO.on ? (k, by) => { if (k === 'tired') return false; const now = X.clock, l = api.lastAct || ['', -9]; if (l[0] === k && now - l[1] < 1.2) return 'twice'; api.lastAct = [k, now]; return scr.iso.wish(k); } : undefined; }, get read() { return window.ISO && ISO.on ? t => { const i = readWords(t, false); return i && i !== 'ask' && /^(again|slow|skip|play|tired)$/.test(i) ? { intent: i, label: { again: 'AGAIN', slow: 'SLOWER', skip: 'NEXT', play: 'MUSIC', tired: 'STOP' }[i] } : null; } : undefined; } } : {}),
     shrug, head: 0, hold: 0, st, step, drawYou, cam: camIn, robotY, lift, get clock() { return X.clock; }, get beat() { return beatNow(); },
     next() { st.skip = true; X.shh(); }, more() { st.again = true; X.shh(); },
     reset() {
@@ -813,5 +812,8 @@ body.uc2 #uui{justify-content:flex-start;gap:14px;bottom:max(18px,3vh)}body.uc2 
     },
     after() { if (C2) { kit.update(cueState()); cin(); sign(); if (scr) scr.tick(); } else lights(); counts(); }
   };
+  /* [n27 iso] in the short lesson a word, a typed line and a chat button do the same thing at once */
+  if (scr && scr.iso) { const on = () => window.ISO && ISO.on; Object.defineProperties(api, { act: { get: () => on() ? k => { if (k === 'tired') return false; const now = X.clock, l = api.lastAct || ['', -9]; if (l[0] === k && now - l[1] < 1.2) return 'twice'; api.lastAct = [k, now]; return scr.iso.wish(k); } : undefined },
+    read: { get: () => on() ? t => { const i = readWords(t, false); return i && /^(again|slow|skip|play|tired)$/.test(i) ? { intent: i, label: { again: 'AGAIN', slow: 'SLOWER', skip: 'NEXT', play: 'MUSIC', tired: 'STOP' }[i] } : null; } : undefined } }); }
   return api;
 }

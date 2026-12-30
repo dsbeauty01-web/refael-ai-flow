@@ -23,7 +23,7 @@ export function makeIsoUp(K, E) {
 
   /* the whole-body part and the fill before the dance: a drum roll over the last two counts */
   function* lesson() { G.posed = 0; G.calTill = 0; mel = 0; const G_ = E.starter(); S.toMusic = false; S.stay = false; S.marks = []; ui.hidden = true; st.click = false; X.shot = 'ask'; [X.nX, X.nZ] = X.HALF ? W.novaHalf || [0, 0] : [0, -.9]; $('you').classList.add('ubig'); P('ask'); go(X.mover('wave'), .35); X.smile = 1;
-    if (G_) { Object.assign(G_.cfg, { offer: 1, self: 2.6, here: '', stay: '' }); yield* G_.hello({ ...E.T3(), line: (n, u) => E.line(n, { until: u }) }); } S.chat = 0; st.skip = st.again = false; st.noDots = true;
+    if (G_) { Object.assign(G_.cfg, { offer: 1, self: 2.6, nobody: 20, here: '', stay: '' }); yield* G_.hello({ ...E.T3(), line: (n, u) => E.line(n, { until: u }) }); } S.chat = 0; st.skip = st.again = false; st.noDots = true;
     yield* I.music(); restartBeat(); X.shot = E.shot(P5[0]); go(novaPose, .4); G.posed = 1; P('show'); if (G_) { const r = yield* E.placed(false); S.placed = true; if (r === 'desk') st.desk = true; }
     st.calib = true; G.calTill = X.beat() + 8.2; S.chat = 0; if (S.toMusic) I.play = true; else st.skip = false; st.again = false;
     const r = I.run(); let q; let rolled = false; for (; ;) { q = r.next(); if (!rolled && I.on && I.cur && I.cur.all && I.turn !== 'me' && I.he && X.beat() > I.bar + I.he - 2.25) { rolled = true; I.note('u-fill', .8, I.bar + I.he - 2); } if (q.done) break; yield q.value; }

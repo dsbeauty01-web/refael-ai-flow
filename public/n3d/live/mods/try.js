@@ -18,14 +18,14 @@ const DEF = {
   apart: 2.2,      /* s after any line of the game before a word of this file */
   wait: 1.5,       /* s a word may wait for a free moment, then it is dropped: an old word is no answer */
   first: .75,      /* s after the first try: when the game has counted it by then, its own words are enough */
-  still: 4.5,      /* s quiet in his turn = she comes closer and helps */
+  stillMusic: 5.5, still: 4.5,      /* s quiet in his turn = she comes closer and helps */
   ask: 13,         /* s quiet = "want another part?" (once a game) */
   other: 2.6,      /* s of something else in his turn = the kind way back */
   easeStep: .07, easeMin: .74, hardStep: .05, hardMax: 1.1,
   light: 1, sound: 1, voice: './voice-try/' };
 /* what she can say, by the reason. {part} lines first. The words are in voice-try/lines.json (made by tools/n3d/cues/voice.py) */
 const SAY = { wrist: ['t_wrist', 't_wrist2'], elbow: ['t_elbow', 't_elbow2'], shoulder: ['t_shoulder', 't_shoulder2'], arm: ['t_arm', 't_arm2'], arms: ['t_arm2', 't_arm'], knees: ['t_knees', 't_knees2'], hips: ['t_hips', 't_hips2'], ribs: ['t_chest', 't_chest2'], shoulders: ['t_shoulders', 't_shoulders2'], head: ['t_head', 't_head2'], all: ['t_body', 't_body2'], body: ['t_dance', 't_dance2', 't_body2'],
-  try: ['t_try', 't_try2'], close: ['t_bigger', 't_higher'], back: ['t_back', 't_back2'], best: ['t_best', 't_best2'], got: ['t_got', 't_got2'], other: ['t_other', 't_other2'], walk: ['t_come', 't_other2'], tiny: ['t_tiny', 't_tiny2'], show: ['t_show'] /* knees, hips, chest: a very small lift can not be told from the camera's shake. Then she asks for a big one instead of a small one: true for the still child and for the shy one */, ask: ['t_part'], stop: ['t_stop', 't_stop2'],
+  try: ['t_try', 't_try2'], close: ['t_bigger', 't_higher'], back: ['t_back', 't_back2'], best: ['t_best', 't_best2'], got: ['t_got', 't_got2'], other: ['t_other', 't_other2'], walk: ['t_come', 't_other2'], come: ['t_come'], tiny: ['t_tiny', 't_tiny2'], show: ['t_show'] /* knees, hips, chest: a very small lift can not be told from the camera's shake. Then she asks for a big one instead of a small one: true for the still child and for the shy one */, ask: ['t_part'], stop: ['t_stop', 't_stop2'],
   endMany: ['t_endMany', 't_endMany2'], endGrew: ['t_endGrew'], endOnce: ['t_endOnce'], byeMany: ['t_byeMany'], byeGrew: ['t_byeGrew'], byeFew: ['t_byeFew'] };
 const LOW = /^(knees|hips|ribs|shoulders|head|all)/;   /* parts whose small lifts are near the shake of the camera */
 const NAME = { ribs: 'chest', arm: 'arm wave', arms: 'big wave', all: 'whole body', body: 'dancing', hold: 'freeze' }, JT = ['wrist', 'elbow', 'shoulder'];
@@ -101,21 +101,22 @@ export async function make(API) {
 
   /* ---- words: one reason at a time, the best one, when there is room ---- */
   const pick = (k, part) => { const L = SAY[k === 'part' ? part.split('+')[0] : k === 'tiny' && (S.G.told.t_tiny || pend && pend.late) && LOW.test(part) ? 'show' : k] || [], g0 = S.G, w = S.R; return L.filter(n => LN[n] && !w.said.has(n) && (g0.told[n] || 0) < (part === 'body' || k === 'tiny' ? 1 : 2)).sort((a, b) => (g0.told[a] || 0) - (g0.told[b] || 0))[0] || ''; };
-  const room = a => { const F = window.FZ; if (a && a.cue || API.frozen) return false; if (F && F.on && (F.cutB - API.beat()) / 2 < 3.2) return false; return true; };
+  const room = a => { const F = window.FZ; if (a && a.cue || API.frozen) return false; if (F && F.on && (F.cutB - API.beat()) / 2 < 5.6 /* the name of the shape ("Star!") comes 4 s before the stop */) return false; return true; };
   function words() { const a = S.ask, t = c(); if (!pend || t < pend.t) return; const w = S.R, g0 = S.G, k = pend.k; if (t - pend.t > O.wait + (k === 'part' ? O.first : 0) + (k === 'stop' ? 2 : 0)) { pend = null; return; }
     if (k === 'part' && !w.id) { pend = null; return; }   /* the hello has its own word for his first lift ("That's the up!") */ if (k === 'part' && t - pend.t < O.first) return; if (k === 'part' && w.clean > (pend.n || 0)) { pend = null; return; } if (/^(part|back|close|best)$/.test(k) && !w.clear && !(J.cur && strong(J.cur)) && !ends.some(e => strong(e.d))) return;   /* counted meanwhile: the game has its own word for it */
     if (k === 'tiny' && !pend.late && togT > pend.t - 2.4) { if (LOW.test(a && a.part || '')) pend = { k, t: togT + 6.5, late: 1 }; else pend = null; return; } if (k === 'tiny' && pend.late && !S.still) { pend = null; return; }   /* the lesson has just said "Let's do it together!": that is the same help */
-    const help = k === 'tiny' || k === 'other' || k === 'walk' || k === 'ask'; if (w.words >= O.perRound && !help || g0.words >= O.perGame || t - lastMine < (a && a.music ? O.gapMusic : O.gap) && k !== 'stop' || t - sayEnd < (help ? .5 : O.apart) && k !== 'stop' || API.talking || k !== 'stop' && !room(a)) return;
+    const help = k === 'come' || k === 'tiny' || k === 'other' || k === 'walk' || k === 'ask'; if (w.words >= O.perRound && !help || g0.words >= O.perGame || t - lastMine < (a && a.music ? O.gapMusic : O.gap) && k !== 'stop' || t - sayEnd < (help ? .5 : O.apart) && k !== 'stop' || API.talking || k !== 'stop' && !room(a)) return;
     if (J.cur && !(a && a.part === 'body')) return;                                                                      /* not on top of his move */
     const n = pick(k, pend.part || (a && a.part) || '') || (k === 'part' && a && a.part !== 'body' ? pick('try') : ''); if (!n || !LN[n]) { pend = null; return; }
     if (!utter(n)) return; w.said.add(n); w.said.add(k); g0.told[n] = (g0.told[n] || 0) + 1; if (k === 'part') w.toldPart = true; if (k === 'ask') g0.askedPart = true; w.words++; g0.words++; pend = null; }
 
   /* ---- still, something else, not there ---- */
-  function watch(dt) { const a = S.ask, r = J.now, t = c(), w = S.R; if (!a || !a.mine || a.part === 'hold') { if (!a && !API.held) { stillFrom = otherFrom = 0; S.still = false; } return; }
+  function watch(dt) { const a = S.ask, r = J.now, t = c(), w = S.R; if (a && a.part === 'hold') { stillFrom = otherFrom = 0; S.still = false; }   /* standing still IS the freeze */ if (!a || !a.mine || a.part === 'hold') { if (!a && !API.held) { stillFrom = otherFrom = 0; S.still = false; } return; }
     S.states[r.name + (r.sure ? '' : '?')] = (S.states[r.name + (r.sure ? '' : '?')] || 0) + dt;
     if (r.state === 1 && r.sure) { away += dt; stillFrom = otherFrom = 0; S.still = false; return; } if (away > 1.5 && r.state > 1) { cameBack = t; } if (r.state > 1) away = 0;
     if (r.state === 2) { if (!stillFrom) stillFrom = t; if (t - stillFrom > .8) otherFrom = 0; } else if (r.state >= 4 && r.sure) { stillFrom = otherFrom = 0; S.still = false; } else if (r.state === 3) { const does = r.sure && (r.why !== 'other part' || J.moving() > .95) /* swaying on the spot (.7 to .9) is not "another move" */; if (does) { if (!otherFrom) { otherFrom = t; otherS = 0; } otherS += dt; } if (stillFrom) stillFrom += dt; if (r.sure) stillFrom = 0; } 
     const q = stillFrom ? t - stillFrom : 0; if (API.talking) { if (stillFrom) stillFrom += dt * .6; return; }        /* while she talks he listens: that is no standing about */
+    if (a.music && !S.still && q > O.stillMusic) { S.still = true; if (c() - lastMine > 8) pend = { k: 'come', t }; fire('log', { k: 'try.still', part: a.part, s: +q.toFixed(1) }); fact('Camera: the child stands still while the music plays. A kind invitation to dance is fine, no praise for a move now.'); }   /* music: she comes closer and invites him once or twice, the song goes on */
     if (!S.still && q > O.still && !a.music) { S.still = true; if (w.id && !w.stillN++ && c() - lastMine > 4) { /* w.id: not in the hello ("Try one with me"): the lesson goes on by itself after a few seconds there, and her help would sit on it */ pend = { k: 'tiny', t: t + 1.4 }; } fire('log', { k: 'try.still', part: a.part, s: +q.toFixed(1) }); fact(`Camera: the child stands still. The page shows the ${NAME[a.part] || a.part} smaller and slower, together. No praise for a move now; a kind invitation is fine.`); }
     if (S.still && q > O.ask && !S.G.askedPart && !a.music && !pend) { pend = { k: 'ask', t }; }
     if (otherFrom && w.id && t - otherFrom > O.other && otherS > 1 && w.otherN < 1 && (S.G.told.t_other || 0) + (S.G.told.t_other2 || 0) + (S.G.told.t_come || 0) < 3) { w.otherN++; pend = { k: r.why === 'walks' ? 'walk' : 'other', t }; otherFrom = 0; } }

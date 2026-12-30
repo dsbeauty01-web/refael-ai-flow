@@ -2,7 +2,12 @@
 rng=np.random.default_rng(11)
 cap=head_xf(D['hairmain']['shapes']['neutral']); cv,cf=subdiv(cap,D['hairmain']['faces'],None,1)
 hv=OUT['head']['v']; hf=OUT['head']['f']
-CEN=np.array([0,.012,1.500]); TB=BVHTree.FromPolygons([tuple(x) for x in np.vstack([cv,hv])],[tuple(q) for q in cf]+[tuple(np.array(q)+len(cv)) for q in hf])
+CEN=np.array([0,.012,1.500]); T0=BVHTree.FromPolygons([tuple(x) for x in hv],[tuple(q) for q in hf])
+for i,p in enumerate(cv):            # hair at the nape lies close to the neck
+    if p[1]>-.005 and p[2]<1.545:
+        d=(p-CEN)/np.linalg.norm(p-CEN); h=T0.ray_cast(Vc(CEN+d*.35),Vc(-d))
+        if h[0] is not None: k=.12+.88*ss(1.425,1.545,p[2]); s_=np.array(h[0]); cv[i]=s_+(p-s_)*k if (p-s_)@d>0 else p
+TB=BVHTree.FromPolygons([tuple(x) for x in np.vstack([cv,hv])],[tuple(q) for q in cf]+[tuple(np.array(q)+len(cv)) for q in hf])
 def surf(d,off=0.):
     d=np.asarray(d,float); d=d/np.linalg.norm(d); p=CEN+d*.35; h=TB.ray_cast(Vc(p),Vc(-d)); q=np.array(h[0]); return q+d*off
 PB=np.array([.012,.055,1.640]); PA=unit(np.array([.10,.55,.80])); PONY=[]           # pony base and its direction

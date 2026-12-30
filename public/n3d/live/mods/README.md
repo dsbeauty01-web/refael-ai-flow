@@ -222,3 +222,10 @@ Method and numbers: `.claude/skills/live/SKILL.md`. On in t-up, t-wave, t-freeze
 - Her answers: `live/voice-live/`, words in `tools/n3d/talk/lines.py`, made by `voice.py` ($0).
 - Events: `live {k}` (hold, answer, again, goes on, invite, false alarm, too long ...), `hold {on}`, `tap {k}` (a game button), `live.sit`. Numbers of a visit: `LIVE.report()`.
 - The microphone of the browser's speech service opens by itself only after the grown-up note that names it (`voice {ears: 'told'}`).
+
+## The owner's phone outside (30 Dec 2026, lane n20)
+His Wave with live voice (conv_5701mb2eetz3ebzv645cgtr1wmmz): answers up to 20 s late and in bursts, a tool call timed out, the talk broke off, a microphone box over his face, a tiny bent-arm wave.
+- **Upload.** The service answered in 1 to 3 s each time; the line was full: silence was sent too, about 340 kbit/s without a pause. brain.js now sends .25 s before a sound, the sound, 1.4 s after it; a full line drops old sound (`"brain": {"gate": false}` = as before; counts in `__brain.S.sent.saved / skipped`). Checked once with the real agent: 3 of 3 lines heard, answers in about 1 s (conv_5001mb2g2q7qfsy9qescptd94t1z). That his network was the cause is the best fit, not proven on his phone.
+- **Microphone.** Quiet or street noise gives no message. A dead microphone is opened again by itself; one small line after three failed tries. One yes (`consentBoth`) counts for every game; all four games ask it themselves (`direct`, `noAsk` = the game does not ask the name). No live voice = recorded voice and the free hearing starts by itself.
+- **live.js** (Up Groove): only a voice the service confirms (`__brain.voice`: vad_score or words) can hold the game, not loudness; short commands act at once.
+- **Wave on an upright phone:** `starter.place` before the first part ("Put the phone down..."); the small bent-arm wave only after "Stay here" or 40 s. "Right" said too early is kept (`ROUND.early`).

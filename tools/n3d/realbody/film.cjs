@@ -1,0 +1,8 @@
+// node film.cjs pose.json src.mp4 out.mp4 [frames list for stills]  : source film | front | side
+const {chromium}=require('playwright'),fs=require('fs'),{spawn,execSync}=require('child_process');const [pj,src,out,st]=process.argv.slice(2);
+(async()=>{const b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}),p=await b.newPage({viewport:{width:800,height:716}});p.on('pageerror',e=>console.log('PAGE',e.message));p.on('console',m=>{if(m.type()=='error')console.log(m.text())});
+await p.goto('http://127.0.0.1:8978/view.html');await p.waitForFunction('window.ready',null,{timeout:60000});if(process.env.ANG)await p.evaluate('ANG='+process.env.ANG);const n=await p.evaluate(`load('/${pj}')`);
+if(st){const L=st.split(',').map(Number);let k=0;for(const i of L){await p.evaluate(`show(${i})`);await p.screenshot({path:`out/_v${k}.jpg`,type:'jpeg'});execSync(`ffmpeg -v error -y -ss ${i/24+.001} -i ${src} -frames:v 1 -vf scale=-2:716 out/_s${k}.jpg`);k++}
+ execSync(`ffmpeg -v error -y ${L.map((_,i)=>`-i out/_s${i}.jpg -i out/_v${i}.jpg`).join(' ')} -filter_complex hstack=inputs=${L.length*2} ${out}`);}
+else{const f=spawn('ffmpeg',['-v','error','-y','-f','image2pipe','-c:v','mjpeg','-framerate','24','-i','-','-i',src,'-filter_complex','[1:v]scale=-2:716[a];[a][0:v]hstack=shortest=1','-c:v','libx264','-crf','22','-pix_fmt','yuv420p',out]);for(let i=0;i<n;i++){await p.evaluate(`show(${i})`);const j=await p.screenshot({type:'jpeg',quality:90});if(!f.stdin.write(j))await new Promise(r=>f.stdin.once('drain',r))}f.stdin.end();await new Promise(r=>f.on('close',r))}
+await b.close()})();

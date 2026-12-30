@@ -32,7 +32,7 @@ def run(name):
     root=mv(Tf[:,0]);fa=mv(Tf[:,foot])                               # hips and ankles in her size
     rf=Gf[:,foot].copy();on=con>.5
     # standing feet: flat on the floor, one place, one direction for the whole time they stand
-    yaw=np.unwrap(np.arctan2(rf[:,:,0,2],rf[:,:,2,2]),axis=0);flat=np.zeros((N,2),bool);A=fa.copy();RF=rf.copy();C=np.zeros((N,2));tc=np.zeros((N,2),bool);segs=[]
+    yaw=np.unwrap(np.arctan2(rf[:,:,0,2],rf[:,:,2,2]),axis=0);yaw0=yaw.copy();yaw=gf(median_filter(yaw,(5,1)),1.6*fps/24,axis=0);flat=np.zeros((N,2),bool);A=fa.copy();RF=rf.copy();C=np.zeros((N,2));tc=np.zeros((N,2),bool);segs=[]
     for f in (0,1):
         h,t=[median_filter(on[:,f,q].astype(int),5).astype(bool) for q in (0,1)]
         # only the toe stands: the foot turns round the ball
@@ -45,10 +45,18 @@ def run(name):
             else:an[i:j]=fl[i:j]=False
             i=j
         flat[:,f]=fl;tc[:,f]=an
-        # flat weight, soft at the ends
-        w=gf(fl.astype(float),1.2);w=np.clip(w*1.3,0,1);C[:,f]=an
+        # while it stands the direction hardly changes: a pivot is slow and round
+        i=0
+        while i<N:
+            if not an[i]:i+=1;continue
+            j=i
+            while j<N and an[j]:j+=1
+            y=yaw[i:j,f];yaw[i:j,f]=np.median(y)+(0 if y.max()-y.min()<.35 else 1)*(gf(y,3,mode='nearest')-np.median(y));i=j
+        yaw[:,f]=gf(yaw[:,f],1.0)
+        # flat weight, soft at the ends. Standing on the ball only counts when the heel is clearly up in the film
+        hup=np.einsum('nij,j->ni',rf[:,f],HEEL-BALL)[:,1];fl=an&(fl|(hup<.030));w=gf(fl.astype(float),1.2);w=np.clip(w*1.3,0,1);C[:,f]=an
         for i in range(N):
-            r=R.from_matrix(rf[i,f]);r2=R.from_rotvec([0,yaw[i,f],0]);RF[i,f]=(r*R.from_rotvec((r.inv()*r2).as_rotvec()*w[i])).as_matrix()
+            r=R.from_rotvec([0,yaw[i,f]-yaw0[i,f],0])*R.from_matrix(rf[i,f]);r2=R.from_rotvec([0,yaw[i,f],0]);RF[i,f]=(r*R.from_rotvec((r.inv()*r2).as_rotvec()*w[i])).as_matrix()
     dl=np.zeros((N,2,3));kn=np.zeros((N,2),bool)
     ball=A+np.einsum('nfij,j->nfi',RF,BALL)
     for f,i,j in segs:
@@ -57,7 +65,17 @@ def run(name):
         t=np.arange(N);q=kn[:,f]
         if q.any():
             for c in range(3):dl[~q,f,c]=np.interp(t[~q],t[q],dl[q,f,c])
-    A=A+dl;low=np.minimum((A+np.einsum('nfij,j->nfi',RF,HEEL))[...,1],(A+np.einsum('nfij,j->nfi',RF,BALL))[...,1]);A[...,1]-=np.minimum(low,0)
+    A=A+dl
+    for f in (0,1):                                                    # a foot that travels is lifted, it does not skate
+        i=0
+        while i<N:
+            if kn[i,f]:i+=1;continue
+            j=i
+            while j<N and not kn[j,f]:j+=1
+            a,b=max(i-1,0),min(j,N-1);ds=np.linalg.norm((A[b,f]-A[a,f])[[0,2]]);tr=np.linalg.norm(np.diff(A[a:b+1,f][:,[0,2]],axis=0),axis=1).sum();h=min(.042,.010+.24*max(ds,tr*.6)) if tr>.012 else 0;u=(np.arange(a,b+1)-a)/max(1,b-a);bp=h*np.sin(np.pi*np.clip(u,0,1))**.7
+            if (i==0 or j==N) and tr<.03:bp*=0
+            sole=np.minimum((A[a:b+1,f]+RF[a:b+1,f]@HEEL)[:,1],(A[a:b+1,f]+RF[a:b+1,f]@BALL)[:,1]);A[a:b+1,f,1]+=np.maximum(0,bp-np.maximum(sole,0));i=j
+    low=np.minimum((A+np.einsum('nfij,j->nfi',RF,HEEL))[...,1],(A+np.einsum('nfij,j->nfi',RF,BALL))[...,1]);A[...,1]-=np.minimum(low,0)
     root=root+gf(dl.mean(1),3,axis=0)*[1,.5,1]
     AJ,RFJ,rootJ,GJ=[jnp.asarray(a,jnp.float32) for a in (A,RF,root,Gf)];wr=[ix['LeftHand'],ix['RightHand']];dw=np.linalg.norm(Tf[:,wr[0]]-Tf[:,wr[1]],axis=1);near=np.clip((.30-dw)/.15,0,1);near=gf(near,1.5);vw=jnp.asarray((Tf[:,wr[0]]-Tf[:,wr[1]])*1.0,jnp.float32);nearJ=jnp.asarray(near,jnp.float32)
     thf[:,0:3]=root;x0=thf.astype(np.float64);thJ=jnp.asarray(thf);W=np.ones(20)*1.;W[[7,8,11,12]]=1.2;W[[9,13]]=.8;W[[16,19]]=0;W[[14,15,17,18]]=.25;W=jnp.asarray(W,jnp.float32)
@@ -70,7 +88,7 @@ def run(name):
         for s,S in ((0,'Left'),(1,'Right')):
             b=7+4*s;sh,el,wrp,GH=T[:,b],T[:,b+1],T[:,b+2],G[:,b+2];pts=[(wrp,.025),(wrp+jnp.einsum('nij,j->ni',GH,h_(S,'HandMiddle1')),.027),(wrp+jnp.einsum('nij,j->ni',GH,h_(S,'HandMiddle3')*.95),.018),(wrp+jnp.einsum('nij,j->ni',GH,h_(S,'HandThumb3')),.014),((el+wrp)/2,.038),(el,.052)]
             for i,(p,r) in enumerate(pts):
-                if i<5:q=jnp.einsum('nji,nj->ni',G[:,5],p-hd);rz_=jnp.where(q[:,2]>0,.50,.108)+r;u=jnp.sqrt((q[:,0]/(.100+r))**2+(q[:,1]/(.112+r))**2+(q[:,2]/rz_)**2+1e-6);col+=(jnp.maximum(1-u,0)**2).sum()*.02
+                if i<5:q=jnp.einsum('nji,nj->ni',G[:,5],p-hd);rz_=jnp.where(q[:,2]>0,.50,.108)+r;rx_=jnp.where(q[:,2]>0,.120,.100)+r;u=jnp.sqrt((q[:,0]/rx_)**2+(q[:,1]/(.112+r))**2+(q[:,2]/rz_)**2+1e-6);col+=(jnp.maximum(1-u,0)**2).sum()*.05
                 # jacket: an oval along the back, from hips to shoulders
                 a,b2=T[:,0],T[:,4];k_=jnp.clip(((p-a)*(b2-a)).sum(-1)/((b2-a)**2).sum(-1),-.35,.92);c_=a+(b2-a)*k_[:,None];m=jnp.where(k_[:,None,None]>.35,G[:,2],G[:,0]);q=jnp.einsum('nji,nj->ni',m,p-c_);rx=jnp.where(k_>.15,.108,.122)+r*(1. if i<5 else .55);rz=.088+r;u=jnp.sqrt((q[:,0]/rx)**2+(q[:,2]/rz)**2+1e-6);inside=jax.nn.sigmoid((k_+.34)*60)*jax.nn.sigmoid((.90-k_)*60);col+=(jnp.maximum(1-u,0)**2*inside).sum()*.012
                 if i<4:                                                    # legs

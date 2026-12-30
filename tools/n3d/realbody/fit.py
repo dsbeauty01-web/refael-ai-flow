@@ -76,6 +76,8 @@ def run(name,W=None):
         fz=(T[:,ix['LeftFoot'],2]+T[:,ix['RightFoot'],2])/2+.035;com=.45*T[:,0,2]+.35*T[:,ix['Spine2'],2]+.2*T[:,ix['Head'],2]-fz
         L+=3*(com**2).sum()+8*(jnp.maximum(jnp.abs(com)-.06,0)**2).sum()+N*20*((T[:,ix['Head'],2]-fz).mean()-.02)**2+N*20*((T[:,0,2]-fz).mean()+.02)**2
         L+=60*((ls-1)**2).sum()+600*((ls[6:8]-.97)**2).sum()+40*(cam_[2])**2*0+20*((cam_[3:5]-1)**2).sum()+4*(cam_[5:7]**2).sum()
+        # a real arm does not whip round in one picture: a flip of depth does
+        dG=((G[1:]-G[:-1])**2).sum((-1,-2));L+=1.2*(jnp.maximum(dG[:,np.array([ix['LeftArm'],ix['RightArm']])]-.55,0)).sum()+1.2*(jnp.maximum(dG[:,np.array([ix['LeftForeArm'],ix['RightForeArm']])]-.95,0)).sum()+.8*(jnp.maximum(dG[:,np.array([ix['LeftHand'],ix['RightHand']])]-1.3,0)).sum()
         for f in (0,1):
             C=X[:,np.array(CP[f])];v=C[1:]-C[:-1];c2=con[1:,f]*con[:-1,f];L+=cw*((v**2).sum(-1)*c2).sum()*400+cw*((C[...,1]-.014)**2*con[:,f]).sum()*60;L+=cw*(jnp.minimum(C[...,1]-.014,0)**2).sum()*60
         return L

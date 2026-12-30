@@ -64,7 +64,7 @@ export async function make(API) {
   /* ---------- the hooks of log.js ---------- */
   const badMime = new Set(); let watch = 0;
   const X = window.NQA = { S, DB, BUILD, clean, pump,
-    get on() { return !S.stopped && !S.refused; }, noSound: false, badMime, rec: { w: 540, fps: 18, kbit: 700 },
+    get on() { return !S.stopped && !S.refused; }, noSound: false, badMime, rec: { w: 544, /* 16 x 34: the picture chips of phones like it */ fps: 18, kbit: 700 },
     start(V, seq) { const d = new Date(V.t0), p = n => pad(n, 2); pageNo = seq + 1; pid = 'p' + p(pageNo) + [...crypto.getRandomValues(new Uint8Array(2))].map(b => (b % 36).toString(36)).join(''); visit = `${d.getUTCFullYear()}${p(d.getUTCMonth() + 1)}${p(d.getUTCDate())}-${p(d.getUTCHours())}${p(d.getUTCMinutes())}-${V.id}`; X.visit = visit; X.pid = pid; },
     line(l) { if (X.on) { lines.push(l); if (lines.length > 4000) cutLog(); } },
     ready(n) { N = n; n.add('qa', { box: BUILD, visit, page: pid }); meta(); },
@@ -72,8 +72,9 @@ export async function make(API) {
     fps(f) { return S.fps && S.fps < 22 ? Math.min(f, 10) : S.fps && S.fps < 40 || API.level >= 1 ? Math.min(f, 15) : f; },
     recBegin(m) { m.qa = undefined; const r = Object.assign({}, m, { qa: { names: [], n: 0 } }); recs.push(r); X.cur = r; clearTimeout(watch); metaDirty = true; meta();
       /* a recorder that gives nothing (a format this phone only says it can write, or a sleeping sound clock): begin again another way */
-      watch = setTimeout(() => { if (X.cur !== r || r.qa.n || !X.on || document.hidden || !N || !N.R.on) return; const asleep = API.AC && API.AC.state !== 'running'; if (asleep && !X.noSound) X.noSound = true; else badMime.add(m.mime.split(';')[0]); N.add('qa', 'the recorder gave nothing in 14 s (' + m.mime + ', sound clock ' + (API.AC ? API.AC.state : 'none') + '): begins again'); N.recStart('retry'); }, 14000); },
-    piece(m, blob) { const r = recs.find(q => q.id === m.id); if (!r || S.refused) return; const type = m.mime.split(';')[0], ext = /mp4/.test(type) ? 'mp4' : 'webm', n = ++r.qa.n, parts = Math.ceil(blob.size / CUT); for (let i = 0; i < parts; i++) { const name = `vid-${pid}-${m.id}-${pad(n)}${parts > 1 ? String.fromCharCode(97 + i) : ''}.${ext}`; r.qa.names.push([name, +((now() - m.t) / 1000).toFixed(1)]); queue('v', name, parts > 1 ? blob.slice(i * CUT, (i + 1) * CUT) : blob, type); } metaDirty = true; },
+      watch = setTimeout(() => { if (X.cur !== r || r.qa.n || !X.on || document.hidden || !N || !N.R.on) return; const asleep = API.AC && API.AC.state !== 'running'; if (asleep && !X.noSound) X.noSound = true; else badMime.add(X.picked); N.add('qa', 'the recorder gave nothing in 14 s (' + m.mime + ', sound clock ' + (API.AC ? API.AC.state : 'none') + '): begins again'); N.recStart('retry'); }, 14000); },
+    fail(m) { if (!X.cur || X.cur.id !== m.id || !X.on || (X.fails = (X.fails || 0) + 1) > 4) return; badMime.add(X.picked); setTimeout(() => N && N.recStart('after an error'), 500); },
+    piece(m, blob) { const r = recs.find(q => q.id === m.id); if (!r || S.refused) return; const ext = /mp4/.test(m.mime) ? 'mp4' : 'webm', type = 'video/' + ext, n = ++r.qa.n, parts = Math.ceil(blob.size / CUT); for (let i = 0; i < parts; i++) { const name = `vid-${pid}-${m.id}-${pad(n)}${parts > 1 ? String.fromCharCode(97 + i) : ''}.${ext}`; r.qa.names.push([name, +((now() - m.t) / 1000).toFixed(1)]); queue('v', name, parts > 1 ? blob.slice(i * CUT, (i + 1) * CUT) : blob, type); } metaDirty = true; },
     recEnd(m, why) { const r = recs.find(q => q.id === m.id); if (r) { r.end = now(); r.why = why; } metaDirty = true; if (X.cur === r) { X.cur = null; clearTimeout(watch); } meta(); },
     leave() { cutLog(true); head(true); meta(true); },
     end() { S.done = true; showEnd(); } };

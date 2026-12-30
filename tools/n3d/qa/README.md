@@ -97,7 +97,8 @@ The stamp low left in the film (`REC 00:20 · t-wave · 50 s`) shows the same se
 - About 700 kbit/s, 540 wide, 18 pictures a second (15 or 10 when the game itself is slow). One upload at a time, texts first. Film pieces wait up to 10 s when the picture gets slow or his live voice does not get through.
 - No internet: the pieces wait on the phone and go later, also on the next visit. At most 400 film pieces wait.
 - Page closed in the middle: the last log lines are sent on the way out; of the film the last 4 to 8 s can be missing.
-- webm first: on a busy processor the sound in mp4 came out up to 7 s shorter than the picture.
+- webm with H.264 pictures first, then webm VP8, then mp4: on a busy processor the sound in mp4 came out up to 7 s shorter than the picture. Test computer without a graphics card, Wave, pictures a second: no film 6.6, webm H.264 5.9, webm VP8 3.0.
+- A recorder that fails or gives nothing for 14 s starts again in the next format.
 - After the end of a game the film goes on for 60 s (their talk about the next game).
 - His own voice is in the film only while the page has the microphone open. This file never opens it.
 

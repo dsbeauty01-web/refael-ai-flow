@@ -43,7 +43,7 @@ def timemove(name,src,a,b,speed=1.,mir=False,**k):
     if mir:add(name+'M',mirror(L),30,**k)
 if __name__=='__main__':
     import os
-    beatmove('hype','hype',[1.42,2.04,2.65,3.20,3.71,4.25,4.79,5.37,5.96,6.5,7.08,7.67,8.25,8.83,9.38],1,12)
+    beatmove('hype','hype',[1.42,2.04,2.65,3.20,3.71,4.25,4.79,5.37,5.96,6.5,7.08,7.67,8.25,8.83,9.38,9.95],1,13,loop=False)
     if os.path.exists('mo/active.her.npz'):beatmove('base','active',[.25,.79,1.42,1.92,2.38,2.88,3.38,3.88,4.35,4.85],2,6)
     if os.path.exists('mo/D1.her.npz'):beatmove('step','D1',[.32,.92,1.54,2.12,2.67,3.21,3.83,4.54,5.17,5.83,6.35,6.92,7.54,8.1],1,8)
     if os.path.exists('mo/E2.her.npz'):timemove('turn','E2',.7,9.4,1.0)

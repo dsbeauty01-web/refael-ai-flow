@@ -25,7 +25,7 @@ def fingers(name,N,fps):
         else:a=b
         a=median_filter(a,(5,1));x=np.clip((a-np.array([14,26,26,26,26]))/np.array([42,72,72,72,72]),0,1);m=median_filter(gf(np.sort(x[:,1:],1)[:,1:].mean(1),1),5);DBG.append(m);k_=np.clip((m-.34)/.22,0,1);k_=k_*k_*(3-2*k_);x=np.where(m[:,None]>.34,x+(1.0-x)*k_[:,None],x*.55);x[:,0]=np.where(m>.34,np.maximum(x[:,0]*.5,k_),x[:,0]*.4)
         # (a hand is a fist or it is open: half closed fingers are only blur)
-        if name in('E1','E2'):x[:,1]*=.18;x[:,2]*=.75                  # in take E she points
+        if name in('E1','E2'):x=x*np.array([.30,.06,.30,.42,.50])       # take E: she points; a soft open hand with a long index finger is prettier and cannot be misread
         c[:,s*5:s*5+5]=gf(x,1.3*fps/24,axis=0)
         if ok.mean()>.2:
             q=np.linalg.norm(A[:,8]-A[:,20],axis=1)/(np.linalg.norm(A[:,5]-A[:,17],axis=1)+1e-6);q=np.interp(t,t[ok],q[ok]);sp[:,s]=gf(np.clip((q-1.1)/1.2,-.2,1)*(1-x[:,1:].mean(1)),2*fps/24)
@@ -81,7 +81,7 @@ def run(name):
             if kn[i,f]:i+=1;continue
             j=i
             while j<N and not kn[j,f]:j+=1
-            a,b=max(i-1,0),min(j,N-1);ds=np.linalg.norm((A[b,f]-A[a,f])[[0,2]]);tr=np.linalg.norm(np.diff(A[a:b+1,f][:,[0,2]],axis=0),axis=1).sum();h=min(.042,.010+.24*max(ds,tr*.6)) if tr>.012 else 0;u=(np.arange(a,b+1)-a)/max(1,b-a);bp=h*np.minimum(1,np.minimum(u,1-u)*3.4)**.8
+            a,b=max(i-1,0),min(j,N-1);ds=np.linalg.norm((A[b,f]-A[a,f])[[0,2]]);tr=np.linalg.norm(np.diff(A[a:b+1,f][:,[0,2]],axis=0),axis=1).sum();h=min(.030 if name=='E2' else .042,.010+.24*max(ds,tr*.6)) if tr>.012 else 0;u=(np.arange(a,b+1)-a)/max(1,b-a);bp=h*np.minimum(1,np.minimum(u,1-u)*3.4)**.8
             if (i==0 or j==N) and tr<.03:bp*=0
             sole=np.minimum((A[a:b+1,f]+RF[a:b+1,f]@HEEL)[:,1],(A[a:b+1,f]+RF[a:b+1,f]@BALL)[:,1]);A[a:b+1,f,1]+=np.maximum(0,bp-np.maximum(sole,0));i=j
     # only a jump leaves the floor: in all other pictures the lower foot stands

@@ -7,7 +7,8 @@ from scipy.spatial.transform import Rotation as R
 import fit;from fit import *
 SOLE=.086;HEEL=np.array([0,-SOLE,-.055]);BALL=np.array([0,-SOLE,.092])
 LEG=lambda ls:np.linalg.norm(P0['LeftUpLeg']-P0['LeftLeg'])*ls[6]+np.linalg.norm(P0['LeftLeg']-P0['LeftFoot'])*ls[7]
-AMP=dict(active=1.3,D1=1.45,D2=1.45,hype=1.14,calm=1.,A1=1.3)      # her drop and side shift, 1 = as the film (the hoodie hides part of it, her thin legs show less)
+GROW=dict(active=1.22,D1=1.15,D2=1.32)
+AMP=dict(active=1.2,D1=1.12,D2=1.2,hype=1.14,calm=1.,A1=1.3)      # her drop and side shift, 1 = as the film (the hoodie hides part of it, her thin legs show less)
 ONE=np.ones(len(SG),np.float32)
 DBG=[]
 def fingers(name,N,fps):
@@ -31,7 +32,10 @@ def fingers(name,N,fps):
             q=np.linalg.norm(A[:,8]-A[:,20],axis=1)/(np.linalg.norm(A[:,5]-A[:,17],axis=1)+1e-6);q=np.interp(t,t[ok],q[ok]);sp[:,s]=gf(np.clip((q-1.1)/1.2,-.2,1)*(1-x[:,1:].mean(1)),2*fps/24)
     return c,sp
 def run(name):
-    d=np.load(f'mo/{name}.fit.npz');thf=d['th'].copy();N=len(thf);fps=float(d['fps']);Gf,Tf,ls,con=d['G'],d['T'],d['ls'],d['con'];L0=LEG(ONE);k=L0/LEG(ls)
+    d=np.load(f'mo/{name}.fit.npz');thf=d['th'].copy();N=len(thf);fps=float(d['fps']);Gf,Tf,ls,con=d['G'],d['T'],d['ls'],d['con'];g_=GROW.get(name,1.)
+    if g_!=1.:                                                         # the groove a little bigger round its own middle: hips, waist, chest, head
+        lo_=gf(thf[:,4:19],1.6*fps,axis=0,mode='nearest');thf[:,4:19]=lo_+(thf[:,4:19]-lo_)*g_;Gf,Tf=map(np.asarray,fk(jnp.asarray(thf),jnp.asarray(ls)));Gf=Gf.copy();Gf[:,[16,19]]=d['G'][:,[16,19]]
+    L0=LEG(ONE);k=L0/LEG(ls)
     foot=[ix['LeftFoot'],ix['RightFoot']];zc=np.median(Tf[:,foot,2]);xc=np.median(Tf[:,foot,0])
     mv=lambda P:np.stack([(P[...,0]-xc)*k,(P[...,1]-SOLE)*k+SOLE,(P[...,2]-zc)*k],-1)
     root=mv(Tf[:,0]);st_=np.percentile(root[:,1],88);amp=AMP.get(name,1.12);root[:,1]=np.where(root[:,1]<st_,st_-(st_-root[:,1])*amp,root[:,1]);xm=gf(root[:,0],1.2*fps,mode='nearest');root[:,0]=xm+(root[:,0]-xm)*(1+(amp-1)*.6);fa=mv(Tf[:,foot])                               # hips and ankles in her size
@@ -81,7 +85,7 @@ def run(name):
             if kn[i,f]:i+=1;continue
             j=i
             while j<N and not kn[j,f]:j+=1
-            a,b=max(i-1,0),min(j,N-1);ds=np.linalg.norm((A[b,f]-A[a,f])[[0,2]]);tr=np.linalg.norm(np.diff(A[a:b+1,f][:,[0,2]],axis=0),axis=1).sum();h=min(.030 if name=='E2' else .042,.010+.24*max(ds,tr*.6)) if tr>.012 else 0;u=(np.arange(a,b+1)-a)/max(1,b-a);bp=h*np.minimum(1,np.minimum(u,1-u)*3.4)**.8
+            a,b=max(i-1,0),min(j,N-1);ds=np.linalg.norm((A[b,f]-A[a,f])[[0,2]]);tr=np.linalg.norm(np.diff(A[a:b+1,f][:,[0,2]],axis=0),axis=1).sum();h=min(.024 if name=='E2' else .042,.010+.24*max(ds,tr*.6)) if tr>.012 else 0;u=(np.arange(a,b+1)-a)/max(1,b-a);bp=h*np.minimum(1,np.minimum(u,1-u)*3.4)**.8
             if (i==0 or j==N) and tr<.03:bp*=0
             sole=np.minimum((A[a:b+1,f]+RF[a:b+1,f]@HEEL)[:,1],(A[a:b+1,f]+RF[a:b+1,f]@BALL)[:,1]);A[a:b+1,f,1]+=np.maximum(0,bp-np.maximum(sole,0));i=j
     # only a jump leaves the floor: in all other pictures the lower foot stands
@@ -95,6 +99,8 @@ def run(name):
     hc_=T0[:,5]+np.einsum('nij,j->ni',G0[:,5],np.array([0,.06,0]));lx=G0[:,3,:,0]*np.array([1,0,1]);lx/=np.linalg.norm(lx,axis=1,keepdims=True)+1e-6
     for s_ in (0,1):
         sd=1 if s_==0 else -1;p=WT[:,s_]-hc_;x_=(p*lx).sum(1)*sd;hy_=np.clip((p[:,1]+.17)/.08,0,1);wd=.190;tx=np.where(x_<wd,wd-(wd-x_)*.12,x_);mv_=gf((tx-x_)*hy_*np.clip((x_+.16)/.10,0,1),1.0);WT[:,s_]+=lx*(mv_*sd)[:,None];ET[:,s_]+=lx*(mv_*sd*.55)[:,None]
+        # an arm that crosses to the other side does it under the chin, not over the mouth
+        cr=np.clip((.09-x_)/.09,0,1)*np.clip((p*G0[:,3,:,2]).sum(1)/.05,0,1);dn=gf(cr*np.clip(p[:,1]+.215,0,.13),1.2);WT[:,s_,1]-=dn;ET[:,s_,1]-=dn*.5
     WT=jnp.asarray(WT-T0[:,3:4],jnp.float32);ET=jnp.asarray(ET-T0[:,3:4],jnp.float32);upJ=jnp.asarray(up,jnp.float32)
     x0=thf.astype(np.float64);thJ=jnp.asarray(thf);W=np.ones(20)*1.;W[[7,8,11,12]]=1.2;W[[9,13]]=.8;W[[16,19]]=0;W[[14,15,17,18]]=.25;W=jnp.asarray(W,jnp.float32)
     h_=lambda S,n:jnp.asarray((P0[S+n]-P0[S+'Hand']),jnp.float32)

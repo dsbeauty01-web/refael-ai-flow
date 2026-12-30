@@ -3,7 +3,7 @@
    In: { init: { bundle, integrity, wasm, model, delegate } } once, then { frame (a picture, handed over), t }.   Out: { ready, delegate } | { fail } | { t, k: 33 x [x, y, z, visibility], w: the same in metres, ms }.
    A classic worker on purpose: the tracker's own loader needs importScripts. */
 let lm = null, cfg = null, mp = null, fs = null, last = 0, sum = 0, n = 0, tried = false;
-const opt = d => ({ baseOptions: { modelAssetPath: cfg.model, delegate: d }, runningMode: 'VIDEO', numPoses: 1 });
+const opt = d => ({ baseOptions: { ...(cfg.buf ? { modelAssetBuffer: new Uint8Array(cfg.buf.slice(0)) } : { modelAssetPath: cfg.model }), delegate: d }, runningMode: 'VIDEO', numPoses: 1 });
 const quiet = () => { const e = console.error; console.error = (...a) => { if (!/^(?:INFO|[IW]\d{4} )/.test(String(a[0]))) e.apply(console, a); }; };
 async function init(c) {
   cfg = c; quiet(); const r = await fetch(c.bundle, { integrity: c.integrity, mode: 'cors' }), u = URL.createObjectURL(new Blob([await r.text()], { type: 'text/javascript' })); mp = await import(u); URL.revokeObjectURL(u);

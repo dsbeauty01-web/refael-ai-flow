@@ -3,7 +3,7 @@ import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); fr
 import pickle; from rio_layout import *; from sdf import mx; from scipy.spatial import cKDTree
 WHO='rio'; D=pickle.load(open(W+'/build/model_uv.pkl','rb')); P=D['parts']; TEX=W+'/build/tex/'; FULL='--full' in sys.argv
 bpy.ops.wm.read_factory_settings(use_empty=True); s=bpy.context.scene
-RATIO=dict(jacket=.78,laces=.36,sole=.55,upper=.62,tee=.62,crew=.5,teethT=.28,teethB=.14,gumsT=.16,gumsB=.10,tongue=.5,metal=.6,hem=.62,collar=.7,scuff=.75,cuff=.7,arm=.80,zip=.8,wrist=.7,glovecuff=.7,joggers=.92,mass=1,curls=1,brows=1)
+RATIO=dict(jacket=.78,laces=.36,sole=.55,upper=.62,tee=.62,crew=.5,teethT=.40,teethB=.14,gumsT=.16,gumsB=.10,tongue=.5,metal=.6,hem=.62,collar=.7,scuff=.75,cuff=.7,arm=.80,zip=.8,wrist=.7,glovecuff=.7,joggers=.92,mass=1,curls=1,brows=1)
 def ratio(n): return RATIO.get(n) or RATIO.get(n[:-1],1.)
 def image(n,nc): i=bpy.data.images.load(f'{TEX}{WHO}_{n}.png'); i.colorspace_settings.name='Non-Color' if nc else 'sRGB'; return i
 MATS={}
@@ -16,7 +16,7 @@ def material(k):
     else: L(c.outputs[0],b.inputs['Base Color'])
     if k=='hair': ro_=t.nodes.new('ShaderNodeMath'); ro_.operation='GREATER_THAN'; ro_.inputs[1].default_value=.45; L(c.outputs[1],ro_.inputs[0]); L(ro_.outputs[0],b.inputs['Alpha'])
     m.use_backface_culling=k=='eye'
-    if k=='skin': b.inputs['Subsurface Weight'].default_value=.16; b.inputs['Subsurface Radius'].default_value=(1,.35,.2); b.inputs['Subsurface Scale'].default_value=.007; b.inputs['Specular IOR Level'].default_value=.42
+    if k=='skin': b.inputs['Subsurface Weight'].default_value=.10; b.inputs['Subsurface Radius'].default_value=(1,.35,.2); b.inputs['Subsurface Scale'].default_value=.007; b.inputs['Specular IOR Level'].default_value=.42
     if k=='eye': b.inputs['Coat Weight'].default_value=1; b.inputs['Coat Roughness'].default_value=.03
     if k=='hair': b.inputs['Specular IOR Level'].default_value=.55
     MATS[k]=m
@@ -40,6 +40,7 @@ bpy.ops.object.mode_set(mode='OBJECT'); ORDER=list(P['head']['sh'])
 def build(n,p):
     m=bpy.data.meshes.new(n); m.from_pydata(p['v'].tolist(),[],p['f']); m.uv_layers.new(name='UVMap').data.foreach_set('uv',p['uv2'].ravel()); m.shade_smooth(); m.materials.append(MATS[p['atlas']])
     if 'col' in p: m.color_attributes.new('Color','FLOAT_COLOR','POINT').data.foreach_set('color',np.c_[p['col']**2.2,np.ones(len(p['v']))].ravel())
+    if 'nrm' in p: m.normals_split_custom_set_from_vertices(p['nrm'].tolist())
     o=bpy.data.objects.new(n,m); s.collection.objects.link(o); W_=p['w']; K=[k for k in W_ if W_[k].max()>.004]; A=np.stack([W_[k] for k in K],1); A[A<.004]=0
     if A.shape[1]>4: th=np.sort(A,1)[:,-4][:,None]; A=np.where(A>=th,A,0)
     A/=A.sum(1,keepdims=True)

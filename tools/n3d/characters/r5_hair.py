@@ -10,7 +10,11 @@ top=ss(-.004,.010,hairline(sv)); ed_={}
 for q in sf:
     for i in range(len(q)): k=(min(q[i],q[i-1]),max(q[i],q[i-1])); ed_[k]=ed_.get(k,0)+1
 rim=np.unique([i for k,n in ed_.items() if n==1 for i in k]); rd=cKDTree(sv[rim]).query(sv)[0]; sv2=sv+sn*(.006*top+.0009-.0022*(1-ss(0,.010,rd)))[:,None]
-add('scalp',sv2,sf,suv,'skin',one(len(sv2),'Head'),rp=sv.copy(),top=top)
+hb_=BVHTree.FromPolygons([tuple(x) for x in OUT['head']['v']],OUT['head']['f'])
+for i in np.where(rd<.016)[0]:          # the edge of the scalp runs into the skin of the neck without a step
+    h=hb_.find_nearest(Vc(sv2[i])); 
+    if h[0] is not None and h[3]<.012: k_=(1-ss(.002,.016,rd[i])); sv2[i]=sv2[i]*(1-k_)+(np.array(h[0])+np.array(h[1])*.0004)*k_
+add('scalp',sv2,sf,suv,'skin',one(len(sv2),'Head'),rp=sv.copy(),top=top); hvn_=OUT['head']['v']; hn_=norms(hvn_,OUT['head']['f']); ns=norms(sv2,sf); k_=(1-ss(.003,.022,rd))[:,None]; nb_=cKDTree(hvn_).query(sv2,k=4)[1]; hh_=unit(hn_[nb_].sum(1)); hh_*=np.sign(np.sum(hh_*ns,1))[:,None]; OUT['scalp']['nrm']=unit(ns*(1-k_)+hh_*k_)
 tr=[]; 
 for q in sf:
     for i in range(1,len(q)-1): tr.append((q[0],q[i],q[i+1]))
@@ -27,14 +31,14 @@ def sample(n,mind,tries=6000):
         if len(P)>=n: break
     return np.array(P),np.array(N)
 CV=[];CF=[];CU=[];CC=[];off=0
-DARK=np.array([.115,.070,.058]); BLUE=np.array([.055,.52,.62])
+DARK=np.array([.200,.128,.100]); BLUE=np.array([.07,.60,.70])
 def ribbon(P,N,wd,camber,uo):
     """a soft band of hair, three points wide, rounded across"""
     T=unit(np.gradient(P,axis=0)); N=unit(N-np.sum(N*T,1)[:,None]*T); B=np.cross(T,N); n=len(P); V_=np.stack([P-B*wd[:,None]-N*camber[:,None],P+N*0,P+B*wd[:,None]-N*camber[:,None]],1).reshape(-1,3); F_=[];U_=[]; tt=np.linspace(0.02,.98,n); off=uo
     for i in range(n-1):
         for j in(0,1): F_.append((3*i+j,3*i+j+1,3*i+j+4,3*i+j+3)); U_+=[(off+j*.125,1-tt[i]),(off+(j+1)*.125,1-tt[i]),(off+(j+1)*.125,1-tt[i+1]),(off+j*.125,1-tt[i+1])]
     return V_,F_,np.array(U_)
-def curl(p,n,lift,R,rad,turns,pitch,tq,npt=11,dark=1.):
+def curl(p,n,lift,R,rad,turns,pitch,tq,npt=13,dark=1.):
     """one ringlet: rises from the scalp, rolls over outwards and curls back in"""
     global off
     out=unit(n*[1,1,.25]+[0,-.05,0]); up=unit(n*.75+np.array([0,0,.34])+out*.38); al=hr.uniform(-1,1)*1.3; ax=np.cross(up,out) if np.linalg.norm(np.cross(up,out))>.2 else np.array([1.,0,0]); ax=unit(ax); ax=unit(np.cos(al)*ax+np.sin(al)*unit(np.cross(up,ax))+.35*up*hr.uniform(-1,1)); e1=unit(up-(up@ax)*ax); e2=np.cross(ax,e1); s_=1 if (e2@out)>0 else -1
@@ -44,7 +48,7 @@ def curl(p,n,lift,R,rad,turns,pitch,tq,npt=11,dark=1.):
     n_=norms(v,f)
     if np.sum(n_[1::3]*N_)<0: f=[q[::-1] for q in f]; u=u.reshape(-1,4,2)[:,::-1].reshape(-1,2)
     CV.append(v); CF.extend(tuple(np.array(q)+off for q in q_) for q_ in f); CU.append(u); CC.append(C_); off+=len(v)
-def flatcurl(p,n,lift,R,rad,turns,tq,npt=12,dark=1.):
+def flatcurl(p,n,lift,R,rad,turns,tq,npt=14,dark=1.):
     """a ringlet that lies on the hair like the letter C, its round side to the viewer"""
     global off
     n=unit(n+np.array([0,-.10,.12])); e1=unit(np.cross(n,hr.normal(size=3))); e2=np.cross(n,e1); s_=hr.choice([-1,1]); t=np.linspace(0,1,npt); ph=turns*2*np.pi*t; r_=R*(1.05-.50*t**1.3); rd=np.cos(ph)[:,None]*e1+s_*np.sin(ph)[:,None]*e2; P=p+n*(lift+R*.75*np.sin(np.pi*np.clip(t*1.05,0,1)**.8)-.004*t)[:,None]+rd*r_[:,None]-e1*R*.5; N_=unit(n*1.0+rd*.55)

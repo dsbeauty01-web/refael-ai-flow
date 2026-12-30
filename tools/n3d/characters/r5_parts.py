@@ -31,7 +31,7 @@ add('brows',v,f,uv,'brow',one(len(v),'Head'),sh=sh,rp=v.copy())
 for n in('teethT','teethB','gumsT','gumsB'):
     vn=D[n]['shapes']['neutral']; used,f,uv,mt=dropf(n,lambda i,q:np.mean(vn[list(q),1])<-.085); v,sh=shapes(n,used); 
     if n=='teethT':                    # the small gap between his two front teeth
-        a=np.abs(v[:,0]); s_=np.sign(v[:,0]); v[:,0]=s_*(a+np.where(a<.018,.0011*(1-a/.018),0)); v[:,0]=np.where((a<.009),s_*np.maximum(np.abs(v[:,0]),.0013),v[:,0]); zt=v[:,2].max(); v[:,2]=zt+(v[:,2]-zt)*(1+.22*np.exp(-(a/.016)**2))
+        a=np.abs(v[:,0]); s_=np.sign(v[:,0]); v[:,0]=s_*(a+np.where(a<.018,.0019*(1-a/.018),0)); v[:,0]=np.where((a<.009),s_*np.maximum(np.abs(v[:,0]),.0021),v[:,0]); zt=v[:,2].max(); v[:,2]=zt+(v[:,2]-zt)*(1+.22*np.exp(-(a/.016)**2))
     add(n,v,f,uv,'teeth' if n[0]=='t' else 'gum',one(len(v),'Head'),sh=sh)
 used,f,uv,mt=dropf('tongue',lambda i,q:np.mean(D['tongue']['shapes']['neutral'][list(q),1])<-.05); v,sh=shapes('tongue',used); add('tongue',v,f,uv,'tongue',one(len(v),'Head'),sh=sh)
 # eyes: own eyeballs, a half ball that follows the front of the old eye, with a small clear bulge over the iris
@@ -95,7 +95,8 @@ for i,p in enumerate(v):                 # never through the jacket
     if p[2]<.95 and np.abs(np.arctan2(p[0],-(p[1]-.012)))>.70:
         h=jt0.ray_cast(Vc((0,.012,.953)),Vc(d/l))
         if h[0] is not None and h[3]<l+.017: v[i]=c+d/l*(h[3]-.017)
-kb=1-ss(.90,.98,rp[:,2]); add('tee',v,f,u,'cloth',smooth_w(mixw((1-kb,wcloth(np.minimum(rp,[9,9,1.30]),'torso')),(kb,wcloth(rp,'jog'))),f,3),rp=rp,hi=subdiv(T_['sim'],T_['f'],None,1)); TV,TF=v,f
+nv_=f; ph_=np.abs(np.arctan2(rp[:,0],-(rp[:,1]-.010))); kf_=[i for i,q in enumerate(f) if max(ph_[k] for k in q)<1.30 or min(rp[k,2] for k in q)>1.27]; u=np.vstack([u[4*i:4*i+4] for i in kf_]); f=[f[i] for i in kf_]; us_=np.unique(np.concatenate([list(q) for q in f])); re_=-np.ones(len(v),int); re_[us_]=np.arange(len(us_)); f=[tuple(re_[list(q)]) for q in f]; vfull,ffull=v,nv_; v=v[us_]; rp=rp[us_]      # the back of the shirt is never seen
+kb=1-ss(.90,.98,rp[:,2]); add('tee',v,f,u,'cloth',smooth_w(mixw((1-kb,wcloth(np.minimum(rp,[9,9,1.30]),'torso')),(kb,wcloth(rp,'jog'))),f,3),rp=rp,hi=subdiv(T_['sim'],T_['f'],None,1)); TV,TF=vfull,ffull
 top=R_[-1][::2]; c0=np.array([0,.011]); d_=unit(np.c_[top[:,:2]-c0,np.zeros(len(top))]); rows=[top+d_*o+[0,0,z] for o,z in((.001,-.004),(.0028,-.002),(.0034,.004),(.0022,.010),(-.0004,.0125),(-.0032,.010),(-.004,.0))]
 v,f,u=strip(rows,True); add('crew',v,f,u,'cloth',wcloth(np.minimum(v,[9,9,1.31]),'torso'),rp=v.copy())
 # ================= trousers
@@ -168,8 +169,8 @@ jt=BVHTree.FromPolygons([tuple(x) for x in JV],JF)
 def place(shape,x,z,rot,h=.0035):
     l=jt.ray_cast(Vc((x,-.6,z)),Vc((0,1,0))); nn=np.mean([np.array(jt.ray_cast(Vc((x+a,-.6,z+b)),Vc((0,1,0)))[1] or (0,-1,0)) for a in(-.014,0,.014) for b in(-.012,0,.012)],0); nn=nn if nn[1]<0 else -nn; nn=nn/np.linalg.norm(nn); X=unit(np.cross([0,0,1],nn)); Y=np.cross(nn,X); c,s=np.cos(rot),np.sin(rot); v,f,u=poly(shape,h); xy=v[:,:2]@np.array([[c,s],[-s,c]]); return np.array(l[0])+xy[:,:1]*X+xy[:,1:2]*Y+nn*(v[:,2:3]+.0020),f,u
 rr=lambda w,h,r:[(sx_*(w-r)+r*np.cos(a),sy_*(h-r)+r*np.sin(a)) for sx_,sy_,a0_ in((1,1,0),(-1,1,90),(-1,-1,180),(1,-1,270)) for a in np.radians([a0_,a0_+45,a0_+90])]
-bolt=np.array([(.004,.019),(-.0095,-.002),(-.0015,-.001),(-.006,-.019),(.0095,.004),(.001,.003),(.0085,.018)])*1.18
-for n_,sh_,x,z,rot,m_ in(('pinTape',rr(.0205,.0138,.0028),.100,1.236,.20,'tape'),('pinBolt',bolt,.110,1.188,-.10,'gold')):
+bolt=np.array([(.004,.019),(-.0095,-.002),(-.0015,-.001),(-.006,-.019),(.0095,.004),(.001,.003),(.0085,.018)])*1.35
+for n_,sh_,x,z,rot,m_ in(('pinTape',rr(.0235,.0158,.0030),.094,1.232,.16,'tape'),('pinBolt',bolt,.104,1.178,-.08,'gold')):
     v,f,u=place(sh_,x,z,rot); w,_,_=follow(v.mean(0)[None]); add(n_,v,f,u,m_,{k:np.full(len(v),x_[0]) for k,x_ in w.items()})
 metal=[]
 for sg in(1,-1):

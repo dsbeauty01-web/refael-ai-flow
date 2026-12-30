@@ -138,7 +138,7 @@ def fade(p):
     q=p-HC; az=np.degrees(np.arctan2(np.abs(q[:,0]),-q[:,1])); edge=np.interp(az,[0,40,52,58,72,84,100,125,180],EZ+np.array([.100,.095,.074,.036,.018,-.006,.022,-.034,-.062])); hi_=np.interp(az,[0,50,70,100,140,180],EZ+np.array([.13,.100,.092,.092,.060,.036])); return ss(0,1,(p[:,2]-edge)/(hi_-edge+1e-6))*ss(44,49,az),az
 def hairdots(p,s_): n=fbm(p*[1,1,.35],1500,2,s_); return n
 fd_,az=fade(r); hv=(fd_*(~ear))*(z>EZ-.06); nn=hairdots(r,31); k=np.clip(hv**.8*1.06+nn*.75*np.clip(hv*4,0,1)*(1-hv),0,1); PTS=s.p[::37].copy(); PCO=c[::37].copy(); c=mix(c,rgb(40,26,20),k*.94)
-s.col=c; s.rough[:]=.50; s.rough+=.12*fbm(r,400,2,7)-.05*np.exp(-((ax/.016)**2+((z-(EZ-.02))/.035)**2))*front; s.rough=np.where(lm>.4,.36,s.rough); s.rough=s.rough+.25*k; s.hgt+=.00009*fbm(r,1500,2,5)+.00022*nn*k
+s.col=c; s.rough[:]=.60; s.rough+=.12*fbm(r,400,2,7)-.05*np.exp(-((ax/.016)**2+((z-(EZ-.02))/.035)**2))*front; s.rough=np.where(lm>.4,.36,s.rough); s.rough=s.rough+.25*k; s.hgt+=.00009*fbm(r,1500,2,5)+.00022*nn*k
 del P['head']['fm']; s.uvs=un; put('skin',s,0,0,['head'],.8)
 del s.uvs
 # scalp in the free lower part
@@ -163,10 +163,10 @@ S=1024; rs=np.random.default_rng(8); lum=np.zeros((S,S))+.75; hg=np.zeros((S,S))
 for b in range(4):
     xx_=np.arange(w4)/w4-.5; L=np.zeros((S,w4))+.62; H=np.zeros((S,w4))-1.; A_=np.zeros((S,w4))
     for k in range(120):
-        x0=rs.uniform(-.46,.46); wob=rs.normal(0,.05); x1=x0*rs.uniform(.45,1.0)+wob; ln=1.0-abs(rs.normal(0,.10))-.10*(abs(x0)>.36); w=rs.uniform(.010,.030); l=rs.uniform(.62,1.08); ph=rs.uniform(0,6.3); cx=x0+(x1-x0)*vy**1.6+.012*np.sin(vy*9+ph); ww=w*np.interp(vy,[0,.5,max(.55,ln-.18),max(.6,ln)],[1,1,.8,.05])*(vy<ln); d=np.abs(xx_[None]-cx[:,None])/np.maximum(ww[:,None],1e-6); on_=(d<1)&(ww[:,None]>.0006); hh=np.where(on_,np.sqrt(np.clip(1-d*d,0,1))*.6+l*.5,-1); up_=hh>H; H=np.where(up_,hh,H); L=np.where(up_,l*(.80+.20*np.clip(1-d,0,1)),L); A_=np.maximum(A_,on_*1.)
+        x0=np.clip(rs.normal(0,.22),-.47,.47); wob=rs.normal(0,.05); x1=x0*rs.uniform(.45,1.0)+wob; ln=1.0-abs(rs.normal(0,.10))-.10*(abs(x0)>.36); w=rs.uniform(.008,.024); l=rs.uniform(.45,1.15); ph=rs.uniform(0,6.3); cx=x0+(x1-x0)*vy**1.6+.012*np.sin(vy*9+ph); ww=w*np.interp(vy,[0,.5,max(.55,ln-.18),max(.6,ln)],[1,1,.8,.05])*(vy<ln); d=np.abs(xx_[None]-cx[:,None])/np.maximum(ww[:,None],1e-6); on_=(d<1)&(ww[:,None]>.0006); hh=np.where(on_,np.sqrt(np.clip(1-d*d,0,1))*.6+l*.5,-1); up_=hh>H; H=np.where(up_,hh,H); L=np.where(up_,l*(.80+.20*np.clip(1-d,0,1)),L); A_=np.maximum(A_,on_*1.)
     lum[:,b*w4:(b+1)*w4]=L; hg[:,b*w4:(b+1)*w4]=np.maximum(H,0); al_[:,b*w4:(b+1)*w4]=A_
-hg=gf(hg,1.0); al_=gf(al_,.8); gy,gx=np.gradient(hg*5); n=np.dstack([-gx,gy,np.ones((S,S))]); n/=np.linalg.norm(n,axis=2,keepdims=True); AT['hair']=dict(S=S,c=np.dstack([lum]*3),n=n*.5+.5,o=np.dstack([np.ones((S,S)),np.full((S,S),.52),np.zeros((S,S))]),a=al_); P['curls']['uv2']=P['curls']['uv']; P['curls']['atlas']='hair'
-swatch('skin','hairdark',rgb(30,19,16),.95,0,1870,1550)
+hg=gf(hg,1.0); al_=gf(al_,.8); gy,gx=np.gradient(hg*5); n=np.dstack([-gx,gy,np.ones((S,S))]); n/=np.linalg.norm(n,axis=2,keepdims=True); AT['hair']=dict(S=S,c=np.dstack([lum]*3),n=n*.5+.5,o=np.dstack([np.ones((S,S)),np.full((S,S),.50),np.zeros((S,S))]),a=al_); P['curls']['uv2']=P['curls']['uv']; P['curls']['atlas']='hair'
+swatch('skin','hairdark',rgb(24,15,12),.95,0,1870,1550)
 for n,p in P.items():
     if 'uv2' in p: continue
     at,a_,b_=sw[p['mat']]; p['uv2']=np.tile([a_,b_],(len(p['uv']),1)); p['atlas']=at

@@ -12,12 +12,19 @@ def rot(A,b,ax,deg):
     """turn a bone around a world axis as seen in the rest pose"""
     p=A.pose.bones[b]; R=p.bone.matrix_local.to_3x3(); q=Matrix.Rotation(math.radians(deg),3,Vector(ax)); p.matrix_basis=(R.inverted()@q@R).to_4x4()@p.matrix_basis
 X,Y,Z=(1,0,0),(0,1,0),(0,0,1)
+def ground(A):
+    """puts the lower foot on the floor"""
+    bpy.context.view_layer.update(); dg=bpy.context.evaluated_depsgraph_get(); lo=9
+    for o in A.children:
+        if o.name in('Legs','Shoes'):
+            m=o.evaluated_get(dg).to_mesh(); c=np.empty(len(m.vertices)*3); m.vertices.foreach_get('co',c); lo=min(lo,c.reshape(-1,3)[:,2].min()); o.evaluated_get(dg).to_mesh_clear()
+    p=A.pose.bones['Hips']; p.location=p.location+p.bone.matrix_local.to_3x3().inverted()@Vector((0,0,-lo)); bpy.context.view_layer.update()
 def pose(A,P):
     clear(A)
     for q in P:
         if q[0]=='move': p=A.pose.bones['Hips']; p.location=p.bone.matrix_local.to_3x3().inverted()@Vector(q[1])
         else: rot(A,*q)
-    bpy.context.view_layer.update()
+    ground(A)
 def curlhand(s,k=1.,thumb=.4):
     sg=1 if s=='Left' else -1; o=[]; pax=np.cross(fd,[0,1,0]); pax=np.array([0,1,0.])
     for i,f in enumerate(('Index','Middle','Ring','Pinky')):
@@ -29,12 +36,12 @@ def fist(s,k=1.,skip=()):
 HERO=[('move',(.012,0,-.014)),('Hips',Y,-3),('Spine',Y,-2),('Spine1',Y,-2),('Neck',Y,6),('Head',Y,15),('Head',Z,3),('Head',X,2),
  ('RightShoulder',Y,7),('RightArm',Y,33),('RightForeArm',Y,-100),('RightForeArm',Z,-8),('RightHand',Y,10),
  ('LeftShoulder',Y,3),('LeftArm',Y,30),('LeftArm',X,-3),('LeftForeArm',Y,-4),('LeftForeArm',X,-12),('LeftForeArm',Z,20),
- ('RightUpLeg',Y,11),('LeftUpLeg',Y,-9),('RightFoot',Y,-8),('LeftFoot',Y,6),('RightUpLeg',Z,-10),('LeftUpLeg',Z,14)]+curlhand('Left',1.2)+fist('Right',.8,('Index','Pinky'))+[('RightHandIndex1',Y,-10),('RightHandPinky1',Y,-6)]
+ ('RightUpLeg',Y,11),('LeftUpLeg',Y,-9),('RightFoot',Y,-8),('LeftFoot',Y,12),('RightUpLeg',Z,-10),('LeftUpLeg',Z,14)]+curlhand('Left',1.2)+fist('Right',.8,('Index','Pinky'))+[('RightHandIndex1',Y,-10),('RightHandPinky1',Y,-6)]
 POSES={'hero':HERO,'rest':[],
  'stand':[('LeftArm',Y,38),('RightArm',Y,-38),('LeftForeArm',X,-8),('RightForeArm',X,-8)]+curlhand('Left',.9)+curlhand('Right',.9),
  'armsup':[('LeftShoulder',Y,-14),('RightShoulder',Y,14),('LeftArm',Y,-88),('RightArm',Y,88),('LeftForeArm',Y,-14),('RightForeArm',Y,14)],
  'wave':[('RightShoulder',Y,8),('RightArm',Y,32),('RightForeArm',Y,-38),('RightHand',Y,44),('LeftArm',Y,-28),('LeftForeArm',Y,36),('LeftHand',Y,-42)],
- 'squat':[('move',(0,.05,-.30)),('LeftUpLeg',X,-92),('RightUpLeg',X,-92),('LeftUpLeg',Z,14),('RightUpLeg',Z,-14),('LeftLeg',X,118),('RightLeg',X,118),('LeftFoot',X,-26),('RightFoot',X,-26),('Spine',X,14),('Spine1',X,10),('LeftArm',Z,-70),('RightArm',Z,70),('LeftArm',Y,14),('RightArm',Y,-14)],
+ 'squat':[('move',(0,.05,-.30)),('LeftUpLeg',X,-92),('RightUpLeg',X,-92),('LeftUpLeg',Z,14),('RightUpLeg',Z,-14),('LeftLeg',X,118),('RightLeg',X,118),('LeftFoot',X,-34),('RightFoot',X,-34),('Spine',X,14),('Spine1',X,10),('LeftArm',Z,-70),('RightArm',Z,70),('LeftArm',Y,14),('RightArm',Y,-14)],
  'twist':[('Hips',Z,-14),('Spine',Z,16),('Spine1',Z,18),('Spine2',Z,16),('LeftArm',Y,20),('RightArm',Y,-20),('LeftForeArm',Z,-60),('RightForeArm',Z,60)],
  'pop':[('move',(0,.0,-.03)),('LeftShoulder',Y,-8),('RightShoulder',Y,8),('LeftArm',Y,-30),('RightArm',Y,30),('LeftForeArm',Y,-88),('RightForeArm',Y,-88),('LeftHand',Y,30),('RightHand',Y,-30),('Spine1',X,-8),('Spine2',X,-8),('Neck',X,8),('Head',Z,18),('LeftUpLeg',Y,-9),('RightUpLeg',Y,9),('LeftUpLeg',X,-16),('RightUpLeg',X,-16),('LeftLeg',X,30),('RightLeg',X,30),('LeftFoot',X,-14),('RightFoot',X,-14)],
  'legup':[('LeftUpLeg',X,-88),('LeftLeg',X,82),('LeftFoot',X,10),('LeftArm',Y,22),('RightArm',Y,24),('RightForeArm',Y,40),('Spine',X,4)]}

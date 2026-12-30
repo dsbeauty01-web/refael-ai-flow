@@ -242,3 +242,7 @@ The owner: "we want to know if the child mostly TRIES or not, and if so encourag
 Read tools/n3d/real/README.md first. Laws from it: nothing that can wait for the graphics card runs on the page's thread · the voice line lives in `voice.worker.js` and answers every tool in .23 s · one place (`live/decide.js`) says what his words mean · every teaching line is a file `l_*` in her live voice, said by `R.tell` · after his word the quiet is sent on until the service has answered · files go through `live/keep.js` (once a visit) · a page never asks her to say anything about tools, pages or waiting.
 New short words after a counted move: `f_1`..`f_5` in turn; in "catch my wave" `c_mine`, `c_send`, `c_got`. "Now you!" is dropped when he has begun already.
 
+## magic.js (magic moments, lane n25, 30 Dec 2026)
+OFF unless the address has `?magic=1` (engine.js then adds it as the last add-on of the four games) or the page is `t-magic`. It puts one step `{"mod": "magic"}` before the last step of the show. Notes, switches, tests: tools/n3d/magic/README.md.
+Fires `magic {k, ...}`: `begin, stage {n: mirror|room|''}, pick {what}, go {his, after}, power {why, k}, jump, end, notearned`. Debug: `window.MAGIC`.
+While a moment is on, `body.mgc` hides every other add-on's boxes; the canvas covers the screen; `API.tracker` is a wrapper with the same `ask / take`.

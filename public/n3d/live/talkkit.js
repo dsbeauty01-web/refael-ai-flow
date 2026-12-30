@@ -51,7 +51,7 @@ body.split.uyou #you#you::after{border:6px solid ${GOLD}}body.split.ume #you#you
 
   /* the music goes down by itself while she talks and comes back softly after her last word. music(k) = how loud the game wants it */
   S.mg = 1; S.duck = 1; const music = (k, sec = .1) => { S.mg = k; if (X.song()) X.songGain(k * S.duck, sec); };
-  const ducks = () => { const d = X.song() && X.talking ? .5 : 1; if (d === S.duck) return; S.duck = d; if (X.song()) X.songGain(S.mg * d, d < 1 ? .12 : .45); };
+  const ducks = () => { const d = X.song() && X.talking ? .32 : 1; if (d === S.duck) return; S.duck = d; if (X.song()) X.songGain(S.mg * d, d < 1 ? .12 : .45); };
 
   /* ---------- what he says or types ---------- */
   X.on('voice', d => { S.live = !!(d && d.on); S.noLive = !S.live; }); X.on('live.sit', () => { S.stay = S.sit = true; });

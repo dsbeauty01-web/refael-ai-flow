@@ -5,7 +5,7 @@ W='/dev/shm/friends'; M=pickle.load(open(W+'/build/model.pkl','rb')); P=M['parts
 STC=rgb(150,214,214)
 _seam=seam
 def seam(s,d,al,mask,st=(),stc=None,**k): _seam(s,d,al,mask,st,STC if stc is None else stc,**k)
-TEAL,TEAD,ORA,WHI,SAND=rgb(12,138,146),rgb(8,116,126),rgb(232,98,26),rgb(242,236,228),rgb(190,160,116)
+TEAL,TEAD,ORA,WHI,SAND=rgb(12,138,146),rgb(8,116,126),rgb(232,98,26),rgb(242,236,228),rgb(188,164,130)
 def ribs(s,n,amp=.0009,col=TEAD,ax=0,k=.36,ro=.8):
     c=np.cos(s.uv[:,ax]*2*np.pi*n); s.col=np.tile(col,(len(s.r),1))*(1-k*.5+k*.5*c)[:,None]*(1+.16*fbm(s.r,700,2,4))[:,None]; s.hgt+=amp*c+.0001*np.sin(s.uv[:,1-ax]*400); s.rough[:]=ro
 def cloth(s,f=1.,amp=.00012,per=.0016):
@@ -13,7 +13,7 @@ def cloth(s,f=1.,amp=.00012,per=.0016):
 atlas('A',2048)
 # ---------------- jacket
 s=Patch('jacket',1420,1700); r=s.r; a=np.abs(r[:,0]); q=np.stack([a,r[:,1],r[:,2]],1); L_=.262
-rr=q-J['LeftArm']; sl=rr@ad; d3=rr-sl[:,None]*ad; low=np.cross(ad,[0,1,0]); low=low if low[2]<0 else -low; s2=(q-J['LeftForeArm'])@fd; sl=np.where(s2>0,L_+s2,np.minimum(sl,L_)); ang=np.arctan2(d3[:,1],d3@low); dp=np.linalg.norm(d3,axis=1); arm=(sl>.030)&((dp<.088)|(sl>.12)); body=~arm; fr=r[:,1]<.012
+rr=q-J['LeftArm']; sl=rr@ad; d3=rr-sl[:,None]*ad; low=np.cross(ad,[0,1,0]); low=low if low[2]<0 else -low; s2=(q-J['LeftForeArm'])@fd; sl=np.where(s2>0,L_+s2,np.minimum(sl,L_)); ang=np.arctan2(d3[:,1],d3@low); dp=np.linalg.norm(d3,axis=1); arm=(sl>.030)&((dp<.088)|(a>.31)); body=~arm; fr=r[:,1]<.012
 s.col=np.tile(TEAL,(len(r),1)); s.rough[:]=.62
 lat=np.abs(r[:,1]-.012)*1.12*(1-ss(-.02,.05,sl))+(np.pi-np.abs(ang))*dp*ss(-.02,.05,sl); hw=np.interp(sl,[-.09,0,.08,.2,.4],[.028,.036,.044,.046,.044]); topz=(r[:,2]>1.24)|(sl>.03); on=topz&((sl>.03)|(r[:,2]>1.262))
 phi=np.degrees(np.arctan2(a,-(r[:,1]-.006))); zz=r[:,2]
@@ -57,19 +57,19 @@ swatch('A','gold',rgb(250,182,40),.30,.35,1760,1590); swatch('A','metal',rgb(206
 atlas('B',2048); SS_=rgb(152,120,78)
 s=Patch('joggers',1400,2040); r=s.r; a=np.abs(r[:,0]); uu=(s.uv[:,0]-np.where(s.uv[:,0]>.5,.505,.005))/.49; K_=66.; n1=fbm(r,45,3,1); n2=fbm(r,1200,2,2); tw=np.sin((r[:,2]*1.0+np.arctan2(r[:,0],-r[:,1])*.07)*2*np.pi/.0017); s.col=np.tile(SAND,(len(r),1))*(1+.13*n1+.16*n2+.022*tw)[:,None]; s.hgt+=.00012*n2+.00007*tw; s.rough[:]=.92
 circ=s.lu*.49; al=-r[:,2]; fr=r[:,1]<.012; up=r[:,2]>.79; dbl=(.0036,-.0036)
-side_=(uu-24/K_)*circ; seam(s,side_,al,(r[:,2]>.21)*1.,(.0045,.0085),stc=SS_,depth=.0016); s.hgt+=.0007*ss(0,.0006,side_)*(np.abs(side_)<.02); seam(s,(uu-9/K_)*circ,al,(r[:,2]<.80)*1.,(.0040,),stc=SS_,depth=.0009); seam(s,(uu-57/K_)*circ,al,(r[:,2]<.80)*1.,(.0042,),stc=SS_,depth=.0012)
-kn=r[:,2]-(.475+.05*np.clip(np.abs(uu-12/K_)*circ/.08,0,1)*0); seam(s,kn-.010*np.cos((uu-12/K_)*circ*20),(uu)*circ,((uu<24/K_)&(uu>1/K_))*1.,(.0042,),stc=SS_,depth=.0012)
+side_=(uu-24/K_)*circ; seam(s,side_,al,(r[:,2]>.21)*1.,(.0045,.0085),stc=SS_,dark=.24,depth=.0016); s.hgt+=.0007*ss(0,.0006,side_)*(np.abs(side_)<.02); seam(s,(uu-9/K_)*circ,al,(r[:,2]<.80)*1.,(.0040,),stc=SS_,dark=.24,depth=.0009); seam(s,(uu-57/K_)*circ,al,(r[:,2]<.80)*1.,(.0042,),stc=SS_,dark=.24,depth=.0012)
+kn=r[:,2]-(.475+.05*np.clip(np.abs(uu-12/K_)*circ/.08,0,1)*0); seam(s,kn-.010*np.cos((uu-12/K_)*circ*20),(uu)*circ,((uu<24/K_)&(uu>1/K_))*1.,(.0042,),stc=SS_,dark=.24,depth=.0012)
 pts=[(.066,.975),(.078,.945),(.098,.915),(.130,.890),(.165,.878)]; D_=np.full(len(r),1.);T_=np.zeros(len(r));S_=np.ones(len(r)); L0=0
 for p0,p1 in zip(pts[:-1],pts[1:]):
     d,t=seg(np.stack([a,r[:,2]],1),p0,p1); k=d<D_; sg=np.sign((p1[0]-p0[0])*(r[:,2]-p0[1])-(p1[1]-p0[1])*(a-p0[0])); D_=np.where(k,d,D_); T_=np.where(k,L0+t,T_); S_=np.where(k,sg,S_); L0+=np.hypot(p1[0]-p0[0],p1[1]-p0[1])
-sd=D_*S_; msk=(fr&up)*1.; seam(s,sd,T_,msk,(-.0042,-.0078),stc=SS_,depth=.0016,puck=False); seam(s,r[:,0],r[:,2],up*1.,(.0042,),stc=SS_,depth=.0014)
+sd=D_*S_; msk=(fr&up)*1.; seam(s,sd,T_,msk,(-.0042,-.0078),stc=SS_,dark=.24,depth=.0016,puck=False); seam(s,r[:,0],r[:,2],up*1.,(.0042,),stc=SS_,dark=.24,depth=.0014)
 fx=r[:,0]-.030; fly=(fr&(r[:,2]>.845)&(r[:,0]>0))*1.; q_=dashes(np.where(r[:,2]>.868,fx,np.hypot(r[:,0]-.006,(r[:,2]-.868))-.024),r[:,2]+r[:,0])*fly; s.col=mix(s.col,SS_,q_*.8); s.hgt+=.0003*q_
 put('B',s,0,0,['joggers']); print('trousers',round(time.time()-t0))
 def rectst(s,o,w,h,x,y,names,pleat=False,flap=False):
     s=Patch(s,w,h); u,v=s.uv.T; W_,H_=np.median(s.lu),np.median(s.lv); n1=fbm(s.r,45,3,1); n2=fbm(s.r,1200,2,2); s.col=np.tile(SAND*1.01,(len(u),1))*(1+.13*n1+.16*n2)[:,None]; s.hgt+=.00012*n2; s.rough[:]=.92; du=np.minimum(u,1-u)*W_; dv=np.minimum(v,1-v)*H_; e=np.minimum(du,dv)
     for k in(.0055,.0092): q_=dashes(e-k,np.where(du<dv,v*H_,u*W_)); s.col=mix(s.col,SS_,q_*.85); s.hgt+=.0004*q_
     s.col*=(1+.10*np.exp(-((e-.002)/.0018)**2)-.18*np.exp(-(e/.0010)**2))[:,None]
-    if pleat: seam(s,(u-.5)*W_+.006,v*H_,np.ones(len(u)),(.0035,),stc=SS_,depth=.0018); 
+    if pleat: seam(s,(u-.5)*W_+.006,v*H_,np.ones(len(u)),(.0035,),stc=SS_,dark=.24,depth=.0018); 
     if flap: d=np.hypot((u-.5)*W_,(v-.30)*H_); s.col=mix(s.col,rgb(150,120,80),(1-ss(.0045,.0052,d))); s.hgt+=.0012*(1-ss(.0040,.0055,d))-.0007*(1-ss(.0020,.0028,d)); s.metal=(d<.0048)*.5; s.rough=np.where(d<.0048,.4,s.rough)
     put('B',s,x,y,names)
 rectst('pockL',0,420,520,1410,0,['pockL','pockR'],pleat=True); rectst('flapL',0,420,210,1410,528,['flapL','flapR'],flap=True)
@@ -114,32 +114,34 @@ fm=np.array(P['head']['fm']); tri=[]
 for i,q in enumerate(P['head']['f']): tri+=[fm[i]]*(len(q)-2)
 fmp=np.array(tri)[s.idx[s.m]]; r=s.r; x,y,z=r.T; ax=np.abs(x); EY=M['eyes']['Left']; EZ=EY[2]; front=y<-.035
 print('mats',{k:(int((fmp==k).sum()),np.round(r[fmp==k].mean(0),3)) for k in set(fmp)}, 'eye z',EZ)
-SK=rgb(186,116,74); ref=np.median(base[front&(z>EZ-.06)&(z<EZ+.05)],0); c=np.clip((base/ref),0,2.2); lumv=c.mean(1,keepdims=True); lipm=np.clip((base[:,0]-base[:,2])/(base.mean(1)+1e-6)-.52,0,.2)/.2*0
-LZ=.0; mouthz=EZ-.0795; lips_=(np.abs(z-mouthz)<.020)&(ax<.036)&(y<-.105)
-redd=base[:,0]/(base[:,1]+1e-6); lm=ss(1.50,1.66,redd)*lips_; lm_im=np.zeros(s.m.shape); lm_im[s.m]=lm; lm=gf(lm_im,2.0)[s.m]
-c=c**.85*SK; c=mix(c,gf(lm_im*0,1)[s.m][:,None]*0+rgb(186,98,76)*(lumv**.55),lm*.80)
+SK=rgb(192,130,88); ref=np.median(base[front&(z>EZ-.06)&(z<EZ+.05)],0); c=np.clip((base/ref),0,2.2); lumv=c.mean(1,keepdims=True); lipm=np.clip((base[:,0]-base[:,2])/(base.mean(1)+1e-6)-.52,0,.2)/.2*0
+LZ=.0; mouthz=EZ-.0885; lips_=(np.abs(z-mouthz)<.020)&(ax<.036)&(y<-.105)
+redd=base[:,0]/(base[:,1]+1e-6); lm=((fmp==2)|(fmp==3))*1.; lm_im=np.zeros(s.m.shape); lm_im[s.m]=lm; lm=gf(lm_im,5.0)[s.m]; lb=(ax<.045)&(np.abs(z-mouthz)<.026)&(y<-.10); base=np.where(lb[:,None],ref*np.array([1.,.97,.96]),base); c=np.clip(base/ref,0,2.2); lumv=c.mean(1,keepdims=True); lin=np.exp(-(np.abs(z-mouthz)/.0016)**2)*lm
+c=c**.85*SK; c=mix(c,gf(lm_im*0,1)[s.m][:,None]*0+rgb(186,96,80),lm*.50); c=c*(1-.45*lin)[:,None]
 bag=(fmp==1)|((z<EZ+0)&(y>-.09)&(base[:,0]/(base[:,1]+1e-6)>1.55)&(ax<.05)&(oldv<.22))
 c=np.where(((oldv<.21)&((U_<.36)|(U_>.64)))[:,None],np.tile(rgb(150,58,56),(len(x),1)),c)
-CZ=EZ-.034; bl=np.exp(-(((ax-.056)/.024)**2+((z-CZ)/.016)**2))*front; c=mix(c,rgb(214,98,62),np.clip(bl*.42,0,1)); ns=np.exp(-((ax/.013)**2+((z-(EZ-.046))/.012)**2))*(y<-.12); c=mix(c,rgb(206,104,70),ns*.38)
+# dark lash line on the upper lids
+_lash=(base.mean(1)<ref.mean()*.62)&(np.abs(z-EZ)<.034)&(ax<.085)&front; li=np.zeros(s.m.shape); li[s.m]=_lash; li=gf(li,1.5)[s.m]; c=mix(c,rgb(30,17,13),np.clip(li*1.3,0,1))
+CZ=EZ-.038; bl=np.exp(-(((ax-.062)/.026)**2+((z-CZ)/.016)**2))*front; c=mix(c,rgb(214,98,62),np.clip(bl*.42,0,1)); ns=np.exp(-((ax/.013)**2+((z-(EZ-.052))/.012)**2))*(y<-.12); c=mix(c,rgb(206,104,70),ns*.38)
 ear=(ax>.092)&(y>-.05)&(z>EZ-.05)&(z<EZ+.05); c=mix(c,rgb(206,104,70),ear*.35)
 hl=np.exp(-((ax/.05)**2+((z-(EZ+.055))/.03)**2))*front; c=c*(1+.07*hl)[:,None]; under=np.exp(-(((ax-EY[0])/.028)**2+((z-(EZ-.0215))/.005)**2))*front; c=c*(1-.05*under)[:,None]
 rn=np.random.default_rng(12); fk=np.zeros(len(r))
 for _ in range(120):
-    sg=rn.choice([-1,1]); fx=abs(rn.normal(.046,.020)); fz=EZ-.036+rn.normal(0,.0085)
+    sg=rn.choice([-1,1]); fx=abs(rn.normal(.052,.022)); fz=EZ-.040+rn.normal(0,.0085)
     if fx>.085 or fx<.004: continue
     rad=rn.uniform(.0006,.00135); d=np.hypot(x-sg*fx,z-fz); k=(d<.004)&front; fk[k]=np.maximum(fk[k],(1-ss(rad*.5,rad*1.5,d[k]))*rn.uniform(.4,.95))
 c=mix(c,rgb(104,50,28),fk*.62)
 # the fade: short hair on the sides, from skin to dark
-HC=np.array([0,-.005,1.585])
+HC=np.array([0,-.005,1.590])
 def fade(p):
-    q=p-HC; az=np.degrees(np.arctan2(np.abs(q[:,0]),-q[:,1])); edge=np.interp(az,[0,40,52,58,72,84,100,125,180],[1.660,1.655,1.640,1.600,1.585,1.560,1.590,1.540,1.520]); hi_=np.interp(az,[0,50,70,100,140,180],[1.70,1.675,1.665,1.66,1.63,1.61]); return ss(0,1,(p[:,2]-edge)/(hi_-edge+1e-6))*ss(44,49,az),az
+    q=p-HC; az=np.degrees(np.arctan2(np.abs(q[:,0]),-q[:,1])); edge=np.interp(az,[0,40,52,58,72,84,100,125,180],[1.675,1.670,1.655,1.610,1.590,1.562,1.592,1.535,1.505]); hi_=np.interp(az,[0,50,70,100,140,180],[1.72,1.692,1.682,1.68,1.645,1.62]); return ss(0,1,(p[:,2]-edge)/(hi_-edge+1e-6))*ss(44,49,az),az
 def hairdots(p,s_): n=fbm(p*[1,1,.35],1500,2,s_); return n
-fd_,az=fade(r); hv=(fd_*(~ear))*(z>EZ-.06); nn=hairdots(r,31); k=np.clip(hv**.8*1.06+nn*.75*np.clip(hv*4,0,1)*(1-hv),0,1); c=mix(c,rgb(34,23,20),k*.94)
+fd_,az=fade(r); hv=(fd_*(~ear))*(z>EZ-.06); nn=hairdots(r,31); k=np.clip(hv**.8*1.06+nn*.75*np.clip(hv*4,0,1)*(1-hv),0,1); c=mix(c,rgb(40,26,20),k*.94)
 s.col=c; s.rough[:]=.50; s.rough+=.12*fbm(r,400,2,7)-.05*np.exp(-((ax/.016)**2+((z-(EZ-.02))/.035)**2))*front; s.rough=np.where(lm>.4,.36,s.rough); s.rough=s.rough+.25*k; s.hgt+=.00009*fbm(r,1500,2,5)+.00022*nn*k
 del P['head']['fm']; s.uvs=un; put('skin',s,0,0,['head'],.8)
 del s.uvs
 # scalp in the free lower part
-s=Patch('scalp',760,560); r=s.r; fd_,az=fade(r); nn=hairdots(r,31); k=np.clip(fd_**.8*1.06+nn*.75*np.clip(fd_*4,0,1)*(1-fd_),0,1); back_=az>49; k=np.where(back_,k,np.where(r[:,2]>1.64,1,k)); s.col=mix(np.tile(SK*.96,(len(r),1)),np.tile(rgb(34,23,20),(len(r),1)),k*.95); s.rough[:]=.70; s.hgt+=.00025*nn*k; put('skin',s,0,1486,['scalp'])
+s=Patch('scalp',760,560); r=s.r; fd_,az=fade(r); nn=hairdots(r,31); k=np.clip(fd_**.8*1.06+nn*.75*np.clip(fd_*4,0,1)*(1-fd_),0,1); back_=az>49; k=np.where(back_,k,np.where(r[:,2]>1.64,1,k)); s.col=mix(np.tile(SK*.96,(len(r),1)),np.tile(rgb(40,26,20),(len(r),1)),k*.95); s.rough[:]=.70; s.hgt+=.00025*nn*k; put('skin',s,0,1486,['scalp'])
 # hands: his left is skin, his right wears the white glove
 H0=loadt('skin_diffuse.1003.png',1024); hk=np.median(H0[H0.sum(2)>.4],0)
 for n,x0 in(('armL',770),('armR',1290)):
@@ -151,15 +153,15 @@ for n,x0 in(('armL',770),('armR',1290)):
 s=Patch('brows',330,70); u,v=s.uv.T; stn=fbm(s.r*[1.,1,.25]+[0,0,0],1100,2,4); s.col=np.tile(rgb(40,26,22),(len(u),1))*(1+.9*stn)[:,None]; s.hgt+=.0006*fbm(s.r*[.5,1,2.2],900,2,4); s.rough[:]=.7; uvb=P['brows']['uv']; put('skin',s,1810,1486,['brows']) if False else None
 swatch('skin','brow',rgb(42,28,24),.72,0,1810,1490); swatch('skin','teeth',rgb(248,244,234),.20,0,1870,1490); swatch('skin','gum',rgb(178,84,80),.35,0,1930,1490); swatch('skin','tongue',rgb(196,92,90),.42,0,1810,1550); 
 # ---------------- eyes: amber, dark ring, painted light spots
-S=512; atlas('eye',S); yy,xx=np.mgrid[0:S,0:S]; u,v=(xx+.5)/S-.5,.5-(yy+.5)/S; q=np.hypot(u,v)*3.1; a=np.arctan2(v,u); IR=.40; rs=np.random.default_rng(3); st1=np.interp((a+np.pi)/(2*np.pi)*180,np.arange(181),gf(np.r_[rs.normal(size=180),0],1.0,mode='wrap')); f=q/IR
+S=512; atlas('eye',S); yy,xx=np.mgrid[0:S,0:S]; u,v=(xx+.5)/S-.5,.5-(yy+.5)/S; q=np.hypot(u,v)*3.1; a=np.arctan2(v,u); IR=.50; rs=np.random.default_rng(3); st1=np.interp((a+np.pi)/(2*np.pi)*180,np.arange(181),gf(np.r_[rs.normal(size=180),0],1.0,mode='wrap')); f=q/IR
 g=lambda c:np.broadcast_to(c,(S,S,3)); e=g(rgb(250,247,243))*(1-.20*np.clip((q-.55)/.8,0,1))[...,None]; e=mix(e,g(rgb(236,196,180)),np.clip((q-.72)/.6,0,1)*.45); low_=np.clip(-v*3.1/IR,-1,1)
-ic=mix(g(rgb(150,78,12)),g(rgb(246,168,34)),np.clip(.48+.42*low_+.34*st1,0,1)); ic=mix(ic,g(rgb(255,206,84)),np.clip(1-np.abs(f-.60)/.14,0,1)*np.clip(.35+.5*low_,0,1)); ic=mix(ic,g(rgb(58,26,8)),ss(.78,.98,f)*.95); ic=mix(ic,g(rgb(12,8,8)),1-ss(.44,.49,f)); e=mix(e,ic,1-ss(.975,1.025,f)); hx,hy=u*3.1+.115,v*3.1-.150; e=mix(e,g(rgb(255,255,255)),1-ss(.052,.066,np.hypot(hx,hy))); e=mix(e,g(rgb(255,244,226)),(1-ss(.022,.034,np.hypot(u*3.1-.13,v*3.1+.14)))*.65); AT['eye']['c']=e; AT['eye']['o'][:]=[1,.06,0]
+ic=mix(g(rgb(112,54,8)),g(rgb(226,140,24)),np.clip(.48+.42*low_+.34*st1,0,1)); ic=mix(ic,g(rgb(248,184,58)),np.clip(1-np.abs(f-.60)/.14,0,1)*np.clip(.35+.5*low_,0,1)); ic=mix(ic,g(rgb(58,26,8)),ss(.78,.98,f)*.95); ic=mix(ic,g(rgb(12,8,8)),1-ss(.50,.55,f)); e=mix(e,ic,1-ss(.975,1.025,f)); hx,hy=u*3.1+.115,v*3.1-.150; e=mix(e,g(rgb(255,255,255)),1-ss(.052,.066,np.hypot(hx,hy))); e=mix(e,g(rgb(255,244,226)),(1-ss(.022,.034,np.hypot(u*3.1-.13,v*3.1+.14)))*.65); AT['eye']['c']=e; AT['eye']['o'][:]=[1,.06,0]
 for n in('eyeL','eyeR'): P[n]['uv2']=P[n]['uv']; P[n]['atlas']='eye'
 # ---------------- hair: light strands, colour comes from the points
 S=512; rs=np.random.default_rng(8)
 def st_(sig,seed): a=np.random.default_rng(seed).normal(size=S); a=gf(a,sig,mode='wrap'); return a/a.std()
 field=lambda sig,seed,wob:(lambda a:np.stack([np.roll(a,int(round(wob*np.sin(2*np.pi*i/S+seed)))) for i in range(S)]))(st_(sig,seed))
-F1,F2,F3=field(16,1,6),field(6,2,8),field(2.0,3,8); hg=.45*F1+.6*F2+.45*F3; lum=np.clip(.80+.13*(.4*F1+.6*F2+.6*F3),.35,1.1); gy,gx=np.gradient(np.pad(hg,4,mode='wrap')*1.5); gx=gx[4:-4,4:-4]; gy=gy[4:-4,4:-4]; n=np.dstack([-gx,gy,np.ones((S,S))]); n/=np.linalg.norm(n,axis=2,keepdims=True); AT['hair']=dict(S=S,c=np.dstack([lum]*3),n=n*.5+.5,o=np.dstack([np.ones((S,S)),np.clip(.42-.06*F3,.28,.62),np.zeros((S,S))])); P['curls']['uv2']=P['curls']['uv']; P['curls']['atlas']='hair'
+F1,F2,F3=field(16,1,6),field(6,2,8),field(2.0,3,8); hg=.45*F1+.6*F2+.45*F3; lum=np.clip(.80+.13*(.4*F1+.6*F2+.6*F3),.35,1.1); gy,gx=np.gradient(np.pad(hg,4,mode='wrap')*1.5); gx=gx[4:-4,4:-4]; gy=gy[4:-4,4:-4]; n=np.dstack([-gx,gy,np.ones((S,S))]); n/=np.linalg.norm(n,axis=2,keepdims=True); AT['hair']=dict(S=S,c=np.dstack([lum]*3),n=n*.5+.5,o=np.dstack([np.ones((S,S)),np.clip(.56-.06*F3,.40,.75),np.zeros((S,S))])); P['curls']['uv2']=P['curls']['uv']; P['curls']['atlas']='hair'
 for n,p in P.items():
     if 'uv2' in p: continue
     at,a_,b_=sw[p['mat']]; p['uv2']=np.tile([a_,b_],(len(p['uv']),1)); p['atlas']=at

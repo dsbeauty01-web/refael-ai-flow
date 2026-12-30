@@ -3,7 +3,7 @@ import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); fr
 import pickle; from rio_layout import *; from sdf import mx; from scipy.spatial import cKDTree
 WHO='rio'; D=pickle.load(open(W+'/build/model_uv.pkl','rb')); P=D['parts']; TEX=W+'/build/tex/'; FULL='--full' in sys.argv
 bpy.ops.wm.read_factory_settings(use_empty=True); s=bpy.context.scene
-RATIO=dict(jacket=.88,laces=.46,sole=.55,upper=.62,tee=.62,crew=.5,teethT=.28,teethB=.14,gumsT=.16,gumsB=.10,tongue=.5,metal=.6,hem=.62,collar=.7,scuff=.75,cuff=.7,arm=.80,zip=.8,wrist=.7,glovecuff=.7,joggers=.92,curls=1,brows=1)
+RATIO=dict(jacket=.78,laces=.36,sole=.55,upper=.62,tee=.62,crew=.5,teethT=.28,teethB=.14,gumsT=.16,gumsB=.10,tongue=.5,metal=.6,hem=.62,collar=.7,scuff=.75,cuff=.7,arm=.80,zip=.8,wrist=.7,glovecuff=.7,joggers=.92,curls=1,brows=1)
 def ratio(n): return RATIO.get(n) or RATIO.get(n[:-1],1.)
 def image(n,nc): i=bpy.data.images.load(f'{TEX}{WHO}_{n}.png'); i.colorspace_settings.name='Non-Color' if nc else 'sRGB'; return i
 MATS={}

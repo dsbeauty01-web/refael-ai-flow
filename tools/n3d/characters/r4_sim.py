@@ -70,17 +70,17 @@ def run(name,x0,rest,F,pin,grow,kb,g,arm,rounds,seed=3,growdir=None,gap=.004):
 P=D['P']; j=D['jog']; k=D['jack']
 def gj(p,d):                               # joggers: more length near the ankle and the knee, little at the seat
     z=p[:,2]; u=np.abs(d[:,2])/(np.linalg.norm(d,axis=1)+1e-9)
-    lng=np.interp(z,[.20,.26,.36,.46,.55,.75,.9,.985],[.20,.34,.26,.15,.085,.045,.03,.02]); wid=np.interp(z,[.20,.28,.45,.8,.95,.985],[.07,.07,.03,.02,.03,.05]); return u*lng+(1-u)*wid
+    lng=np.interp(z,[.226,.28,.38,.46,.55,.75,.9,.985],[.24,.36,.30,.13,.055,.03,.025,.02]); wid=np.interp(z,[.20,.28,.45,.8,.95,.985],[.07,.07,.03,.02,.03,.05]); return u*lng+(1-u)*wid
 def gk(p,d):
     a=np.abs(p[:,0]); q=np.stack([a,p[:,1],p[:,2]],1); s=(q-J['LeftArm'])@ad/.262; dn=np.stack([np.abs(d[:,0])*np.sign(d[:,0]*p[:,0]+1e-12),d[:,1],d[:,2]],1)/(np.linalg.norm(d,axis=1)[:,None]+1e-9)
     u=np.abs(dn@ad); arm=np.clip((s-.05)/.2,0,1)
-    sl=u*np.interp(s,[0,.4,.7,.95,1.2],[.03,.07,.17,.30,.30])+(1-u)*.04
+    sl=u*np.interp(s,[0,.4,.7,.95,1.2],[.03,.08,.22,.38,.36])+(1-u)*.04
     v=np.abs(d[:,2])/(np.linalg.norm(d,axis=1)+1e-9); tr=v*np.interp(p[:,2],[.94,.99,1.08,1.25],[.13,.09,.045,.0])+(1-v)*np.interp(p[:,2],[.94,.99,1.08,1.3],[.05,.03,.01,0]); return arm*sl+(1-arm)*tr
 k3=D['tee']
 def gt(p,d):
     z=p[:,2]; u=np.abs(d[:,2])/(np.linalg.norm(d,axis=1)+1e-9); return u*np.interp(z,[.88,1.0,1.15,1.26],[.02,.05,.045,.0])+(1-u)*np.interp(z,[.88,1.0,1.15,1.26],[.05,.05,.04,.0])
 ONE=sys.argv[1] if len(sys.argv)>1 else None          # joggers | jacket | tee: one at a time, so they can run side by side; no word = put together
-if ONE=='joggers': x=run('joggers',j['start'],j['rest'],j['f'],j['pin'],gj,.10,.12,False,46)
+if ONE=='joggers': x=run('joggers',j['start'],j['rest'],j['f'],j['pin'],gj,.10,.05,False,46)
 if ONE=='jacket': x=run('jacket',k['start'],k['rest'],k['f'],k['pin'],gk,.22,.25,True,40,gap=.006)
 if ONE=='tee':
     BODY=[(.80,.160,.118,.010),(.93,.153,.113,.010),(.985,.140,.102,.009)]+[(z,a+.002,b+.002,c) for z,a,b,c in BODY if z>1.0]       # the shirt hangs outside the trousers

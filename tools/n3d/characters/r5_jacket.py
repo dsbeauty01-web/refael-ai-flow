@@ -9,7 +9,7 @@ def jcoords(p):
     q2=q-J['LeftForeArm']; s2=q2@fd; s=np.where(s2>0,.262+s2,np.minimum(s,.262)); ang=np.arctan2(d[:,1],d@low); return s,ang,np.linalg.norm(d,axis=1)
 s_,an_,dp_=jcoords(rp); SEAM_S=.030
 def slabel(p):
-    s,an,dp=jcoords(p); q=np.abs(p[:,0]); slv=(s>SEAM_S)&((dp<.088)|(s>.12)); return np.where(slv,np.where(p[:,0]>0,3,4),np.where(p[:,1]>.012,2,np.where(p[:,0]>0,0,1)))
+    s,an,dp=jcoords(p); q=np.abs(p[:,0]); slv=(s>SEAM_S)&((dp<.088)|(q>.31)); return np.where(slv,np.where(p[:,0]>0,3,4),np.where(p[:,1]>.012,2,np.where(p[:,0]>0,0,1)))
 cen=np.array([rp[list(q)].mean(0) for q in lf]); lab=slabel(cen)
 bm=bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table()
 for e in bm.edges:

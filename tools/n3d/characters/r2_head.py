@@ -4,7 +4,7 @@ W='/dev/shm/friends'; D=pickle.load(open(W+'/build/snow.pkl','rb'))
 FACE=('head','eyes','brows','teethT','teethB','gumsT','gumsB','tongue')
 for k in FACE:
     S=D[k]['shapes']; n=S['neutral'].copy(); wn=warp(n); e=sm(1.575,1.60,n[:,2])[:,None]        # eyelids: true bend; mouth and jaw: moves keep their own size
-    for s in list(S): d=S[s]-n; S[s]=e*warp(S[s])+(1-e)*(wn+d*[.90,.925,.925])
+    for s in list(S): d=S[s]-n; S[s]=e*warp(S[s])+(1-e)*(wn+d*[1.03,1.055,1.055])
 eye=D['eyes']['shapes']['neutral']; E=[eye[eye[:,0]*s>0] for s in(1,-1)]; EC=[ (e.min(0)+e.max(0))/2 for e in E]; print('eyes',np.round(EC,4),[np.round(e.max(0)-e.min(0),4) for e in E])
 # brows: thicker, softer arch, then five brow shapes for skin and hair together
 B=D['brows']['shapes']['neutral']; bz=B[:,2].mean(); print('brow z',bz,B.min(0),B.max(0))
@@ -15,6 +15,11 @@ def browmove(c,inner,mid,outer,side=0,inw=0.):
     o=np.zeros_like(c); o[:,2]=v*f; o[:,0]=-np.sign(c[:,0])*inw*f*np.clip(a/.02,0,1); o[:,1]=np.abs(o[:,2])*.12*0; return o
 BS={'browInnerUp':(.0125,.004,-.001,0),'browOuterUpLeft':(.004,.0115,.011,1),'browOuterUpRight':(.004,.0115,.011,-1),'browDownLeft':(-.0085,-.0065,-.002,1,.0025),'browDownRight':(-.0085,-.0065,-.002,-1,.0025)}
 # friendlier rest: inner ends up a little
+# calmer eyes: the upper lid rests on the iris
+for k in('head',):
+    S=D[k]['shapes']; n=S['neutral']; r=.26*((S['eyeSquintLeft']-n)+(S['eyeSquintRight']-n)); up=(n[:,2]>EC[0][2]-.006)[:,None]; r=r*up; ab=('eyeBlinkLeft','eyeBlinkRight')
+    side=lambda s:np.where((n[:,0]*(1 if s=='eyeBlinkLeft' else -1)>0)[:,None],0,1)
+    for s in list(S): S[s]=S[s]+(r*side(s) if s in ab else r)
 REST=(.0045,.0035,-.0010)
 for k in('head','brows'):
     S=D[k]['shapes']; n0=S['neutral'].copy(); r=browmove(n0,*REST)

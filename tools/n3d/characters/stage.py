@@ -42,9 +42,9 @@ def face(v):
     for o in bpy.data.objects:
         if o.type=='MESH' and o.data.shape_keys:
             for k in o.data.shape_keys.key_blocks[1:]: k.value=v.get(k.name,0)
-FACES={'hero':dict(smileOpen=.50,mouthSmileRight=.38,mouthSmileLeft=.12,browInnerUp=.55,browOuterUpRight=.25,browDownLeft=.05) if WHO=='rio' else dict(smileOpen=1.,browInnerUp=.2),'smile':dict(mouthSmileLeft=.9,mouthSmileRight=.9,browOuterUpLeft=.15,browOuterUpRight=.15),'neutral':{},
+FACES={'hero':dict(smileOpen=.62,mouthSmileRight=.42,mouthSmileLeft=.10,browInnerUp=.55,browOuterUpRight=.25,browDownLeft=.05) if WHO=='rio' else dict(smileOpen=1.,browInnerUp=.2),'smile':dict(mouthSmileLeft=.9,mouthSmileRight=.9,browOuterUpLeft=.15,browOuterUpRight=.15),'neutral':{},
  'talk_a':dict(viseme_aa=.85,mouthSmileLeft=.25,mouthSmileRight=.25,browInnerUp=.2),'talk_o':dict(viseme_O=.95,browInnerUp=.3),'talk_e':dict(viseme_E=.9,mouthSmileLeft=.4,mouthSmileRight=.4),'blink':dict(eyeBlinkLeft=1,eyeBlinkRight=1,mouthSmileLeft=.8,mouthSmileRight=.8)}
-SKY,BACK=((250,226,206),(238,176,140)) if WHO=='rio' else ((214,246,226),(150,214,180))
+SKY,BACK=((246,232,220),(222,176,146)) if WHO=='rio' else ((214,246,226),(150,214,180))
 def studio(floor=True,k=1.):
     s=bpy.context.scene; s.world=bpy.data.worlds.new('sky'); b=s.world.node_tree.nodes['Background']; b.inputs[0].default_value=(*srgb(*SKY),1); b.inputs[1].default_value=.42*k
     if floor:

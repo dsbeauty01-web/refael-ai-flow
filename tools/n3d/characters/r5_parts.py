@@ -22,11 +22,11 @@ def shapes(n,used,fix=None):
         o[k]=e if np.abs(e).max()>2e-5 else np.zeros_like(e)
     return b,o
 hn=D['head']['shapes']['neutral']; used,f,uv,mt=dropf('head',lambda i,q:np.mean(hn[list(q),2])>1.312); v,sh=shapes('head',used)
-low=v[:,2]<1.350; r=np.hypot(v[:,0]/.060,(v[:,1]-.011)/.054); k=np.where(low,np.minimum(1,np.interp(v[:,2],[1.31,1.335,1.350],[1.02,.93,1.2])/r),1); v[:,0]*=k; v[:,1]=.011+(v[:,1]-.011)*k
+r=np.hypot(v[:,0],(v[:,1]-.011)/.95); k=np.minimum(1,np.interp(v[:,2],[1.30,1.33,1.355,1.375,1.39,1.405],[.056,.052,.049,.050,.056,.3])/r); v[:,0]*=k; v[:,1]=.011+(v[:,1]-.011)*k
 hw=wcloth(v,'head'); t=ss(1.385,1.445,v[:,2]+.45*np.clip(-.02-v[:,1],0,.10)); hw={'Neck':(1-t)*ss(1.30,1.36,v[:,2]),'Spine2':(1-t)*(1-ss(1.30,1.36,v[:,2])),'Head':t}
 add('head',v,f,uv,'skin',hw,sh=sh,fm=mt,rp=v.copy())
 # brows: thick inside, thin tail
-used,f,uv,mt=dropf('brows',lambda i,q:True); v,sh=shapes('brows',used); a=np.abs(v[:,0]); bi=np.round(a,3); xs=np.linspace(a.min(),a.max(),9); mid=np.interp(a,xs,[v[np.abs(a-x)<.007,2].mean() for x in xs]); th=np.interp(a,[.010,.030,.055,.078],[1.05,1.25,.95,.45]); v[:,2]=mid+(v[:,2]-mid)*th; v[:,1]-=.0004
+used,f,uv,mt=dropf('brows',lambda i,q:True); v,sh=shapes('brows',used); a=np.abs(v[:,0]); bi=np.round(a,3); xs=np.linspace(a.min(),a.max(),9); mid=np.interp(a,xs,[v[np.abs(a-x)<.007,2].mean() for x in xs]); th=np.interp(a,[.010,.030,.055,.078],[1.15,1.35,1.0,.40]); v[:,2]=mid+(v[:,2]-mid)*th; v[:,1]-=.0004
 add('brows',v,f,uv,'brow',one(len(v),'Head'),sh=sh,rp=v.copy())
 for n in('teethT','teethB','gumsT','gumsB'):
     vn=D[n]['shapes']['neutral']; used,f,uv,mt=dropf(n,lambda i,q:np.mean(vn[list(q),1])<-.085); v,sh=shapes(n,used); 
@@ -49,7 +49,7 @@ for s,sg in(('Left',1),('Right',-1)):
     if n[0,1]>0: F_=[q[::-1] for q in F_]
     add('eye'+s[0],V_,F_,np.vstack([U_[list(q)] for q in F_]),'eye',one(len(V_),s+'Eye'))
 # ================= hands (Snow's), right one becomes the white glove
-b=SNOW['body']; bv=b['shapes']['neutral']; BN=SNOW['bones']; SW=np.array(BN['Wrist.L'][0]); SE=np.array(BN['Forearm.L'][0]); sx=unit(SW-SE); sy=unit(np.cross([0,0,1.],sx)); sz=np.cross(sx,sy); rx=fd; ry=unit(np.cross([0,0,1.],rx)); rz=np.cross(rx,ry); LF=np.linalg.norm(SW-SE); HAND=.80
+b=SNOW['body']; bv=b['shapes']['neutral']; BN=SNOW['bones']; SW=np.array(BN['Wrist.L'][0]); SE=np.array(BN['Forearm.L'][0]); sx=unit(SW-SE); sy=unit(np.cross([0,0,1.],sx)); sz=np.cross(sx,sy); rx=fd; ry=unit(np.cross([0,0,1.],rx)); rz=np.cross(rx,ry); LF=np.linalg.norm(SW-SE); HAND=.86
 def hand_xf(c):
     c=np.atleast_2d(np.asarray(c,float)); q=c-SW; a,b_,z=q@sx,q@sy,q@sz; k=ss(-.09,.0,a); rad=.86*(1-k)+HAND*k; a=np.where(a<0,a*.232/LF,a*HAND); return J['LeftHand']+a[:,None]*rx+(b_*rad)[:,None]*ry+(z*rad)[:,None]*rz
 FJ={}
@@ -70,7 +70,7 @@ for s,sg in(('Left',1),('Right',-1)):
     for k,x in acc.items(): o[k]=o.get(k,0)+far*x/np.maximum(tot,1e-6)
     ff=f if sg>0 else [q_[::-1] for q_ in f]
     if s=='Right':
-        n=norms(q,ff); glove=ss(-.050,-.040,h); q=q+n*(.0026*glove)[:,None]
+        n=norms(q,ff); glove=ss(-.050,-.040,h); q=q+n*(.0036*glove)[:,None]
     if s=='Right': o={k.replace('Left','Right'):x for k,x in o.items()}; v=mx(q)
     else: v=q
     print(s,'arm from t=',((q-J['LeftForeArm'])@fd).min()/.232); add('arm'+s[0],v,f,u2,'hand',smooth_w(o,f,2),h=h)
@@ -92,7 +92,7 @@ v,f,u=strip(rows,True); rp=np.vstack(rr); jt0=BVHTree.FromPolygons([tuple(x) for
 for i,p in enumerate(v):                 # never through the jacket
     c=np.array([0,.012,p[2]]); d=p-c; l=np.linalg.norm(d); h=jt0.ray_cast(Vc(c),Vc(d/l))
     if h[0] is not None and h[3]<l+.006: v[i]=c+d/l*(h[3]-.006)
-add('tee',v,f,u,'cloth',smooth_w(wcloth(np.minimum(rp,[9,9,1.30]),'torso'),f,2),rp=rp,hi=subdiv(T_['sim'],T_['f'],None,1)); TV,TF=v,f
+kb=1-ss(.90,.98,rp[:,2]); add('tee',v,f,u,'cloth',smooth_w(mixw((1-kb,wcloth(np.minimum(rp,[9,9,1.30]),'torso')),(kb,wcloth(rp,'jog'))),f,3),rp=rp,hi=subdiv(T_['sim'],T_['f'],None,1)); TV,TF=v,f
 top=R_[-1][::2]; c0=np.array([0,.011]); d_=unit(np.c_[top[:,:2]-c0,np.zeros(len(top))]); rows=[top+d_*o+[0,0,z] for o,z in((.001,-.004),(.0028,-.002),(.0034,.004),(.0022,.010),(-.0004,.0125),(-.0032,.010),(-.004,.0))]
 v,f,u=strip(rows,True); add('crew',v,f,u,'cloth',wcloth(np.minimum(v,[9,9,1.31]),'torso'),rp=v.copy())
 # ================= trousers
@@ -111,16 +111,16 @@ for side in(0,1):
             q=[(i,j),(i2,j),(i2,j2),(i,j2)]; q=q if side==0 else q[::-1]; lf.append(tuple(vi(*x) for x in q)); lu+=[((x[1]/(M+K))*.49+(.505 if side else .005),1-x[0]/(RU+RL)) for x in q]
 lv=np.array(lv); tt0=BVHTree.FromPolygons([tuple(x) for x in TV],TF); js=js.copy()
 for i,p in enumerate(js):                # the top of the trousers stays under the shirt
-    if p[2]>.872:
+    if p[2]>.855:
         c=np.array([0,.010,max(p[2],.889)]); d=np.array([p[0],p[1]-.010,0]); l=np.linalg.norm(d)+1e-9; h=tt0.ray_cast(Vc(c),Vc(d/l))
-        if h[0] is not None and h[3]<l+.007: k_=ss(.872,.890,p[2]); js[i,:2]=c[:2]+d[:2]/l*(l+(h[3]-.007-l)*k_)
+        if h[0] is not None and h[3]<l+.012: k_=ss(.855,.882,p[2]); js[i,:2]=c[:2]+d[:2]/l*(l+(h[3]-.012-l)*k_)
 add('joggers',js[lv],lf,lu,'cloth',smooth_w(wcloth(jr[lv],'jog'),lf,3),rp=jr[lv],hi=subdiv(js,C['jog']['f'],None,1)); PV,PF=js[lv],lf; PW=OUT['joggers']['w']
 for s in('Left','Right'):
     c=np.array([.1178,.0185,PP['ZB']]); m=36; tt=np.linspace(0,2*np.pi,m,endpoint=False); cr_=lambda o,dz:np.stack([c[0]+(.049+o+.0011*np.cos(tt*18)*(o>.0015))*np.sin(tt),c[1]-(.049+o+.0011*np.cos(tt*18)*(o>.0015))*1.04*np.cos(tt),np.full(m,PP['ZB']+dz)],1)
-    v,f,u=strip([cr_(*p) for p in((-.002,.010),(.0045,.006),(.0060,-.002),(.0045,-.014),(.0025,-.026),(.0005,-.035),(-.003,-.037),(-.009,-.030))],True); 
+    v,f,u=strip([cr_(*p) for p in((-.002,.012),(.0045,.008),(.0060,.000),(.0045,-.014),(.0025,-.030),(.0005,-.042),(-.003,-.044),(-.009,-.036))],True); 
     if s=='Right': v=mx(v); f,u=flip(f,u)
     add('cuff'+s[0],v,f,u,'cloth',wcloth(v,'leg'),rp=v.copy())
-    rows=[np.stack([c[0]+r*np.sin(tt[::2]),c[1]+.004-r*1.1*np.cos(tt[::2]),np.full(m//2,z)],1) for z,r in((.196,.0395),(.176,.0385),(.158,.039),(.135,.040))]; v,f,u=strip(rows,True)
+    rows=[np.stack([c[0]+r*np.sin(tt[::2]),c[1]+.004-r*1.1*np.cos(tt[::2]),np.full(m//2,z)],1) for z,r in((.200,.0405),(.186,.0415),(.165,.040),(.135,.040))]; v,f,u=strip(rows,True)
     if s=='Right': v=mx(v); f,u=flip(f,u)
     add('sock'+s[0],v,f,u,'cloth',one(len(v),s+'Leg'),rp=v.copy())
 # cargo pockets: a bag and a flap standing off the outer thigh
@@ -146,7 +146,7 @@ for s in('Left','Right'):
 exec(open(HERE+'/r5_jacket.py').read())
 # standing collar, a little open at the front, with the zip running up its edge
 nk=(np.abs(rest[:,2]-PP['NECK'])<.0015); np_=sim[nk]; cc_=np.array([0,.012]); na=np.arctan2(np_[:,0],-(np_[:,1]-cc_[1])); a0=np.sort(np.abs(na))[1]; NN=48; tn=np.linspace(a0-.02,2*np.pi-a0+.02,NN); na2=np.where(na<0,na+2*np.pi,na); k_=np.argsort(na2); Rn=gaussian_filter1d(np.interp(tn,na2[k_],np.linalg.norm(np_[k_][:,:2]-cc_,axis=1)),3,mode='nearest'); fr=np.clip(np.cos(tn),0,1)**1.5; bk=np.clip(-np.cos(tn),0,1)
-def nring(o,dz): r=Rn+o*(1+.9*fr)-.004*bk*dz/.05; return np.stack([r*np.sin(tn),cc_[1]-r*np.cos(tn),PP['NECK']+dz*(1-.20*fr+.10*bk)],1)
+def nring(o,dz): r=Rn+o*(1+1.9*fr)-.004*bk*dz/.05; return np.stack([r*np.sin(tn),cc_[1]-r*np.cos(tn),PP['NECK']+dz*(1-.20*fr+.10*bk)],1)
 rows=np.array([nring(*p) for p in((-.003,-.012),(.002,.001),(.007,.012),(.012,.024),(.017,.037),(.0205,.048),(.0205,.0525),(.0175,.0535),(.0140,.046),(.0090,.030),(.0030,.012),(-.0045,-.006))]); COL=rows
 v,f,u=strip(rows); w,_,_=follow(np.minimum(v,[9,9,PP['NECK']-.004])); add('collar',v,f,u,'cloth',w,rp=v.copy())
 for s,j_,sg in(('L',0,1),('R',-1,-1)):

@@ -68,7 +68,7 @@ def wcloth(p,kind):
         o=[]; tot=np.zeros(n)
         for side in('Left','Right'):
             q=p if side=='Left' else mx(p); r=q-J['LeftArm']; s=r@ad; dp=np.linalg.norm(r-s[:,None]*ad,axis=1)
-            a=ss(-.045,.055,s)*(1-ss(.085,.135,dp)*(1-ss(.10,.16,s))) if kind=='jacket' else np.ones(n)
+            a=ss(-.045,.055,s)*(1-ss(.085,.135,dp)*(1-ss(.29,.33,q[:,0]))) if kind=='jacket' else np.ones(n)
             a=a*(q[:,0]>.02); sh=ss(.03,.12,q[:,0])*ss(1.235,1.295,q[:,2])*.55*(1-a)
             o+= [(a,warm(p,side)),(sh,{side+'Shoulder':np.ones(n)})]; tot+=a+sh
         return mixw((1-tot,T),*o)

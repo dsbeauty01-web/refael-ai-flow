@@ -21,10 +21,10 @@ for q in (1,):
     md=BODYO.modifiers.new('sm','SMOOTH'); md.factor=.5; md.iterations=4
 # ---------- joggers ----------
 M,K,RU,RL=48,18,18,72
-ZW,ZC,ZB=.985,.822,.200                       # waistband lower edge, crotch
+ZW,ZC,ZB=.985,.822,.226                       # waistband lower edge, crotch
 def leg_c(t): # centre line hip->ankle
     p=np.array(legp); z=p[0,2]+(p[2,2]-p[0,2])*t; return np.array([np.interp(-z,-p[:,2],p[:,0]),np.interp(-z,-p[:,2],p[:,1]),z])
-def legr(z): return np.interp(z,[.200,.225,.27,.36,.50,.62,.75,.84],[.050,.072,.082,.082,.083,.090,.098,.107])
+def legr(z): return np.interp(z,[.226,.245,.28,.36,.50,.62,.75,.84],[.050,.076,.090,.090,.084,.086,.094,.104])
 V0=[];uv0=[]
 th=np.linspace(0,np.pi,M+1)            # front centre -> outer -> back centre
 hip=[(.822,.166,.118,.012),(.86,.164,.118,.013),(.90,.156,.112,.012),(.94,.144,.101,.010),(.97,.132,.094,.010),(.985,.128,.091,.009)]
@@ -68,7 +68,7 @@ mir=np.arange(nh)+nh; allv=np.vstack([V0,sdf.mx(V0)])
 for q in seam: mir[q]=q
 F2=F+[tuple(mir[list(f)][::-1]) for f in F]
 used=np.unique(np.array(F2)); re=-np.ones(2*nh,int); re[used]=np.arange(len(used)); jv=allv[used]; jf=[tuple(re[list(f)]) for f in F2]
-jv+=np.stack([noise(jv,45,1),noise(jv,45,2),noise(jv,45,3)],1)*.003
+jv+=np.stack([noise(jv,45,1),noise(jv,45,2),noise(jv,45,3)],1)*.0022
 JO=obj('joggers',jv,jf)
 grid={'vr':[np.where(vr>=0,re[np.maximum(vr,0)],-1),np.where(vr>=0,re[mir[np.maximum(vr,0)]],-1)],'M':M,'K':K,'RU':RU,'RL':RL}
 # ---------- jacket body and sleeves (without bands) ----------
@@ -97,7 +97,7 @@ near=lambda sx:(lambda c:abs(c.x)>.33 and c.x*sx>0)
 bis(cp,cd,near(1)); bis(sdf.mx(cp),sdf.mx(cd),near(-1))
 NECK=1.350; bis((0,0,NECK),(0,0,1))
 # open front: edge line x = +-(e0 + e1*(z-HEM))
-E0,E1=.092,(.050-.092)/(1.33-HEM)
+E0,E1=.098,(.064-.098)/(1.33-HEM)
 fr=lambda sx:(lambda c:c.y<-.02 and c.x*sx>-.001 and abs(c.x)<.15)
 for sx in(1,-1): bis((sx*E0,0,HEM),(sx*1,0,-E1),fr(sx))
 bm.faces.ensure_lookup_table(); kill=[]
@@ -111,8 +111,8 @@ P=jk0+np.stack([noise(jk0,50,11),noise(jk0,50,12),noise(jk0,50,13)],1)*.0022;
 a=np.abs(jk0[:,0]); q=np.stack([a,jk0[:,1],jk0[:,2]],1)
 bandpin=np.zeros(len(q)); bandpin[(q[:,2]<HEM+.004)&(a<.2)]=1; bandpin[(a>.33)&(np.abs((q-cp)@cd)<.004)]=1; bandpin[q[:,2]>NECK-.004]=1
 edge=(q[:,1]<-.02)&(np.abs(a-(E0+E1*(q[:,2]-HEM)))<.003)&(a<.15); bandpin[edge]=1
-z=jv[:,2]; lw=np.clip((.60-z)/.15,0,1)*np.clip((z-.20)/.03,0,1); sd_=np.sign(jv[:,0]); an=np.arctan2(np.abs(jv[:,0])-.110,-(jv[:,1]-.01))
-wr=np.sin(z*2*np.pi/.052+1.5*np.sin(an*1.0+sd_*1.1)+1.1*np.sin(an*2+sd_*2.0)); rad=np.stack([jv[:,0]-sd_*.110,jv[:,1]-.01,jv[:,2]*0],1); rad/=np.linalg.norm(rad,axis=1,keepdims=True)+1e-9; js0=jv+rad*(wr*lw*.010)[:,None]       # first idea of the folds that stack above the ankle
+z=jv[:,2]; lw=np.clip((.60-z)/.15,0,1)*np.clip((z-.226)/.03,0,1); sd_=np.sign(jv[:,0]); an=np.arctan2(np.abs(jv[:,0])-.110,-(jv[:,1]-.01))
+wr=np.sin(z*2*np.pi/.064+1.5*np.sin(an*1.0+sd_*1.1)+1.1*np.sin(an*2+sd_*2.0)); rad=np.stack([jv[:,0]-sd_*.110,jv[:,1]-.01,jv[:,2]*0],1); rad/=np.linalg.norm(rad,axis=1,keepdims=True)+1e-9; js0=jv+rad*(wr*lw*.013)[:,None]       # first idea of the folds that stack above the ankle
 jpin=((z>ZW-.004)|(z<ZB+.005)).astype(float)
 TB=[(.880,.164,.124,.008),(.90,.163,.123,.008),(.94,.158,.119,.008),(1.0,.143,.106,.008),(1.08,.130,.094,.007),(1.16,.139,.098,.006),(1.22,.144,.097,.008),(1.265,.134,.088,.011),(1.295,.108,.072,.013),(1.318,.078,.060,.013),(1.338,.060,.054,.011)]
 m=96; zz=np.r_[np.linspace(.885,1.26,46),1.272,1.284,1.296,1.308,1.320,1.330,1.338]; tv=[];tf=[]

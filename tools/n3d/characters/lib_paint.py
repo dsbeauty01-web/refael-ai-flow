@@ -74,9 +74,9 @@ def rgb(*c): return np.array(c,float)/255
 def mix(a,b,t): t=np.asarray(t)[...,None]; return a*(1-t)+b*t
 def dashes(d,al,width=.0007,per=.0058,duty=.70): 
     ph=np.abs(((al/per)%1)-.5)*per; e=np.maximum(ph-duty*per/2,0); q=np.sqrt(d**2+e**2); return 1-ss(width*.6,width*1.25,q)
-def seam(s,d,al,mask,st=(),stc=rgb(226,214,238),depth=.0012,w=.0016,puck=True):
+def seam(s,d,al,mask,st=(),stc=rgb(226,214,238),depth=.0012,w=.0016,puck=True,dark=.45):
     """a sewn seam: a groove, slight puckers and rows of stitches at the given distances"""
-    g=np.exp(-(d/w)**2)*mask; s.hgt-=depth*g; s.col=s.col*(1-.45*g[:,None])
+    g=np.exp(-(d/w)**2)*mask; s.hgt-=depth*g; s.col=s.col*(1-dark*g[:,None])
     if puck: s.hgt+=.0006*np.sin(al*2*np.pi/.011+2*np.sin(al*90))*np.exp(-(np.abs(d)/.007)**2)*mask
     for o in st:
         q=dashes(d-o,al)*mask; s.hgt+=.00045*q-.0004*np.exp(-((d-o)/.0016)**2)*mask; s.col=mix(s.col,stc,q*.95); wear=np.exp(-((d-o)/.0035)**2)*mask*.10; s.col=s.col*(1+wear[:,None])

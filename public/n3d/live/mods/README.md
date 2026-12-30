@@ -246,3 +246,14 @@ New short words after a counted move: `f_1`..`f_5` in turn; in "catch my wave" `
 OFF unless the address has `?magic=1` (engine.js then adds it as the last add-on of the four games) or the page is `t-magic`. It puts one step `{"mod": "magic"}` before the last step of the show. Notes, switches, tests: tools/n3d/magic/README.md.
 Fires `magic {k, ...}`: `begin, stage {n: mirror|room|''}, pick {what}, go {his, after}, power {why, k}, jump, end, notearned`. Debug: `window.MAGIC`.
 While a moment is on, `body.mgc` hides every other add-on's boxes; the canvas covers the screen; `API.tracker` is a wrapper with the same `ask / take`.
+
+## The all-day job (30 Dec 2026, lane n23)
+Faults and states: `tools/n3d/DAY-LIST.md`. Script of Freeze and Energy: `tools/n3d/SCRIPT-freeze-energy.md`. Tools: `tools/n3d/fe/README.md` (run `keys.py` again after a merge).
+- `live/talkkit.js` (`makeTalk`): what Freeze and Energy talk with: one turn sign, lesson lines with marks (`k` in lines.json = the second of a word; the move is drawn from it), AGAIN / NEXT, start, place, end. `live/wincard.js`: the card with one true thing at the end of all four games.
+- Music under her voice: engine.js, all split pages (`"duck"`, default .34 while her mouth moves); each song has its own `vol`, so all games are equally loud.
+- `start.js` key `"self": 40`: on an upright phone she plays with the top half by herself after 40 s at the card (Freeze, Energy only; in Up Groove and Wave the owner wants her to wait for "Stay here").
+- `bed.js`, key `"bed"`: a soft floor of sound while a lesson has no music (Wave). Off with `&bed=off`.
+- `API.youDue()`: may his picture be drawn now? A game or add-on that draws the You canvas itself must ask: at 4x slower it was drawn four times for one picture of the screen. `API.low` = the two lightest drawing levels.
+- Live voice: "I want to stop" (`decided {act: 'tired'}`) holds the game, she says goodbye, the games come (chat.js).
+- freeze.js: the star is for stillness; `v.like` = he took the shape ("Just like me!"), `v.other` = still, but clearly another shape ("So still! Now copy my shape, too.", twice at most).
+- The owner's Log button and "Record this game" question are still on every start screen. Take `log` out of `mods` before people outside play.

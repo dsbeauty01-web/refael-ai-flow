@@ -52,3 +52,20 @@ How bad: 3 = a buyer walks away, 2 = he notices, 1 = small. All seen with preten
 | 39 | all | very slow line (1.6 Mbit/s): 24 s to the button and up to 40 s more; the button said "Opening the camera" all the time | 2 | the button now tells the truth ("Slow internet. Nova is coming..."); the waiting itself is not shorter |
 | 40 | all pages of the site | a black "Edit with Lovable" badge lies in the corner (put there by the host: free plan) | 2 | not mine to change: the owner decides (paid plan) |
 | 41 | all | the start screen asks "Record this game so we can fix it?" and shows a Log button | 2 | kept: the owner tests with it. To be switched off before outside customers |
+
+## Third look: a second independent helper agent, films and talk logs of the evening state
+| # | Where | What it saw | How bad | State |
+|---|---|---|---|---|
+| 42 | Freeze | "Just like me!" and gold to a player who stood as a star in the strong and the low freeze | 3 | fixed: the shape test is stricter; still but another shape = "So still! Now copy my shape, too."; "JUST LIKE ME!" only for the right shape |
+| 43 | Wave film | another line in her voice than on the screen | - | not in the game: my film tool took a file of the same name from another folder. Tool fixed |
+| 44 | Wave | "You got all three!" while the sign showed one of three | 2 | fixed: only after three |
+| 45 | Wave | no sound at all for up to 6 s, ten times in the lesson | 2 | fixed: a soft bed of our own music; no silence over 1.5 s before the end |
+| 46 | Wave | the catch game: three nearly equal rounds of 19 s | 2 | fixed: twice there and back is the game (186 -> 165 s) |
+| 47 | Wave | ALMOST! still on the sign when the lift counted | 2 | fixed |
+| 48 | Wave | "I saw that go up!" for a wave | 1 | fixed |
+| 49 | Energy | she stood nearly still while he filled the light | 2 | fixed: she dances with him, the bigger he moves the bigger she does |
+| 50 | Energy | the light washed his face out | 2 | fixed: about half as bright on his picture |
+| 51 | Freeze, live voice | she went on while he was talking | 2 | fixed: the next sentence waits for him and for her answer |
+| 52 | all | at the end no buttons in the film | - | film tool only; the page shows Play again and All games |
+| 53 | Up Groove | "PICK TWO" list over his body | 1 | open |
+| 54 | Wave | the green friend is cut at the lower edge in the close picture | 1 | open |

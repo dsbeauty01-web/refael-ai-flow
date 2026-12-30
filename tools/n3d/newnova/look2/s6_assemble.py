@@ -4,7 +4,7 @@ import pickle; from layout import *; from sdf import mx
 D=pickle.load(open(W+'/build/model_uv.pkl','rb')); P=D['parts']; TEX=W+'/build/tex/'; FULL='--full' in sys.argv
 bpy.ops.wm.read_factory_settings(use_empty=True); s=bpy.context.scene
 # how much each part is lightened (1 = as it is)
-RATIO=dict(scarf=.86,jacket=.78,pony=.60,locks=.48,cap=.36,braid=.66,strands=.8,armL=.60,armR=.60,laces=.40,sole=.5,upper=.62,head=.80,top=.5,teethT=.40,teethB=.28,gumsT=.18,gumsB=.15,bracelet=.55,string=.6,metal=.7,scrunchie=.75,waist=.75,hem=.7,collar=.8,scuff=.8,cuff=.8,zip=.8,eyeL=.45,eyeR=.45)
+RATIO=dict(scarf=.80,jacket=.72,pony=.58,locks=.42,cap=.25,braid=.78,strands=.7,armL=.55,armR=.55,laces=.36,sole=.4,upper=.62,head=.80,top=.5,teethT=.70,teethB=.28,gumsT=.18,gumsB=.15,bracelet=.55,string=.6,metal=.7,scrunchie=.75,waist=.75,hem=.7,collar=.8,scuff=.8,cuff=.8,zip=.8,eyeL=.6,eyeR=.6)
 def ratio(n): return RATIO.get(n) or RATIO.get(n[:-1],1.)
 # ---------- materials
 def image(n,nc): i=bpy.data.images.load(TEX+n+'.png'); i.colorspace_settings.name='Non-Color' if nc else 'sRGB'; return i
@@ -18,7 +18,7 @@ def material(k):
     else: L(c.outputs[0],b.inputs['Base Color'])
     if k in('A','B'): m.use_backface_culling=False; b.inputs['Specular IOR Level'].default_value=.28
     m.use_backface_culling=k in('skin','hand','eye','hair')
-    if k in('skin','hand'): b.inputs['Subsurface Weight'].default_value=.18; b.inputs['Subsurface Radius'].default_value=(1,.35,.2); b.inputs['Subsurface Scale'].default_value=.008; b.inputs['Specular IOR Level'].default_value=.42
+    if k in('skin','hand'): b.inputs['Subsurface Weight'].default_value=.26; b.inputs['Subsurface Radius'].default_value=(1,.35,.2); b.inputs['Subsurface Scale'].default_value=.008; b.inputs['Specular IOR Level'].default_value=.42
     if k=='eye': b.inputs['Coat Weight'].default_value=1; b.inputs['Coat Roughness'].default_value=.03
     if k=='hair': b.inputs['Specular IOR Level'].default_value=.38
     MATS[k]=m; return m

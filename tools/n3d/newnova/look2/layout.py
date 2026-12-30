@@ -7,6 +7,21 @@ def head_xf(c):
     c[:,2]=TOP-(1.41-c[:,2])*HS*ZS; c[:,0]*=HS; c[:,1]=c[:,1]*HS+.004
     # a little older: slimmer cheeks and jaw
     zz=c[:,2]; k=np.exp(-((zz-1.425)/.04)**2)*np.clip((-.02-c[:,1])/.06,0,1); c[:,0]*=1-.045*k
+    return face_warp(c)
+def face_warp(c):
+    """small sculpting of the face, the same for the resting face and for every expression"""
+    x,y,z=c[:,0].copy(),c[:,1].copy(),c[:,2].copy(); a=np.abs(x); s=np.sign(x); fr=np.clip((-.025-y)/.05,0,1); G=lambda u,m,w:np.exp(-((u-m)/w)**2)
+    # shorter, rounder chin
+    t=np.clip((1.411-z)/.05,0,1.3); c[:,2]+=fr*.0085*t**1.15; c[:,0]*=1+.05*fr*np.clip((1.405-z)/.03,0,1)*np.clip((.05-a)/.05,0,1)
+    # round cheeks under the eyes
+    k=fr*G(a,.062,.026)*G(z,1.436,.020); c[:,0]+=s*.0032*k; c[:,1]-=.0036*k
+    # eyes a touch smaller, more human
+    for sx in(-1,1):
+        w=np.exp(-(((x-sx*.050)/.036)**4+((z-1.488)/.034)**4))*np.clip((-.02-y)/.03,0,1); c[:,0]+=(sx*.050-x)*.055*w; c[:,2]+=(1.487-z)*.055*w
+    # fuller lips, soft groove above them, finer nose bridge
+    lip=G(z,1.4139,.0062)*np.clip((.026-a)/.012,0,1)*np.clip((-.09-y)/.01,0,1); c[:,1]-=.0019*lip
+    c[:,1]+=.0007*G(a,0,.0032)*G(z,1.4265,.005)*np.clip((-.09-y)/.01,0,1)
+    c[:,0]*=1-.10*G(a,.0,.018)*G(z,1.462,.014)*np.clip((-.09-y)/.01,0,1)
     return c
 J={ 'Hips':V(0,.004,.90),'Spine':V(0,.006,.985),'Spine1':V(0,.010,1.075),'Spine2':V(0,.014,1.165),'Neck':V(0,.016,1.300),'Head':V(0,.004,1.412),'HeadTop_End':V(0,.0,1.66),
  'LeftShoulder':V(.025,.012,1.264),'LeftArm':V(.126,.014,1.240),

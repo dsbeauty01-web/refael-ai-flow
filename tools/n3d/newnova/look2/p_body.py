@@ -14,14 +14,24 @@ def shapes(n,used,extra=(0,0,0)):
         if np.abs(e).max()>2e-5: out[k]=e
     return b,out
 used,f,uv,mt=dropf('head',lambda i,q:(lambda c:not((c[2]<1.366 and c[1]>-.042) or (D['head']['mat'][i]==1 and ((c[2]<1.41 and c[1]>-.02) or c[2]<1.385))))(head_xf(neutral[list(q)]).mean(0))); v,sh=shapes('head',used)
+# a rounder smile: the upper lip hangs in a soft bow, the lower lip makes a U
+def bow(v,sh,head=True):
+    e=sh['smileOpen']; p=v+e; a=np.abs(v[:,0]); fr=(v[:,1]<-.080); dz=v[:,2]-1.4139; w=np.exp(-(a/.030)**6)*fr
+    up=w*np.exp(-(np.maximum(dz,0)/.0085)**2)*(dz>-.0002); lo=w*np.exp(-(np.minimum(dz,0)/.012)**2)*(dz<=-.0002)
+    e[:,2]-=up*.0030*(1-np.clip(a/.021,0,1.2)**2); e[:,2]+=lo*(.0050*np.clip(a/.021,0,1.1)**2.2-.0012*(1-np.clip(a/.021,0,1)**2)); e[:,1]-=.0008*(up+lo)
+bow(v,sh)
 hw=wcloth(v,'head'); t=ss(1.385,1.425,v[:,2]+.35*np.clip(-.02-v[:,1],0,.06)); hw={'Neck':1-t,'Head':t}
 add('head',v,f,uv,'skin',hw,sh=sh,fm=mt)
-for n,m in(('lashes','dark'),('brows','brow')):
+for n,m in(('lashes','dark'),):
     used,f,uv,mt=dropf(n,lambda i,q:True); v,sh=shapes(n,used); add(n,v,f,np.tile([.5,.5],(sum(map(len,f)),1)),m,one(len(v),'Head'),sh=sh)
+EYEC={s_:head_xf(D[n_]['shapes']['neutral']).mean(0)+[0,.012,0] for n_,s_ in(('eyeL','Left'),('eyeR','Right'))}
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'p_facehair.py')).read())
 for n in('teethT','teethB'):                  # the gums poked through the cheeks and are never seen: left out
    
     vn=D[n]['shapes']['neutral']; used,f,uv,mt=dropf(n,lambda i,q:np.mean(vn[list(q),1])<-.045); v,sh=shapes(n,used,TOOTH[n]); wd_=1.13 if n[-1]=='T' else .97; v[:,0]*=wd_
     for k_ in sh: sh[k_][:,0]*=wd_
+    if n=='teethB' and 'smileOpen' in sh: sh['smileOpen'][:,2]-=.0042
+    if n=='teethT' and 'smileOpen' in sh: sh['smileOpen'][:,2]-=.0012
     add(n,v,f,np.tile([.5,.5],(sum(map(len,f)),1)),'teeth' if n[0]=='t' else 'gum',one(len(v),'Head'),sh=sh)
 EYE={}
 for n,s in(('eyeL','Left'),('eyeR','Right')):

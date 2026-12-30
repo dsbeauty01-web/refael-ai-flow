@@ -76,6 +76,15 @@ for sg in(-1,1):
     p=onhead(sg*66,6,.004)
     P=curl(p,.200,.0125,1.75,sg); P[:2]=[onhead(sg*62,18,.003),onhead(sg*65,10,.005)]; lock(gf(P,1,axis=0,mode='nearest'),.0062,.6,6,26,taper=(.5,0))
     P=curl(onhead(sg*72,4,.004)+[sg*.002,.004,0],.135,.010,1.35,sg,20); lock(P,.0036,.6,5,20,taper=(.5,0))
+# fine baby hairs along the hairline and a few that got loose
+for i in range(26):
+    sg=-1 if i%2 else 1; az=rng.uniform(4,64)*sg; el=43-abs(az)*.52+rng.normal()*2.; P=[onhead(az,el+3,.002)]; dr=sg*rng.uniform(3,9); dn_=rng.uniform(3,7)
+    for k in(1,2,3): P.append(onhead(az+dr*k*.8,el-dn_*k*.75+.5*k*k*.5,.004+.0025*k))
+    lock(catmull(P,8),rng.uniform(.0009,.0014),.8,3,8,taper=(.8,0))
+for i in range(0):
+    az=rng.uniform(-75,75); P=[onhead(az,62+rng.normal()*8,.003)]; o_=unit(P[0]-CEN); t2=unit(np.cross(o_,rng.normal(size=3))); 
+    for k in(1,2,3,4): P.append(P[0]+t2*.011*k+o_*(.004*k-.0007*k*k))
+    lock(catmull(P,9),.0006,.8,3,9,taper=(.8,0))
 flush('strands',headw)
 # scrunchie: gathered cloth ring
 sc=PB+PA*.012; f1=unit(np.cross(PA,[1,0,0])); f2=np.cross(PA,f1); nu,nv=44,9; rows=[]
@@ -112,7 +121,7 @@ for i in range(nl):
 for t0_,a_,out_,dn_,sz_,sg_ in((.44,.2,.060,.075,.030,1),(.58,.6,.078,.050,.026,1),(.70,-.3,.062,.075,.032,1),(.66,3.0,-.030,.105,.026,-1),(.80,.9,.055,.050,.024,1)):
     t=np.linspace(t0_-.30,t0_,9); P,o=along(t,a_,.95,1.5); e=P[-1]; d_=unit(P[-1]-P[-2]); T_=[e+d_*.02+[out_*.25,0,-dn_*.2],e+[out_*.55,-.006,-dn_*.75],e+[out_*.85,-.008,-dn_*.95],e+[out_,-.008,-dn_*.80]]; P=catmull(np.vstack([P,T_]),24); n0=len(P); P=curlend(P,sz_*.8,4.0,np.array([0,-1. if sg_>0 else 1.,0]),12); N_=np.vstack([np.repeat(o[-1:],len(P),0)]); lock(P,.0135,.62,8,len(P),N=N_,prof=lambda t:np.interp(t,[0,.12,.4,.7,1],[.2,.7,1.,.62,.03]),us=1.1)
 # thinner locks on top for the broken-up film look, and flyaways
-for i in range(13):
+for i in range(9):
     a=rng.uniform(0,2*np.pi); s=rng.uniform(.03,.25); end=rng.uniform(.62,1.0); t=np.linspace(s,end,20); P,o=along(t,a,1.02+.08*rng.random(),1.5); P=P+o*(.018*np.sin(t*2*np.pi*2.6+a*.8+.4))[:,None]*ss(.1,.4,t)[:,None]; n0=len(P)
     P=curlend(P,rng.uniform(.012,.026),rng.uniform(2.,4.6),np.array([0,-1 if i%3 else 1,0])+rng.normal(size=3)*.3,7); lock(P,rng.uniform(.0055,.0095),.6,6,len(P),N=np.vstack([o,np.repeat(o[-1:],len(P)-n0,0)]),prof=lambda t:np.interp(t,[0,.12,.5,.8,1],[.15,.8,1.,.6,.03]))
 def pw(v):

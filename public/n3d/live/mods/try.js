@@ -14,7 +14,7 @@ import { makeTryJudge } from '../try-judge.js';
 const DEF = {
   clear: 1.35, clearBody: 1.8,      /* arm; knees, hips, chest, shoulders, head: a try gets words only when it was this many times his own noise line: a light may flicker, a word must be true */
   gap: 7,          /* s between two of her words of this file; with music `gapMusic` */
-  gapMusic: 11, perRound: 2, perGame: 10,
+  gapMusic: 16, perRound: 2, perGame: 10,
   apart: 2.2,      /* s after any line of the game before a word of this file */
   wait: 1.5,       /* s a word may wait for a free moment, then it is dropped: an old word is no answer */
   first: .75,      /* s after the first try: when the game has counted it by then, its own words are enough */
@@ -44,7 +44,7 @@ export async function make(API) {
 
   /* ---- counting: this round, this game ---- */
   const round = id => ({ id, tries: 0, clean: 0, sizes: [], said: new Set(), words: 0, stillN: 0, otherN: 0, row: 0, miss: 0, part: '', t: c() }), newGame = () => { S.G = { tries: 0, clean: 0, words: 0, told: {}, best: {}, first: {}, askedPart: false, grew: false, parts: new Set(), t: c() }; S.R = round(''); }; newGame();
-  let want = null, stillFrom = 0, otherFrom = 0, away = 0, cameBack = 0, pend = null, tickN = 0, tickT = -9, noteT = -9, FX = [], gaze = 0, gy = 0, nod = 0, smile = 0, lean = 0, lastPts = null, lastFeed = -9, wasTurn = false;
+  let want = null, otherS = 0, stillFrom = 0, otherFrom = 0, away = 0, cameBack = 0, pend = null, tickN = 0, tickT = -9, noteT = -9, FX = [], gaze = 0, gy = 0, nod = 0, smile = 0, lean = 0, lastPts = null, lastFeed = -9, wasTurn = false;
   const G_ = () => API.game && API.game.st ? API.game.st : null;
 
   /* ---- what is asked right now? { id, part, side, mine: his turn, quiet: judged for the light only } ---- */
@@ -103,7 +103,7 @@ export async function make(API) {
   const pick = (k, part) => { const L = SAY[k === 'part' ? part.split('+')[0] : k === 'tiny' && (S.G.told.t_tiny || pend && pend.late) && LOW.test(part) ? 'show' : k] || [], g0 = S.G, w = S.R; return L.filter(n => LN[n] && !w.said.has(n) && (g0.told[n] || 0) < (part === 'body' || k === 'tiny' ? 1 : 2)).sort((a, b) => (g0.told[a] || 0) - (g0.told[b] || 0))[0] || ''; };
   const room = a => { const F = window.FZ; if (a && a.cue || API.frozen) return false; if (F && F.on && (F.cutB - API.beat()) / 2 < 3.2) return false; return true; };
   function words() { const a = S.ask, t = c(); if (!pend || t < pend.t) return; const w = S.R, g0 = S.G, k = pend.k; if (t - pend.t > O.wait + (k === 'part' ? O.first : 0) + (k === 'stop' ? 2 : 0)) { pend = null; return; }
-    if (k === 'part' && t - pend.t < O.first) return; if (k === 'part' && w.clean > (pend.n || 0)) { pend = null; return; } if (/^(part|back|close|best)$/.test(k) && !w.clear && !(J.cur && strong(J.cur)) && !ends.some(e => strong(e.d))) return;   /* counted meanwhile: the game has its own word for it */
+    if (k === 'part' && !w.id) { pend = null; return; }   /* the hello has its own word for his first lift ("That's the up!") */ if (k === 'part' && t - pend.t < O.first) return; if (k === 'part' && w.clean > (pend.n || 0)) { pend = null; return; } if (/^(part|back|close|best)$/.test(k) && !w.clear && !(J.cur && strong(J.cur)) && !ends.some(e => strong(e.d))) return;   /* counted meanwhile: the game has its own word for it */
     if (k === 'tiny' && !pend.late && togT > pend.t - 2.4) { if (LOW.test(a && a.part || '')) pend = { k, t: togT + 6.5, late: 1 }; else pend = null; return; } if (k === 'tiny' && pend.late && !S.still) { pend = null; return; }   /* the lesson has just said "Let's do it together!": that is the same help */
     const help = k === 'tiny' || k === 'other' || k === 'walk' || k === 'ask'; if (w.words >= O.perRound && !help || g0.words >= O.perGame || t - lastMine < (a && a.music ? O.gapMusic : O.gap) && k !== 'stop' || t - sayEnd < (help ? .5 : O.apart) && k !== 'stop' || API.talking || k !== 'stop' && !room(a)) return;
     if (J.cur && !(a && a.part === 'body')) return;                                                                      /* not on top of his move */
@@ -114,11 +114,11 @@ export async function make(API) {
   function watch(dt) { const a = S.ask, r = J.now, t = c(), w = S.R; if (!a || !a.mine || a.part === 'hold') { if (!a && !API.held) { stillFrom = otherFrom = 0; S.still = false; } return; }
     S.states[r.name + (r.sure ? '' : '?')] = (S.states[r.name + (r.sure ? '' : '?')] || 0) + dt;
     if (r.state === 1 && r.sure) { away += dt; stillFrom = otherFrom = 0; S.still = false; return; } if (away > 1.5 && r.state > 1) { cameBack = t; } if (r.state > 1) away = 0;
-    if (r.state === 2) { if (!stillFrom) stillFrom = t; if (t - stillFrom > .8) otherFrom = 0; } else if (r.state >= 4 && r.sure) { stillFrom = otherFrom = 0; S.still = false; } else if (r.state === 3) { if (r.sure && !otherFrom) otherFrom = t; if (stillFrom) stillFrom += dt; if (r.sure) stillFrom = 0; } 
+    if (r.state === 2) { if (!stillFrom) stillFrom = t; if (t - stillFrom > .8) otherFrom = 0; } else if (r.state >= 4 && r.sure) { stillFrom = otherFrom = 0; S.still = false; } else if (r.state === 3) { const does = r.sure && (r.why !== 'other part' || J.moving() > .95) /* swaying on the spot (.7 to .9) is not "another move" */; if (does) { if (!otherFrom) { otherFrom = t; otherS = 0; } otherS += dt; } if (stillFrom) stillFrom += dt; if (r.sure) stillFrom = 0; } 
     const q = stillFrom ? t - stillFrom : 0; if (API.talking) { if (stillFrom) stillFrom += dt * .6; return; }        /* while she talks he listens: that is no standing about */
-    if (!S.still && q > O.still && !a.music) { S.still = true; if (!w.stillN++ && c() - lastMine > 4) { pend = { k: 'tiny', t: t + 1.4 }; } fire('log', { k: 'try.still', part: a.part, s: +q.toFixed(1) }); fact(`Camera: the child stands still. The page shows the ${NAME[a.part] || a.part} smaller and slower, together. No praise for a move now; a kind invitation is fine.`); }
+    if (!S.still && q > O.still && !a.music) { S.still = true; if (w.id && !w.stillN++ && c() - lastMine > 4) { /* w.id: not in the hello ("Try one with me"): the lesson goes on by itself after a few seconds there, and her help would sit on it */ pend = { k: 'tiny', t: t + 1.4 }; } fire('log', { k: 'try.still', part: a.part, s: +q.toFixed(1) }); fact(`Camera: the child stands still. The page shows the ${NAME[a.part] || a.part} smaller and slower, together. No praise for a move now; a kind invitation is fine.`); }
     if (S.still && q > O.ask && !S.G.askedPart && !a.music && !pend) { pend = { k: 'ask', t }; }
-    if (otherFrom && t - otherFrom > O.other && w.otherN < 1 && (S.G.told.t_other || 0) + (S.G.told.t_other2 || 0) + (S.G.told.t_come || 0) < 3) { w.otherN++; pend = { k: r.why === 'walks' ? 'walk' : 'other', t }; otherFrom = 0; } }
+    if (otherFrom && w.id && t - otherFrom > O.other && otherS > 1 && w.otherN < 1 && (S.G.told.t_other || 0) + (S.G.told.t_other2 || 0) + (S.G.told.t_come || 0) < 3) { w.otherN++; pend = { k: r.why === 'walks' ? 'walk' : 'other', t }; otherFrom = 0; } }
   /* facts for her live brain: at most one in 5 s, in plain words, only what the camera is sure of */
   function fact(t) { if (!brain() || c() - noteT < 5) return; noteT = c(); note(t); }
   on('tried', l => { const w = S.R; if (w.tries === 1 || w.tries % 3 === 0) fact(`Camera: the child is trying the ${NAME[l.part] || l.part}, ${w.tries} tr${w.tries > 1 ? 'ies' : 'y'} in this part, ${w.clean} counted${l.size < .35 ? ', small moves' : ''}. You may say what moved. Do not say it was perfect.`); });

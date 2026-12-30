@@ -4,7 +4,7 @@ import { Friend } from './body.js'; import { Stage, WHO } from './mind.js'; impo
 const $ = i => document.getElementById(i), phone = matchMedia('(pointer:coarse)').matches, note = t => { $('note').textContent = t || ''; $('note').hidden = !t; };
 const r = new T.WebGLRenderer({ canvas: $('c'), antialias: true, powerPreference: 'high-performance' }); r.setPixelRatio(Math.min(devicePixelRatio, phone ? 1.5 : 2)); r.toneMapping = T.NeutralToneMapping; r.shadowMap.enabled = true;
 const s = new T.Scene(), cam = new T.PerspectiveCamera(30, 1, .1, 40); s.environment = lamps(r); s.environmentIntensity = .62;
-studio(s);
+const room = studio(s, r);
 const key = new T.DirectionalLight('#ffe9cf', 2.7); key.position.set(-1.6, 3.2, 2.8); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); Object.assign(key.shadow.camera, { left: -1.3, right: 1.3, top: 1.7, bottom: -.4, near: .5, far: 8 }); key.shadow.normalBias = .015; key.shadow.radius = 5; s.add(key); const rim = new T.DirectionalLight('#dff2ff', 1.8); rim.position.set(1.8, 2.4, -2.6); s.add(rim);
 function size() { const w = innerWidth, h = innerHeight; r.setSize(w, h, false); cam.aspect = w / h; const need = 1.36 / 2, v = Math.max(1.72 / 2, need / cam.aspect); cam.position.set(0, .98, v / Math.tan(15 * Math.PI / 180) + .25); cam.lookAt(0, .60 - (w < h ? .10 : .10), 0); cam.updateProjectionMatrix(); } addEventListener('resize', size); size();
 const F = {}, gl = new GLTFLoader(); gl.setMeshoptDecoder(MeshoptDecoder); let got = 0; const ALL = 5.24e6;
@@ -36,7 +36,7 @@ try {
   const use = window.claude && window.claude.use ? n => window.claude.use(n).catch(() => null) : async () => null; [sample, tts] = await Promise.all([use('sample'), use('tts')]);
   if (tts && tts.onState) tts.onState(({ state }) => { if (state === 'speaking' && speakingNow) F[speakingNow].go(); });
   if (tts) tts.onPosition(({ ms }) => { if (speakingNow) F[speakingNow].heard(ms); });
-  stage = new Stage(io); window.duo = { F, stage, io, r, s, cam, frame, look, key, rim, T };
+  stage = new Stage(io); await room.ready; window.duo = { F, stage, io, r, s, cam, frame, look, key, rim, T };
   if (!sample) { $('go').textContent = 'Not available here'; note('Rio and Bobo need Claude to think. Open this page on claude.ai while signed in.'); }
   else { $('go').textContent = 'Meet them'; $('go').disabled = false; $('go').onclick = () => { $('start').hidden = true; $('dock').hidden = false; stage.open().catch(fail); }; }
 } catch (e) { $('go').textContent = 'Could not load'; fail(e); }

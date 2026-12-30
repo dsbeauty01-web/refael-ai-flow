@@ -14,14 +14,14 @@ export function hairMips(tex, cut = .5) {
 const FUR = (card, u) => m => {
   Object.assign(m.uniforms, u); m.fragmentShader = 'uniform vec3 uRim; uniform float uRimK, uDeep, uShine;\n' + m.fragmentShader
     .replace('#include <color_fragment>', `#include <color_fragment>
-      ${card ? 'float tip = 1. - vMapUv.y; diffuseColor.rgb *= mix(uDeep, 1.08, smoothstep(.02, .85, tip));' : 'float tip = .25; diffuseColor.rgb *= .92;'}`)
+      ${card ? 'float tip = 1. - vMapUv.y; diffuseColor.rgb *= mix(uDeep, 1.08, smoothstep(.02, .85, tip));' : 'float tip = .25; diffuseColor.rgb *= 1.12;'}`)
     .replace('#include <opaque_fragment>', `
       { vec3 V = normalize(vViewPosition); float f = 1. - clamp(dot(normalize(vNormal), V), 0., 1.);
         ${card ? `
         #if NUM_DIR_LIGHTS > 0
         { vec3 L = directionalLights[0].direction, N = normalize(vNormal); float sp = pow(clamp(dot(N, normalize(L + V)), 0., 1.), 7.); outgoingLight += sp * uShine * tip * tip * (.10 + diffuseColor.rgb) * directionalLights[0].color; }
         #endif` : ''}
-        float up = .55 + .45 * normalize(vNormal).y; outgoingLight += uRim * mix(diffuseColor.rgb, vec3(1.), .30) * pow(f, 2.6) * uRimK * mix(.35, 1., tip) * up; }
+        float up = .55 + .45 * normalize(vNormal).y; outgoingLight += uRim * smoothstep(.015, .07, dot(diffuseColor.rgb, vec3(.33))) * mix(diffuseColor.rgb, vec3(1.), .34) * pow(f, 2.2) * uRimK * mix(.35, 1., tip) * up; }
       #include <opaque_fragment>`);
 };
 /* a glass ball: true ball normals (the eye turns by face shapes), one crisp light, one small, soft shade of the upper lid */
@@ -39,7 +39,7 @@ const EYE = (c, R) => m => {
       #include <opaque_fragment>`);
 };
 export function dress(root, r) {
-  const u = { uRim: { value: new T.Color('#e9e4ff') }, uRimK: { value: 1.5 }, uDeep: { value: .62 }, uShine: { value: .16 } };
+  const u = { uRim: { value: new T.Color('#e9e4ff') }, uRimK: { value: 2.3 }, uDeep: { value: .74 }, uShine: { value: .16 } };
   const done = new Set();
   root.traverse(o => {
     if (!o.isMesh) return; const m = o.material; if (/tuft/.test(m.name)) o.castShadow = false; if (done.has(m)) return; done.add(m);
@@ -56,5 +56,11 @@ export function lamps(r) {
   s.background = new T.Color('#b9cfc6').multiplyScalar(.55); box('#fff0dc', 9, -3.2, 2.6, 2.6, 2.4, 2.4); box('#dfeaff', 3.2, 3.8, 1.2, 1.8, 1.6, 3); box('#ffffff', 6, 0, 4, -2.5, 5, 1.2); box('#cfe8dc', .7, 0, -3, 0, 8, 8);
   const g = new T.PMREMGenerator(r), t = g.fromScene(s, .02).texture; g.dispose(); return t;
 }
-/* placeholder studio */
-export function studio(s) { s.background = new T.Color('#b9dcc8'); const f = new T.Mesh(new T.CircleGeometry(5, 64), new T.MeshStandardMaterial({ color: '#b9dcc8', roughness: 1 })); f.rotation.x = -Math.PI / 2; f.receiveShadow = true; s.add(f); }
+/* his dance room: one soft photograph of a room we built ourselves (studio_room.py), a floor that only takes his shadow */
+export function studio(s, r, url = './room.wasm') {
+  s.background = new T.Color('#b9d9c6'); s.add(new T.HemisphereLight('#f4f1ff', '#cfe8d2', .75));
+  const wall = new T.Mesh(new T.PlaneGeometry(8, 4.5), new T.MeshBasicMaterial({ color: '#b9d9c6', toneMapped: false })); wall.position.set(0, 1.25, -2.2); s.add(wall);
+  const ready = fetch(url).then(q => q.blob()).then(b => createImageBitmap(new Blob([b], { type: 'image/webp' }), { imageOrientation: 'flipY' })).then(im => { const t = new T.Texture(im); t.colorSpace = T.SRGBColorSpace; t.flipY = false; t.needsUpdate = true; wall.material.map = t; wall.material.color.set('#fff'); wall.material.needsUpdate = true; }).catch(e => console.error('room picture missing', e));
+  const f = new T.Mesh(new T.PlaneGeometry(6, 4.4), new T.ShadowMaterial({ color: '#4a2c3a', opacity: .42 })); f.rotation.x = -Math.PI / 2; f.receiveShadow = true; s.add(f);
+  return { wall, ready };
+}

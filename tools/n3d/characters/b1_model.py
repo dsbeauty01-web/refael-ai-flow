@@ -129,9 +129,9 @@ for s,sg in(('Left',1),('Right',-1)):
             ps=np.radians(back+(rim-back)*q); rr_=r+.0022*np.exp(-((q-1)/.12)**2); R.append(C+np.stack([X*rr_,-S*np.cos(ps)*rr_,S*np.sin(ps)*rr_+tilt*sg*X*rr_],1))
         e=R[-1]; R.append(C+(e-C)*(EYER-.001)/np.linalg.norm(e-C,axis=1)[:,None]); v,f,u=strip(R); return v,f,u
     for up,nm in((True,'lidU'),(False,'lidD')):
-        back=125 if up else -120; r0=50 if up else -44; v0,f,u=lune(r0,back,EYER+.0040,up); sh={}
+        back=125 if up else -120; r0=56 if up else -53; v0,f,u=lune(r0,back,EYER+.0040,up); sh={}
         for n in NAMES:
-            rim={'eyeBlink'+s:-14.,'eyeWide'+s:62. if up else -50.,'eyeSquint'+s:30. if up else -24.}.get(n); 
+            rim={'eyeBlink'+s:-14.,'eyeWide'+s:66. if up else -58.,'eyeSquint'+s:32. if up else -28.}.get(n); 
             if n=='smileOpen' and not up: rim=-36.
             if rim is None and n=='mouthSmile'+s and not up: rim=-36.
             sh[n]=(lune(rim-(.0 if up else 1.0),back,EYER+(.0068 if n.startswith('eyeBlink') else .0040),up)[0]-v0) if rim is not None else np.zeros_like(v0)
@@ -141,7 +141,10 @@ for s,sg in(('Left',1),('Right',-1)):
     P=np.array([V(sg*.052,0,1.128),V(sg*.075,0,1.143),V(sg*.100,0,1.142),V(sg*.122,0,1.128)]); D=unit(P*V(1,0,1)+V(0,-.155,0)-HC); P=surf(D)+D*.004; v,f,u=tube(catmull(P,9),np.array([.002,.0065,.0085,.0095,.0092,.0082,.0066,.0045,.0014]),np.array([.002,.004,.005,.005,.005,.005,.004,.003,.001]),7,N=np.tile([0,0,1.],(9,1))); sh={n:np.zeros_like(v) for n in NAMES}; t=np.clip((np.abs(v[:,0])-.052)/.07,0,1)
     sh['browInnerUp'][:,2]=.016*(1-t); sh['browOuterUp'+s][:,2]=.006+.014*t; sh['browDown'+s][:,2]=-.014*(1-.5*t); sh['browDown'+s][:,0]=-sg*.004
     add('brow'+s[0],v,f,u,'brow',one(len(v),'Head'),sh=sh)
-v,f,u=boxy(surf(unit(V(0,-.19,.996-HC[2]))[None])[0]+V(0,-.004,0),V(.0235,.0150,.0150),.80,18,11); z=(v[:,2]-v[:,2].mean())/.015; v[:,0]*=1+.22*z; add('nose',v,f,u,'nose',one(len(v),'Head'))
+v,f,u=boxy(surf(unit(V(0,-.19,.996-HC[2]))[None])[0]+V(0,-.004,0),V(.0235,.0150,.0150),.80,18,11); z=(v[:,2]-v[:,2].mean())/.015; v[:,0]*=1+.22*z; add('nose',v,f,u,'nose',one(len(v),'Head')); nc=v.mean(0); L=[]
+for sg in(1,-1):
+    a_,b_,c_=boxy(nc+V(sg*.0088,-.0125,-.0050),V(.0046,.0040,.0032),1.,10,5); a_[:,2]+=sg*(a_[:,0]-nc[0]-sg*.0088)*.5; L.append((a_,b_,c_))
+v,f,u=join(L); add('nostril',v,f,u,'nostril',one(len(v),'Head'))
 # ================= ears: long soft bags on three bones each
 EC=catmull(EAR,24)
 for s,sg in(('Left',1),('Right',-1)):
@@ -194,7 +197,7 @@ for sg in(1,-1):
     c=V(sg*.112,-.128,.800); ax=unit(V(sg*.66,-.74,.06)); cups.append(lathe([(.020,-.012),(.046,-.012),(.0545,-.006),(.0560,.004),(.0535,.013),(.0450,.0165),(.0440,.0230),(.0400,.0280),(.0330,.0290),(.0315,.0270)],c,ax)); cush.append(lathe([(.022,-.012),(.044,-.010),(.0545,-.016),(.0585,-.026),(.0560,-.037),(.0460,-.044),(.0300,-.043),(.0200,-.034),(.004,-.032)],c,ax)); disc.append(lathe([(.0320,.0265),(.0300,.0290),(.0160,.0305),(.00001,.0310)],c,ax))
 hw=lambda v:{'Spine2':.75*np.ones(len(v)),'Neck':.25*np.ones(len(v))}
 for n,L,m in(('cups',cups,'yellow'),('cush',cush,'cushion'),('disc',disc,'disc')): v,f,u=join(L); add(n,v,f,u,m,hw(v))
-P=catmull(np.array([V(-.120,-.100,.815),V(-.156,-.050,.850),V(-.130,.075,.872),V(0,.128,.874),V(.130,.075,.872),V(.156,-.050,.850),V(.120,-.100,.815)]),34); v,f,u=tube(P,.0135,.0060,8,N=np.tile([0,0,1.],(34,1)),power=.7); add('hband',v,f,u,'yellow',hw(v))
+P=catmull(np.array([V(-.108,-.095,.812),V(-.128,-.040,.830),V(-.118,.050,.852),V(0,.118,.866),V(.118,.050,.852),V(.128,-.040,.830),V(.108,-.095,.812)]),34); v,f,u=tube(P,.0190,.0068,8,N=np.tile([0,0,1.],(34,1)),power=.7); add('hband',v,f,u,'yellow',hw(v))
 # ================= leg warmers and shoes
 a=np.linspace(0,2*np.pi,40,endpoint=False)
 for s in('Left','Right'):

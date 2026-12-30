@@ -13,7 +13,7 @@ const MD = flag('md'), JS = flag('json'), has = n => { const i = argv.indexOf('-
 const SIZES = QUICK ? ['390x844'] : ['390x844', '1280x720'], T = path.join(__dirname, '..');
 
 /* her lines that say "I saw you do it". A player who did nothing must never hear one (truth gate). */
-const PRAISE = /^(g_kP|g_hP|g_cP|g_j1|g_j2|g_end|v_1P|v_2P|v_3P|v_end|u_k[12]|u_h[12]|u_r[12]|u_s[12]|u_d[12]|u_row|u_mix|u_allP|u_flip|u_bigger|u_jamBeat|u_jamBig|u_jam1|held|r_high|r_low|r_lean|r_fast|a_got|a_end|c_wow|c_yes|w_p[123]|w_fur2?|w_you|w_got|w_fast)$/;
+const PRAISE = /^(g_kP|g_hP|g_cP|g_j1|g_j2|g_end|v_1P|v_2P|v_3P|v_end|u_k[12]|u_h[12]|u_r[12]|u_s[12]|u_d[12]|u_row|u_mix|u_allP|u_flip|u_bigger|u_jamBeat|u_jamBig|u_jam1|held|r_high|r_low|r_lean|r_fast|a_got|a_end|c_wow|c_yes|w_p[123]|w_fur2?|w_you|w_got|w_fast|(l_)?t_(?!other|come|tiny|part)\w+)$/;
 /* layout: things that may not sit on each other. Her face under words or buttons, words on a control, a control on a control. */
 const LAYOUT_OK = [/^say over big$/ /* judged apart, see below */];
 const PLAY = ['t-up', 't-wave', 't-freeze', 't-energy'], OLD = ['nova', 'uppulse', 'wave', 'creature', 'groove2'];

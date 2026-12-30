@@ -121,7 +121,7 @@ export async function make(API) {
   /* ---- the sentence at the end. The scripts call these: yield* API.trying.end() ---- */
   function* tell(k) { const n = (SAY[k] || []).filter(x => LN[x]).sort((a, b) => (S.G.told[a] || 0) - (S.G.told[b] || 0))[0]; if (!n || (S.G.told[n] || 0) > 1) return; const t = c(), b = brain(); while ((API.talking || b && (b.kid || b.line)) && c() - t < 4) yield .04; const d = utter(n, 1); if (!d) return; S.G.told[n] = (S.G.told[n] || 0) + 1; yield d + .18; }
   API.trying = { get still() { return S.still; }, get now() { return J.now; }, S,
-    /* nothing of the asked part was over .75 of his own shake in the last 1.3 s: a game must not say "almost" to him (a child who stood still got the "almost" light 52 times in one Up Groove) */ get idle() { return pl.src === 'cam' && !!S.ask && !J.cur && c() - (S.liveT ?? -9) > 1.3; },
+    /* nothing of the asked part was over .9 of his own noise line in the last 1.3 s: a game must not say "almost" to him (a child who stood still got the "almost" light 52 times in one Up Groove) */ get idle() { return pl.src === 'cam' && !!S.ask && !J.cur && (J.now.why === 'walks' || c() - (S.liveT ?? -9) > 1.3); },
     /* he tried a moment ago (a small dance has holes in it) */ get recent() { const l = J.tries[J.tries.length - 1]; return !!S.ask && (!!J.cur || !!l && c() - l.t - l.dur < 2.2); },
     /* a part that ends without the full count: his trying gets its own sentence */
     *end() { weigh(true); const w = S.R; pend = null; if (pl.src !== 'cam' || !w.clear) return; yield* tell(w.grew ? 'endGrew' : w.clear + w.clean > 2 ? 'endMany' : 'endOnce'); },
@@ -143,7 +143,7 @@ export async function make(API) {
 
   return { name: 'try',
     before(dt) { const a = asked(), t = c(); if (a) { const same = S.ask && S.ask.id === a.id && S.ask.part === a.part; if (!same) { if (S.ask && S.ask.part === 'hold') S.holdTried = false; J.ask({ id: a.id, part: a.part, side: a.side, period: a.period || 0 }); stillFrom = otherFrom = 0; S.still = false; tickN = a.mine ? 0 : tickN; if (a.mine) S.R.toldPart = false; } S.ask = same ? Object.assign(S.ask, a) : a; } else if (S.ask) { J.stop(); S.ask = null; S.still = false; }
-      if (pl.src === 'cam' && API.started && (pl.pts !== lastPts || !pl.pts && t - lastFeed > .07)) { lastPts = pl.pts; lastFeed = t; const v = API.vid, t0 = performance.now(); J.feed(pl.pts, v && v.videoHeight ? v.videoWidth / v.videoHeight : 4 / 3, t); if (J.now.k > .75 || J.now.state >= 4) S.liveT = t; S.ms = (S.ms || 0) * .95 + (performance.now() - t0) * .05; if (S.ask && S.ask.part === 'hold' && J.now.state >= 4 && J.now.sure) S.holdTried = true; }
+      if (pl.src === 'cam' && API.started && (pl.pts !== lastPts || !pl.pts && t - lastFeed > .07)) { lastPts = pl.pts; lastFeed = t; const v = API.vid, t0 = performance.now(); J.feed(pl.pts, v && v.videoHeight ? v.videoWidth / v.videoHeight : 4 / 3, t); if (J.now.k > .9 || J.now.state >= 4) S.liveT = t; S.ms = (S.ms || 0) * .95 + (performance.now() - t0) * .05; if (S.ask && S.ask.part === 'hold' && J.now.state >= 4 && J.now.sure) S.holdTried = true; }
       if (API.started) { weigh(); watch(dt); words(); logTry(); } },
     after(dt) { if (!API.started) return; draw(dt); face(dt); } };
 }

@@ -18,8 +18,10 @@ seam(s,r[:,2]-HEM,r[:,0]*1.25+r[:,1],body*1.,(.0055,)); seam(s,sl-.3107,dp*ang,a
 seam(s,(ang+1.75)*dp,sl,arm*1.,(.0042,-.0042)); seam(s,(ang-1.75)*dp,sl,arm*(sl>.03)*1.,(),depth=.0009)
 seam(s,(ang-np.pi)*dp*(ang>0)+(ang+np.pi)*dp*(ang<=0),sl,((sl<.03)&(r[:,2]>1.2)&(dp<.09))*1.,(.0045,))
 # slanted welt pocket
-wt_=np.arctan2(a,-(r[:,1]-.006))*.135; pd,pt=seg(np.stack([wt_,r[:,2]],1),(.106,1.072),(.140,1.132)); pk=f_*(pd<.02); rim=np.abs(pd-.0062); s.hgt+=.0014*(1-ss(.0070,.0090,pd))*f_; s.hgt-=.0016*np.exp(-(pd/.0012)**2)*f_; s.col=s.col*(1-.55*np.exp(-(pd/.0011)**2)*f_)[:,None]
-st=dashes(pd-.0072,pt+(r[:,2]*0))*pk; s.col=mix(s.col,rgb(226,214,238),st); s.hgt+=.0004*st
+ps=s.p; wt_=np.arctan2(np.abs(ps[:,0]),-(ps[:,1]-.006))*.135; pd,pt=seg(np.stack([wt_,ps[:,2]],1),(.112,1.076),(.140,1.130)); pk=f_*(pd<.02); rim=np.abs(pd-.0062); s.hgt+=.0014*(1-ss(.0070,.0090,pd))*f_; s.hgt-=.0010*np.exp(-(pd/.0012)**2)*f_; s.col=s.col*(1-.35*np.exp(-(pd/.0011)**2)*f_)[:,None]
+st=0*pk; # the stitched outline looked like scribble on the folds: left out
+if 0:
+    s.col=mix(s.col,rgb(226,214,238),st); s.hgt+=.0004*st
 # star patch, her left shoulder
 x_,y_=(ang+2.02)*dp,-(sl-.090); c_,s_=np.cos(.25),np.sin(.25); x_,y_=x_*c_-y_*s_,x_*s_+y_*c_; on=(r[:,0]>0)&arm&(sl<.16)&(np.abs(ang+2.02)<1.1); sd=np.where(on,stard(x_,y_,.0335),1.)
 edge=1-ss(-.0004,.0004,sd-.0042); fill=1-ss(-.0004,.0004,sd+.0004); s.col=mix(s.col,rgb(248,240,228),edge); facet=np.sign(np.sin((np.arctan2(x_,y_))*5))*.07; s.col=mix(s.col,rgb(244,186,58)*(1+facet[:,None]+.12*fbm(np.c_[x_,y_,x_*0],700,2,3)[:,None]),fill)

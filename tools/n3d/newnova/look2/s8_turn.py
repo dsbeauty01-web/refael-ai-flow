@@ -11,4 +11,4 @@ for f in range(lo,hi):
     P+=[(f'RightHand{g}{j}',Y,w*10*math.sin(q-2.4)) for g in('Index','Middle','Ring','Pinky') for j in(1,2)]
     P+=[(f'Pony{i}',Y,(2.0+w*1.5)*math.sin(2*math.pi*t/2-.6*i)) for i in(1,2,3,4)]
     pose(A,P); A.rotation_euler[2]=2*math.pi*sm(1.0,7.0,t)*0+2*math.pi*(t/8 if t<8 else 1)
-    b=max(math.exp(-((t-c)/.07)**2) for c in(1.9,5.9,7.2)); face(dict(smileOpen=.55+.35*w,browOuterUpLeft=.25+.2*w,browOuterUpRight=.25+.2*w,mouthSmileLeft=.15,mouthSmileRight=.15,eyeBlinkLeft=b,eyeBlinkRight=b)); render(fn,640,960,14,V_)
+    b=max(math.exp(-((t-c)/.07)**2) for c in(1.9,5.9,7.2)); face(dict(smileOpen=.55+.35*w,browOuterUpLeft=.25+.2*w,browOuterUpRight=.25+.2*w,mouthSmileLeft=.15,mouthSmileRight=.15,eyeBlinkLeft=b,eyeBlinkRight=b)); render(fn,560,840,10,V_)

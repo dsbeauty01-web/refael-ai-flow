@@ -95,7 +95,7 @@ Rr=np.interp(tC,[0,.06,.16,.3,.5,.7,.85,1],[.018,.024,.050,.064,.066,.062,.052,.
 def along(t,a,rho,tw): # point inside the tail
     c=np.stack([np.interp(t,tC,Cc[:,i]) for i in range(3)],1); N_=np.stack([np.interp(t,tC,Nn[:,i]) for i in range(3)],1); B_=np.stack([np.interp(t,tC,Bb[:,i]) for i in range(3)],1); r=np.interp(t,tC,Rr)*rho; an=a+tw*t; o=np.cos(an)[:,None]*N_+np.sin(an)[:,None]*B_; return c+o*r[:,None],o
 # inner body so nothing shines through
-t=np.linspace(0,.93,22); c,o=along(t,0,0,0); LOCK.append(tube(c,np.interp(t,tC,Rr)*.74*(1-ss(.75,.95,t)*.9),np.interp(t,tC,Rr)*.74*(1-ss(.75,.95,t)*.9),10,N=np.stack([np.interp(t,tC,Nn[:,i]) for i in range(3)],1),vs=3.2,us=3))
+t=np.linspace(0,.93,22); c,o=along(t,0,0,0); LOCK.append(tube(c,np.interp(t,tC,Rr)*.88*(1-ss(.72,.95,t)*.9),np.interp(t,tC,Rr)*.88*(1-ss(.72,.95,t)*.9),10,N=np.stack([np.interp(t,tC,Nn[:,i]) for i in range(3)],1),vs=3.2,us=3))
 def curlend(P,sz,turn,axis,n=12):
     """adds a small hook at the end of a lock"""
     d=unit(P[-1]-P[-3]); s=unit(np.cross(axis,d)); a=np.linspace(0,turn,n+1)[1:]; r=sz*(1-.45*a/turn); return np.vstack([P,P[-1]+d*(np.sin(a)*r)[:,None]+s*((1-np.cos(a))*r)[:,None]])

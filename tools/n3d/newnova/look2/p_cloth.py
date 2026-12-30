@@ -141,7 +141,7 @@ cn_={}
 for q in f:
     for i in range(len(q)): e_=(min(q[i],q[(i+1)%len(q)]),max(q[i],q[(i+1)%len(q)])); cn_[e_]=cn_.get(e_,0)+1
 be=np.array([e_ for e_,k in cn_.items() if k==1])
-for it in range(14):                     # clean hem of the scarf
+for it in range(36):                     # clean hem of the scarf
     s0=np.zeros_like(v); c0=np.zeros(len(v)); np.add.at(s0,be[:,0],v[be[:,1]]); np.add.at(s0,be[:,1],v[be[:,0]]); np.add.at(c0,be[:,0],1); np.add.at(c0,be[:,1],1); b_=c0>0; v[b_]=.5*v[b_]+.5*s0[b_]/c0[b_][:,None]
     if it%3==0:
         s0=np.zeros_like(v); c0=np.zeros(len(v)); np.add.at(s0,e[:,0],v[e[:,1]]); np.add.at(s0,e[:,1],v[e[:,0]]); np.add.at(c0,e[:,0],1); np.add.at(c0,e[:,1],1); nb_=np.zeros(len(v),bool); nb_[e[b_[e[:,0]],1]]=1; nb_[e[b_[e[:,1]],0]]=1; nb_&=~b_; v[nb_]=.5*v[nb_]+.5*s0[nb_]/c0[nb_][:,None]

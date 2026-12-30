@@ -4,7 +4,7 @@ import pickle; from layout import *; from sdf import mx
 D=pickle.load(open(W+'/build/model_uv.pkl','rb')); P=D['parts']; TEX=W+'/build/tex/'; FULL='--full' in sys.argv
 bpy.ops.wm.read_factory_settings(use_empty=True); s=bpy.context.scene
 # how much each part is lightened (1 = as it is)
-RATIO=dict(scarf=.62,jacket=.78,pony=.60,locks=.48,cap=.36,braid=.66,strands=.8,armL=.60,armR=.60,laces=.40,sole=.5,upper=.62,head=.80,top=.5,teethT=.40,teethB=.28,gumsT=.18,gumsB=.15,bracelet=.55,string=.6,metal=.7,scrunchie=.75,waist=.75,hem=.7,collar=.8,scuff=.8,cuff=.8,zip=.8,eyeL=.45,eyeR=.45)
+RATIO=dict(scarf=.86,jacket=.78,pony=.60,locks=.48,cap=.36,braid=.66,strands=.8,armL=.60,armR=.60,laces=.40,sole=.5,upper=.62,head=.80,top=.5,teethT=.40,teethB=.28,gumsT=.18,gumsB=.15,bracelet=.55,string=.6,metal=.7,scrunchie=.75,waist=.75,hem=.7,collar=.8,scuff=.8,cuff=.8,zip=.8,eyeL=.45,eyeR=.45)
 def ratio(n): return RATIO.get(n) or RATIO.get(n[:-1],1.)
 # ---------- materials
 def image(n,nc): i=bpy.data.images.load(TEX+n+'.png'); i.colorspace_settings.name='Non-Color' if nc else 'sRGB'; return i

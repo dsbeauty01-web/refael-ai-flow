@@ -14,7 +14,7 @@ export function hairMips(tex, cut = .5) {
 const FUR = (card, u) => m => {
   Object.assign(m.uniforms, u); m.fragmentShader = 'uniform vec3 uRim; uniform float uRimK, uDeep, uShine;\n' + m.fragmentShader
     .replace('#include <color_fragment>', `#include <color_fragment>
-      ${card ? 'float tip = 1. - vMapUv.y; diffuseColor.rgb *= mix(uDeep, 1.08, smoothstep(.02, .85, tip));' : 'float tip = .25; diffuseColor.rgb *= 1.12;'}`)
+      ${card ? 'float tip = 1. - vMapUv.y; diffuseColor.rgb *= mix(uDeep, 1.08, smoothstep(.02, .85, tip));' : 'float tip = .25; diffuseColor.rgb *= .86;'}`)
     .replace('#include <opaque_fragment>', `
       { vec3 V = normalize(vViewPosition); float f = 1. - clamp(dot(normalize(vNormal), V), 0., 1.);
         ${card ? `
@@ -39,7 +39,7 @@ const EYE = (c, R) => m => {
       #include <opaque_fragment>`);
 };
 export function dress(root, r) {
-  const u = { uRim: { value: new T.Color('#e9e4ff') }, uRimK: { value: 2.3 }, uDeep: { value: .74 }, uShine: { value: .16 } };
+  const u = { uRim: { value: new T.Color('#e9e4ff') }, uRimK: { value: 2.3 }, uDeep: { value: .84 }, uShine: { value: .16 } };
   const done = new Set();
   root.traverse(o => {
     if (!o.isMesh) return; const m = o.material; if (/tuft/.test(m.name)) o.castShadow = false; if (done.has(m)) return; done.add(m);

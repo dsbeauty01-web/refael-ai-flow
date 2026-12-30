@@ -12,7 +12,7 @@ const ASKING = { help: 1, whose: 1, see: 1, ask: 1, talk: 1 };
 export function makeWaveScript(K) {
   const { X, W, st, sg, ck, R, ui, uiR, btn, novaPose, bump, only, WAY, idx, LV, JOINT, LOGW, judge, start, flow, follow, relax, still, metro, countedNow, looks, tick, go, big, gone, here, SHOT1, pickR, deskTurn, DESK, FAIR, dk, pl, P, send, receive, fly, at6, tipN, wa, wb, beatWait, steady, armOut } = K, { snd, burst, $ } = X;
   const O = Object.assign({ stop: 4, idle: 8, try: 20, waveStop: 6, waveIdle: 11, waveTry: 26 }, W.script), S = window.WVS = { said: [], seen: new Set(), t0: 0, waves: 0, tops: [] };
-  const LN = n => X.LINES[n] || {}, mk = n => LN(n).k || {}, live = () => !!(X.voice && X.voice.live), stop = R.stop;
+  const LN = n => X.LINES[n] || {}, tw = n => live() && X.LINES['l_' + n] ? 'l_' + n : n, mk = n => LN(tw(n)).k || {}, live = () => !!(X.voice && X.voice.live), stop = R.stop;
   let begun = -1; X.on('say', d => { if (d && d.by !== 'chat') begun = X.clock; });
 
   /* "Again, or a new game?": his word is the button (spoken or typed) */
@@ -25,17 +25,19 @@ export function makeWaveScript(K) {
   /* two things at once: her line and her move */
   function* both(a, b) { let ta = 0, tb = 0, da = !a, db = !b; while (!da || !db) { const c = X.clock; if (!da && c >= ta) { const r = a.next(); da = !!r.done; ta = c + (r.value || 0); } if (!db && c >= tb) { const r = b.next(); db = !!r.done; tb = c + (r.value || 0); } if (stop()) { if (a && a.return && !da) { /* let `tell` end its own line */ a.next(); } return; } yield .015; } }
   /* the move of a line starts when her voice really starts (live: about a second after the note) */
-  function* withLine(n, move) { const c0 = X.clock; begun = -1; let t0 = -1; const go_ = function* () { while (t0 < 0) { if (live() ? X.voice.talking : begun >= c0) t0 = live() ? X.clock : begun; else if (X.clock - c0 > 4.5) t0 = X.clock; else yield .02; } yield* move(t0, mk(n)); }; yield* both(R.tell(n), go_()); }
+  function* withLine(n, move) { const c0 = X.clock; begun = -1; let t0 = -1; const go_ = function* () { const file = !live() || tw(n) !== n; while (t0 < 0) { if (file ? begun >= c0 : X.voice.talking) t0 = file ? begun : X.clock; else if (X.clock - c0 > (file ? 12 : 4.5)) t0 = X.clock; else yield .02; } yield* move(t0, mk(n)); }; yield* both(R.tell(n), go_()); }
+  /* the recorded voice has one such line: three times in a game at most, never twice in a row */
+  const saw = () => { if ((R.told.r_saw || 0) >= 3 || S.lastSay === 'r_saw') return false; return true; }; X.on('say', d => { if (d && d.n && d.by !== 'chat') S.lastSay = d.n; });
   const quiet = () => { K.anim(null); st.u = -9; };
   /* counted words with the lifts on them. In live talk a note comes about a second late, so there the word stands on the lift in big letters and she is silent: never a second voice */
   function* onWords(n, count, lift, top) { const k = mk(n), at = Array.from({ length: count }, (_, i) => k['w' + (i + 1)] ?? .1 + i * 1.15), pre = Math.max(0, .85 - at[0]); K.anim(null); const c0 = X.clock; let t0 = c0 + pre; const base = t0;
     K.anim(t => { let v = 0; for (const a of at) v = Math.max(v, bell(t - base, a, .42, .10, .42)); return lift(v); }); ck.dj = { t: base + at[0] - .4 * (at[1] - at[0]), D: at[1] - at[0], n: count, i: S.i };
-    while (X.clock < t0 - .008) { if (stop()) return; yield .01; } if (!live()) { R.say(n); S.said.push([+(X.clock).toFixed(3), n, at]); }
-    for (let i = 0; i < count; i++) { while (X.clock < base + at[i]) { if (stop()) return; yield .01; } top(i + 1); if (live()) { showWord(n === 'v_lift' ? 'LIFT!' : 'UP!'); snd('win', .16); } } const e = base + at[count - 1] + .62; while (X.clock < e) { if (stop()) return; yield .02; } K.anim(null); ck.dj = null; }
+    while (X.clock < t0 - .008) { if (stop()) return; yield .01; } const mine = tw(n) !== n && !X.voice.talking; if (!live() || mine) { mine ? X.voice.rec(() => R.say(tw(n)), LN(tw(n)).t) : R.say(n); S.said.push([+(X.clock).toFixed(3), n, at]); }
+    for (let i = 0; i < count; i++) { while (X.clock < base + at[i]) { if (stop()) return; yield .01; } top(i + 1); if (live() && !mine) { showWord(n === 'v_lift' ? 'LIFT!' : 'UP!'); snd('win', .16); } } const e = base + at[count - 1] + .62; while (X.clock < e) { if (stop()) return; yield .02; } K.anim(null); ck.dj = null; }
 
   /* ---------- one part: she names it with its move, shows it, then he does it ---------- */
   function* play(o) {
-    R.part = o.id; R.bright = false; R.skip = R.ready = false; R.restart = ''; R.pend = []; const T0 = X.clock, lk = looks({ side_: o.side }); let opened = 0, phase = '', how = '', c = 0, shows = 0, mineToo = true; ck.pk = ck.nearS = 0;
+    R.part = o.id; R.began = X.clock; R.bright = false; R.skip = R.ready = false; R.restart = ''; R.pend = []; if (live()) X.voice.note(`Stage: ${o.id}. The page's lines in your voice name it, count it and give the turn. If the child says next, again or slower, the page does it at once: say only a tiny "Okay!". Answer questions in one short line.`); const T0 = X.clock, lk = looks({ side_: o.side }); let opened = 0, phase = '', how = '', c = 0, shows = 0, mineToo = true; S.first1 = ''; S.hail = 0; ck.pk = ck.nearS = 0;
     const answer = function* () { const why = R.restart; if (phase) R.was = phase; const  a = R.asking || why; if (a) yield* R.answer(); if (R.restart === why) R.restart = ''; return why; };
     while (!how) {
       yield* lk.ready(); if (R.skip) { how = 'next'; break; } yield* answer(); if (R.skip) { how = 'next'; break; } if (R.restart) continue;
@@ -46,7 +48,7 @@ export function makeWaveScript(K) {
       while (!how && !R.restart) {
         if (lineOn && X.clock >= lt) { const r = lineS.next(); lineOn = !r.done; lt = X.clock + (r.value || 0); }
         if (R.skip) { how = 'next'; break; } const w = yield* lk.watch(); if (w === 'restart') { R.restart = 'again'; break; } if (w) end = X.clock;
-        const n = Math.min(o.n, o.count()); if (n > c) { c = n; end = X.clock; R.sign('you', o.n, c, together ? 'TOGETHER!' : 'YOUR TURN'); if (o.counted) o.counted(c); } if (c >= o.n) { how = 'done'; break; }
+        const n = Math.min(o.n, o.count()); if (n > c) { c = n; end = X.clock; R.sign('you', o.n, c, together ? 'TOGETHER!' : 'YOUR TURN'); if (o.counted) o.counted(c); if (n && !S.first1 && o.n > 1 && n < o.n) { S.first1 = o.id; S.hail = X.clock + .25; } } if (S.hail && X.clock > S.hail) { S.hail = 0; if (c < o.n && !lineOn && R.free()) { const f = S.nf = S.nf === 1 ? 2 : 1; if (R.own('f_' + f)) R.hint('f_' + f); else if (!live() && saw()) R.say('r_saw', 0); } } if (c >= o.n) { how = 'done'; break; }
         if (R.asking && !R.restart) { R.restart = 'talk'; break; }                                    // live voice: he said something: her answer first, then this turn again
         const idle = X.clock - end, busy = o.busy && o.busy(), t = X.clock - t1;
         if (o.enough && c >= o.enough && t > o.enoughT && !busy) { how = 'some'; break; }
@@ -57,14 +59,14 @@ export function makeWaveScript(K) {
       if (R.restart) { const why = R.restart; mineToo = !ASKING[why] || why === 'help'; quiet(); still(); st.task = null; o.redo && o.redo(); if (why === 'talk') { R.restart = ''; yield* R.answer(); } } }
     st.task = null; ck.dj = ck.run = null; ck.need = 0; st.cur = null; quiet(); still(); if (o.close) o.close(); const ok = how === 'done' || how === 'some'; R.skip = R.ready = false; R.restart = ''; R.sign('', 0, 0);
     (window.STEPS = window.STEPS || []).push([o.id, how, +(X.clock - T0).toFixed(1), shows, c]); st.fails = ok ? 0 : st.fails + (how === 'moved' && !ck.nearS ? 1 : 0); if (how === 'moved') { st.failAll = (st.failAll || 0) + 1; X.fire('miss', { part: o.id, why: 'moveon' }); X.fire('streak', { n: 0 }); }
-    if (ok) { X.fire('stepdone', { id: o.id }); if (o.key && (how === 'done' || c >= (o.key === 'wrist' || o.key === 'elbow' ? 2 : 1))) S.seen.add(o.key); if (how === 'done') S.full = (S.full || 0) + 1; X.smile = 1; X.gold = Math.max(X.gold, .5); yield .25; const l = o.after ? o.after(how, c) : how === 'done' ? o.praise : ''; if (l) yield* R.tell(l, { cut: () => R.skip }); }
-    else if (!st.quit) { const l = how === 'next' ? 's_next' : 's_try'; S[l] = (S[l] || 0) + 1; if (S[l] < 4) yield* R.tell(l, { cut: () => false }); } R.skip = false; return ok; }
+    if (ok) { X.fire('stepdone', { id: o.id }); if (o.key && (how === 'done' || c >= (o.key === 'wrist' || o.key === 'elbow' ? 2 : 1))) S.seen.add(o.key); if (how === 'done') S.full = (S.full || 0) + 1; X.smile = 1; X.gold = Math.max(X.gold, .5); yield .3; { const t = X.clock; while (X.talking && X.clock - t < 1.5) yield .03; } let l = o.after ? o.after(how, c) : how === 'done' ? o.praise : ''; if (l && o.key && o.n === 3 && X.clock - T0 > 24) l = '';   /* three lifts in a very long time: arms that only fly about get there too. What she saw, not "that's it" */ if (!l && c) l = live() ? 'f_' + (S.nf = S.nf === 1 ? 2 : 1) : saw() ? 'r_saw' : '';   /* one short true word to what he did, always */ if (l) yield* R.tell(l, { cut: () => R.skip }); yield .45; }
+    else if (!st.quit && how === 'next' && live() && (R.asking && (yield* R.answer()) || X.clock - (R.answered || -9) < 3)) yield .4;   /* he said it and she has answered him: not a second "next one" */ else if (!st.quit) { const l = how === 'next' ? 's_next' : 's_try'; S[l] = (S[l] || 0) + 1; if (S[l] < 4) yield* R.tell(l, { cut: () => false }); yield .4; } R.skip = false; return ok; }
 
   /* ---------- the three joints ---------- */
   const shp = { wrist: v => { st.hu = v; return new Array(8).fill(0); }, elbow: v => { st.bk = v; return new Array(8).fill(0); }, shoulder: null };
   function* joint(o) { const s = o.side === 'other' ? 1 - st.first : st.first, j = o.joint, name = JOINT[j], i = idx(s, j), L = LV[i]; st.side = s; S.i = i; X.smile = .75;
     const lift = shp[name] && !st.desk /* at a desk the arm is bent: there the older small moves stay */ ? shp[name] : (v => { const a = new Array(8).fill(0); a[L] = v; return a; }), tops = [];
-    const open = { *wrist() { yield* R.tell(o.say); },
+    const open = { *wrist() { yield* R.tell(G && !S.meFirst ? ['s_me', o.say] : o.say); S.meFirst = true; },   /* [n20] "Me first, then you." stands where it is needed: before the first part she shows */
       *elbow() { yield* withLine(o.say, function* (t0, k) { const a = (k.bucket ?? 2.1); K.anim(t => lift(bell(t - t0, a, .75, .25, .55))); while (X.clock < t0 + a + .85) yield .02; K.anim(null); }); },
       *shoulder() { yield* withLine(o.say, function* (t0, k) { const a = (k.ear ?? 1.6) + .05; K.anim(t => lift(bell(t - t0, a, .6, .3, .5))); while (X.clock < t0 + a + .85) yield .02; K.anim(null); }); } }[name];
     return yield* play({ id: o.id, key: name, side: s, pi: j, act: i, shot: SHOT1(s), out: s ? [0, 1] : [1, 0], n: 3, you: o.you, praise: o.praise, stop: O.stop, idle: O.idle, try: O.try, ...(j === 2 ? { enough: 1, enoughT: 7.6 } : {}),
@@ -100,6 +102,21 @@ export function makeWaveScript(K) {
       K.anim(t => { const x = t - t0, a = new Array(8).fill(0); st.hu = bell(x, at[0], .38, .08, .36); st.bk = bell(x, at[1], .42, .08, .38); a[LV[3]] = bell(x, at[2], .38, .1, .4); return a; });
       while (X.clock < t0 + at[2] + .6) { const x = X.clock - t0, q = x < (at[0] + at[1]) / 2 ? 0 : x < (at[1] + at[2]) / 2 ? 1 : 2; if (q !== m) { m = q; st.mode = q === 0 ? 'wrist' : q === 1 ? 'bucket' : ''; st.act = x > at[0] - .6 || q ? idx(1, q) : -1; } yield .02; } K.anim(null); st.act = -1; st.mode = ''; st.hu = st.bk = 0; }); relax(); R.skip = false; }
 
+  /* ---------- [n20, 30 Dec 2026] THE START AS A CONVERSATION, the same as Up Groove (page key "start", live/mods/start.js): her name question (or "Hi Rafi!") -> one full slow wave, nobody talks -> two short sentences with the move on
+     the words ("It travels through your arm like water. One part at a time.") -> can she see his arms? if not she says so and WAITS (at a laptop the close play begins by itself) -> which arm -> one try together -> the lesson. */
+  let G = null; const brief = () => !!(window.LIVE && LIVE.brief);
+  function* begin_() { G = X.starter; S.stay = false; P('ask'); R.bright = true; R.sign('', 0, 0); ui.hidden = true; X.shot = 'alive'; st.first = st.side = 1; go(X.mover('wave'), .3); X.smile = 1; const no = () => R.skip, line = function* (n, u) { yield* R.tell(n, { cut: () => no() || !!(u && u()) }); }, T3 = { line, clear() { R.restart = ''; R.skip = R.ready = false; R.asking = null; } };
+    yield* G.hello(T3); T3.clear(); go(novaPose, .5); X.shot = 'both'; P('show'); R.bright = false; R.sign('me', 0, 0, 'WATCH NOVA'); st.outT = [1, 1]; st.coolT = 1; yield .5; yield* bigWave('f+', 4.8); if (R.asking) yield* R.answer(); T3.clear();
+    if (!brief()) { yield .25; yield* withLine('v_water', function* (t0, k) { const a = k.travels ?? .3, b = (k.water ?? 2) + .5, c = k.one ?? 3.3; let m = -1;
+        K.anim(t => { const x = t - t0; if (x < c - .1) { const u = mix(8.6, -1.6, cl((x - a) / (b - a + .6))); st.u = u; return bump(u); } st.u = -9; const v = new Array(8).fill(0), y = x - c - .1; st.hu = bell(y, .15, .3, .06, .3); st.bk = bell(y, .7, .3, .06, .3); v[LV[3]] = bell(y, 1.25, .3, .1, .35); return v; }); st.dir = -1;
+        while (X.clock < t0 + c + 1.8) { const y = X.clock - t0 - c, q = y < 0 ? -1 : y < .5 ? 0 : y < 1.05 ? 1 : 2; if (q !== m) { m = q; st.mode = q === 0 ? 'wrist' : q === 1 ? 'bucket' : ''; st.act = q < 0 ? -1 : idx(1, q); } yield .02; } K.anim(null); st.act = -1; st.mode = ''; st.hu = st.bk = 0; st.u = -9; }); if (R.asking) yield* R.answer(); T3.clear(); }
+    if (K.UP()) yield* K.placeMe(); /* a phone: she asks him to put it down and waits */ yield* deskTurn(null); /* a laptop: he sits close, the small wave begins by itself */ relax(); T3.clear(); yield .3; }
+  /* one try together: she sends a slow wave down the arm he chose, he does it with her. "Yes, that's it!" only when the camera saw one */
+  function* tryOne() { if (brief() || pl.src === 'finger') return; const s = st.first, w = 'r' + s, wc = waveN(w, 4 * K.CT * 1.3, s); R.part = 'try one'; R.began = X.clock; R.skip = R.ready = false; R.restart = ''; R.sign('you', 0, 0, 'TOGETHER!'); P('show'); uiR('you'); X.shot = SHOT1(s); st.outT = s ? [0, 1] : [1, 0]; st.coolT = 1; go(novaPose, .4); const T0 = X.clock;
+    yield* R.tell(live() ? 'v_try' : 'g_try', { cut: () => R.skip }); st.task = { kind: 'row', key: w, side: s }; wc.start(); let n = 0; const t0 = X.clock + .3, D = 3.2; K.anim(t => { const x = Math.max(0, t - t0) % D, u = mix(s ? 8.4 : -1.4, s ? 2.6 : 4.4, cl(x / 2.6)); st.u = u; return t < t0 ? new Array(8).fill(0) : only(bump(u), w); });
+    while (!R.skip && !R.restart && X.clock - t0 < 2 * D + .4 && !n) { n = wc.count(); if (R.asking) { yield* R.answer(); } yield .02; } while (n && (X.clock - t0) % D < 2.7 && !R.skip) yield .02; st.task = null; K.anim(null); st.u = -9; still(); (window.STEPS = window.STEPS || []).push(['try one', n ? 'done' : 'moved', +(X.clock - T0).toFixed(1), 1, n]); R.sign('', 0, 0);
+    if (n) { X.fire('start.seen', {}); snd('win', .45); X.gold = Math.max(X.gold, .5); X.smile = 1; yield .3; if (!R.skip) yield* R.tell(live() ? 'f_2' : 'r_saw', { cut: () => R.skip }); /* what she saw, not "that's it": one loose wave is no proof */ } yield .4; R.skip = R.ready = false; R.restart = ''; }
+
   /* catch my wave, with music: she sends, he catches it with a wave and sends it back */
   function* catchIt(o) { const n = 8; R.bright = true; P('show'); X.shot = 'both'; R.sign('me', 0, 0, 'CATCH MY WAVE'); st.outT = [1, 1]; st.coolT = 1; go(novaPose, .45); uiR('you'); yield* R.tell(o.say, { cut: () => R.skip }); R.skip = st.skip = false; st.outT = [0, 1]; st.slopeT = [0, W.slope ?? -.45]; st.bounceT = 1; X.smile = .9; X.play();
     let miss = 0; for (let i = 0; i < 3 && !R.skip && miss < 2; i++) { const a = yield* K.turn(o, 1, n); if (a) S.waves++; if (st.skip || R.skip || !a && !S.waves && !S.seen.has('row') /* he never made a wave today: one friendly try, then the end */) break; const b = yield* K.turn(o, -1, n); if (b) S.waves++; miss = a || b ? 0 : miss + 1; const c = cl(Math.round(st.cur ?? 0), 0, 5); yield* fly(() => at6(c, wa), () => tipN(wb), K.CT); st.cur = null; R.sign('me', 0, 0, b ? 'NOVA GOT IT!' : 'WATCH NOVA'); yield* receive(n); X.gold = Math.max(X.gold, .4); yield .2; }
@@ -109,7 +126,7 @@ export function makeWaveScript(K) {
     yield* R.tell(won ? 'v_end' : 'v_end0', { cut: () => false }); go(X.mover('wave'), .35); yield* R.tell('s_again', { cut: () => false }); go(X.mover('idle'), .5); P('done'); }
 
   const STEPS = [
-    { id: 'pick a side', run: () => pickR({ say: 's_me', then: 'v_which', again: ['r_pick2', 'v_which'] }) },
+    { id: 'pick a side', run: () => pickR({ ask: G ? ['v_which'] : null, say: 's_me', then: 'v_which', again: ['r_pick2', 'v_which'] }), after: () => G ? tryOne() : null },
     { id: 'wrist', map: 'Wrist', run: o => joint({ ...o, joint: 0, say: 'v_1', count: 'v_up', you: 's_you', praise: 'v_1P' }) },
     { id: 'elbow', map: 'Elbow', run: o => joint({ ...o, joint: 1, say: 'v_2', count: 'v_lift', you: 'v_you2', praise: 'v_2P' }) },
     { id: 'shoulder', map: 'Shoulder', run: o => joint({ ...o, joint: 2, say: 'v_3', count: 'v_up', you: 's_you3' }) },
@@ -117,8 +134,8 @@ export function makeWaveScript(K) {
     { id: 'other arm', map: 'Other arm', run: o => row({ ...o, n: 1, side: 'other', say: 'v_other', you: 's_you3' }) },
     { id: 'hand to hand', map: 'Big wave', run: o => full({ ...o, say: 'v_5', you: 's_you2' }) },
     { id: 'catch', map: 'Catch it', run: o => catchIt({ ...o, told: true, say: 'v_6', again: ['r_youB'], againBack: ['w_send2'] }) }];
-  function* run_() { Object.assign(S, { said: [], tops: [], waves: 0, full: 0, tog: 0, s_next: 0, s_try: 0 }); S.seen.clear(); const M = STEPS.filter(x => x.map); if (!K.UP()) yield* deskTurn(null); yield* intro(); yield* K.placeMe(); if (K.UP()) yield* deskTurn(null);
-    for (let i = 0; i < STEPS.length; i++) { const o = STEPS[i]; if (st.quit || st.fails >= FAIR.quit) continue; if (i) yield* deskTurn(o.id === 'other arm' ? 1 - st.first : st.first); X.fire('step', { id: o.id, i, of: STEPS.length }); if (o.map) R.map(M.map(x => x.map), M.indexOf(o)); st.skip = st.again = false; yield* o.run(o); }
+  function* run_() { Object.assign(S, { meFirst: false, said: [], tops: [], waves: 0, full: 0, tog: 0, s_next: 0, s_try: 0 }); S.seen.clear(); const M = STEPS.filter(x => x.map); G = null; if (X.CFG.start && X.starter) yield* begin_(); else { yield* deskTurn(null); yield* intro(); }
+    for (let i = 0; i < STEPS.length; i++) { const o = STEPS[i]; if (st.quit || st.fails >= FAIR.quit) continue; if (i) yield* deskTurn(o.id === 'other arm' ? 1 - st.first : st.first); X.fire('step', { id: o.id, i, of: STEPS.length }); if (o.map) R.map(M.map(x => x.map), M.indexOf(o)); st.skip = st.again = false; yield* o.run(o); if (o.after && !st.quit) { const a = o.after(); if (a) yield* a; } }
     yield* finale(); }
   return { run: run_, S, tick: tickW };
 }

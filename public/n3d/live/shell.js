@@ -1,0 +1,21 @@
+/* [n20, 30 Dec 2026] ONE VISIT, ONE PAGE. From the live door into a game (and back) the browser used to throw the whole page away: her voice was cut, the screen was empty for seconds, a second tap was needed.
+   Now the first page of the tab stays and becomes a stage: the next page is loaded in a frame UNDER it while she keeps talking to him, begins by itself, opens its own live talk, and only then the old one leaves.
+   go(url) is called by door.js / chat.js / log.js instead of opening the address; it is used only for a live talk (a visit with the recorded voice opens pages as before).
+   The frame says "I am live" (stage.ready) or "I run" (stage.on); the old page then says goodbye to its own talk. `&stage=0` = the old way. */
+const TOP = (() => { try { return window.top.location.origin === location.origin ? window.top : null; } catch (e) { return null; } })();
+export const canStage = API => !!(TOP && API.Q.get('stage') !== '0' && !API.FILM && !API.BOT && !window.__doorGo?.test);
+/* the stage itself lives in the top page */
+function stage() { if (TOP.__STAGE) return TOP.__STAGE; const d = TOP.document, S = TOP.__STAGE = { cur: null, next: null, t: 0, log: [], late: 0 };
+  const css = d.createElement('style'); css.textContent = '.nstage{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483000;opacity:0;pointer-events:none;transition:opacity .45s;background:#4a3a78}.nstage.on{opacity:1;pointer-events:auto}#ncurt{position:fixed;left:50%;transform:translateX(-50%);bottom:max(20px,env(safe-area-inset-bottom));z-index:2147483600;background:#34205fee;color:#fff;font:800 17px/1.2 "Baloo 2","Nunito",system-ui,sans-serif;border-radius:999px;padding:10px 18px;pointer-events:none;opacity:0;transition:opacity .3s}#ncurt.on{opacity:1}'; d.head.append(css);
+  const cur = d.createElement('div'); cur.id = 'ncurt'; cur.setAttribute('role', 'status'); d.body.append(cur);
+  S.go = (url, from, label) => { if (S.next) return; const f = d.createElement('iframe'); f.className = 'nstage'; f.allow = 'camera; microphone; autoplay; fullscreen; screen-wake-lock'; f.src = url; f.title = 'Nova'; S.next = f; S.from = from; S.t = TOP.performance.now(); d.body.append(f); cur.textContent = label ? label + ' is coming…' : 'One moment…'; S.curT = TOP.setTimeout(() => cur.classList.add('on'), 1500);
+    /* never stuck: a page that does not come in 45 s is opened the old way */ S.late = TOP.setTimeout(() => { if (S.next === f) TOP.location.assign(url); }, 45000); f.onerror = () => TOP.location.assign(url); };
+  /* the new page is running: it comes in front, the old one is let go when its last word is over */
+  S.show = win => { const f = S.next; if (!f || f.contentWindow !== win) return; TOP.clearTimeout(S.late); TOP.clearTimeout(S.curT); cur.classList.remove('on'); f.classList.add('on'); const old = S.cur, w = S.from; S.cur = f; S.next = null; S.took = Math.round(TOP.performance.now() - S.t); try { const u = new URL(f.src); u.searchParams.delete('staged'); TOP.history.replaceState(null, '', u.pathname + u.search); TOP.document.title = f.contentDocument.title; } catch (e) { }
+    TOP.setTimeout(() => { try { w.__n.api.fire('stage.leave', {}); w.__n.api.stop(); const v = w.__n.api.vid; if (v && v.srcObject) for (const t of v.srcObject.getTracks()) t.stop(); if (w.__n.api.AC) w.__n.api.AC.close().catch(() => { }); w.__n.renderer.dispose(); w.__n.renderer.forceContextLoss(); } catch (e) { } if (old) old.remove(); else for (const e of [...d.body.children]) if (e !== f && e !== cur && !e.classList.contains('nstage')) e.style.display = 'none'; f.contentWindow.focus(); }, 650); };
+  return S; }
+export function stageGo(url, API, label) { const u = new URL(url, location.href); u.searchParams.set('staged', '1'); stage().go(u.href, window, label); API.fire('stage.go', { url: u.pathname + u.search }); }
+export const staged = () => { try { return window !== TOP && !!TOP.__STAGE && new URLSearchParams(location.search).get('staged') === '1'; } catch (e) { return false; } };
+export const stageShow = () => { try { TOP.__STAGE.show(window); } catch (e) { } };
+/* the page before this one: is she still in the middle of a word there? */
+export const oldTalks = () => { try { const w = TOP.__STAGE.from; return !!(w && w.__brain && w.__brain.line && w.__brain.audible()); } catch (e) { return false; } };

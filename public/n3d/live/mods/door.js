@@ -12,6 +12,7 @@
      taps into the same events. When live voice ends, the script layer carries on from the same step.
    Kept: the first name and the last game, in sessionStorage (this tab only, gone when the tab closes). Nothing is sent anywhere.
    A missing voice line = a red banner and the words in a bubble marked "text only" (no silent fallback). Debug handle: window.DOOR. */
+import { canStage, stageGo, staged, stageShow } from '../shell.js';
 const KEY = 'nova.door.v1';
 const NOT_NAME = new Set(['nova', 'yes', 'yeah', 'no', 'hi', 'hello', 'hey', 'ok', 'okay', 'um', 'uh', 'what', 'me', 'my', 'name', 'is', 'im', 'i', 'the', 'it', 'you']);
 /* a first name: letters only, one word, 2 to 16 letters (same rule as the brain add-on) */
@@ -66,8 +67,11 @@ const TEXT = {   /* the words of every door line, used only when its sound file 
 export async function make(API) {
   const { $, CFG, on, fire } = API, D = CFG.door || {}, st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
   const el = (tag, id, html = '', parent = document.body) => { const e = document.createElement(tag); if (id) e.id = id; e.innerHTML = html; parent.appendChild(e); return e; };
-  const go = page => { W.going = page; fire('door', { to: page }); { const m = load(); m.src = API.pl.src === 'cam' ? 'cam' : 'finger'; m.at = Date.now(); save(m); } /* [fix lane] the next page knows how the child plays (camera or finger) and that it comes straight from here */ if (window.__doorGo) return window.__doorGo(url(page)); location.assign(url(page)); };
+  const go = page => { W.going = page; fire('door', { to: page }); { const m = load(); m.src = API.pl.src === 'cam' ? 'cam' : 'finger'; m.at = Date.now(); save(m); } /* [fix lane] the next page knows how the child plays (camera or finger) and that it comes straight from here */ const B = window.__brain; if (B && B.S && B.S.mode === 'live' && canStage(API)) { const g = (D.games || []).find(x => x.page === page); W.staged = true; return stageGo(url(page), API, g ? g.label : 'The door'); } /* [n20] a live talk goes on over the change */ if (window.__doorGo) return window.__doorGo(url(page)); location.assign(url(page)); };
   const W = window.DOOR = { mode: D.home ? 'home' : 'game', step: 'idle', voice: 'script', log: [], going: '', mem: load() };
+  W.go = go;
+  /* this page came in under the old one: it is shown when it runs (her live talk is open, or 5 s after the start), or when it needs a tap */
+  if (staged()) { document.documentElement.dataset.staged = '1'; let on_ = 0, shown = false; const show = () => { if (!shown) { shown = true; stageShow(); } }; on('start', () => { on_ = Date.now(); }); on('voice', () => { if (on_) setTimeout(show, 60); }); const iv = setInterval(() => { if (shown) return clearInterval(iv); if (on_ && Date.now() - on_ > (window.__brain && window.__brain.S && window.__brain.S.mode === 'connecting' ? 9000 : 2500)) show(); if (window.ready && !API.started) { W.idle = W.idle || Date.now(); if (Date.now() - W.idle > 4000) show(); } }, 100); }
   const note = (k, d) => { W.log.push([+API.clock.toFixed(2), k, d === undefined ? '' : d]); if (W.log.length > 200) W.log.shift(); };
 
   /* [fix lane 27 Dec] ONE TAP AT MOST between the door and a game. The page before this one saved how the child plays (camera or finger) a moment ago. When the browser lets sound
@@ -177,6 +181,7 @@ export async function make(API) {
       if (S.moveBack && c >= S.moveBack && !busy()) { S.moveBack = 0; if (!live()) { API.go(API.mover('idle'), .5); API.smile = .7; } }
       if (S.step === 'hold') return;
       if (live()) {                                                                             /* live voice: no line, no timer from the door. After a pick the game opens when her line is over */
+        if (S.step === 'picked' && !W.going && canStage(API)) return go(byId[W.pick].page);   /* [n20] the game is made ready at once, under her, while she says her line */
         if (S.step === 'picked' && !W.going) { const t = c - S.pickAt; if (API.talking) S.sawTalk = true; S.calm = API.talking ? 0 : S.calm + dt; if ((S.sawTalk && t > .8 && S.calm > .6) || t > 6) go(byId[W.pick].page); }   /* [CLI-FILL] she gets up to 6 s to say her line about the pick; the game opens .6 s after her last word */
         return; }
       /* a finished line hands over to what comes next */

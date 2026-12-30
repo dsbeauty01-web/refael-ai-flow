@@ -12,9 +12,9 @@
    Events: `trying {part, side, state, conf, n, delay}` at the start of a try, `tried {...}` at its end; log line `try`. Nothing is kept, nothing leaves the device. Debug: window.TRY. */
 import { makeTryJudge } from '../try-judge.js';
 const DEF = {
-  clear: 1.3,      /* a try gets words only when it was this many times his own noise line: a light may flicker, a word must be true */
-  gap: 5,          /* s between two of her words of this file; with music `gapMusic` */
-  gapMusic: 11, perRound: 3, perGame: 14,
+  clear: 1.35, clearBody: 1.8,      /* arm; knees, hips, chest, shoulders, head: a try gets words only when it was this many times his own noise line: a light may flicker, a word must be true */
+  gap: 7,          /* s between two of her words of this file; with music `gapMusic` */
+  gapMusic: 11, perRound: 2, perGame: 10,
   apart: 2.2,      /* s after any line of the game before a word of this file */
   wait: 1.5,       /* s a word may wait for a free moment, then it is dropped: an old word is no answer */
   first: .75,      /* s after the first try: when the game has counted it by then, its own words are enough */
@@ -72,7 +72,8 @@ export async function make(API) {
     if (k === 'end') { if (!a.mine) return; ends.push({ d, a, t: c() }); } };
   /* a try is weighed .9 s after it ended: the games count on the click, a little later than he moves */
   let ends = []; const weigh = all => { while (ends.length && (all || ends[0].d.state === 6 || c() - ends[0].t > .9)) { const e = ends.shift(); e.d.name = ['', 'gone', 'still', 'other', 'trying', 'close', 'clean'][e.d.state]; ended(e.d, e.a); } };
-  function ended(d, a) { const w = S.R, g0 = S.G; if (d.cut && d.dur < .3) return; w.tries++; g0.tries++; if (d.k > O.clear || d.state === 6) { w.clear = (w.clear || 0) + 1; g0.clear = (g0.clear || 0) + 1; } g0.parts.add(a.part); w.sizes.push(d.size); const key = a.part, b = g0.best[key] || 0, L = g0.first[key] = g0.first[key] || []; L.push(d.size);
+  const bar = p => /^(wrist|elbow|arm|arms|body)$/.test(p) ? O.clear : O.clearBody;
+  function ended(d, a) { const w = S.R, g0 = S.G; if (d.cut && d.dur < .3) return; w.tries++; g0.tries++; if (d.k > bar(a.part) || d.state === 6) { w.clear = (w.clear || 0) + 1; g0.clear = (g0.clear || 0) + 1; } g0.parts.add(a.part); w.sizes.push(d.size); const key = a.part, b = g0.best[key] || 0, L = g0.first[key] = g0.first[key] || []; L.push(d.size);
     /* grew = the middle of his last three is half as big again as the middle of his first three in the same part */
     if (L.length > 5 && a.part !== 'body') { const m3 = q => q.slice().sort((x, y) => x - y)[1], f = m3(L.slice(0, 3)), z = m3(L.slice(-3)); if (z > f * 1.5 && z - f > .15) { w.grew = true; g0.grew = true; } } const best = b > 0 && d.size > b * 1.3 && d.size - b > .12 && w.tries > 3; g0.best[key] = Math.max(b, d.size);
     if (d.state === 6) { w.clean++; g0.clean++; w.row++; w.miss = 0; if (w.row >= 3) { API.ease = Math.min(O.hardMax, Math.max(1, API.ease) + O.hardStep); w.row = 2; } }
@@ -98,7 +99,7 @@ export async function make(API) {
   const pick = (k, part) => { const L = SAY[k === 'part' ? part.split('+')[0] : k] || [], g0 = S.G, w = S.R; return L.filter(n => LN[n] && !w.said.has(n) && (g0.told[n] || 0) < (part === 'body' || k === 'tiny' ? 1 : 2)).sort((a, b) => (g0.told[a] || 0) - (g0.told[b] || 0))[0] || ''; };
   const room = a => { const F = window.FZ; if (a && a.cue || API.frozen) return false; if (F && F.on && (F.cutB - API.beat()) / 2 < 3.2) return false; return true; };
   function words() { const a = S.ask, t = c(); if (!pend || t < pend.t) return; const w = S.R, g0 = S.G, k = pend.k; if (t - pend.t > O.wait + (k === 'part' ? O.first : 0) + (k === 'stop' ? 2 : 0)) { pend = null; return; }
-    if (k === 'part' && t - pend.t < O.first) return; if (k === 'part' && w.clean > (pend.n || 0)) { pend = null; return; } if (/^(part|back|close|best)$/.test(k) && !w.clear && !(J.cur && J.cur.k > O.clear) && !ends.some(e => e.d.k > O.clear)) return;   /* counted meanwhile: the game has its own word for it */
+    if (k === 'part' && t - pend.t < O.first) return; if (k === 'part' && w.clean > (pend.n || 0)) { pend = null; return; } if (/^(part|back|close|best)$/.test(k) && !w.clear && !(J.cur && J.cur.k > bar(J.cur.part)) && !ends.some(e => e.d.k > bar(e.d.part))) return;   /* counted meanwhile: the game has its own word for it */
     const help = k === 'tiny' || k === 'other' || k === 'walk' || k === 'ask'; if (w.words >= O.perRound && !help || g0.words >= O.perGame || t - lastMine < (a && a.music ? O.gapMusic : O.gap) && k !== 'stop' || t - sayEnd < (help ? .5 : O.apart) && k !== 'stop' || API.talking || k !== 'stop' && !room(a)) return;
     if (J.cur && !(a && a.part === 'body')) return;                                                                      /* not on top of his move */
     const n = pick(k, pend.part || (a && a.part) || '') || (k === 'part' && a && a.part !== 'body' ? pick('try') : ''); if (!n || !LN[n]) { pend = null; return; }
@@ -122,9 +123,9 @@ export async function make(API) {
   API.trying = { get still() { return S.still; }, get now() { return J.now; }, S,
     /* he tried a moment ago (a small dance has holes in it) */ get recent() { const l = J.tries[J.tries.length - 1]; return !!S.ask && (!!J.cur || !!l && c() - l.t - l.dur < 2.2); },
     /* a part that ends without the full count: his trying gets its own sentence */
-    *end() { weigh(true); const w = S.R; pend = null; if (pl.src !== 'cam' || !w.clear) return; yield* tell(w.grew ? 'endGrew' : w.tries >= 3 ? 'endMany' : 'endOnce'); },
+    *end() { weigh(true); const w = S.R; pend = null; if (pl.src !== 'cam' || !w.clear) return; yield* tell(w.grew ? 'endGrew' : w.clear + w.clean > 2 ? 'endMany' : 'endOnce'); },
     /* the end of the game */
-    *bye() { weigh(true); const g0 = S.G; pend = null; if (pl.src !== 'cam' || !g0.clear) return; note(`Camera, the whole game: the child tried ${g0.tries} times${g0.grew ? ' and the moves got bigger' : ''}.`); yield* tell(g0.grew && g0.tries > 5 ? 'byeGrew' : g0.tries > 7 ? 'byeMany' : 'byeFew'); } };
+    *bye() { weigh(true); const g0 = S.G; pend = null; if (pl.src !== 'cam' || (g0.clear || 0) + g0.clean < 2) return; note(`Camera, the whole game: the child tried ${g0.tries} times${g0.grew ? ' and the moves got bigger' : ''}.`); yield* tell(g0.grew && g0.clear > 4 ? 'byeGrew' : g0.clear + g0.clean > 7 ? 'byeMany' : 'byeFew'); } };
 
   /* ---- pictures ---- */
   function draw(dt) { const s = src(); let any = FX.length > 0; for (const j in warm) { if (!(J.cur && J.now.joints.includes(+j))) warm[j] -= dt * 2.4; if (warm[j] <= 0) delete warm[j]; else any = true; } if (!any || !s || S.ask && S.ask.part === 'hold') { if (!clean) { g.clearRect(0, 0, cv.width, cv.height); clean = true; } FX.length = 0; return; }

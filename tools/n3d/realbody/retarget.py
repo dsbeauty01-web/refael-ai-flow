@@ -100,7 +100,7 @@ def run(name):
     for s_ in (0,1):
         sd=1 if s_==0 else -1;p=WT[:,s_]-hc_;x_=(p*lx).sum(1)*sd;hy_=np.clip((p[:,1]+.17)/.08,0,1);wd=.190;tx=np.where(x_<wd,wd-(wd-x_)*.12,x_);mv_=gf((tx-x_)*hy_*np.clip((x_+.16)/.10,0,1),1.0);WT[:,s_]+=lx*(mv_*sd)[:,None];ET[:,s_]+=lx*(mv_*sd*.55)[:,None]
         # an arm that crosses to the other side does it under the chin, not over the mouth
-        cr=np.clip((.09-x_)/.09,0,1)*np.clip((p*G0[:,3,:,2]).sum(1)/.05,0,1);dn=gf(cr*np.clip(p[:,1]+.215,0,.13),1.2);WT[:,s_,1]-=dn;ET[:,s_,1]-=dn*.5
+        cr=np.clip(((.20 if name=='E1' else .09)-x_)/.09,0,1)*np.clip((p*G0[:,3,:,2]).sum(1)/.05,0,1);tipy=p[:,1]+np.maximum(0,np.einsum('nij,j->ni',Gf[:,9+4*s_],P0[('Left','Right')[s_]+'HandMiddle3']-P0[('Left','Right')[s_]+'Hand'])[:,1]);dn=gf(cr*np.clip(tipy+.150,0,.17),1.4);WT[:,s_,1]-=dn;ET[:,s_,1]-=dn*.5
     WT=jnp.asarray(WT-T0[:,3:4],jnp.float32);ET=jnp.asarray(ET-T0[:,3:4],jnp.float32);upJ=jnp.asarray(up,jnp.float32)
     x0=thf.astype(np.float64);thJ=jnp.asarray(thf);W=np.ones(20)*1.;W[[7,8,11,12]]=1.2;W[[9,13]]=.8;W[[16,19]]=0;W[[14,15,17,18]]=.25;W=jnp.asarray(W,jnp.float32)
     h_=lambda S,n:jnp.asarray((P0[S+n]-P0[S+'Hand']),jnp.float32)

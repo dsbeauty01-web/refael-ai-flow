@@ -62,7 +62,7 @@ one=lambda n,b:{b:np.ones(n)}
 # ================= head: rings that start at the lips and run round to the back, so the mouth can open and close cleanly
 HC=V(0,.004,1.022)
 def headf(P):
-    Q=sym(P); d=ell(P,V(0,.006,1.050),V(.186,.172,.190)); d=smin(d,ell(Q,V(.108,-.030,.945),V(.122,.120,.098)),.060); d=smin(d,ell(P,V(0,-.112,.945),V(.085,.078,.060)),.050); d=smin(d,ell(P,V(0,-.050,.905),V(.110,.105,.062)),.05); return d
+    Q=sym(P); d=ell(P,V(0,.006,1.050),V(.194,.176,.190)); d=smin(d,ell(Q,V(.108,-.030,.945),V(.122,.120,.098)),.060); d=smin(d,ell(P,V(0,-.112,.945),V(.085,.078,.060)),.050); d=smin(d,ell(P,V(0,-.050,.905),V(.110,.105,.062)),.05); return d
 def surf(D):
     lo=np.full(len(D),.02); hi=np.full(len(D),.40)
     for _ in range(26): mid=(lo+hi)/2; k=headf(HC+D*mid[:,None])<0; lo=np.where(k,mid,lo); hi=np.where(k,hi,mid)
@@ -118,7 +118,7 @@ for s,sg in(('Left',1),('Right',-1)):
     C=EYEC*V(sg,1,1); EYE[s]=C; gz=unit(V(sg*.10,-1,.02)); rg=np.r_[0,.10,.20,.30,.40,.50,.56,.66,.82,1.0,1.2,1.4]; m=28; V_=[];U_=[]
     for t in rg:
         for j in range(m): a=2*np.pi*j/m; d=V(np.sin(t)*np.cos(a),-np.cos(t),np.sin(t)*np.sin(a)); V_.append(C+d*(EYER+.0016*(1-ss(.35,.62,t)))); U_.append((.5+t/3.0*np.cos(a),.5+t/3.0*np.sin(a)))
-    V_=np.array(V_);U_=np.array(U_); F_=[(i*m+j,i*m+(j+1)%m,(i+1)*m+(j+1)%m,(i+1)*m+j) for i in range(1,len(rg)-1) for j in range(m)]+[(0,m+j,m+(j+1)%m) for j in range(m)]; keep=np.unique(np.concatenate([list(q) for q in F_])); r_=-np.ones(len(V_),int); r_[keep]=np.arange(len(keep)); F_=[tuple(r_[list(q)]) for q in F_]; V_=V_[keep];U_=U_[keep]
+    V_=np.array(V_);U_=np.array(U_); F_=[(i*m+j,i*m+(j+1)%m,(i+1)*m+(j+1)%m,(i+1)*m+j) for i in range(1,len(rg)-1) for j in range(m)]+[(0,m+(j+1)%m,m+j) for j in range(m)]; keep=np.unique(np.concatenate([list(q) for q in F_])); r_=-np.ones(len(V_),int); r_[keep]=np.arange(len(keep)); F_=[tuple(r_[list(q)]) for q in F_]; V_=V_[keep];U_=U_[keep]
     if np.sum(norms(V_,F_)*(V_-C))<0: F_=[q[::-1] for q in F_]
     add('eye'+s[0],V_,F_,np.vstack([U_[list(q)] for q in F_]),'eye',one(len(V_),s+'Eye'))
     a=np.linspace(.06,np.pi-.06,17); X=np.cos(a); S=np.sin(a)
@@ -145,13 +145,13 @@ v,f,u=boxy(surf(unit(V(0,-.19,.996-HC[2]))[None])[0]+V(0,-.004,0),V(.0235,.0150,
 # ================= ears: long soft bags on three bones each
 EC=catmull(EAR,24)
 for s,sg in(('Left',1),('Right',-1)):
-    P=EC*V(sg,1,1); t=np.linspace(0,1,24); wd=np.interp(t,[0,.12,.35,.7,.88,.96,1],[.052,.064,.072,.092,.092,.070,.020]); dp=np.interp(t,[0,.12,.35,.7,.88,.96,1],[.032,.034,.034,.044,.044,.033,.010]); T_=unit(np.gradient(P,axis=0)); N=unit(np.cross(np.tile([0,1.,0],(24,1)),T_)); v,f,u=tube(P,dp,wd*1.0,14,N=N); 
+    P=EC*V(sg,1,1); t=np.linspace(0,1,24); wd=np.interp(t,[0,.12,.35,.7,.88,.96,1],[.060,.076,.090,.116,.118,.094,.034]); dp=np.interp(t,[0,.12,.35,.7,.88,.96,1],[.038,.044,.048,.066,.070,.056,.020]); T_=unit(np.gradient(P,axis=0)); N=unit(np.cross(np.tile([0,1.,0],(24,1)),T_)); v,f,u=tube(P,dp,wd*1.0,14,N=N); 
     if np.sum(norms(v,f)[:24*14]*(v[:24*14]-np.repeat(P,14,0)))<0: f,u=flip(f,u)
     tt=np.r_[np.repeat(t,14),0,1]; b=[0,.30,.62]; w={'Head':1-ss(.02,.16,tt),s+'Ear1':ss(.02,.16,tt)*(1-ss(.24,.42,tt)),s+'Ear2':ss(.24,.42,tt)*(1-ss(.54,.74,tt)),s+'Ear3':ss(.54,.74,tt)}; add('ear'+s[0],v,f,u,'fur',w,tt=tt,inn=np.r_[np.tile(-np.cos(np.linspace(0,2*np.pi,15)[:14]),24),0,0]); EARV=OUT['ear'+s[0]]
 EARJ=[EC[0],EC[7],EC[15],EC[23]]
 add('body',bv,bf,np.zeros((sum(map(len,bf)),2)),'fur',BW)
 # ================= vest
-edge=lambda z:np.interp(z,[.50,.56,.64,.72,.80],[.098,.094,.082,.070,.062])
+edge=lambda z:np.interp(z,[.50,.56,.64,.72,.80],[.080,.077,.069,.062,.057])
 def vestf(P):
     Q=sym(P); t=smin(torso(P),chain(Q,armp[:2],[(0,.050),(1,.052)]),.03); d=np.abs(t-.0195-.013*(1-ss(.52,.70,P[:,2])))-.0058; d=np.maximum(d,np.maximum(.512-P[:,2],P[:,2]-.822)); front=np.where(P[:,1]<.0,edge(P[:,2])-Q[:,0],-9.); d=np.maximum(d,front); hole=np.linalg.norm((Q-V(.150,.012,.745))*V(0,1,.92),axis=1)-.064; d=np.maximum(d,np.where(Q[:,0]>.085,-hole,-9)); d=np.maximum(d,Q[:,0]-.200)
     d=np.maximum(d,-(capsule(P,V(0,.0,.84),V(0,-.05,.90),.088,.10))); return d
@@ -180,7 +180,7 @@ for s,sg in(('L',1),('R',-1)):                      # zip on both front edges
     if norms(v,f)[20][1]>0: f,u=flip(f,u)
     add('flap'+s,v,f,u,'cloth',follow(v,10),rp=v.copy())
 v,f,u=join([OUT['zipL'] and tube(np.array([onvest(.1035,.520)[0]+V(-.004,-.004,.006),onvest(.1035,.520)[0]+V(-.004,-.005,-.014)]),.0044,.0018,8,power=.6)]); add('pull',v,f,u,'gold',follow(v,10))
-h=onvest(.108,.728); X=unit(np.cross([0,0,1],h[1]*-1*np.sign(h[1][1]))); N=unit(h[1]*-np.sign(h[1][1])); X=unit(np.cross([0,0,1.],N)); Y=np.cross(N,X); a=np.linspace(0,2*np.pi,28,endpoint=False)
+h=onvest(.098,.700); X=unit(np.cross([0,0,1],h[1]*-1*np.sign(h[1][1]))); N=unit(h[1]*-np.sign(h[1][1])); X=unit(np.cross([0,0,1.],N)); Y=np.cross(N,X); a=np.linspace(0,2*np.pi,28,endpoint=False)
 rows=[h[0]+N*hh+r*(np.cos(a)[:,None]*X+np.sin(a)[:,None]*Y) for r,hh in((.0265,-.002),(.0275,.003),(.0262,.0062),(.0235,.0066),(.0225,.0054),(.012,.0060))]; v,f,u=strip(rows,True); c=len(v); v=np.vstack([v,h[0]+N*.0058]); f+=[(c,5*28+j,5*28+(j+1)%28) for j in range(28)]; q=(v-h[0]); uvp=np.stack([.5+q@X/.056,.5+q@Y/.056],1)
 if np.sum(norms(v,f)[28*3:]@N)<0: f=[q_[::-1] for q_ in f]
 add('button',v,f,np.vstack([uvp[list(q_)] for q_ in f]),'cloth',{k:np.full(len(v),x[0]) for k,x in follow(h[0][None],10).items()})
@@ -191,10 +191,10 @@ def lathe(prof,c,ax,n=26):
     return v,f,u
 cups=[];cush=[];disc=[]
 for sg in(1,-1):
-    c=V(sg*.112,-.128,.800); ax=unit(V(sg*.66,-.74,.06)); cups.append(lathe([(.020,-.012),(.046,-.012),(.0545,-.006),(.0560,.004),(.0535,.013),(.0450,.0165),(.0440,.0230),(.0400,.0280),(.0330,.0290),(.0315,.0270)],c,ax)); cush.append(lathe([(.022,-.012),(.044,-.010),(.0545,-.016),(.0585,-.026),(.0560,-.037),(.0460,-.044),(.0300,-.043),(.0200,-.034),(.004,-.032)],c,ax)); disc.append(lathe([(.0320,.0265),(.0300,.0290),(.0160,.0305),(.001,.0310)],c,ax))
+    c=V(sg*.112,-.128,.800); ax=unit(V(sg*.66,-.74,.06)); cups.append(lathe([(.020,-.012),(.046,-.012),(.0545,-.006),(.0560,.004),(.0535,.013),(.0450,.0165),(.0440,.0230),(.0400,.0280),(.0330,.0290),(.0315,.0270)],c,ax)); cush.append(lathe([(.022,-.012),(.044,-.010),(.0545,-.016),(.0585,-.026),(.0560,-.037),(.0460,-.044),(.0300,-.043),(.0200,-.034),(.004,-.032)],c,ax)); disc.append(lathe([(.0320,.0265),(.0300,.0290),(.0160,.0305),(.00001,.0310)],c,ax))
 hw=lambda v:{'Spine2':.75*np.ones(len(v)),'Neck':.25*np.ones(len(v))}
 for n,L,m in(('cups',cups,'yellow'),('cush',cush,'cushion'),('disc',disc,'disc')): v,f,u=join(L); add(n,v,f,u,m,hw(v))
-P=catmull(np.array([V(-.128,-.118,.842),V(-.158,-.040,.862),V(-.130,.075,.872),V(0,.128,.874),V(.130,.075,.872),V(.158,-.040,.862),V(.128,-.118,.842)]),34); v,f,u=tube(P,.0135,.0060,8,N=np.tile([0,0,1.],(34,1)),power=.7); add('hband',v,f,u,'yellow',hw(v))
+P=catmull(np.array([V(-.120,-.100,.815),V(-.156,-.050,.850),V(-.130,.075,.872),V(0,.128,.874),V(.130,.075,.872),V(.156,-.050,.850),V(.120,-.100,.815)]),34); v,f,u=tube(P,.0135,.0060,8,N=np.tile([0,0,1.],(34,1)),power=.7); add('hband',v,f,u,'yellow',hw(v))
 # ================= leg warmers and shoes
 a=np.linspace(0,2*np.pi,40,endpoint=False)
 for s in('Left','Right'):
@@ -211,6 +211,20 @@ def putshoe(v,s):
 for s in('Left','Right'):
     for n_,(v,f,u),mat in(('sole',SOLE,'cloth'),('upper',UPPER,'cloth'),('tongue',TONGUE,'cloth'),('laces',join(LAC),'lace')):
         p=putshoe(v,s); fl,uu=(f,u) if s=='Left' else flip(f,u); tb=1-ss(-.105,-.055,p[:,1]); add(n_+s[0],p,fl,uu,mat,{s+'Foot':1-tb,s+'ToeBase':tb},rp=v.copy())
+# contact shade: how much of the sky every point sees past the other parts (chin, headphones, vest), kept in the colours
+def shade(names,others,far,k,push=.004):
+    V_=[];F_=[];n0=0
+    for n in others: p=OUT[n]; V_.append(p['v']); F_+=[tuple(i+n0 for i in q) for q in p['f']]; n0+=len(p['v'])
+    bt=BVHTree.FromPolygons([tuple(x) for x in np.vstack(V_)],F_); g=np.random.default_rng(1).normal(size=(40,3)); g=unit(g)
+    for n in names:
+        p=OUT[n]; N_=norms(p['v'],p['f']); a=np.zeros(len(N_))
+        for i,(q,nn) in enumerate(zip(p['v'],N_)):
+            o=Vc(q+nn*push)
+            for d in unit(g+nn*1.02):
+                h=bt.ray_cast(o,Vc(d),far)
+                if h[0] is not None: a[i]+=(1-h[3]/far)
+        a=a/40; adj=smooth_w({'a':a},p['f'],2)['a'] if n!='x' else a; p['ao']=np.clip(1-k*adj,.25,1)
+shade(['body'],['vest','cups','cush','hband','warmL','warmR','head'],.11,1.25); shade(['head'],['cups','cush','hband','nose','body'],.07,.9); shade(['vest'],['cups','cush','hband','head'],.10,1.3); shade(['earL','earR'],['head'],.07,.8)
 exec(open(HERE+'/b1_fur.py').read())
 print('TOTAL',sum(sum(len(q)-2 for q in p['f']) for p in OUT.values()),{k:sum(len(q)-2 for q in p['f']) for k,p in OUT.items()})
 pickle.dump(dict(parts=OUT,joints={**J,**{k.replace('Left','Right'):mx(x) for k,x in J.items() if k.startswith('Left')}},fingers=FJ,eyes=EYE,ears=EARJ,names=NAMES,cloth={}),open(W+'/build/bobo_model.pkl','wb'))

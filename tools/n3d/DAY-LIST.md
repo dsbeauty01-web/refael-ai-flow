@@ -69,3 +69,7 @@ How bad: 3 = a buyer walks away, 2 = he notices, 1 = small. All seen with preten
 | 52 | all | at the end no buttons in the film | - | film tool only; the page shows Play again and All games |
 | 53 | Up Groove | "PICK TWO" list over his body | 1 | open |
 | 54 | Wave | the green friend is cut at the lower edge in the close picture | 1 | open |
+| 55 | Freeze | full gold for stillness in another shape taught him that the shape does not matter | 3 | fixed: a half gold star and "SO STILL!", never the hint before the surprise freeze; the medal still counts stillness (the owner's locked rule) |
+| 56 | Wave | paper and gold for one lift of three | 2 | fixed: the party only for the full count |
+| 57 | Wave | "ALMOST!" in the middle of a running wave, beside the green tick | 2 | fixed: only for single joints |
+| 58 | Up Groove | she stood still in his turn | 2 | half fixed: his counted lift wakes her for a moment; standing still otherwise is the owner's order "she first, then he" |

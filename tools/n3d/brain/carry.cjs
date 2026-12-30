@@ -98,7 +98,7 @@ async function hidden() {
   await B.start(); const live = await until('__brain.S.mode === "live"', 20000, 'live in Energy'); const v = mock.conn.vars;
   await ev(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange')); });
   const off = await until('__brain.S.mode === "off"', 12000, 'closed when hidden'); await sleep(300); const s = await ev(() => ({ ended: __brain.S.ended, mic: !!__brain.micStream }));
-  check('no name at the door = no name in the game; the page is hidden: the talk closes (test: 2 s, shipped 20 s; the microphone stops sending at once)', live && v.child_name === 'unknown' && v.hello_line === "I'm with you! Let's go!" && off && s.ended === 'hidden' && !s.mic && mock.find('socket_closed').some(e => e.code === 1000), JSON.stringify({ ...s, name: v.child_name })); await B.close(); await mock.close();
+  check('no name at the door = no name in the game; the page is hidden: the talk closes (test: 2 s, shipped 20 s; the microphone stops sending at once)', live && v.child_name === 'unknown' && v.hello_line === "I'm with you! Let's go!" && off && s.ended === 'hidden' && !s.mic && mock.find('socket_closed').some(e => e.code === 1000), JSON.stringify({ ...s, name: v.child_name, hello: v.hello_line, live, off })); await B.close(); await mock.close();
 }
 async function twice() {
   const mock = startMock({ port: MOCK, kid: [] }); await mock.ready; const B = await open('home-talk', { micWait: 1500, caps: { silence: 100 } }), { p, until, ev } = B;
@@ -131,8 +131,8 @@ async function no() {
 /* sound over her line that never became words: she asks once more on the screen; never when words came */
 async function miss() {
   const mock = startMock({ port: MOCK, kid: [] , bargeIn: false }); await mock.ready; const B = await open('t-wave', { note: { name: 'Maya', game: 'Wave', page: 't-wave' }, caps: { silence: 100 } }), { until, ev } = B; await B.start(); await until('__brain.S.mode === "live" && __brain.S.said.length > 0 && !__brain.line', 25000);
-  mock.conn.say('This is a line that she says to the end, whatever happens in the room.'); await until('!!__brain.line', 8000); await sleep(400); await ev(() => __kid.speak(700)); const seen = await until('/a bit louder/.test(document.getElementById("bmic").textContent) && !document.getElementById("bmic").hidden', 12000, 'the message'); const gone = await until('document.getElementById("bmic").hidden', 9000, 'gone again');
-  check('n13 · a sound over her line that the service did not turn into words: "Say it once more, a bit louder!" on the screen, gone after 4.5 s', seen && gone, ''); await B.close(); await mock.close();
+  mock.conn.say('This is a line that she says to the end, whatever happens in the room.'); await until('!!__brain.line', 8000); await sleep(400); await ev(() => __kid.speak(700)); const seen = await until('__brain.S.missed > 0', 12000, 'noticed'), gone = await ev(() => document.getElementById('bmic').hidden);
+  check('n13 · a sound over her line that the service did not turn into words: noticed, and in a game no box about the microphone (owner, 30 Dec)', seen && gone, ''); await B.close(); await mock.close();
 }
 /* the page starts by itself after the door; a tap while its sounds are still loading must not start the game a second time */
 async function once() {

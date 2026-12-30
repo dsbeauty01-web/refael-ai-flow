@@ -22,3 +22,9 @@ for c, today, ctoday, how, about, song in (
     b = j['brain']; b.update({k: up['brain'][k] for k in ('noAsk', 'consentBoth') if k in up['brain']}); b.update({'how': how, 'direct': True, 'consent': True, 'consentText': up['brain']['consentText'], 'hello': {'ask': "Hi, I'm Nova! What's your name?", 'known': 'Hi {name}! ' + ctoday, 'named': '{name}! ' + ctoday, 'today': ctoday}})
     if g == 'energy': j['energy'] = {'e0': .22, 'e1': .45, 'fill': 5, 'drain': 14, 'levels': 3, 'script': {}}
     json.dump(j, open(f'{L}{c}.json', 'w'), ensure_ascii=False)
+# Up Groove and Wave: no "new friend" cards over the dance, their music as loud as the other two
+for c in ('t-up', 't-wave'):
+    j = json.load(open(f'{L}{c}.json')); j['mods'] = [x for x in j['mods'] if x != 'extra']; j.pop('extra', None)
+    for k, v in (('song', .75), ('song2', .72)):
+        if k in j: j[k]['vol'] = v
+    json.dump(j, open(f'{L}{c}.json', 'w'), ensure_ascii=False)

@@ -123,7 +123,7 @@ export async function make(API) {
     if (otherFrom && w.id && t - otherFrom > O.other && otherS > 1 && w.otherN < 1 && (S.G.told.t_other || 0) + (S.G.told.t_other2 || 0) + (S.G.told.t_come || 0) < 3) { w.otherN++; pend = { k: r.why === 'walks' ? 'walk' : 'other', t }; otherFrom = 0; } }
   /* facts for her live brain: at most one in 5 s, in plain words, only what the camera is sure of */
   function fact(t) { if (!brain() || c() - noteT < 5) return; noteT = c(); note(t); }
-  on('tried', l => { const w = S.R; if (w.tries === 1 || w.tries % 3 === 0) fact(`Camera: the child is trying the ${named(l.part)}, ${w.tries} tr${w.tries > 1 ? 'ies' : 'y'} in this part, ${w.clean} counted${l.size < .35 ? ', small moves' : ''}. You may say what moved. Do not say it was perfect.`); });
+  on('tried', l => { const w = S.R; if (w.tries === 1 || w.tries % 3 === 0) fact(`Camera: the child is trying the ${named(l.part)}, ${w.tries} tr${w.tries > 1 ? 'ies' : 'y'} in this part${w.clean ? `, ${w.clean} counted` : ''}${l.size < .35 ? ', small moves' : ''}. You may say what moved. Do not say it was perfect.`); });
 
   /* ---- the sentence at the end. The scripts call these: yield* API.trying.end() ---- */
   function* tell(k) { const n = (SAY[k] || []).filter(x => LN[x]).sort((a, b) => (S.G.told[a] || 0) - (S.G.told[b] || 0))[0]; if (!n || (S.G.told[n] || 0) > 1) return; const t = c(), b = brain(); while ((API.talking || b && (b.kid || b.line)) && c() - t < 4) yield .04; const d = utter(n, 1); if (!d) return; S.G.told[n] = (S.G.told[n] || 0) + 1; yield d + .18; }

@@ -85,7 +85,7 @@ export function makeSplit(turnOn) {
     size() { const W = innerWidth, H = innerHeight; if (!on) return [W, H]; const wide = W > H, w = wide ? Math.round(W / 2) : W, h = wide ? H : Math.round(H / 2), s = document.documentElement.style;
       for (const [k, v] of [['nw', w], ['nh', h], ['hx', wide ? w : 0], ['hy', wide ? 0 : h], ['hw', wide ? W - w : W], ['hh', wide ? H : H - h]]) s.setProperty('--' + k, v + 'px'); S.w = wide ? W - w : W; S.h = wide ? H : H - h; return [w, h]; },
     /* canvas cv as big as his half, core w x h units in the middle */
-    fit(cv, g, w, h) { const a = S.w / S.h, uw = Math.max(w, h * a), uh = Math.max(h, w / a), k = (o => Math.min(Math.min(o ? 1 : 2, devicePixelRatio || 1) * S.w / uw, (o ? 560 : 1100) / uw))(!!(window.__n && __n.api && __n.api.low)), pw = Math.round(uw * k), ph = Math.round(uh * k); if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
+    fit(cv, g, w, h) { const a = S.w / S.h, uw = Math.max(w, h * a), uh = Math.max(h, w / a), k = Math.min((this.easy ? .8 : Math.min(2, devicePixelRatio || 1)) * S.w / uw, 1100 / uw), pw = Math.round(uw * k), ph = Math.round(uh * k); if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
       const x = (uw - w) / 2, y = (uh - h) / 2; g.setTransform(k, 0, 0, k, x * k, y * k); const px = uh / S.h, b = Math.max(48, Math.min(76, innerWidth * .14, innerHeight * .09)); g.__m = { x, y, k, tag: (48 + b + 27) * px /* from the bottom edge: a name tag above the AGAIN button */ }; },
     paint(src) { const no = src === 'finger'; if (off.hidden === no) off.hidden = !no; }
   };

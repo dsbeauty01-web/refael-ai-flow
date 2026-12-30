@@ -16,6 +16,7 @@
      a gold glow around the whole body grows with the meter; the last quarter of a level shows the closing ring on every beat and the level-up lands on the beat
      (green burst, tick, LEVEL n in the box); a soft mover gets a dashed ripple + MORE! + one spoken "I see you moving! Give me a little more!".
    Numbers marked [look] were tuned on stills (tools/n3d/cues2), the rest is from CUES.md. Debug: window.CUES2. Test handle: window.CUE (as in the cue kit). */
+import { easy } from '../keep.js';
 import { makeNovaCues, drawYouCues, youFrame, band_, PARTS6, GOLD, GREEN, INK, SOFT } from '../cuekit.js';
 export async function make(API) {
   const { CFG, pl, part, $, clamp } = API;
@@ -70,7 +71,7 @@ body.c2g #enr{left:27%}body.c2g #ent{bottom:auto;top:max(64px,9vh);font-size:18p
   const loadVoice = () => loading || (loading = (async () => {
     try { LN = await fetch(VO + 'lines.json').then(r => { if (!r.ok) throw 0; return r.json(); }); } catch (e) { LN = {}; }
     const miss = Object.values(SVO).filter(n => !LN[n]); if (miss.length && C.signVoice) banner('Sign voice lines are missing (' + miss.join(', ') + '): the signs are text only.');
-    const AC = API.AC; if (!AC || API.FILM) return; await Promise.all(Object.values(SVO).filter(n => LN[n]).map(n => fetch(VO + n + '.mp3').then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(b => { vbuf[n] = b; }).catch(() => banner('Sign voice file missing: ' + n + '.mp3')))); })());
+    const AC = API.AC; if (!AC || API.FILM) return; await easy(Object.values(SVO).filter(n => LN[n]), n => fetch(VO + n + '.mp3').then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(b => { vbuf[n] = b; }).catch(() => banner('Sign voice file missing: ' + n + '.mp3'))); })());
   loadVoice(); API.dark = () => luma < C.darkBelow;   /* [n23] for the start card */
   /* one mouth: a sign line starts only when she is silent; when one of her game lines starts, the sign line stops at once */
   API.on('say', d => { if (d && d.by === 'sign') return; SV.quiet = API.clock + ((d && d.d) || 0) + .35; });   /* [fix lane] the sound is the engine's one mouth now: a game line waits for a sign line, nothing is cut short */

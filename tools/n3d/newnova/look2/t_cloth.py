@@ -1,5 +1,5 @@
 t0=time.time()
-PUR,PUD,LIL=rgb(98,60,140),rgb(76,44,116),rgb(182,152,214); NAV=rgb(52,52,76); MUS=rgb(222,160,48); CREAM=rgb(243,236,228); PINK=rgb(205,62,122)
+PUR,PUD,LIL=rgb(98,62,134),rgb(78,48,112),rgb(182,152,214); NAV=rgb(56,55,74); MUS=rgb(222,160,48); CREAM=rgb(243,236,228); PINK=rgb(205,62,122)
 def twill(s,amp=.00016,per=.0017,f=1.):
     a=np.sin((s.r[:,0]+s.r[:,2]*1.0+.6*s.r[:,1])*2*np.pi/per)*np.sin((s.r[:,0]-s.r[:,2]*.8)*2*np.pi/(per*1.7)); s.hgt+=amp*a; n=fbm(s.r,90,3,5); f_=fbm(s.r,900,2,9); s.col=s.col*(1+f*(.05*a+.20*n+.16*f_))[:,None]
 atlas('A',2048)
@@ -18,7 +18,7 @@ seam(s,r[:,2]-HEM,r[:,0]*1.25+r[:,1],body*1.,(.0055,)); seam(s,sl-.3107,dp*ang,a
 seam(s,(ang+1.75)*dp,sl,arm*1.,(.0042,-.0042)); seam(s,(ang-1.75)*dp,sl,arm*(sl>.03)*1.,(),depth=.0009)
 seam(s,(ang-np.pi)*dp*(ang>0)+(ang+np.pi)*dp*(ang<=0),sl,((sl<.03)&(r[:,2]>1.2)&(dp<.09))*1.,(.0045,))
 # slanted welt pocket
-pd,pt=seg(np.stack([a,r[:,2]],1),(.104,1.076),(.128,1.132)); pk=f_*(pd<.02); rim=np.abs(pd-.0062); s.hgt+=.0011*(1-ss(.0045,.0065,pd))*f_; s.hgt-=.0016*np.exp(-(pd/.0012)**2)*f_; s.col=s.col*(1-.55*np.exp(-(pd/.0011)**2)*f_)[:,None]
+wt_=np.arctan2(a,-(r[:,1]-.006))*.135; pd,pt=seg(np.stack([wt_,r[:,2]],1),(.112,1.078),(.142,1.128)); pk=f_*(pd<.02); rim=np.abs(pd-.0062); s.hgt+=.0011*(1-ss(.0045,.0065,pd))*f_; s.hgt-=.0016*np.exp(-(pd/.0012)**2)*f_; s.col=s.col*(1-.55*np.exp(-(pd/.0011)**2)*f_)[:,None]
 st=dashes(pd-.0046,pt+(r[:,2]*0))*pk; s.col=mix(s.col,rgb(226,214,238),st); s.hgt+=.0004*st
 # star patch, her left shoulder
 x_,y_=(ang+2.02)*dp,-(sl-.090); c_,s_=np.cos(.25),np.sin(.25); x_,y_=x_*c_-y_*s_,x_*s_+y_*c_; on=(r[:,0]>0)&arm&(sl<.16)&(np.abs(ang+2.02)<1.1); sd=np.where(on,stard(x_,y_,.0335),1.)
@@ -74,7 +74,7 @@ s=Patch('cuffL',630,120); ribs(s,50,.0010,NAV*.92,k=.45); put('B',s,1410,118,['c
 # ---- sneakers
 s=Patch('upperL',630,760); r=s.r; y,z,x=r[:,1],r[:,2],r[:,0]; ax=np.abs(x); v_=s.uv[:,1]; n1=fbm(r,120,3,3); grain=fbm(r,1500,2,4); s.col=np.tile(CREAM,(len(r),1))*(1+.05*n1+.04*grain)[:,None]; s.hgt+=.00012*grain; s.rough[:]=.50
 inside=v_>17.5/20
-SH=lambda d,m,st=True:(seam(s,d,y*1.0+z+x*.6,m*1.,(-.0028,) if st else (),stc=rgb(214,204,196),depth=.0011,w=.0011,puck=False))
+SH=lambda d,m,st=True:(seam(s,d,y*1.0+z+x*.6,m*1.,(-.0028,) if st else (),stc=rgb(214,204,196),depth=.0011,w=.0009,puck=False,dark=.20))
 heel=(y>.034+.25*(z-.09)); hd=y-(.034+.25*(z-.09)); hz=.112-z
 hm=np.minimum(hd,hz); pk=ss(-.0004,.0004,hm)*(~inside); s.col=mix(s.col,rgb(222,92,146)*(1+.06*n1+.05*grain)[:,None],pk); s.hgt+=.0010*pk; SH(-hm,(~inside)&(z>.02))
 tb=(y+.088)-.35*ax; td=-tb; SH(td,(z<.10)&(~inside)); s.hgt+=.0009*ss(-.0004,.0004,-td)*0

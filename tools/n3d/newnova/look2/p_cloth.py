@@ -30,7 +30,10 @@ for side in(0,1):
             lf.append(tuple(vi(*x) for x in q)); lu+= [((x[1]/(M+K))*.49+(.505 if side else .005),1-x[0]/(RU+RL)) for x in q]
 lv=np.array(lv)
 # rebuilt a little smoother, the fine folds go to the normal map
-add('joggers',js[lv],lf,lu,'cloth',smooth_w(wcloth(jr[lv],'jog'),lf,3),rp=jr[lv],rect='joggers')
+jl=js[lv].copy(); fm_=jl[:,2]<.80; e_=np.array([(q[i],q[(i+1)%4]) for q in lf for i in range(4)])
+for it in range(2):
+    s0=np.zeros_like(jl); c0=np.zeros(len(jl)); np.add.at(s0,e_[:,0],jl[e_[:,1]]); np.add.at(s0,e_[:,1],jl[e_[:,0]]); np.add.at(c0,e_[:,0],1); np.add.at(c0,e_[:,1],1); a_=s0/c0[:,None]; k_=(fm_&(jr[lv][:,2]>PP['ZB']+.012))*.45; jl=jl+(a_-jl)*k_[:,None]
+add('joggers',jl,lf,lu,'cloth',smooth_w(wcloth(jr[lv],'jog'),lf,3),rp=jr[lv],rect='joggers')
 hv,hf=subdiv(js,C['jog']['f'],None,1); OUT['joggers']['hi']=(hv,hf)
 # waistband (elastic, gathered) and ankle bands
 def band(prof,ring,uvs=(1,1)):
@@ -108,7 +111,7 @@ for k_,(o,th_) in {5:(.016,.0085),6:(.026,.0080),7:(.036,.0070),8:(.0385,.0040),
     for j in range(44):
         r=Rn[j]+o*(1+.18*back[j]*0+.22*(1-back[j])); h=jt0.ray_cast(Vc((r*np.sin(tn[j]),.013-r*np.cos(tn[j]),1.5)),Vc((0,0,-1)))
         if h[0] is not None: rows[k_,j]=np.array(h[0])+np.array(h[1])*np.sign(h[1].z+1e-9)*th_
-rows[5:]=gaussian_filter1d(rows[5:],1.5,axis=1,mode='nearest')
+rows[5:]=gaussian_filter1d(rows[5:],3.5,axis=1,mode='nearest')
 v,f,u=strip(rows); w,_,_=follow(np.minimum(v,[9,9,PP['NECK']-.004])); add('collar',v,f,u,'cloth',w,rp=v.copy(),rect='collar')
 # --- scarf: Spring's own, moved and shaped to the longer neck
 sv=D['scarf']['shapes']['neutral']; used,f,uv,_=dropf('scarf',lambda i,q:True); z0=1.102
@@ -175,7 +178,7 @@ def place(shape,x,z,rot,h=.0028,sc=1.):
     for q in shape:
         v,f=poly(np.array(q)*sc,h); xy=v[:,:2]@np.array([[c,s],[-s,c]]); o.append((np.array(l[0])+xy[:,:1]*X+xy[:,1:2]*Y+nn*(v[:,2:3]+.0012),f,np.zeros((sum(map(len,f)),2))))
     return join(o)
-for n_,sh_,x,z,rot,m,sc in(('pinNote',note,-.112,1.226,.10,'pinpink',1.15),('pinStar',[star(.0125)],-.088,1.206,.2,'gold',1.12),('pinBolt',[bolt],-.110,1.166,-.12,'gold',1.12)):
+for n_,sh_,x,z,rot,m,sc in(('pinNote',note,-.112,1.226,.10,'pinpink',1.15),('pinStar',[star(.0125)],-.093,1.208,.2,'gold',1.12),('pinBolt',[bolt],-.110,1.166,-.12,'gold',1.12)):
     v,f,u=place(sh_,x,z,rot,sc=sc); w,_,_=follow(v.mean(0)[None]); add(n_,v,f,u,m,{k:np.full(len(v),x_[0]) for k,x_ in w.items()})
 # --- woven bracelets on her right wrist
 L=[]

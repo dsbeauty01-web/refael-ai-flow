@@ -62,7 +62,7 @@ class Patch:
         hi=p.get('hi')
         if hi is not None:                    # the fine folds of the simulated cloth
             hv,hf=hi[0],hi[1]; hn=normals(hv,hf); c=np.array([hv[list(q)].mean(0) for q in hf]); cn=unit(np.array([hn[list(q)].sum(0) for q in hf])); t=cKDTree(np.vstack([hv,c])); al=np.vstack([hn,cn]); dd,ii=t.query(s.p,k=8); w_=1/(dd+.0012)**2; nn=al[ii]; w_=w_*(np.einsum('ijk,ik->ij',nn,s.n)>.05); s.sn=unit(np.einsum('ij,ijk->ik',w_,nn)+s.n*1e-6)
-            dn=s.sn-np.sum(s.sn*s.n,1)[:,None]*s.n; s.sn=unit(s.n*np.maximum(np.sum(s.sn*s.n,1),.2)[:,None]+dn*1.45)
+            dn=s.sn-np.sum(s.sn*s.n,1)[:,None]*s.n; s.sn=unit(s.n*np.maximum(np.sum(s.sn*s.n,1),.2)[:,None]+dn*1.25)
             cav=np.zeros(len(hv)); tv=cKDTree(hv)
             for R,wt in((.010,.5),(.024,.8)):
                 nb_=tv.query(hv,k=48 if R<.02 else 160,distance_upper_bound=R)[1]; pad_=np.vstack([hv,[np.nan]*3]); mn=np.nanmean(pad_[nb_],1); nm=np.vstack([hn,[0,0,0]])[nb_]; cav+=wt*np.sum((mn-hv)*hn,1)/R
@@ -77,15 +77,15 @@ class Patch:
         T=unit(s.Tu-np.sum(s.Tu*s.n,1)[:,None]*s.n); B=np.cross(s.n,T); B*=np.sign(np.sum(B*s.Tv,1))[:,None]
         t=np.stack([np.sum(n*T,1),np.sum(n*B,1),np.maximum(np.sum(n*s.n,1),.15)],1); t=unit(t)
         orm=np.stack([np.ones(len(s.p)),np.clip(s.rough,.04,1),s.metal],1)
-        col=s.col if not hasattr(s,'cav') else s.col*np.where(s.cav>0,1-.55*s.cav,1-.38*s.cav)[:,None]
+        col=s.col if not hasattr(s,'cav') else s.col*np.where(s.cav>0,1-.40*s.cav,1-.20*s.cav)[:,None]
         return [s.pad(s.img(q)) for q in(np.clip(col,0,1),t*.5+.5,orm)]
 def rgb(*c): return np.array(c,float)/255
 def mix(a,b,t): t=np.asarray(t)[...,None]; return a*(1-t)+b*t
 def dashes(d,al,width=.00055,per=.0062,duty=.62): 
     ph=np.abs(((al/per)%1)-.5)*per; e=np.maximum(ph-duty*per/2,0); q=np.sqrt(d**2+e**2); return 1-ss(width*.6,width*1.25,q)
-def seam(s,d,al,mask,st=(),stc=rgb(226,214,238),depth=.0012,w=.0016,puck=True):
+def seam(s,d,al,mask,st=(),stc=rgb(226,214,238),depth=.0012,w=.0016,puck=True,dark=.45):
     """a sewn seam: a groove, slight puckers and rows of stitches at the given distances"""
-    g=np.exp(-(d/w)**2)*mask; s.hgt-=depth*g; s.col=s.col*(1-.45*g[:,None])
+    g=np.exp(-(d/w)**2)*mask; s.hgt-=depth*g; s.col=s.col*(1-dark*g[:,None])
     if puck: s.hgt+=.0006*np.sin(al*2*np.pi/.011+2*np.sin(al*90))*np.exp(-(np.abs(d)/.007)**2)*mask
     for o in st:
         q=dashes(d-o,al)*mask; s.hgt+=.00045*q-.0004*np.exp(-((d-o)/.0016)**2)*mask; s.col=mix(s.col,stc,q*.85); wear=np.exp(-((d-o)/.0035)**2)*mask*.10; s.col=s.col*(1+wear[:,None])

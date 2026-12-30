@@ -70,7 +70,7 @@ def run(name,x0,rest,F,pin,grow,kb,g,arm,rounds,seed=3,growdir=None,gap=.004):
 P=D['P']; j=D['jog']; k=D['jack']
 def gj(p,d):                               # joggers: more length near the ankle and the knee, little at the seat
     z=p[:,2]; u=np.abs(d[:,2])/(np.linalg.norm(d,axis=1)+1e-9)
-    lng=np.interp(z,[.20,.26,.38,.46,.55,.75,.9,1.03],[.10,.15,.10,.095,.08,.05,.03,.02]); wid=np.interp(z,[.20,.28,.45,.8,.95,1.03],[.05,.05,.03,.02,.02,.05]); return u*lng+(1-u)*wid
+    lng=np.interp(z,[.20,.26,.38,.46,.55,.75,.9,1.03],[.08,.115,.09,.09,.08,.05,.03,.02]); wid=np.interp(z,[.20,.28,.45,.8,.95,1.03],[.05,.05,.03,.02,.02,.05]); return u*lng+(1-u)*wid
 def gk(p,d):
     a=np.abs(p[:,0]); q=np.stack([a,p[:,1],p[:,2]],1); s=(q-J['LeftArm'])@ad/.255; dn=np.stack([np.abs(d[:,0])*np.sign(d[:,0]*p[:,0]+1e-12),d[:,1],d[:,2]],1)/(np.linalg.norm(d,axis=1)[:,None]+1e-9)
     u=np.abs(dn@ad); arm=np.clip((s-.05)/.2,0,1)

@@ -4,7 +4,7 @@ import pickle; from layout import *; from sdf import mx
 D=pickle.load(open(W+'/build/model_uv.pkl','rb')); P=D['parts']; TEX=W+'/build/tex/'; FULL='--full' in sys.argv
 bpy.ops.wm.read_factory_settings(use_empty=True); s=bpy.context.scene
 # how much each part is lightened (1 = as it is)
-RATIO=dict(scarf=.62,jacket=.82,pony=.70,locks=.48,cap=.36,braid=.66,strands=.8,armL=.60,armR=.60,laces=.42,sole=.5,upper=.62,joggers=.9,head=.80,top=.5,teethT=.40,teethB=.28,gumsT=.18,gumsB=.15,bracelet=.55,string=.6,metal=.7,scrunchie=.75,waist=.75,hem=.7,collar=.8,scuff=.8,cuff=.8,zip=.8,eyeL=.6,eyeR=.6)
+RATIO=dict(scarf=.62,jacket=.82,pony=.64,locks=.48,cap=.36,braid=.66,strands=.8,armL=.60,armR=.60,laces=.40,sole=.5,upper=.62,head=.80,top=.5,teethT=.40,teethB=.28,gumsT=.18,gumsB=.15,bracelet=.55,string=.6,metal=.7,scrunchie=.75,waist=.75,hem=.7,collar=.8,scuff=.8,cuff=.8,zip=.8,eyeL=.6,eyeR=.6)
 def ratio(n): return RATIO.get(n) or RATIO.get(n[:-1],1.)
 # ---------- materials
 def image(n,nc): i=bpy.data.images.load(TEX+n+'.png'); i.colorspace_settings.name='Non-Color' if nc else 'sRGB'; return i
@@ -16,7 +16,7 @@ def material(k):
     if k=='hair':
         a=t.nodes.new('ShaderNodeVertexColor'); a.layer_name='Color'; mu=t.nodes.new('ShaderNodeMix'); mu.data_type='RGBA'; mu.blend_type='MULTIPLY'; mu.inputs[0].default_value=1; L(c.outputs[0],mu.inputs[6]); L(a.outputs[0],mu.inputs[7]); L(mu.outputs[2],b.inputs['Base Color'])
     else: L(c.outputs[0],b.inputs['Base Color'])
-    if k in('A','B'): m.use_backface_culling=False
+    if k in('A','B'): m.use_backface_culling=False; b.inputs['Specular IOR Level'].default_value=.28
     m.use_backface_culling=k in('skin','hand','eye','hair')
     if k in('skin','hand'): b.inputs['Subsurface Weight'].default_value=.18; b.inputs['Subsurface Radius'].default_value=(1,.35,.2); b.inputs['Subsurface Scale'].default_value=.008; b.inputs['Specular IOR Level'].default_value=.42
     if k=='eye': b.inputs['Coat Weight'].default_value=1; b.inputs['Coat Roughness'].default_value=.03
@@ -126,7 +126,7 @@ def ao(obn,k,S=1024,amount=.80):
     if k=='B': a[1316:,1400:]=1
     if k=='A': a[850:1910,1500:]=np.maximum(a[850:1910,1500:],.72)
     a=1-amount*(1-np.clip(a*1.12,0,1)); fn=TEX+k+'_color.png'; c=np.asarray(Image.open(fn).convert('RGB'),float)/255
-    tint=np.array([1.,.96,1.08]); c=c*(a[...,None]**np.array([1.05,1.15,.9])); Image.fromarray((np.clip(c,0,1)*255).astype(np.uint8)).save(TEX+k+'_color2.png')
+    c=c*(a[...,None]**np.array([1.02,1.08,.98])); Image.fromarray((np.clip(c,0,1)*255).astype(np.uint8)).save(TEX+k+'_color2.png')
     for n_ in t.nodes:
         if n_.type=='TEX_IMAGE' and n_.image and n_.image.filepath.endswith(k+'_color.png'): n_.image=image(k+'_color2',0)
 hid=[bpy.data.objects[q] for q in('Hair','Face','FaceParts','Neck')]

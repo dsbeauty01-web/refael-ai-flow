@@ -19,7 +19,9 @@ add('head',v,f,uv,'skin',hw,sh=sh,fm=mt)
 for n,m in(('lashes','dark'),('brows','brow')):
     used,f,uv,mt=dropf(n,lambda i,q:True); v,sh=shapes(n,used); add(n,v,f,np.tile([.5,.5],(sum(map(len,f)),1)),m,one(len(v),'Head'),sh=sh)
 for n in('teethT','teethB','gumsT','gumsB'):
-    vn=D[n]['shapes']['neutral']; used,f,uv,mt=dropf(n,lambda i,q:np.mean(vn[list(q),1])<-.045); v,sh=shapes(n,used,TOOTH[n]); add(n,v,f,np.tile([.5,.5],(sum(map(len,f)),1)),'teeth' if n[0]=='t' else 'gum',one(len(v),'Head'),sh=sh)
+    vn=D[n]['shapes']['neutral']; used,f,uv,mt=dropf(n,lambda i,q:np.mean(vn[list(q),1])<-.045); v,sh=shapes(n,used,TOOTH[n]); wd_=1.13 if n[-1]=='T' else 1.04; v[:,0]*=wd_
+    for k_ in sh: sh[k_][:,0]*=wd_
+    add(n,v,f,np.tile([.5,.5],(sum(map(len,f)),1)),'teeth' if n[0]=='t' else 'gum',one(len(v),'Head'),sh=sh)
 EYE={}
 for n,s in(('eyeL','Left'),('eyeR','Right')):
     vn=D[n]['shapes']['neutral']; cy=vn[:,1].mean(); used,f,uv,mt=dropf(n,lambda i,q:np.mean(vn[list(q),1])<cy+.004); v,sh=shapes(n,used)

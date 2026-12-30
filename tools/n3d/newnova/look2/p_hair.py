@@ -46,15 +46,15 @@ for sg in(-1,1):
         a0=part+sg*(1+3.0*i); e0=43-1.2*i
         pts=[onhead(a0,e0+5,.000),onhead(a0+sg*(9+2*i),e0-3-1.2*i,.0055+.001*(i%2)),onhead(a0+sg*(24+3*i),e0-13-2.0*i,.0055),onhead(a0+sg*(40+3.5*i),e0-24-2.2*i,.0045),onhead(np.clip(a0+sg*(56+4*i),-98,98),e0-34-1.5*i,.002)]
         P=catmull(pts,16); lock(P,.0135-.0006*i,.42,8,16,N=unit(P-CEN),taper=(.5,0))
-for a0,pts in((0,[(-9,43,.005),(-17,34,.0095),(-27,25,.0105),(-37,18,.0085)]),(1,[(8,43,.005),(21,34,.0095),(35,22,.0105),(46,11,.0095),(54,2,.006)]),(2,[(-14,44,.003),(-30,34,.006),(-45,20,.007),(-56,6,.006),(-62,-4,.004)])):
+for a0,pts in((0,[(-8,44,.006),(-15,34,.0105),(-24,25,.0115),(-33,17,.0095),(-38,11,.007)]),(1,[(8,43,.005),(21,34,.0095),(35,22,.0105),(46,11,.0095),(54,2,.006)]),(2,[(-14,44,.003),(-30,34,.006),(-45,20,.007),(-56,6,.006),(-62,-4,.004)])):
     P=catmull([onhead(*p) for p in pts],14); lock(P,.0056,.5,6,14,N=unit(P-CEN),taper=(.5,0))
 # back and sides under the braid: soft locks pulled up to the scrunchie
-for i,a in enumerate(np.linspace(62,298,15)):
-    st=-22-6*np.sin(np.radians(a/2-45))**2+4*np.sin(i*2.1); az=180-(180-a) ; pts=[]
-    tgt=bd; s0=sph(a,max(st,-30)); 
+for i,a in enumerate(np.linspace(60,300,19)):
+    st=-29+7*np.cos(np.radians(a-180))**8*0+2*np.sin(i*2.1)+9*(1-np.sin(np.radians((a-60)*.75))); az=180-(180-a) ; pts=[]
+    tgt=bd; s0=sph(a,max(st,-33)); 
     for k in np.linspace(0,1,7):
         d=unit(s0*(1-k)+tgt*k*1.02); pts.append(surf(d,.0035+.003*np.sin(np.pi*k)))
-    P=catmull(pts,14); lock(P,.017,.36,7,14,N=unit(P-CEN),prof=lambda t:.55+.45*np.sin(np.pi*np.clip(t*1.05,0,1))**.7)
+    P=catmull(pts,14); lock(P,.0150,.36,7,14,N=unit(P-CEN),prof=lambda t:.55+.45*np.sin(np.pi*np.clip(t*1.05,0,1))**.7)
 flush('locks',headw)
 # loose wavy strands in front of the ears
 def curl(p0,L_,amp_,turns,dirx,n=26,out=.0):
@@ -95,6 +95,9 @@ for i in range(nl):
         P=curlend(P,rng.uniform(.020,.036),rng.uniform(3.0,5.2),(np.array([0,-1,0]) if rng.random()<.6 else np.array([0,1,0]))+rng.normal(size=3)*.25)
     N_=np.vstack([o,np.repeat(o[-1:],len(P)-n0,0)]); n=len(P); r=.0205 if i%2 else .0180
     lock(P,r,.62,8,n,N=N_,prof=lambda t:np.interp(t,[0,.10,.35,.62,.85,1],[.36,.70,1.0,.82,.42,.03]),us=1.25)
+# big single curls that break away from the tail, as in the picture
+for t0_,a_,out_,dn_,sz_,sg_ in((.44,.2,.060,.075,.030,1),(.58,.6,.078,.050,.026,1),(.70,-.3,.062,.075,.032,1),(.66,3.0,-.030,.105,.026,-1),(.80,.9,.055,.050,.024,1)):
+    t=np.linspace(t0_-.30,t0_,9); P,o=along(t,a_,.95,1.5); e=P[-1]; d_=unit(P[-1]-P[-2]); T_=[e+d_*.02+[out_*.25,0,-dn_*.2],e+[out_*.55,-.006,-dn_*.75],e+[out_*.85,-.008,-dn_*.95],e+[out_,-.008,-dn_*.80]]; P=catmull(np.vstack([P,T_]),24); n0=len(P); P=curlend(P,sz_*.8,4.0,np.array([0,-1. if sg_>0 else 1.,0]),12); N_=np.vstack([np.repeat(o[-1:],len(P),0)]); lock(P,.0135,.62,8,len(P),N=N_,prof=lambda t:np.interp(t,[0,.12,.4,.7,1],[.2,.7,1.,.62,.03]),us=1.1)
 # thinner locks on top for the broken-up film look, and flyaways
 for i in range(13):
     a=rng.uniform(0,2*np.pi); s=rng.uniform(.03,.25); end=rng.uniform(.62,1.0); t=np.linspace(s,end,20); P,o=along(t,a,1.02+.08*rng.random(),1.5); P=P+o*(.018*np.sin(t*2*np.pi*2.6+a*.8+.4))[:,None]*ss(.1,.4,t)[:,None]; n0=len(P)

@@ -43,7 +43,7 @@ L=lambda fn,*a,**k:(lambda:fn(*a,**k))
 SH={'neutral':f(),
  'jawOpen':f(L(jaw,14)),
  'mouthSmileLeft':f(L(wmove,'mouth_corner_L',(.0145,0,.0145))),'mouthSmileRight':f(L(wmove,'mouth_corner_R',(-.0145,0,.0145))),
- 'smileOpen':f(L(corner,.0215,.0235),L(jaw,7.2),L(lips,.0012,-.001),L(lid,'L',.002,.002),L(lid,'R',.002,.002),L(both,'cheek_ctrl',(0,-.001,.004))),
+ 'smileOpen':f(L(corner,.0205,.0225),L(jaw,7.0),L(lips,-.0012,-.001),L(lid,'L',.002,.002),L(lid,'R',.002,.002),L(both,'cheek_ctrl',(0,-.001,.004))),
  'eyeBlinkLeft':f(L(lid,'L',-.05,.004)),'eyeBlinkRight':f(L(lid,'R',-.05,.004)),
  'eyeWideLeft':f(L(lid,'L',.006,-.001)),'eyeWideRight':f(L(lid,'R',.006,-.001)),
  'eyeSquintLeft':f(L(lid,'L',-.006,.007)),'eyeSquintRight':f(L(lid,'R',-.006,.007)),

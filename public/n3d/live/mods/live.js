@@ -1,3 +1,4 @@
+import { easy } from '../keep.js';
 import { mean, yesNo, leaving, norm } from '../meaning.js';
 import { nameIn } from './start.js';
 /* LIVE (29 Dec 2026, lane n19). The owner, after his test: "she is monologuing... if the user interacts with her she may finish her sentence, but then she must stop and respond like a human."
@@ -49,7 +50,7 @@ export async function make(API) {
   const red = t => { let e = document.getElementById('liverr'); if (!e) { e = document.createElement('div'); e.id = 'liverr'; e.setAttribute('role', 'alert'); e.style.cssText = 'position:fixed;left:8px;right:8px;top:8px;background:#c8102e;color:#fff;font:700 13px/1.3 system-ui,sans-serif;padding:8px 12px;border-radius:12px;text-align:center;z-index:9'; document.body.append(e); } e.textContent = t; };
   const VO = new URL('../voice-live/', import.meta.url).href; try { LN = await fetch(VO + 'lines.json').then(r => { if (!r.ok) throw 0; return r.json(); }); } catch (e) { red('Her answers (voice-live/lines.json) are missing. She can not answer in her recorded voice.'); }
   S.keys = Object.keys(LN); if (CH()) for (const k in LN) CH().TEXT[k] = LN[k].t;
-  let loading = null; const load = () => loading || (loading = (async () => { const AC = API.AC; if (!AC || API.FILM) return; await Promise.all(Object.keys(LN).map(k => fetch(VO + k + '.mp3').then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(b => { buf[k] = b; }).catch(() => red('Voice file missing: ' + k)))); })());
+  let loading = null; const load = () => loading || (loading = (async () => { const AC = API.AC; if (!AC || API.FILM) return; await easy(Object.keys(LN), k => fetch(VO + k + '.mp3').then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(b => { buf[k] = b; }).catch(() => red('Voice file missing: ' + k))); })());
   const clip = k => LN[k] ? { ...LN[k], buf: buf[k] } : CH() && CH().clip(k), text = k => (clip(k) || {}).t || '';
   const utter = (k, pr = 2) => { const l = clip(k); if (!l) { red('Voice line missing: ' + k); return 0; } const d = API.say(k, pr, { t: l.t, m: l.m, d: l.d, buf: l.buf, by: 'live' }); if (d && CH()) CH().said = l.t; return d; };
   const START = () => window.START || {}, to = s => { S.st = s; S.at = c(); };

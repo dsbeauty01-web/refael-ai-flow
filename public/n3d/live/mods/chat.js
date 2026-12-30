@@ -12,6 +12,7 @@
       heard speech (event heard) and her answers (event told) show as text. No recorded line and no word list then: the voice service is the one boss.
    Events fired: chat {intent, text, by: 'button' | 'typed'}.  Events read: voice {on}, heard {text, final}, told {text}, start, done.
    A missing chat voice file = red banner, the answer stays as text marked "text only". Debug handle: window.CHAT. */
+import { easy } from '../keep.js';
 import { leaving } from '../meaning.js';
 const DKEY = 'nova.door.v1';
 const WORDS = {   /* [CLI-FILL] the word list: the owner's seven buttons, plus the plain words a child would type for them */
@@ -104,7 +105,7 @@ export async function make(API) {
   /* ---------- her recorded chat lines: an own small folder, so every page has them ---------- */
   let LN = null, buf = {}, loading = null;
   const loadVoice = () => loading || (loading = (async () => { try { LN = await fetch(VO + 'lines.json').then(r => { if (!r.ok) throw 0; return r.json(); }); } catch (e) { LN = {}; redSay('Chat voice lines are missing (' + (C.voice || './voice-chat/') + 'lines.json). Her chat answers are text only.'); }
-    const AC = API.AC; if (!AC || API.FILM) return; await Promise.all(Object.keys(LN).map(n => fetch(VO + n + '.mp3').then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(b => { buf[n] = b; }).catch(() => { }))); })());
+    const AC = API.AC; if (!AC || API.FILM) return; await easy(Object.keys(LN), n => fetch(VO + n + '.mp3').then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(b => { buf[n] = b; }).catch(() => { })); })());
   let voiceUntil = 0, cur = null;
   /* one voice: a game line that starts while a chat answer is still sounding ends the chat answer (a short fade); its words stay in the box */
   /* [fix lane] one voice: the engine's one mouth decides. A chat answer is said only when her mouth is free; a game line waits for its last 1.5 s or fades it out; its words stay in the box */

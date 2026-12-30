@@ -11,6 +11,7 @@
    page, because a note is answered about one second late and never on a click. They are played only when she is silent. */
 import * as T from 'three';
 import { decide } from './decide.js';
+import { makeIsoUp } from './isoup.js';   /* [n27 iso] the short lesson; ?lesson=1 = this file's own */
 import { makeCard, MEDAL } from './wincard.js';
 const XA = new T.Vector3(1, 0, 0), cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ss = x => { x = cl(x); return x * x * (3 - 2 * x); };
 const WORD = { knees: /\bknees?\b/i, hips: /\bhips?\b/i, ribs: /\b(chest|ribs?)\b/i, shoulders: /\bshoulders?\b/i, head: /\bhead\b/i };
@@ -266,7 +267,10 @@ body.uscript #ucin{display:none!important}#uword{position:fixed;left:calc(var(--
   const STEPS = [
     { id: 'knees', parts: ['knees'], open: 'g_k', say: 's_you', praise: 'g_kP' }, { id: 'hips', parts: ['hips'], open: 'g_h', say: 's_you2', praise: 'g_hP' }, { id: 'ribs', parts: ['ribs'], open: 'g_c', say: 's_you3', praise: 'g_cP' },
     { id: 'shoulders', parts: ['shoulders'], open: 'g_s', say: 's_go', enough: 1 }, { id: 'head', parts: ['head'], open: 'g_d', say: 's_you2', enough: 1 }, { id: 'two', do: two }, { id: 'all', do: all }, { id: 'dance', do: dance, counts: 32 }];
+  /* [n27, 30 Dec 2026] the short lesson with music from the first part (page key "iso", tools/n3d/SCRIPT-isolation-v2.md) */
+  const SHOT = { knees: 'isoKnees', hips: 'isoHips', ribs: 'isoChest', shoulders: 'isoTop', head: 'isoHead', all: 'teach' }, iso = X.CFG.iso && new URLSearchParams(location.search).get('lesson') !== '1' ? makeIsoUp(K, { S, line, say, turn, join, finish: () => finish(), placed: m => placed(m), T3, shotOf, starter: () => (G = X.CFG.start && X.starter || null), shot: p => { const n = SHOT[p.id], L = X.CFG[X.HALF && X.HALF.on ? innerWidth > innerHeight ? 'shotsWide' : 'shotsSplit' : 'shots'] || {}; return L[n] ? n : shotOf('teach'); } }) : null;
   function* run() {
+    if (iso) { wrap(); S.up = S.clicks = S.hails = 0; S.said = []; cnt = 0; yield* iso.lesson(); return; }
     S.toMusic = false; S.up = S.clicks = S.hails = 0; S.said = []; cnt = 0; st.noDots = false; G = X.CFG.start && X.starter || null; if (X.CFG.start && !G) red('(the start add-on is not in "mods")'); S.placed = !G; if (G) yield* begin_(); else yield* intro();
     for (let i = 0; i < STEPS.length; i++) { const o = { ...STEPS[i], i, told: !i && told0 };
       if (S.toMusic && o.id !== 'dance') { log(o.id, 'skip', 'to the music', 0, 0, ''); continue; }
@@ -275,5 +279,5 @@ body.uscript #ucin{display:none!important}#uword{position:fixed;left:calc(var(--
       X.fire('step', { id: o.id, i, of: STEPS.length }); if (o.do) yield* o.do(o); else yield* lesson({ ...o, line: opening(o.parts[0], o.open) }); }
     yield* finish();
   }
-  return { run, tick: dotsNow, sits: () => !!S.sit, deskOk: () => !X.CFG.start || S.stay || wide(), own: w => !!X.CFG.start && (!S.placed || !st.jam && (w === 'close' || w === 'nobody' || w === 'desk')), reset() { S.sit = false; S.want = ''; S.stay = false; S.placed = !G; turn(''); S.wordsAt = null; cnt_.hidden = true; dk = ''; dots.hidden = true; Object.assign(st, { env: null, calm: false, fast: false, asking: '', noDots: false, point: -9 }); S.chat = 0; } };
+  return { run, tick: iso ? () => { dotsNow(); iso.tick(); } : dotsNow, iso, sits: () => !!S.sit, deskOk: () => !X.CFG.start || S.stay || wide(), own: w => !!X.CFG.start && (!S.placed || !st.jam && (w === 'close' || w === 'nobody' || w === 'desk')), reset() { if (iso) iso.reset(); S.sit = false; S.want = ''; S.stay = false; S.placed = !G; turn(''); S.wordsAt = null; cnt_.hidden = true; dk = ''; dots.hidden = true; Object.assign(st, { env: null, calm: false, fast: false, asking: '', noDots: false, point: -9 }); S.chat = 0; } };
 }

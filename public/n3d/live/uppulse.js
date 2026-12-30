@@ -7,6 +7,7 @@
 import * as T from 'three';
 import { makeNovaCues, drawYouCues, camPaint, band_ } from './cuekit.js';       // the cue language (tools/n3d/CUES.md); only used when the page json says "uppulse": {"cues": 2}
 
+import { readWords } from './decide.js';
 import { makeUpScript } from './upscript.js';                                     // the owner's script of 29 Dec (only with the page json key "uppulse": {"script": {...}})
 
 const Q = new URLSearchParams(location.search), PI = Math.PI, TAU = 2 * PI;
@@ -110,11 +111,11 @@ export function makeUpPulse(X) {
     const p = MV.idle(X.clock * .3), bar = Math.floor(((b % 16) + 16) % 16 / 4) % 2;      // his real groove, left and right taking turns
     const real = dance(bar ? 'baseM' : 'base', b, 1), was = dance(bar ? 'base' : 'baseM', b, 1), k4 = clamp((b % 4) * 1.5); blend(real, was, real, k4 * k4 * (3 - 2 * k4));
     /* a dancer's ready stance: soft knees, weight from foot to foot, arms bent and loose, everything a little late */
-    const cm = calmK += ((st.calm ? 1 : 0) - calmK) * .08, LF = st.env ? x => clamp(st.env.f(X.clock - st.env.t0 + (x - b) * CT)) : lift;   /* [n17] a slow move drawn from the words of a line; calm = his turn, she stands almost still */
-    const w2 = Math.sin(b * PI / 2 - .4) * (1 - .85 * cm), late = LF(b - .16) * (1 - cm), up_ = late * (.5 + .5 * live), g = .55 + .45 * live;
+    const cm = calmK += ((st.calm ? 1 : 0) - calmK) * .08, LF = st.env ? st.env.beat ? x => clamp(st.env.beat(x)) /* [n27 iso] her lifts by the count */ : x => clamp(st.env.f(X.clock - st.env.t0 + (x - b) * CT)) : lift, iq = isoK += ((st.iso ? 1 : 0) - isoK) * .12; /* [n27 iso] one part alone: no weight shift, no arms, no recording on top */   /* [n17] a slow move drawn from the words of a line; calm = his turn, she stands almost still */
+    const w2 = Math.sin(b * PI / 2 - .4) * (1 - .85 * cm) * (1 - .95 * iq), late = LF(b - .16) * (1 - cm) * (1 - iq), up_ = late * (.5 + .5 * live), g = .55 + .45 * live;
     X.arm(p, 1, [.46 + .10 * up_, -.86, .10 + .06 * w2], [.16 + .16 * up_, -.42 + .34 * up_, .80], .35); X.arm(p, 0, [.50 + .10 * up_, -.84, .12 - .06 * w2], [.10 + .16 * up_, -.30 + .30 * up_, .84], .35);
     p[65] = .55; p[66] = .62; hip(p, .024 * w2 * g, -.022); X.body(p, -.05 * w2 * g, .035, .07 * w2 * g, -.7);
-    blendArms(p, real, .22 * live);                                       // and a little of the real recording on top
+    blendArms(p, real, .22 * live * (1 - iq));                                       // and a little of the real recording on top
     if (whole > .01) blend(p, p, real, whole * .85);                      // the whole body: the recording leads, the lesson's lift goes on top
     /* the lift climbs through her: every part a little after the one below it, like a person */
     const at = d => LF(b - d), L = at(0), sink = (1 - L) * SIZE * (1 - .35 * whole);
@@ -130,7 +131,7 @@ export function makeUpPulse(X) {
       const g_ = X.clock - st.point, k = g_ > 0 && g_ < 1.7 ? Math.min(1, g_ / .3) * Math.min(1, (1.7 - g_) / .5) : 0; st.amt.hand = k;   /* the move add-on lets arms alone that belong to the lesson */ if (k > 0) { const q = p.slice(), e = k * k * (3 - 2 * k); X.arm(q, 0, [.42, -.55, .72], [.05, -.10, 1], .5); blend(p, p, q, e); } }
     return p;
   }
-  let calmK = 0;
+  let calmK = 0, isoK = 0;
   function demo(parts) { for (const p of PARTS) st.amtT[p] = parts && (parts === 'all' || parts.includes(p)) ? 1 : 0; }
 
   /* ---------- the player: heights -> nine curves, kept with their beat position ---------- */
@@ -259,7 +260,7 @@ export function makeUpPulse(X) {
   }
   /* a lift is counted: the row, the sound, the flash, the events (once for a count, from the early look or from the sure one) */
   function credit(v, part) {
-    st.n++; st.total++; st.downRun = 0; st.empty = 0; st.flash = X.clock; st.tGood = X.clock; st.grade = v.grade; snd('win', v.grade === 'perfect' ? .3 : v.grade === 'good' ? .22 : .15);
+    st.n++; st.total++; st.downRun = 0; st.empty = 0; st.flash = X.clock; st.tGood = X.clock; st.grade = v.grade; if (!(window.ISO && ISO.on) /* [n27 iso] there his lift plays its instrument */) snd('win', v.grade === 'perfect' ? .3 : v.grade === 'good' ? .22 : .15);
     for (const f of ['whole', 'soft', 'kneesOnly']) if (v[f]) st.flags[f] = (st.flags[f] || 0) + 1;
     st.row++; X.fire('lift', { part, grade: v.grade, n: st.n }); X.fire('streak', { n: st.row });   // events for add-ons (live/mods/README.md)
     st.hit = { t: X.clock, part: st.jam || st.task.parts === 'all' || st.task.parts.length > 1 ? 'all' : part, grade: v.grade, amp: v.amp };
@@ -786,6 +787,7 @@ body.uc2 #uui{justify-content:flex-start;gap:14px;bottom:max(18px,3vh)}body.uc2 
 
   /* ---------- what the engine calls ---------- */
   const api = {
+    ...(scr && scr.iso ? { /* [n27 iso] a word, a typed line and a chat button do the same thing at once */ get act() { return window.ISO && ISO.on ? (k, by) => { if (k === 'tired') return false; const now = X.clock, l = api.lastAct || ['', -9]; if (l[0] === k && now - l[1] < 1.2) return 'twice'; api.lastAct = [k, now]; return scr.iso.wish(k); } : undefined; }, get read() { return window.ISO && ISO.on ? t => { const i = readWords(t, false); return i && i !== 'ask' && /^(again|slow|skip|play|tired)$/.test(i) ? { intent: i, label: { again: 'AGAIN', slow: 'SLOWER', skip: 'NEXT', play: 'MUSIC', tired: 'STOP' }[i] } : null; } : undefined; } } : {}),
     shrug, head: 0, hold: 0, st, step, drawYou, cam: camIn, robotY, lift, get clock() { return X.clock; }, get beat() { return beatNow(); },
     next() { st.skip = true; X.shh(); }, more() { st.again = true; X.shh(); },
     reset() {

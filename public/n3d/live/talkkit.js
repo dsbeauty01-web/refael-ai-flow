@@ -49,9 +49,7 @@ body.split.uyou #you#you::after{border:6px solid ${GOLD}}body.split.ume #you#you
     if (!stop()) yield o.pad ?? .12;
   }
 
-  /* the music goes down by itself while she talks and comes back softly after her last word. music(k) = how loud the game wants it */
-  S.mg = 1; S.duck = 1; const music = (k, sec = .1) => { S.mg = k; if (X.song()) X.songGain(k * S.duck, sec); };
-  const ducks = () => { const d = X.song() && X.talking ? .5 : 1; if (d === S.duck) return; S.duck = d; if (X.song()) X.songGain(S.mg * d, d < 1 ? .12 : .45); };
+  const music = (k, sec = .1) => { if (X.song()) X.songGain(k, sec); };   /* how loud the game wants it; while she talks the engine lowers it by itself */
 
   /* ---------- what he says or types ---------- */
   X.on('voice', d => { S.live = !!(d && d.on); S.noLive = !S.live; }); X.on('live.sit', () => { S.stay = S.sit = true; });
@@ -75,5 +73,5 @@ body.split.uyou #you#you::after{border:6px solid ${GOLD}}body.split.ume #you#you
   function known(k) { let b = false; try { b = !!localStorage.getItem(k); localStorage.setItem(k, '1'); } catch (e) { } return X.FILM && !X.Q.has('back') ? false : b; }
   X.on('start', () => { Object.assign(S, { skip: false, again: false, want: '', ending: false, stay: false, sit: false, blind: false }); S.lines.length = 0; turn(''); ui.hidden = true; card(); });
   return { S, card, music, turn, join, line, say, has, twin, file, begin, place, finish, known, ui, stop, sign,
-    tick() { pressEnd(); ducks(); if (S.pop && X.clock - S.pop > 1.5) { S.pop = 0; sign.classList.remove('pop'); if (S.was && sign.lastChild && sign.lastChild.textContent === 'JOIN IN!') sign.lastChild.textContent = S.was; S.was = ''; } } };
+    tick() { pressEnd(); if (S.pop && X.clock - S.pop > 1.5) { S.pop = 0; sign.classList.remove('pop'); if (S.was && sign.lastChild && sign.lastChild.textContent === 'JOIN IN!') sign.lastChild.textContent = S.was; S.was = ''; } } };
 }

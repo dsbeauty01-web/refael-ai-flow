@@ -19,6 +19,6 @@ for c, today, ctoday, how, about, song in (
     j['start'] = {'today': today, 'meet': 'n_meet', 'down': 'n_down', 'wide': 'u_sClose', 'stay': '', 'downText': 'Put the phone down. Step back until I see your knees.', 'stayText': 'only the top half'}
     j['listen'] = up['listen']; j['live'] = {'game': g, 'about': about, 'turn': 's_you', 'long': 4}; j['title'] = 'Nova: ' + g
     j['shotsSplit'] = {'alive': [0, 668, 805], 'ask': [0, 528, 600, 250], 'game': [0, 606, 920, 700], 'dance': [0, 606, 920, 700]}
-    b = j['brain']; b.update({'how': how, 'direct': True, 'consent': True, 'consentText': up['brain']['consentText'], 'hello': {'ask': "Hi, I'm Nova! What's your name?", 'known': 'Hi {name}! ' + ctoday, 'named': '{name}! ' + ctoday, 'today': ctoday}})
+    b = j['brain']; b.update({k: up['brain'][k] for k in ('noAsk', 'consentBoth') if k in up['brain']}); b.update({'how': how, 'direct': True, 'consent': True, 'consentText': up['brain']['consentText'], 'hello': {'ask': "Hi, I'm Nova! What's your name?", 'known': 'Hi {name}! ' + ctoday, 'named': '{name}! ' + ctoday, 'today': ctoday}})
     if g == 'energy': j['energy'] = {'e0': .22, 'e1': .45, 'fill': 5, 'drain': 14, 'levels': 3, 'script': {}}
     json.dump(j, open(f'{L}{c}.json', 'w'), ensure_ascii=False)

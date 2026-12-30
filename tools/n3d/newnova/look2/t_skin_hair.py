@@ -14,7 +14,7 @@ for _ in range(190):
     if fx>.105: continue
     rad=rng.uniform(.0006,.00135); d=np.hypot(x-sg*fx,z-fz); k=(d<.004)&front; fk[k]=np.maximum(fk[k],(1-ss(rad*.5,rad*1.5,d[k]))*rng.uniform(.35,.85))
 c=mix(c,rgb(178,92,58),fk*.62)
-lum=sp.mean(1); scal=(sp[:,0]<.80)&(sp[:,0]-sp[:,2]<.28)&(z>EY[2]-.03)&(~ins)&((z>EY[2]+.062)|(y>.0)); sm=np.zeros(s.m.shape); sm[s.m]=scal; sm=gf(sm,2.2)[s.m]; c=mix(c,rgb(158,36,84),np.clip(sm*1.1,0,1)*.93)
+lum=sp.mean(1); scal=(sp[:,0]<.80)&(sp[:,0]-sp[:,2]<.28)&(z>EY[2]-.03)&(~ins)&((z>EY[2]+.062)|(y>.0))&~(((s.uv[:,0]<.19)|(s.uv[:,0]>.81))&(s.uv[:,1]>.16)&(s.uv[:,1]<.40)); sm=np.zeros(s.m.shape); sm[s.m]=scal; sm=gf(sm,2.2)[s.m]; c=mix(c,rgb(158,36,84),np.clip(sm*1.1,0,1)*.93)
 bz=EY[2]+.060; brow=(sp.mean(1)<.70)&(ax<.10)&(z>EY[2]+.036)&(z<EY[2]+.085)&front&(~scal); bm=np.zeros(s.m.shape); bm[s.m]=brow; bm=gf(bm,5)[s.m]; c=mix(c,rgb(247,200,166),np.clip(bm*1.8,0,1)*.9)   # the old painted brows are under the new ones
 c=np.where(ins[:,None],base*[.80,.62,.62],c); s.col=c; s.rough[:]=.46; s.rough=np.where(ins,.28,s.rough); bump=np.asarray(Image.open(MP+'TEX_spring_head_bump.png').convert('L').resize((2048,2048)),float)/255; s.hgt=bump[s.m]*.0004
 put('skin',s,0,0,['head'],.6)

@@ -1,5 +1,5 @@
 t0=time.time()
-PUR,PUD,LIL=rgb(98,62,134),rgb(78,48,112),rgb(182,152,214); NAV=rgb(56,55,74); MUS=rgb(222,160,48); CREAM=rgb(243,236,228); PINK=rgb(205,62,122)
+PUR,PUD,LIL=rgb(95,62,122),rgb(76,48,104),rgb(182,152,214); NAV=rgb(58,58,72); MUS=rgb(222,160,48); CREAM=rgb(243,236,228); PINK=rgb(205,62,122)
 def twill(s,amp=.00016,per=.0017,f=1.):
     a=np.sin((s.r[:,0]+s.r[:,2]*1.0+.6*s.r[:,1])*2*np.pi/per)*np.sin((s.r[:,0]-s.r[:,2]*.8)*2*np.pi/(per*1.7)); s.hgt+=amp*a; n=fbm(s.r,90,3,5); f_=fbm(s.r,900,2,9); s.col=s.col*(1+f*(.05*a+.20*n+.16*f_))[:,None]
 atlas('A',2048)
@@ -76,7 +76,7 @@ s=Patch('upperL',630,760); r=s.r; y,z,x=r[:,1],r[:,2],r[:,0]; ax=np.abs(x); v_=s
 inside=v_>17.5/20
 SH=lambda d,m,st=True:(seam(s,d,y*1.0+z+x*.6,m*1.,(-.0028,) if st else (),stc=rgb(214,204,196),depth=.0011,w=.0009,puck=False,dark=.20))
 heel=(y>.034+.25*(z-.09)); hd=y-(.034+.25*(z-.09)); hz=.112-z
-hm=np.minimum(hd,hz); pk=ss(-.0004,.0004,hm)*(~inside); s.col=mix(s.col,rgb(222,92,146)*(1+.06*n1+.05*grain)[:,None],pk); s.hgt+=.0010*pk; SH(-hm,(~inside)&(z>.02))
+hm=np.minimum(hd,hz); pk=ss(-.0004,.0004,hm)*(~inside); s.col=mix(s.col,rgb(208,98,140)*(1+.06*n1+.05*grain)[:,None],pk); s.hgt+=.0010*pk; SH(-hm,(~inside)&(z>.02))
 tb=(y+.088)-.35*ax; td=-tb; SH(td,(z<.10)&(~inside)); s.hgt+=.0009*ss(-.0004,.0004,-td)*0
 mg=z-(.0455-.10*(y+.13)*(y>-.13)*0); SH(mg,(y<-.055)&(~inside)); s.hgt-=.0008*ss(-.0004,.0004,mg)*(y<-.055)
 ey=ax-(.0235+.05*np.clip(z-.06,0,1)); em=(z>.058)&(y<.0)&(~inside); SH(ey,em); s.hgt+=.0008*(ey<0)*em
@@ -86,19 +86,19 @@ for px_ in np.arange(-.016,.0161,.0064):                  # air holes on the toe
     for k,py_ in enumerate((-.128,-.1205,-.113)):
         d=np.hypot(x-px_-(.0032 if k%2 else 0),y-py_)*(z>.04)+(z<=.04); s.hgt-=.0013*(1-ss(.0007,.0013,d)); s.col*=(1-.6*(1-ss(.0007,.0012,d)))[:,None]
 s.col=mix(s.col,np.tile(rgb(198,64,120),(len(r),1)),inside*1.); s.rough=np.where(inside,.9,s.rough); put('B',s,1410,246,['upperL','upperR'])
-s=Patch('soleL',630,300); z=s.r[:,2]-.010*np.clip((-.120-s.r[:,1])/.05,0,1)**2; pk=1-ss(.0138,.0142,z); s.col=mix(np.tile(CREAM*.98,(len(z),1)),np.tile(rgb(214,74,132),(len(z),1)),pk)*(1+.05*fbm(s.r,150,2,1))[:,None]; al=s.uv[:,0]*.52; s.hgt+=.0005*np.sin(al*2*np.pi/.0045)*((z>.003)&(z<.0085)); q_=dashes(z-.0245,al,.0005,.005); s.col=mix(s.col,rgb(206,192,184),q_); s.hgt-=.0005*np.exp(-((z-.0245)/.001)**2); s.rough[:]=.6; put('B',s,1410,1014,['soleL','soleR'])
+s=Patch('soleL',630,300); z=s.r[:,2]-.010*np.clip((-.120-s.r[:,1])/.05,0,1)**2; pk=1-ss(.0138,.0142,z); s.col=mix(np.tile(CREAM*.98,(len(z),1)),np.tile(rgb(202,88,132),(len(z),1)),pk)*(1+.05*fbm(s.r,150,2,1))[:,None]; al=s.uv[:,0]*.52; s.hgt+=.0005*np.sin(al*2*np.pi/.0045)*((z>.003)&(z<.0085)); q_=dashes(z-.0245,al,.0005,.005); s.col=mix(s.col,rgb(206,192,184),q_); s.hgt-=.0005*np.exp(-((z-.0245)/.001)**2); s.rough[:]=.6; put('B',s,1410,1014,['soleL','soleR'])
 s=Patch('tongueL',200,260); s.col=np.tile(CREAM*.99,(len(s.r),1))*(1+.05*fbm(s.r,200,2,3))[:,None]; s.rough[:]=.6; put('B',s,1410,1322,['tongueL','tongueR'])
 # ---- small flat things share plain swatches and two little weaves
 B_=AT['B']; sw={}
 def swatch(k,c,rough,metal,x,y,sz=60): B_['c'][y:y+sz,x:x+sz]=c; B_['o'][y:y+sz,x:x+sz]=[1,rough,metal]; sw[k]=((x+sz/2)/2048,1-(y+sz/2)/2048)
-cols=dict(string=(rgb(38,40,74),.85,0),metal=(rgb(214,208,204),.28,.95),pinpink=(rgb(238,120,160),.35,0),gold=(rgb(246,186,60),.32,.25),dark=(rgb(26,14,16),.6,0),brow=(rgb(92,36,44),.75,0),teeth=(rgb(250,247,240),.18,0),gum=(rgb(196,84,88),.35,0),lace=(rgb(206,58,116),.8,0))
+cols=dict(string=(rgb(38,40,74),.85,0),metal=(rgb(214,208,204),.28,.95),pinpink=(rgb(238,120,160),.35,0),gold=(rgb(246,186,60),.32,.25),dark=(rgb(26,14,16),.6,0),brow=(rgb(92,36,44),.75,0),teeth=(rgb(250,247,240),.18,0),gum=(rgb(196,84,88),.35,0),lace=(rgb(192,70,118),.8,0))
 for i,(k,(c,ro,me)) in enumerate(cols.items()): swatch(k,c,ro,me,1620+(i%6)*66,1322+(i//6)*66)
 yy,xx=np.mgrid[0:120,0:400]; 
 def tile(x,y,h,w,c,hh,ro):
     B_['c'][y:y+h,x:x+w]=c; gy,gx=np.gradient(hh); n=np.dstack([-gx,gy,np.ones_like(gx)]); n/=np.linalg.norm(n,axis=2,keepdims=True); B_['n'][y:y+h,x:x+w]=n*.5+.5; B_['o'][y:y+h,x:x+w]=[1,ro,0]
 br=np.abs(np.sin((xx/400*2*np.pi*10+yy/120*2*np.pi*1)))+np.abs(np.sin((xx/400*2*np.pi*10-yy/120*2*np.pi*1)))
 which=(((xx/400*20+yy/120*2)%2)<1); c=np.where(which[...,None],rgb(228,64,120),rgb(70,190,186)); c=np.where((((xx/400*20-yy/120*2)%4)<1)[...,None],rgb(246,190,70),c)*(0.55+.28*br)[...,None]
-tile(1620,1460,120,400,c,br*1.6,.85); tile(1410,1590,120,400,rgb(206,58,116)*(0.72+.18*br)[...,None],br*1.4,.85); tile(1410,1716,120,400,rgb(44,46,84)*(0.75+.2*br)[...,None],br*1.4,.85)
+tile(1620,1460,120,400,c,br*1.6,.85); tile(1410,1590,120,400,rgb(194,70,120)*(0.72+.18*br)[...,None],br*1.4,.85); tile(1410,1716,120,400,rgb(44,46,84)*(0.75+.2*br)[...,None],br*1.4,.85)
 tx,ty=np.mgrid[0:200,0:600][::-1]; nn=np.random.default_rng(1).normal(size=(200,600)); nn=gf(nn,(6,2),mode='wrap'); nn/=nn.std(); c=MUS*(1+.10*nn)[...,None]; tile(1410,1842,200,600,c,nn*1.2,.75)
 RG=dict(bracelet=(1620,1460,400,120),lace=(1410,1590,400,120),string=(1410,1716,400,120),scrunchie=(1410,1842,600,200))
 for n,p in P.items():

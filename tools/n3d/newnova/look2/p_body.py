@@ -13,13 +13,14 @@ def shapes(n,used,extra=(0,0,0)):
         e=head_xf(c[used]+np.array(extra))-b
         if np.abs(e).max()>2e-5: out[k]=e
     return b,out
-used,f,uv,mt=dropf('head',lambda i,q:(lambda c:not((c[2]<1.378 and c[1]>-.042) or (D['head']['mat'][i]==1 and c[2]<1.41 and c[1]>-.02)))(head_xf(neutral[list(q)]).mean(0))); v,sh=shapes('head',used)
+used,f,uv,mt=dropf('head',lambda i,q:(lambda c:not((c[2]<1.366 and c[1]>-.042) or (D['head']['mat'][i]==1 and ((c[2]<1.41 and c[1]>-.02) or c[2]<1.385))))(head_xf(neutral[list(q)]).mean(0))); v,sh=shapes('head',used)
 hw=wcloth(v,'head'); t=ss(1.385,1.425,v[:,2]+.35*np.clip(-.02-v[:,1],0,.06)); hw={'Neck':1-t,'Head':t}
 add('head',v,f,uv,'skin',hw,sh=sh,fm=mt)
 for n,m in(('lashes','dark'),('brows','brow')):
     used,f,uv,mt=dropf(n,lambda i,q:True); v,sh=shapes(n,used); add(n,v,f,np.tile([.5,.5],(sum(map(len,f)),1)),m,one(len(v),'Head'),sh=sh)
-for n in('teethT','teethB','gumsT','gumsB'):
-    vn=D[n]['shapes']['neutral']; used,f,uv,mt=dropf(n,lambda i,q:np.mean(vn[list(q),1])<-.045); v,sh=shapes(n,used,TOOTH[n]); wd_=1.13 if n[-1]=='T' else 1.04; v[:,0]*=wd_
+for n in('teethT','teethB'):                  # the gums poked through the cheeks and are never seen: left out
+   
+    vn=D[n]['shapes']['neutral']; used,f,uv,mt=dropf(n,lambda i,q:np.mean(vn[list(q),1])<-.045); v,sh=shapes(n,used,TOOTH[n]); wd_=1.13 if n[-1]=='T' else .97; v[:,0]*=wd_
     for k_ in sh: sh[k_][:,0]*=wd_
     add(n,v,f,np.tile([.5,.5],(sum(map(len,f)),1)),'teeth' if n[0]=='t' else 'gum',one(len(v),'Head'),sh=sh)
 EYE={}

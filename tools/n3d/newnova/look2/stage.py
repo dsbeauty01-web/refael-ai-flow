@@ -14,15 +14,15 @@ def pose(A,P):
     for q in P:
         if q[0]=='move': p=A.pose.bones['Hips']; p.location=p.bone.matrix_local.to_3x3().inverted()@Vector(q[1])
         else: rot(A,*q)
-    bpy.context.view_layer.update()
+    A.location.z=0; bpy.context.view_layer.update(); o=bpy.data.objects['Trousers'].evaluated_get(bpy.context.evaluated_depsgraph_get()); m=o.to_mesh(); c=np.empty(len(m.vertices)*3); m.vertices.foreach_get('co',c); c=c.reshape(-1,3)@np.array(o.matrix_world)[:3,:3].T+np.array(o.matrix_world)[:3,3]; o.to_mesh_clear(); A.location.z=-c[:,2].min(); bpy.context.view_layer.update()   # feet on the floor
 def curlhand(s,k=1.,thumb=.4):
     sg=1 if s=='Left' else -1; o=[]; pax=np.cross(fd,[0,1,0]); pax=np.array([0,1,0.])
     for i,f in enumerate(('Index','Middle','Ring','Pinky')):
         for j,a in enumerate((14,18,12)): o.append((f'{s}Hand{f}{j+1}',(0,1,0),sg*a*k*(1+.18*i)))
     return o
-HERO=[('move',(.015,0,-.034)),('Hips',Y,-4),('Hips',Z,-5),('Spine',Y,-3),('Spine1',Y,-3),('Spine2',Y,-3),('Neck',Y,5),('Head',Y,17),('Head',Z,4),('Head',X,2),
- ('RightShoulder',Y,8),('RightArm',Y,34),('RightArm',Z,10),('RightForeArm',Y,80),('RightHand',Y,-78),('LeftShoulder',Y,3),('LeftArm',Y,50),('LeftArm',X,-4),('LeftForeArm',Z,-10),('LeftForeArm',Y,6),('LeftForeArm',X,-10),
- ('RightUpLeg',Y,21),('LeftUpLeg',Y,-1),('LeftUpLeg',X,-15),('LeftLeg',X,27),('LeftFoot',X,-12),('RightFoot',Y,-15),('LeftFoot',Y,5),('RightUpLeg',Z,-12),('LeftUpLeg',Z,10)]+curlhand('Left',1.0)+[(f'RightHand{f}{j}',Y,a) for f,k in(('Index',.2),('Middle',.7),('Ring',1.),('Pinky',.9)) for j,a in((1,-12*k),(2,-14*k),(3,-10*k))]
+HERO=[('move',(.015,0,-.034)),('Hips',Y,-5),('Hips',Z,-6),('Spine',Y,-5),('Spine1',Y,-4),('Spine2',Y,-3),('Neck',Y,7),('Head',Y,20),('Head',Z,4),('Head',X,2),
+ ('RightShoulder',Y,8),('RightArm',Y,45),('RightArm',Z,10),('RightForeArm',Y,73),('RightHand',Y,-76),('LeftShoulder',Y,3),('LeftArm',Y,56),('LeftArm',X,-4),('LeftForeArm',Z,-10),('LeftForeArm',Y,6),('LeftForeArm',X,-10),
+ ('RightUpLeg',Y,24),('LeftUpLeg',Y,1),('LeftUpLeg',X,-15),('LeftLeg',X,27),('LeftFoot',X,-12),('RightFoot',Y,-15),('LeftFoot',Y,5),('RightUpLeg',Z,-12),('LeftUpLeg',Z,10)]+curlhand('Left',1.0)+[(f'RightHand{f}{j}',Y,a) for f,k in(('Index',.2),('Middle',.7),('Ring',1.),('Pinky',.9)) for j,a in((1,-12*k),(2,-14*k),(3,-10*k))]
 POSES={'hero':HERO,'rest':[],
  'stand':[('LeftArm',Y,38),('RightArm',Y,-38),('LeftForeArm',X,-8),('RightForeArm',X,-8)]+curlhand('Left',.9)+curlhand('Right',.9),
  'armsup':[('LeftShoulder',Y,-14),('RightShoulder',Y,14),('LeftArm',Y,-88),('RightArm',Y,88),('LeftForeArm',Y,-14),('RightForeArm',Y,14)],
@@ -35,7 +35,7 @@ def face(v):
         if o.type=='MESH' and o.data.shape_keys:
             for k in o.data.shape_keys.key_blocks[1:]: k.value=v.get(k.name,0)
 FACES={'hero':dict(smileOpen=.92,browInnerUp=.12,browOuterUpLeft=.42,browOuterUpRight=.42,eyeWideLeft=.15,eyeWideRight=.15),'smile':dict(mouthSmileLeft=.9,mouthSmileRight=.9,browOuterUpLeft=.15,browOuterUpRight=.15),'neutral':{},
- 'talk_a':dict(viseme_aa=.85,mouthSmileLeft=.25,mouthSmileRight=.25,browInnerUp=.2),'talk_o':dict(viseme_O=.95,browInnerUp=.3),'talk_e':dict(viseme_E=.9,mouthSmileLeft=.4,mouthSmileRight=.4),'blink':dict(eyeBlinkLeft=1,eyeBlinkRight=1,mouthSmileLeft=.8,mouthSmileRight=.8)}
+ 'talk_a':dict(viseme_aa=.85,mouthSmileLeft=.35,mouthSmileRight=.35,browOuterUpLeft=.3,browOuterUpRight=.3),'talk_o':dict(viseme_O=.95,browOuterUpLeft=.4,browOuterUpRight=.4),'talk_e':dict(viseme_E=.9,mouthSmileLeft=.4,mouthSmileRight=.4),'blink':dict(eyeBlinkLeft=1,eyeBlinkRight=1,mouthSmileLeft=.8,mouthSmileRight=.8)}
 def studio(floor=True,k=1.):
     s=bpy.context.scene; s.world=bpy.data.worlds.new('sky'); b=s.world.node_tree.nodes['Background']; b.inputs[0].default_value=(*srgb(214,204,244),1); b.inputs[1].default_value=.34*k
     if floor:

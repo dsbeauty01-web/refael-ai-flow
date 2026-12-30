@@ -95,7 +95,7 @@ def lighten(o,r,n):
         me=o.data; keys={k.name:np.array([q.co[:] for q in k.data]) for k in me.shape_keys.key_blocks}; o.shape_key_clear(); base=keys['Basis']
         md=o.modifiers.new('d','DECIMATE'); md.ratio=r; md.use_collapse_triangulate=True
         if n=='head':                # only the scalp, ears, neck and the inside of the mouth get lighter, never the face
-            g=o.vertex_groups.new(name='dec'); fr=(base[:,1]<-.022)&(base[:,2]>1.37); fm=np.array(p['fm']) if len(p['fm'])==len(p['f']) else np.zeros(len(p['f'])); inn=np.zeros(len(base),bool)
+            g=o.vertex_groups.new(name='dec'); fr=(base[:,1]<-.022)&(base[:,2]>1.37)|((np.abs(base[:,0])>.088)&(base[:,2]>1.43)&(base[:,2]<1.52)); fm=np.array(p['fm']) if len(p['fm'])==len(p['f']) else np.zeros(len(p['f'])); inn=np.zeros(len(base),bool)
             for f_,k in zip(p['f'],fm):
                 if k==1: inn[list(f_)]=1
             g.add(np.where(~fr|inn)[0].tolist(),1.0,'REPLACE'); md.vertex_group='dec'; md.vertex_group_factor=10

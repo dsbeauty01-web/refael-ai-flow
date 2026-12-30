@@ -21,7 +21,7 @@ for f_ in cf:
 kp=[]; st=0; un=[]
 for f_ in cf:                       # the underside of the scalp piece only makes a dark hole at the nape
     c=cv[list(f_)]; n_=np.cross(c[2]-c[0],c[3]-c[1]); n_=n_/np.linalg.norm(n_); m_=c.mean(0); n_=n_ if n_@(m_-CEN)>0 else -n_
-    if not(n_[2]<-.40 and m_[2]<1.47): kp.append(f_); un+=uv[st:st+len(f_)]
+    if not((n_[2]<-.40 and m_[2]<1.47)): kp.append(f_); un+=uv[st:st+len(f_)]
     st+=len(f_)
 print('cap faces',len(cf),'->',len(kp)); add('cap',cv2,kp,un,'hair',one(len(cv2),'Head'),hue=np.zeros(len(cv2)))
 TH_=BVHTree.FromPolygons([tuple(x) for x in hv],[tuple(q) for q in hf])
@@ -58,11 +58,11 @@ for a0,pts in((0,[(-8,44,.006),(-15,34,.0105),(-24,25,.0115),(-33,17,.0095),(-38
     P=catmull([onhead(*p) for p in pts],14); lock(P,.0056,.5,6,14,N=unit(P-CEN),taper=(.5,0))
 # back and sides under the braid: soft locks pulled up to the scrunchie
 for i,a in enumerate(np.linspace(60,300,19)):
-    st=-29-11*np.exp(-((a-180)/62)**4)+7*np.cos(np.radians(a-180))**8*0+2*np.sin(i*2.1)+9*(1-np.sin(np.radians((a-60)*.75))); az=180-(180-a) ; pts=[]
+    st=-29-11*np.exp(-((a-180)/62)**4)+7*np.cos(np.radians(a-180))**8*0+2*np.sin(i*2.1)+9*(1-np.sin(np.radians((a-60)*.75))); st=st if 106<a<254 else 15.; pts=[]
     tgt=bd; s0=sph(a,max(st,-42)); 
     for k in np.linspace(0,1,7):
-        d=unit(s0*(1-k)+tgt*k*1.02); pts.append(skin_(d,.0012) if k<.01 else .55*skin_(d,.003)+.45*surf(d,.003) if k<.2 else surf(d,.0035+.003*np.sin(np.pi*k)))
-    P=catmull(pts,14); lock(P,.0150,.36,7,14,N=unit(P-CEN),prof=lambda t:np.interp(t,[0,.10,.3,.7,1],[.28,.80,1.,.95,.55]))
+        d=unit(s0*(1-k)+tgt*k*1.02); pts.append(skin_(d,.0012) if k<.01 else .65*skin_(d,.004)+.35*surf(d,.003) if k<.2 else .25*skin_(d,.004)+.75*surf(d,.004) if k<.35 else surf(d,.0035+.003*np.sin(np.pi*k)))
+    P=catmull(pts,14); lock(P,.0150,.36,7,14,N=unit(P-CEN),prof=lambda t:np.interp(t,[0,.10,.3,.7,1],[.20,.75,1.,.95,.55]))
 flush('locks',headw)
 # loose wavy strands in front of the ears
 def curl(p0,L_,amp_,turns,dirx,n=26,out=.0):

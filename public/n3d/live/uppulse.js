@@ -111,7 +111,7 @@ export function makeUpPulse(X) {
     const p = MV.idle(X.clock * .3), bar = Math.floor(((b % 16) + 16) % 16 / 4) % 2;      // his real groove, left and right taking turns
     const real = dance(bar ? 'baseM' : 'base', b, 1), was = dance(bar ? 'base' : 'baseM', b, 1), k4 = clamp((b % 4) * 1.5); blend(real, was, real, k4 * k4 * (3 - 2 * k4));
     /* a dancer's ready stance: soft knees, weight from foot to foot, arms bent and loose, everything a little late */
-    const cm = calmK += ((st.calm ? 1 : 0) - calmK) * .08, LF = st.env ? st.env.beat ? x => clamp(st.env.beat(x)) /* [n27 iso] her lifts by the count */ : x => clamp(st.env.f(X.clock - st.env.t0 + (x - b) * CT)) : lift, iq = isoK += ((st.iso ? 1 : 0) - isoK) * .12; /* [n27 iso] one part alone: no weight shift, no arms, no recording on top */   /* [n17] a slow move drawn from the words of a line; calm = his turn, she stands almost still */
+    const cm = calmK += ((st.calm ? (!st.iso && X.clock - hisT < 1.3 ? .35 : 1) /* [n23] the older lesson: his own counted lift wakes her for a moment */ : 0) - calmK) * .08, LF = st.env ? st.env.beat ? x => clamp(st.env.beat(x)) /* [n27 iso] her lifts by the count */ : x => clamp(st.env.f(X.clock - st.env.t0 + (x - b) * CT)) : lift, iq = isoK += ((st.iso ? 1 : 0) - isoK) * .12; /* [n27 iso] one part alone: no weight shift, no arms, no recording on top */   /* [n17] a slow move drawn from the words of a line; calm = his turn, she stands almost still */
     const w2 = Math.sin(b * PI / 2 - .4) * (1 - .85 * cm) * (1 - .95 * iq), late = LF(b - .16) * (1 - cm) * (1 - iq), up_ = late * (.5 + .5 * live), g = .55 + .45 * live;
     X.arm(p, 1, [.46 + .10 * up_, -.86, .10 + .06 * w2], [.16 + .16 * up_, -.42 + .34 * up_, .80], .35); X.arm(p, 0, [.50 + .10 * up_, -.84, .12 - .06 * w2], [.10 + .16 * up_, -.30 + .30 * up_, .84], .35);
     p[65] = .55; p[66] = .62; hip(p, .024 * w2 * g, -.022); X.body(p, -.05 * w2 * g, .035, .07 * w2 * g, -.7);
@@ -131,7 +131,7 @@ export function makeUpPulse(X) {
       const g_ = X.clock - st.point, k = g_ > 0 && g_ < 1.7 ? Math.min(1, g_ / .3) * Math.min(1, (1.7 - g_) / .5) : 0; st.amt.hand = k;   /* the move add-on lets arms alone that belong to the lesson */ if (k > 0) { const q = p.slice(), e = k * k * (3 - 2 * k); X.arm(q, 0, [.42, -.55, .72], [.05, -.10, 1], .5); blend(p, p, q, e); } }
     return p;
   }
-  let calmK = 0, isoK = 0;
+  let calmK = 0, isoK = 0, hisT = -9;
   function demo(parts) { for (const p of PARTS) st.amtT[p] = parts && (parts === 'all' || parts.includes(p)) ? 1 : 0; }
 
   /* ---------- the player: heights -> nine curves, kept with their beat position ---------- */
@@ -262,7 +262,7 @@ export function makeUpPulse(X) {
   function credit(v, part) {
     st.n++; st.total++; st.downRun = 0; st.empty = 0; st.flash = X.clock; st.tGood = X.clock; st.grade = v.grade; if (!(window.ISO && ISO.on) /* [n27 iso] there his lift plays its instrument */) snd('win', v.grade === 'perfect' ? .3 : v.grade === 'good' ? .22 : .15);
     for (const f of ['whole', 'soft', 'kneesOnly']) if (v[f]) st.flags[f] = (st.flags[f] || 0) + 1;
-    st.row++; X.fire('lift', { part, grade: v.grade, n: st.n }); X.fire('streak', { n: st.row });   // events for add-ons (live/mods/README.md)
+    st.row++; hisT = X.clock; X.fire('lift', { part, grade: v.grade, n: st.n }); X.fire('streak', { n: st.row });   // events for add-ons (live/mods/README.md)
     st.hit = { t: X.clock, part: st.jam || st.task.parts === 'all' || st.task.parts.length > 1 ? 'all' : part, grade: v.grade, amp: v.amp };
   }
   function onEarly(k) {

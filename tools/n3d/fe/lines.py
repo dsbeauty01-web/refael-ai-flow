@@ -10,7 +10,7 @@ L = dict(
     z_close="So close! Hold until the music.", z_arms="Next one, lock your arms.", z_feet="Next one, heavy feet.", z_dance="Dance first. Then freeze!",
     z_bstar="Your star was the stillest one.", z_bstrong="Your strong one was the stillest.", z_bleg="Your one leg was the stillest one.", z_blow="Your low one was the stillest.", z_bstat="You stopped even on the trick!", z_bdance="You danced with me all the way!", z_b0="Next time, we dance it together!",
     z_b1="Your first freeze was the stillest one.", z_b2="Your second freeze was the stillest one.", z_b3="Your third freeze was the stillest one.", z_b5="Your fifth freeze was the stillest one.", z_b6="Your last freeze was the stillest one.",   # when the camera did not see the shape itself
-    z_like="Just like me!",
+    z_like="Just like me!", z_copy="So still! Now copy my shape, too.",
     # Energy
     e_today="Today, energy. Watch my light!|watch", e_small="Small move, small light.|small light", e_big="Big move, big light!|big light",
     e_try="Try it with me. Arms up, and down!|up down", e_got="There's your light!", e_on="Good, let's fill it up.",

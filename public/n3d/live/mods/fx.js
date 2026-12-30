@@ -177,7 +177,7 @@ function build(API) {
     const s = Math.max(0, d.n | 0), nt = TIER(s); if (nt > tier) ignite(nt); streak = s; tier = nt; lastHit = t;
   });
   on('miss', () => { settleT = 1.6; });                                       // never negative: the lights only settle for a moment
-  on('stepdone', () => celebrate(false));
+  on('stepdone', d => { if (!(d && d.some)) celebrate(false); }); /* [n23] a part that moved on before the full count: no party, the words are enough */
   on('win', () => celebrate(true));
   on('start', () => { streak = tier = 0; settleT = 0; });
   on('done', () => { streak = tier = 0; });

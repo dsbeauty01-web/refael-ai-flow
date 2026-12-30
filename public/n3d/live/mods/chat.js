@@ -125,7 +125,9 @@ export async function make(API) {
   const gameBtn = next => { for (const id of ['uui', 'ui']) { const u = $(id); if (u && !u.hidden && getComputedStyle(u).display !== 'none') { const b = u.querySelector(next ? 'button.n' : 'button:not(.n)'); if (b) return b; } } return null; };
   const doorPage = () => { let d = ''; try { d = (JSON.parse(sessionStorage.getItem(DKEY)) || {}).door || ''; } catch (e) { } return /^[a-z0-9-]{1,30}$/.test(d) ? d : (CFG.door && CFG.door.back) || 'home'; };
   const leave = () => { if (isDoor) return;   /* the door is already the place to be: "I'm tired" there must not load the page again in the middle of a talk */ try { const m = JSON.parse(sessionStorage.getItem(DKEY)) || {}; m.played = API.Q.get('c') || ''; sessionStorage.setItem(DKEY, JSON.stringify(m)); } catch (e) { } const q = new URLSearchParams(location.search); q.set('c', doorPage()); const u = location.pathname + '?' + q.toString(); W.going = u; if (!(window.DOOR && DOOR.go && window.__brain && window.__brain.S && window.__brain.S.mode === 'live' && !API.FILM && !API.BOT)) fire('door', { to: doorPage() });   /* [n13] the same event as the home button: live voice closes and leaves its note for the live door */ if (window.DOOR && DOOR.go && window.__brain && window.__brain.S && window.__brain.S.mode === 'live' && !API.FILM && !API.BOT) return DOOR.go(doorPage()); if (window.__doorGo) return window.__doorGo(u); location.assign(u); };
-  let leaveAt = 0, tick = 0; const v1 = new API.T.Vector3(), v2 = new API.T.Vector3();
+  let leaveAt = 0, tick = 0;
+  /* [n23] live voice: "I want to stop" was understood and nothing happened (Up Groove, Freeze, Energy). She says goodbye in her own words, then the games come. Wave has its own way out (round.js) */
+  on('decided', d => { if (!d || d.act !== 'tired' || W.mode !== 'live' || GA() || isDoor || leaveAt || API.part.n === 'done') return; leaveAt = API.clock + 3.6; W.stopping = true; API.hold(); API.smile = 1; API.go(API.mover('wave'), .35); const b = window.__brain; if (b && b.note) b.note('He wants to stop. The page goes back to the games in a moment. Say one short warm goodbye, no question, no new move.'); }); const v1 = new API.T.Vector3(), v2 = new API.T.Vector3();
   const match = t => { if (/\b(can|do|did) (you|u) hear me\b|\bare (you|u) (there|listening)\b|שומעת אותי/i.test(t)) return 'hi';   /* [n9 robots, 28 Dec] "Can you hear me?" is a hello, not a game question and not nonsense: she answers "Hey! I'm right here." (before: typed = the game's help line, spoken = "I didn't get that one") */
   for (const k of ORDER) if (WORDS[k].test(t) && !(k === 'tired' && !leaving(t))) return k; return ''; };   /* [n19] "I'm not tired", "when does it stop" closed the game: only a clear short wish ends a visit (meaning.js) */
 
@@ -188,7 +190,7 @@ export async function make(API) {
   W.faceBox = faceBox; W.seenEl = seenEl;
   on('big', () => { if (mic.dataset.short === '0' && API.clock - W.t0 > 3) { mic.dataset.short = '1'; place(); } });   /* a big game word needs the room under the row: the long sentence has had its seconds, the crossed microphone stays */
   on('say', () => fitSay()); addEventListener('resize', () => { fitSay(); place(); });
-  on('start', () => { bar.hidden = false; loadVoice(); W.t0 = API.clock; mic.dataset.short = '0'; });
+  on('start', () => { W.stopping = false; bar.hidden = false; loadVoice(); W.t0 = API.clock; mic.dataset.short = '0'; });
   on('done', () => { bar.hidden = true; setOpen(false); });
   on('voice', d => { W.mode = d && d.on ? 'live' : 'script'; if (W.mode === 'live') { line('Nova', 'Live voice is on. I can hear you now.', '', true); } });
   on('heard', d => { if (d && d.final && d.text) line('You', d.text, 'voice'); });
@@ -204,6 +206,7 @@ export async function make(API) {
       mic.hidden = live || !!LS; if (!live && mic.dataset.short === '0' && c - W.t0 > 12 && !W.open) mic.dataset.short = '1';   /* the whole sentence for the first seconds, and inside the open box; otherwise the crossed microphone stays */
       if (W.open) mic.dataset.short = '1'; hint.hidden = live || !!(LS && LS.on);
       gap();
+      if (W.stopping && !API.held && API.started) API.hold();   /* the game stands still until the games are there: no "Freeze!" over her goodbye */
       if (leaveAt && c >= leaveAt) { leaveAt = 0; leave(); }
       if (seam) { const v = half() && W.lines.length && (isDoor || W.open || c - (W.lineAt ?? -99) < 7) ? '1' : '0'; if (seam.dataset.on !== v) seam.dataset.on = v; }   /* on the door always; in a game for 7 s after a line, so her feet are free again */
       if (W.open || tick++ % 6 === 0) place();   /* open: every picture (she moves), closed: now and then */

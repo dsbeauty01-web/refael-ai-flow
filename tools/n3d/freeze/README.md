@@ -7,6 +7,8 @@ The full write-up of the old game (493 lines, every number with its file and lin
 Files: `public/n3d/live/freeze-judge.js` (the judge, pure code) · `public/n3d/live/mods/freeze.js` (the game, the effects, the sounds) · `public/n3d/live/t-freeze.json` (the page) ·
 small doors in `live/engine.js` (`API.statue`, `API.ice`, `API.songGain`), `live/mods/cues.js` (`"lights": 0`, `API.youDraw`), `live/cuekit.js` (one line).
 
+**30 Dec 2026 (lane n23):** the judge is unchanged. New around it: a talk instead of a speech, six freezes, the shapes star, strong, one leg, low (no animals), our own song (`../fe/song.py`; the old Freeze song has an unknown licence and is not used). See `../SCRIPT-freeze-energy.md`.
+
 ## 1. Which old game, and how it decides
 Three old Freeze pages exist. The one the owner locked ("decent, close to commercial level - lock it", `docs/MILESTONE-b0.10-freeze.md:3`) is `beta/freeze4.html`; `beta/freeze-nova.html` is the same game and the same judge with random music lengths.
 The page that was "machine-certified" (`CHANGELOG.md:21`) is an older one whose judge was later measured as "every freeze a free star" (`docs/FREEZE2-MEASURED.md:34-36`): that judge was NOT used.

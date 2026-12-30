@@ -2,7 +2,7 @@
 #   python3 song.py freeze|energy out.mp3
 import numpy as np, sys, subprocess
 from scipy.signal import butter, sosfilt
-which, OUT = sys.argv[1], sys.argv[2]; BPM = 120 if which == 'freeze' else 126; SR = 44100; C = 60 / BPM; NB = 64; N = int(round(NB * C * SR)); TAIL = SR * 3; rg = np.random.default_rng(5)
+which, OUT = sys.argv[1], sys.argv[2]; BPM = {'freeze': 120, 'energy': 126, 'bed': 69}[which]; SR = 44100; C = 60 / BPM; NB = 64; N = int(round(NB * C * SR)); TAIL = SR * 3; rg = np.random.default_rng(5)
 BUS = {k: np.zeros((N + TAIL, 2)) for k in ('dr', 'ba', 'ch', 'le')}
 def add(bus, b, x, g, pan=0):
     i = int(round(b * C * SR)); L = BUS[bus]; n = min(len(x), len(L) - i)
@@ -40,6 +40,11 @@ if which == 'freeze':   # a minor, funky: Am7 D9 Fmaj7 E7#9-ish
     for r in (1, 3):
         for q, n, d in HOOK: add('le', r * 16 + q, bell(m(n)), .30, -.15); add('le', r * 16 + q + .75, bell(m(n)), .08, .5)
     for q in range(32): add('le', 32 + q * .5, bell(m([69, 72, 76, 79, 81, 79, 76, 72][q % 8]), 11), .11, .45 * (-1) ** q)
+elif which == 'bed':    # the floor under the Wave lesson: slow warm chords, a round bass, single bells far apart, no drums (the page's own clicks count the time)
+    CH = [([60, 64, 67, 71], 36), ([57, 60, 64, 67], 33), ([53, 57, 60, 64], 29), ([55, 59, 62, 67], 31)]
+    for B in range(16):
+        b = B * 4; ch, ro = CH[B % 4]; add('ch', b, pad([m(x) for x in ch], 4.6, 900), .9); add('ba', b, bass(m(ro + 12), 1.8, 260), .22); add('ba', b + 2.5, bass(m(ro + 12), .9, 260), .14)
+        for q, n in ((.5, 2), (1.75, 3), (3, 1)) if B % 2 else ((1, 3), (2.5, 2)): add('le', b + q, bell(m(ch[n] + 12), 3), .10, (-.4, .4)[int(q) % 2]); add('le', b + q + .75, bell(m(ch[n] + 12), 3), .035, (.4, -.4)[int(q) % 2])
 else:                   # brighter: C G Am F, straight and driving, the second half open
     CH = [([60, 64, 67, 71], 36), ([59, 62, 67, 69], 31), ([57, 60, 64, 67], 33), ([57, 60, 65, 69], 29)]
     TUNE = [(0, 79, .5), (.5, 79, .25), (1, 83, .5), (1.5, 84, 1), (3, 83, .5), (3.5, 79, .5), (4, 81, .75), (5, 79, .5), (5.5, 74, 1.2), (8, 76, .5), (8.5, 76, .25), (9, 79, .5), (9.5, 81, 1), (11, 84, .5), (11.5, 83, .5), (12, 81, .75), (13, 84, .5), (13.5, 86, 1.6)]
@@ -54,4 +59,4 @@ else:                   # brighter: C G Am F, straight and driving, the second h
 t = np.arange(N + TAIL) / SR / C; duck = 1 - .5 * np.exp(-((t % 1) * C) * 11)   # everything breathes with the kick
 mix = BUS['dr'] * 1.0 + (BUS['ba'] * .95 + BUS['ch'] * .9) * duck[:, None] + BUS['le'] * (.55 + .45 * duck[:, None]); mix[:TAIL] += mix[N:N + TAIL]; mix = mix[:N]   # the tail comes back at the front: a clean loop
 rms = np.sqrt(np.mean(mix ** 2)); mix = np.tanh(mix * (.125 / rms)) * .93; print(which, 'len', N / SR, 'rms', round(float(np.sqrt(np.mean(mix ** 2))), 3), 'peak', round(float(np.abs(mix).max()), 2))
-subprocess.run(['ffmpeg', '-y', '-v', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-b:a', '112k', OUT], input=mix.astype(np.float32).tobytes(), check=True)
+subprocess.run(['ffmpeg', '-y', '-v', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', *(['-ac', '1', '-b:a', '56k'] if which == 'bed' else ['-b:a', '112k']), OUT], input=mix.astype(np.float32).tobytes(), check=True)

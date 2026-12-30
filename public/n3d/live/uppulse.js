@@ -98,7 +98,7 @@ export function makeUpPulse(X) {
      Bench (tools/n3d/uppulse): the early look ALONE loses real children's late lifts, so it is only ever an addition. "uppulse": {"early": false} turns it off. */
   const grid = u0 => { const UG = Array.from({ length: NG }, (_, j) => u0 + (j + .5) / NG); return { U0: u0, UG, CG: UG.map(u => Math.cos(TAU * u)), SG: UG.map(u => Math.sin(TAU * u)), means: null, last: null }; };
   const GF = grid(W.judge ?? -.7), GE = C2 && W.early !== false ? grid(W.earlyAt ?? -.9) : null, U0 = GF.U0;
-  const shrug = [0, 0], thr = USUAL.slice(), XA = V(1, 0, 0), vS = new Float32Array(33), okS = new Uint8Array(33);
+  const shrug = [0, 0], thr = USUAL.slice(), XA = V(1, 0, 0), ZA = V(0, 0, 1), vS = new Float32Array(33), okS = new Uint8Array(33);
   let hipT = 0, deskT = 0, shRef = null; let buf = [], lastK = -1, lastKE = -1, lastTick = -1, marks = [], seenY = null, swS = 0, lastF = null, ankOn = false, cal = [], phs = [], earlyK = -9, earlyV = null;
 
   /* ---------- the beat: her own clock while she teaches, the music's clock when it plays ---------- */
@@ -120,13 +120,13 @@ export function makeUpPulse(X) {
     /* the lift climbs through her: every part a little after the one below it, like a person */
     const at = d => LF(b - d), L = at(0), sink = (1 - L) * SIZE * (1 - .35 * whole);
         const GN = SCR ? { knees: 1.25, hips: 2, ribs: 2.9, shoulders: 2.2, head: 2.6 } : { knees: 1, hips: 1, ribs: 1, shoulders: 1, head: 1 };   /* [n17] bigger: every move must be clear on a phone at 2 m */
-        hip(p, 0, -(.105 * a.knees * GN.knees * (1 + .4 * iq) + .045 * a.hips * GN.hips * (1 - .55 * iq)) * sink, .055 * a.hips * iq * (L - .5));   /* [n27 iso] hips alone: a push from the hips, not a knee bend */                 // soft between counts, tall on the count
-    turn(p, 0, XA, -.22 * a.hips * (L - .45 * iq) * SIZE * (SCR ? 1.3 : 1) * (1 + .9 * iq)); turn(p, 1, XA, .14 * a.hips * (L - .45 * iq) * SIZE * (1 + 1.9 * iq));   // pelvis lifts, belly answers
+        hip(p, 0, -(.105 * a.knees * GN.knees * (1 + .4 * iq) + .045 * a.hips * GN.hips * (1 - .9 * iq)) * sink); if (iq > .01 && a.hips > .01) { /* [n27 iso] hips alone: one hip goes UP on the click, left and right in turn; knees, chest and head stay where they are */ const sd = Math.floor(b + .5) % 2 ? 1 : -1, h_ = a.hips * iq * L * SIZE; hip(p, .050 * sd * h_, .012 * h_); turn(p, 0, ZA, -.24 * sd * h_); turn(p, 1, ZA, .17 * sd * h_); turn(p, 2, ZA, .07 * sd * h_); }                 // soft between counts, tall on the count
+    turn(p, 0, XA, -.22 * a.hips * (L - .45 * iq) * SIZE * (SCR ? 1.3 : 1) * (1 - .7 * iq)); turn(p, 1, XA, .14 * a.hips * (L - .45 * iq) * SIZE * (1 - .7 * iq));   // pelvis lifts, belly answers
     const Lr = at(.04), Ls = at(.06), Lh = at(.09);
-    turn(p, 2, XA, (-.18 * Lr + (SCR ? .10 * (1 - Lr) : 0)) * a.ribs * SIZE); turn(p, 3, XA, (-.25 * Lr + (SCR ? .16 * (1 - Lr) : 0)) * a.ribs * SIZE);  // chest opens up
+    turn(p, 2, XA, (-.18 * Lr + (SCR ? .10 * (1 - Lr) : 0)) * a.ribs * SIZE); turn(p, 3, XA, (-.25 * Lr + (SCR ? .16 * (1 - Lr) : 0)) * a.ribs * SIZE); if (iq > .01 && a.ribs > .01) { /* [n27 iso] the chest alone: down and in between the clicks, up and open on them; hips stay, the head stays level */ const c_ = a.ribs * iq * SIZE, v_ = Lr - .45; turn(p, 1, XA, .16 * v_ * c_); turn(p, 2, XA, -.34 * v_ * c_); turn(p, 3, XA, -.42 * v_ * c_); turn(p, 4, XA, .38 * v_ * c_); turn(p, 5, XA, .34 * v_ * c_); }  // chest opens up
     const wide = .03 * Math.max(a.knees, a.hips); p[59] += wide; p[62] -= wide;          // feet a little apart
     shrug[0] = shrug[1] = (.72 * a.shoulders * GN.shoulders * (1 + .25 * iq) + .14 * a.ribs * GN.ribs) * Ls * SIZE * (1 - .4 * whole);
-    api.head = .21 * a.head * GN.head * Lh * SIZE * (1 - .3 * whole);                                 // small, soft chin lift
+    api.head = .21 * a.head * GN.head * (1 - .15 * iq) * Lh * SIZE * (1 - .3 * whole);                                 // small, soft chin lift
     if (SCR && cm > .01) { X.body(p, 0, .05 * cm, innerWidth > innerHeight ? .30 * cm : 0, 0);   /* his turn: she turns to his half; at "your turn" her open hand goes to him for a moment */
       const g_ = X.clock - st.point, k = g_ > 0 && g_ < 1.7 ? Math.min(1, g_ / .3) * Math.min(1, (1.7 - g_) / .5) : 0; st.amt.hand = k;   /* the move add-on lets arms alone that belong to the lesson */ if (k > 0) { const q = p.slice(), e = k * k * (3 - 2 * k); X.arm(q, 0, [.42, -.55, .72], [.05, -.10, 1], .5); blend(p, p, q, e); } }
     return p;
@@ -742,7 +742,7 @@ export function makeUpPulse(X) {
       YS.maxY = Math.min(h, (vh - sy) / Hp * h);                         // where the camera picture ends in the box
     }
     if (K && K.shL && K.shR) {
-      const act = jam ? [K.hipL && K.hipR ? 'hips' : 'ribs'] : t ? t.parts === 'all' ? PARTS : t.parts : [];
+      const act = jam ? [window.ISO && ISO.keep ? (st.desk ? PARTS.slice(2) : PARTS)[Math.floor(beatNow() / 4) % (st.desk ? 3 : 5)] /* [n27 iso] in the dance the light climbs his body, a new part every four counts */ : K.hipL && K.hipR ? 'hips' : 'ribs'] : t ? t.parts === 'all' ? PARTS : t.parts : [];
       YS.t = X.clock; YS.b = beatNow(); YS.parts = act; YS.rings = t && t.parts === 'all' ? ['hips'] : act; YS.cue = !!t && !jam; YS.done = jam || SCR ? {} : st.done; if (SCR && t && !jam && t.parts === 'all') { YS.parts = [sweep(YS.b)]; YS.rings = ['head']; } YS.hit = st.hit; YS.near = st.nearP;
       for (const p of PARTS) YS.rise[p] = act.includes(p) && !jam ? rise(p) : 0;
       drawYouCues(g, K, YS, { min: 9, maxY: YS.maxY });

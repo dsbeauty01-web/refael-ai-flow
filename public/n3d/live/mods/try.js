@@ -145,6 +145,11 @@ export async function make(API) {
   /* ---- her face and head ---- */
   const F = () => API.faces[0], get = n => { const f = F(), i = f && f.morphTargetDictionary[n]; return i === undefined ? 0 : f.morphTargetInfluences[i]; }, add = (n, v) => mo(n, cl(get(n) + v, 0, 1.2)), q1 = new T3.Quaternion(), wq = new T3.Quaternion(), pq = new T3.Quaternion(), eu = new T3.Euler();
   const rot = (n, x, y, z) => { const b = B[n]; if (!b) return; b.getWorldQuaternion(wq); b.parent.getWorldQuaternion(pq); q1.setFromEuler(eu.set(x, y, z, 'YXZ')); b.quaternion.copy(pq.invert().multiply(wq.premultiply(q1))); b.updateMatrixWorld(true); };
+  /* [n27 iso] in the short lesson she answers every lift of his with her head and her face, and keeps the beat while she watches him: a friend, not a statue */
+  let bop = 0; on('iso', d => { if (d && d.k === 'hit') { bop = 1; smile = 1; } });
+  function isoFace(dt) { bop = Math.max(0, bop - dt * 2.4); if (!F() || API.frozen || !window.ISO || !(ISO.on || ISO.game)) return; const his = ISO.turn === 'you' || ISO.turn === 'both', b = API.song() ? ((API.beat() % 1) + 1) % 1 : 0, u = Math.sin(cl(bop) * Math.PI), k = his ? 1 : .4;
+    mo('browInnerUp', his ? .1 + .5 * u : Math.min(get('browInnerUp'), .15)); add('browOuterUpLeft', .7 * u); add('browOuterUpRight', .7 * u); add('smileSoft', .3 * k + .5 * u); add('cheekSquintLeft', .15 * k + .4 * u); add('cheekSquintRight', .15 * k + .4 * u); if (calm) return;
+    const beat_ = his && ISO.part !== 'head' ? .05 * Math.cos(b * 2 * Math.PI) : 0, n = beat_ + .30 * u; if (Math.abs(n) > .001) { rot('Neck', n * .4, 0, 0); rot('Head', n * .6, 0, u * .07); } if (his) { rot('Spine1', .02 * Math.cos(b * 2 * Math.PI) + .05 * u, 0, 0); } }
   function face(dt) { gaze = Math.max(0, gaze - dt / .9); nod = Math.max(0, nod - dt * 2.6); smile = Math.max(0, smile - dt / 1.6); const near = S.still ? 1 : 0; lean += (near - lean) * (1 - Math.exp(-dt * 2)); API.closer = .20 * lean; if (!F() || API.frozen || S.ask && S.ask.part === 'hold') return;
     const sm = Math.sin(cl(smile) * Math.PI / 2); if (sm > .02) { add('smileSoft', sm * .4); add('cheekSquintLeft', sm * .25); add('cheekSquintRight', sm * .25); add('browInnerUp', sm * .15); } if (lean > .02) { add('smileSoft', lean * .25); add('browInnerUp', lean * .2); }
     const y = Math.sin(cl(gaze * 1.5) * Math.PI / 2) * gy; if (Math.abs(y) > .01) { const v = get('eyeLookUpLeft') - get('eyeLookDownLeft') + y * .8; for (const s of ['Left', 'Right']) { mo('eyeLookUp' + s, cl(v)); mo('eyeLookDown' + s, cl(-v)); } }
@@ -154,5 +159,5 @@ export async function make(API) {
     before(dt) { const a = asked(), t = c(); if (a) { const same = S.ask && S.ask.id === a.id && S.ask.part === a.part; if (!same) { if (S.ask && S.ask.part === 'hold') S.holdTried = false; J.ask({ id: a.id, part: a.part, side: a.side, period: a.period || 0 }); stillFrom = otherFrom = 0; S.still = false; tickN = a.mine ? 0 : tickN; if (a.mine) S.R.toldPart = false; } S.ask = same ? Object.assign(S.ask, a) : a; } else if (S.ask) { J.stop(); S.ask = null; S.still = false; }
       if (pl.src === 'cam' && API.started && (pl.pts !== lastPts || !pl.pts && t - lastFeed > .07)) { lastPts = pl.pts; lastFeed = t; const v = API.vid, t0 = performance.now(); J.feed(pl.pts, v && v.videoHeight ? v.videoWidth / v.videoHeight : 4 / 3, t); if (J.now.k > .9 || J.now.state >= 4) S.liveT = t; S.ms = (S.ms || 0) * .95 + (performance.now() - t0) * .05; if (S.ask && S.ask.part === 'hold' && J.now.state >= 4 && J.now.sure) S.holdTried = true; }
       if (API.started) { weigh(); watch(dt); words(); logTry(); } },
-    after(dt) { if (!API.started) return; draw(dt); face(dt); } };
+    after(dt) { if (!API.started) return; draw(dt); face(dt); isoFace(dt); } };
 }

@@ -15,7 +15,7 @@ def save(n, S, k='96k'):
 rg = np.random.default_rng(5)
 def mix(*L):
     n = max(map(len, L)); return sum(np.pad(x, (0, n - len(x))) for x in L)
-def kick(d=.42, hi=1): t = T(d); return np.tanh(1.6 * np.sin(2 * np.pi * (48 * t + 9 * (1 - np.exp(-t * 26)))) * np.exp(-t * 8)) + hi * .35 * np.sin(2 * np.pi * 1900 * t) * np.exp(-t * 260)
+def kick(d=.42, hi=1): t = T(d); return np.tanh(1.6 * np.sin(2 * np.pi * (48 * t + 9 * (1 - np.exp(-t * 26)))) * np.exp(-t * 8)) + hi * (.55 * np.sin(2 * np.pi * 1900 * t) * np.exp(-t * 190) + .5 * np.sin(2 * np.pi * (420 * t + 6 * (1 - np.exp(-t * 60)))) * np.exp(-t * 34))
 def snare(g=.34): t = T(.34); n = rg.standard_normal(len(t)); n = n - np.convolve(n, np.ones(9) / 9, 'same'); return n * np.exp(-t * 17) * g + np.sin(2 * np.pi * 185 * t) * np.exp(-t * 20) * .5
 def hat(d=.05): t = T(d * 2); n = rg.standard_normal(len(t)); n = np.diff(np.diff(n, prepend=0), prepend=0); return n * np.exp(-t / d * 2.2) * .10
 def sub(f, d): t = T(d); e = np.minimum(1, t * 60) * np.minimum(1, (t[-1] - t) * 14); return (np.sin(2 * np.pi * f * t) + .35 * np.sin(4 * np.pi * f * t) + .16 * np.sin(6 * np.pi * f * t)) * e
@@ -28,13 +28,13 @@ def stab(fs, d=.34):
     t = T(d); o = 0
     for f in fs: o = o + sum(np.sin(2 * np.pi * f * h * t + h * .7) / h ** 1.35 for h in range(1, 7))
     return o / len(fs) * np.exp(-t * 7) * np.minimum(1, t * 260) * np.minimum(1, (d - t) * 30)
-def fbass(f, d=.3): t = T(d); return np.tanh(2.2 * (np.sin(2 * np.pi * f * t) + .6 * np.sin(4 * np.pi * f * t) * np.exp(-t * 9) + .4 * np.sin(6 * np.pi * f * t) * np.exp(-t * 16))) * np.exp(-t * 4) * np.minimum(1, t * 400) * np.minimum(1, (d - t) * 40)
+def fbass(f, d=.3): t = T(d); return np.tanh(2.2 * (np.sin(2 * np.pi * f * t) + .6 * np.sin(4 * np.pi * f * t) * np.exp(-t * 9) + .7 * np.sin(6 * np.pi * f * t) * np.exp(-t * 9) + .5 * np.sin(12 * np.pi * f * t) * np.exp(-t * 14) + .3 * np.sin(20 * np.pi * f * t) * np.exp(-t * 20))) * np.exp(-t * 4) * np.minimum(1, t * 400) * np.minimum(1, (d - t) * 40)
 # ---------- WAVE
 w = Track(69, 32)
 for b, ro in enumerate([33, 29, 36, 31] * 2):
-    s = b * 4; w.add(s, sub(m(ro), 1.6 * w.C), .34); w.add(s + 2.5, sub(m(ro), 1.2 * w.C), .28); w.add(s, kick(), .8); w.add(s + (1.75 if b % 2 else 1.5), kick(), .5); w.add(s + 2, snare(), .5)
-    for k in range(8): w.add(s + k * .5, hat(.05 if k % 4 != 3 else .13), .6 if k % 2 == 0 else .9, .25)
-    for k in range(4): w.add(s + k, hat(.02), 1.5, -.2)
+    s = b * 4; w.add(s, sub(m(ro), 1.6 * w.C), .34); w.add(s + 2.5, sub(m(ro), 1.2 * w.C), .28); w.add(s, kick(), .8); w.add(s + (1.75 if b % 2 else 1.5), kick(), .5); w.add(s + 2, snare(), .72); w.add(s + 1, snare(.5), .2); w.add(s + 3, snare(.5), .26)
+    for k in range(8): w.add(s + k * .5, hat(.05 if k % 4 != 3 else .13), 2.4 if k % 2 == 0 else 3.4, .25)
+    for k in range(4): w.add(s + k, hat(.02), 3.6, -.2)
 S = w.loop(); save('w-base', np.tanh(S / np.abs(S).max() * 1.5) * .62)
 for i, n in enumerate((69, 72, 76)):
     b = mix(bell(m(n)), .45 * bell(m(n + 12), 1.2, 4)); save(f'w-{i + 1}', np.tanh(b * .9) * .72, '80k')
@@ -63,7 +63,7 @@ for bar in range(4):
 H = [(0, 74), (.5, 77), (1, 79), (1.75, 81), (2.5, 79), (3, 77), (3.5, 74), (4, 72), (4.75, 74), (6, 77), (6.5, 79), (7, 74)]
 for rep in (0, 8):
     for at, n in H: P['mel'].add(rep + at, bell(m(n), 1, 5), .34, .1); P['mel'].add(rep + at + .75, bell(m(n), .8, 6), .1, -.4)
-GN = {'bass': 1.9, 'chord': 2.4, 'mel': 1.5, 'drum': .95, 'clap': .85, 'base': .9}; L = {k: p.loop() * GN[k] for k, p in P.items()}; tot = sum(L.values()); g = .86 / np.abs(tot).max()
+GN = {'bass': 1.9, 'chord': 2.4, 'mel': 1.5, 'drum': .95, 'clap': .85, 'base': 2.4}; L = {k: p.loop() * GN[k] for k, p in P.items()}; tot = sum(L.values()); g = .86 / np.abs(tot).max()
 for k, S in L.items(): save('u-' + k, np.tanh(S * g * 1.25))
 one = {'drum': kick(), 'bass': fbass(m(D), .5) * .7 + fbass(m(D + 12), .5) * .6, 'chord': stab([m(x) for x in (62, 65, 69, 72)], .6) * .9, 'clap': clap() * 1.5}
 for k, b in one.items(): save('u-1' + k, np.tanh(b * 1.1) * .85, '80k')
@@ -71,3 +71,7 @@ for i, n in enumerate((74, 77, 79, 81)): save(f'u-1mel{i + 1}', np.tanh(mix(bell
 C = 60 / 76; b = np.zeros(int(2.4 * C * SR) + SR)
 for i, at in enumerate((0, .5, .75, 1, 1.25, 1.5, 1.625, 1.75, 1.875)): x = snare(.4) * (.45 + .06 * i); k = int(at * C * SR); b[k:k + len(x)] += x
 save('u-fill', np.tanh(b * 1.2)[:int(2.05 * C * SR)] * .75, '80k')
+# ---------- the two full songs, the same music, brighter: over 400 Hz is what a phone speaker plays
+for src, dst, L in (('wave-song.mp3', 'w-song', 27.82609), ('uppulse-jam.mp3', 'u-jam', 19.2)):
+    a = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', OUT + '../' + src, '-af', 'highpass=f=38,equalizer=f=900:t=q:w=1:g=5,treble=g=8:f=2200', '-ar', str(SR), '-ac', '2', '-f', 'f32le', '-'], capture_output=True).stdout, np.float32).reshape(-1, 2)[:int(round(L * SR))]
+    save(dst, np.tanh(a / np.abs(a).max() * 2.1) * .82, '112k')

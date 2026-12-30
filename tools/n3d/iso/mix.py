@@ -25,20 +25,22 @@ for e in ev:
     elif e[1] == 'song-' and cur: cur[2] = e[0]
     elif e[1] == 'stem' and cur: cur[5].setdefault(e[2], []).append((e[0], e[3]))
     elif e[1] == 'base' and cur: cur[4].append((e[0], e[2]))
+ev += [[t_ + R['dt'], n_, 1] for t_, n_, *_r in R['say']]; ev.sort(key=lambda e: e[0])   # the robots' page is mute: her lines are in the list of what she said
 for id_, a, z, off, base, stems in runs:
     z = z or R['now'] + 5
-    if id_ in LEN: L = LEN[id_]; f = F[id_]
+    if id_ == 'u-jam': L = R['song2']['len']; f = F[id_]
+    elif id_ in LEN: L = LEN[id_]; f = F[id_]
     else: c = R['song2'] if id_ == 'song2' else R['song']; L = c['len']; f = os.path.join(live, c['file'])
     x = loop(f, L, a, off) * curve([(T0, 0)] + base) * .72
-    for n, pts in stems.items(): x += loop(os.path.join(live, R['song']['file']) if n == 'song' else F[n], L, a, off) * curve([(T0, 0)] + pts) * .72
+    for n, pts in stems.items(): x += loop(F[n], L, a, off) * curve([(T0, 0)] + pts) * .72
     t = np.arange(N) / SR + T0; mus += np.where((t >= a) & (t < z), x, 0)
 for e in ev:
     t, n = e[0], e[1]; v = e[2] if len(e) > 2 and isinstance(e[2], (int, float)) else 1
     if n == 'tick': put(fx, TICK, t, v)
     elif n == 'win': put(fx, WIN, t, v)
     elif n.startswith(('w-', 'u-1', 'u-fill')) and not n.endswith('+'): put(fx, load(F[n]), t, v)
-    elif n in F and n not in LEN and not n.endswith(('+', '-')):
-        a = load(F[n]); c = next((c[0] + R['dt'] for c in R['cuts'] if c[1] == n and t < c[0] + R['dt'] < t + len(a) / SR), None); a = a[:int((c - t + .1) * SR)] if c else a; put(vo, a, t, 1.15); i, j = int((t - T0) * SR), int((t - T0) * SR) + len(a)
+    elif n in F and n not in LEN and n != 'u-jam' and abs(said.get(n, -9) - t) > .2 and not n.endswith(('+', '-')):
+        said[n] = t; a = load(F[n]); c = next((c[0] + R['dt'] for c in R['cuts'] if c[1] == n and t < c[0] + R['dt'] < t + len(a) / SR), None); a = a[:int((c - t + .1) * SR)] if c else a; put(vo, a, t, 1.15); i, j = int((t - T0) * SR), int((t - T0) * SR) + len(a)
         if j > 0: duck[max(0, i):min(N, j)] = .34
 k = int(.12 * SR); duck = np.convolve(np.pad(duck, (k, k), 'edge'), np.ones(k) / k, 'same')[k:-k]; o = (mus * duck + fx + vo)[:int(T * SR)]; print('peak before the limiter', round(float(np.abs(o).max()), 2)); o = np.tanh(o * .8); p = D + '/a.f32'; o.astype(np.float32).tofile(p)
 subprocess.run(['ffmpeg', '-y', '-v', 'error', '-framerate', str(R['fps']), '-i', D + '/f%05d.jpg', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', p, '-c:v', 'libx264', '-crf', '23', '-pix_fmt', 'yuv420p', '-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', '-shortest', OUT], check=True); print('ok', OUT, round(T, 1), 's')

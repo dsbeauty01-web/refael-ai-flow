@@ -66,3 +66,15 @@ Left open by the first round: the page stood still .2 to 2.6 s while the game ca
 | his camera picture went to a graphics card that is not there and back (2.9 s of 26 s) | no card: the 2D canvas is mixed by the processor (`willReadFrequently`), and a bit coarser at the lightest steps |
 | her fitted body, her outline, three chimes calculated on every page | once a visit (`shape.js`, `KEEP`) |
 | 16 "what is visible" questions to the browser in every picture | 16 times a second (`start.js`) |
+
+Measured, main @ d529f76 -> 6c9c29b (which also holds 0749ea6), stand-in, software graphics:
+| | before | after (3 runs without the profiler) |
+|---|---|---|
+| laptop 1366x768, 4x slower: "Wave." page opening -> game runs | 11.8 s | 7.7 to 7.9 s |
+| longest stop of the page in that change | 2,612 ms | 362 to 477 ms |
+| phone 390x844, 2x slower, weak line: the same | 8.4 s | 6.5 s |
+| longest stop | 536 ms | 300 ms |
+NOT reached: the goal of 200 ms. Six to eight stops of .2 to .48 s are left in the ten seconds of the change; no single task is over .3 s, they are many small ones in a row. A game opened directly still stops once for .58 s when the screen turns into two halves. Her voice, his microphone and the tools run in their own threads meanwhile. A run WITH film recording shows up to .74 s: that is the recorder of the test.
+Also: "Pick two!" was said twice in the same words; the second time is now "Any two you like. Just say them!" (`l_two2`, 16 credits; the recorded voice still repeats the old line).
+`film.py`: films made before this evening have the sound sliding up to 12 s early after quiet stretches (the recorder leaves them out). Repaired.
+Whole test on the merged version: 178 of 178.

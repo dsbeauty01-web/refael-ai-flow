@@ -5,10 +5,10 @@ def ell(a,b,cy,z,n,e=1.,a0=0,a1=2*np.pi,end=False):
 rows=[]; zz=np.r_[np.linspace(.965,1.24,18),1.265,1.285,1.305,1.325]; 
 for z in zz:
     a_,b_,cy=lerp(BODY,z); bst=.006*np.exp(-((z-1.195)/.04)**2); g=.004+.0035*np.exp(-((z-1.05)/.03)**2)
-    p=ell(a_+g,b_+g,cy,z,56); fr=np.clip(-(p[:,1]-cy)/b_,0,1); p[:,1]-=bst*fr**1.5*(1-.35*np.exp(-(p[:,0]/.03)**2))
-    ph=np.arange(56)/56*2*np.pi; dz=.0016*np.sin(z*210+2.2*np.sin(ph*1.5+1))*np.exp(-((z-1.06)/.055)**2)+.0010*np.sin(z*150+3*np.sin(ph+2))*np.exp(-((z-1.13)/.05)**2)
+    p=ell(a_+g,b_+g,cy,z,56,a0=np.pi,a1=3*np.pi); fr=np.clip(-(p[:,1]-cy)/b_,0,1); p[:,1]-=bst*fr**1.5*(1-.35*np.exp(-(p[:,0]/.03)**2))
+    ph=np.arange(56)/56*2*np.pi+np.pi; dz=.0016*np.sin(z*210+2.2*np.sin(ph*1.5+1))*np.exp(-((z-1.06)/.055)**2)+.0010*np.sin(z*150+3*np.sin(ph+2))*np.exp(-((z-1.13)/.05)**2)
     p[:,:2]+=unit(p-[0,cy,z])[:,:2]*dz[:,None]; rows.append(p)
-v,f,u=strip(rows,True); add('top',v,f,u,'cloth',wcloth(v,'torso'),rp=v.copy(),rect='top')
+v,f,u=strip(rows,True); w_=2*u[:,0]-1; u[:,0]=.5+.5*(1.5*w_-.5*w_**3)*.98+0; add('top',v,f,u,'cloth',wcloth(v,'torso'),rp=v.copy(),rect='top')
 TOPV,TOPF=v,f
 # --- joggers from the simulation: keep every second row and column
 g=C['jog']['grid']; M,K,RU,RL=g['M'],g['K'],g['RU'],g['RL']; js=C['jog']['sim']; jr=C['jog']['rest']; JL=[];hiL=[]
@@ -101,17 +101,20 @@ for s,sg in(('L',1),('R',-1)):
 nk=(np.abs(rest[:,2]-PP['NECK'])<.0015); np_=sim[nk]; na=np.arctan2(np_[:,0],-(np_[:,1]-.013)); a0=np.abs(na).min(); tn=np.linspace(a0-.03,2*np.pi-a0+.03,44); na2=np.where(na<0,na+2*np.pi,na); k_=np.argsort(na2); Rn=gaussian_filter1d(np.interp(tn,na2[k_],np.linalg.norm(np_[k_][:,:2]-[0,.013],axis=1)),3,mode='nearest')
 back=.5-.5*np.cos(tn)     # 1 at the back
 def nring(o,dz): r=Rn+o; return np.stack([r*np.sin(tn),.013-r*np.cos(tn),PP['NECK']+dz*np.ones(44)],1)
-rows=[nring(-.004,-.012),nring(-.003,.004),nring(-.001,.016*1),nring(.003,.022),nring(.009,.0215),nring(.016,.014),nring(.024,.000),nring(.032,-.014),nring(.0335,-.0165),nring(.031,-.0165),nring(.022,-.002)]
+rows=[nring(-.003,-.012),nring(.001,.002),nring(.005,.010),nring(.009,.014),nring(.014,.013),nring(.020,.005),nring(.028,-.010),nring(.036,-.0245),nring(.0372,-.027),nring(.035,-.027),nring(.025,-.012)]
 rows=np.array(rows); 
 v,f,u=strip(rows); w,_,_=follow(np.minimum(v,[9,9,PP['NECK']-.004])); add('collar',v,f,u,'cloth',w,rp=v.copy(),rect='collar')
 # --- scarf: Spring's own, moved and shaped to the longer neck
 sv=D['scarf']['shapes']['neutral']; used,f,uv,_=dropf('scarf',lambda i,q:True); z0=1.102
 v=sv.copy(); zt=(z0-v[:,2]); v[:,2]=1.383-zt*.80; k=ss(0,.09,zt); v[:,0]*=.80+.10*k; v[:,1]=(v[:,1]+.006)*(.86+.12*k)+.012-.004*k
+# sides and back stay inside the jacket collar
+q_=v[:,:2]-[0,.013]; r_=np.linalg.norm(q_,axis=1); an=np.abs(np.arctan2(q_[:,0],-q_[:,1])); lim=np.interp(an,[.0,.65,1.15,3.2],[.5,.115,.060,.056]); zz=ss(1.375,1.345,v[:,2])*0+1; k=np.minimum(1,lim/np.maximum(r_,1e-6)); k=np.where(k<1,k+(1-k)*.12,1); v[:,:2]=[0,.013]+q_*k[:,None]
+low=(v[:,2]<1.325)&(an>1.1); v[low,2]=1.325-(1.325-v[low,2])*.25
 # keep it in front of the top
 allv=np.vstack([TOPV,JV,OUT['collar']['v']]); 
 from mathutils import Vector as Vc
 tt_=BVHTree.FromPolygons([tuple(x) for x in TOPV],TOPF)
-for it in range(3):
+for it in range(4):
     push=np.zeros(len(v))
     for i,p in enumerate(v):
         h=tt_.ray_cast(Vc((p[0],-.5,p[2])),Vc((0,1,0)))

@@ -21,7 +21,7 @@ def outline(n,grow=0,shr=1.):
 n=44; toe=lambda y:.010*np.clip((-.120-y)/.05,0,1)**2     # toe spring
 rows=[];
 def srow(g,z,flat=False): P,_=outline(n,g); return np.c_[P,z+toe(P[:,1])*(1. if not flat else 1)]
-sole=[srow(-.030,.0015),srow(-.004,.0),srow(.0015,.003),srow(.003,.010),srow(.003,.0155),srow(.0018,.0165),srow(.0018,.0178),srow(.0030,.019),srow(.0028,.030),srow(.0010,.0335),srow(-.004,.034)]
+sole=[srow(-.030,.0015),srow(-.004,.0),srow(.0012,.002),srow(.0028,.008),srow(.0028,.0125),srow(.0014,.0135),srow(.0014,.0148),srow(.0026,.016),srow(.0022,.0265),srow(.0006,.0300),srow(-.004,.0305)]
 v,f,u=strip(sole,True); c=len(v); v=np.vstack([v,[0,-.04,.0015]]); f+=[(c,(j+1)%n,j) for j in range(n)]; u=np.vstack([u,np.tile([.5,0],(3*n,1))])
 SOLE=(v,f,u)
 # upper: rings blend from the sole outline to the ankle opening
@@ -29,18 +29,18 @@ def upper():
     P0,_=outline(n,-.002); t=np.arange(n)/n
     ang=np.arctan2(P0[:,0],-(P0[:,1]-.02)); H=[]
     # path of each column: sole edge -> shoulder -> opening. ring k in 0..1
-    op=np.stack([.0375*np.sin(ang)*np.abs(np.sin(ang))**-.08*1,.020-.047*np.cos(ang),np.full(n,.150)],1)
+    op=np.stack([.0375*np.sin(ang)*np.abs(np.sin(ang))**-.08*1,.020-.047*np.cos(ang),np.full(n,.150)+.010*np.clip(np.cos(ang),0,1)+.004*np.clip(-np.cos(ang),0,1)**2],1)
     ks=np.linspace(0,1,17); rows=[]
     for k in ks:
         # straight blend in plan, with a height law that makes a low toe box, a ramp for the laces and a high collar
         y0=P0[:,1]; fr=np.clip((-.02-y0)/.14,0,1)                 # 1 at the toe
         s=k; xy=P0*(1-s)+op[:,:2]*s
-        zlow=.032+toe(y0)
-        rise_side=zlow+(.150-zlow)*k**.95
+        zlow=.028+toe(y0)
+        rise_side=zlow+(.150-.012*np.sin(np.pi*np.clip((y0+.06)/.13,0,1))*k-zlow)*k**.95
         # toe columns: up over the toe box (z .072), along the tongue ramp, up to the collar
-        kk=np.array([0,.10,.22,.36,.50,.64,.78,.90,1.]); zt=np.array([.032,.052,.064,.070,.079,.092,.112,.132,.150]); z_toe=np.interp(k,kk,zt)+toe(y0)*(1-k)
+        kk=np.array([0,.10,.22,.36,.50,.64,.78,.90,1.]); zt=np.array([.028,.044,.054,.060,.070,.087,.109,.132,.152]); z_toe=np.interp(k,kk,zt)+toe(y0)*(1-k)
         z=rise_side*(1-fr**.7)+z_toe*fr**.7
-        bul=np.sin(np.pi*min(1,k*2.2))*.006*(k<.455); no=unit(np.c_[P0-[0,-.03]]); xy=xy+no*bul*(1-.3*fr)[:,None]
+        bul=np.sin(np.pi*min(1,k*2.2))*.0045*(k<.455); no=unit(np.c_[P0-[0,-.03]]); xy=xy+no*bul*(1-.3*fr)[:,None]
         if k>.5: heel=np.clip((y0-.03)/.05,0,1); xy[:,1]-= -.0*heel
         rows.append(np.c_[xy,z])
     # rolled padded collar and inside

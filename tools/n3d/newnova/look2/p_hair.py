@@ -75,9 +75,9 @@ for i in range(nu): i2=(i+1)%nu; f.append(((nv-1)*nu+i,(nv-1)*nu+i2,i2,i)); uu+=
 if np.cross(v[f[0][1]]-v[f[0][0]],v[f[0][2]]-v[f[0][0]])@(v[f[0][0]]-sc-unit(v[f[0][0]]-sc)*.03)<0: f=[q[::-1] for q in f]; uu=[x for i in range(0,len(uu),4) for x in uu[i:i+4][::-1]]
 add('scrunchie',v,f,uu,'scrunchie',one(len(v),'Head'))
 # ponytail
-CP=[PB+PA*.0,PB+PA*.040+[.004,0,.004],[.052,.120,1.692],[.098,.150,1.652],[.128,.158,1.575],[.142,.152,1.490],[.158,.146,1.410],[.186,.138,1.335],[.205,.130,1.275]]
+CP=[PB+PA*.0,PB+PA*.040+[.004,0,.004],[.050,.118,1.700],[.104,.142,1.672],[.146,.152,1.602],[.152,.150,1.525],[.140,.146,1.452],[.156,.140,1.380],[.205,.134,1.325],[.250,.130,1.300]]
 nC=60; Cc=catmull(CP,nC); Tt,Nn,Bb=frames(Cc,[1,0,0]); tC=np.linspace(0,1,nC); PONY=[Cc[int(k*(nC-1))] for k in(0,.25,.5,.75,1)]
-Rr=np.interp(tC,[0,.06,.16,.3,.5,.7,.85,1],[.018,.022,.044,.056,.058,.050,.040,.026])
+Rr=np.interp(tC,[0,.06,.16,.3,.5,.7,.85,1],[.018,.023,.047,.060,.064,.058,.047,.030])
 def along(t,a,rho,tw): # point inside the tail
     c=np.stack([np.interp(t,tC,Cc[:,i]) for i in range(3)],1); N_=np.stack([np.interp(t,tC,Nn[:,i]) for i in range(3)],1); B_=np.stack([np.interp(t,tC,Bb[:,i]) for i in range(3)],1); r=np.interp(t,tC,Rr)*rho; an=a+tw*t; o=np.cos(an)[:,None]*N_+np.sin(an)[:,None]*B_; return c+o*r[:,None],o
 # inner body so nothing shines through
@@ -87,16 +87,16 @@ def curlend(P,sz,turn,axis,n=9):
     d=unit(P[-1]-P[-3]); s=unit(np.cross(axis,d)); a=np.linspace(0,turn,n+1)[1:]; r=sz*(1-.45*a/turn); return np.vstack([P,P[-1]+d*(np.sin(a)*r)[:,None]+s*((1-np.cos(a))*r)[:,None]])
 nl=20
 for i in range(nl):
-    a=2*np.pi*i/nl+rng.normal()*.10; end=rng.uniform(.86,1.0); t=np.linspace(.0,end,26); rho=.80+.10*(i%2)+.04*rng.normal(); P,o=along(t,a,rho,.9)
-    wv=.0065*np.sin(t*2*np.pi*2.1+a*2+rng.uniform(-.5,.5))*ss(.12,.5,t); P=P+o*wv[:,None]+np.cross(o,np.gradient(P,axis=0)/np.linalg.norm(np.gradient(P,axis=0),axis=1)[:,None])*(.006*np.sin(t*9+i))[:,None]*ss(.15,.5,t)[:,None]
+    a=2*np.pi*i/nl+rng.normal()*.10; end=rng.uniform(.86,1.0); t=np.linspace(.0,end,30); rho=.80+.10*(i%2)+.04*rng.normal(); P,o=along(t,a,rho,1.5)
+    wv=.0125*np.sin(t*2*np.pi*2.3+a*1.0+rng.uniform(-.35,.35))*ss(.12,.45,t); P=P+o*wv[:,None]+np.cross(o,np.gradient(P,axis=0)/np.linalg.norm(np.gradient(P,axis=0),axis=1)[:,None])*(.0085*np.sin(t*13+a+rng.uniform(-.4,.4)))[:,None]*ss(.15,.5,t)[:,None]
     n0=len(P)
     if i%2==0:
-        P=curlend(P,rng.uniform(.014,.024),rng.uniform(2.6,4.4),(np.array([0,-1,0]) if rng.random()<.6 else np.array([0,1,0]))+rng.normal(size=3)*.25)
+        P=curlend(P,rng.uniform(.018,.032),rng.uniform(2.6,4.6),(np.array([0,-1,0]) if rng.random()<.6 else np.array([0,1,0]))+rng.normal(size=3)*.25)
     N_=np.vstack([o,np.repeat(o[-1:],len(P)-n0,0)]); n=len(P); r=.0205 if i%2 else .0180
     lock(P,r,.62,8,n,N=N_,prof=lambda t:np.interp(t,[0,.10,.35,.62,.85,1],[.36,.70,1.0,.86,.45,.03]),us=1.25)
 # thinner locks on top for the broken-up film look, and flyaways
 for i in range(16):
-    a=rng.uniform(0,2*np.pi); s=rng.uniform(.03,.25); end=rng.uniform(.62,1.0); t=np.linspace(s,end,20); P,o=along(t,a,1.02+.06*rng.random(),.9); P=P+o*(.007*np.sin(t*14+a*3))[:,None]*ss(.1,.4,t)[:,None]; n0=len(P)
+    a=rng.uniform(0,2*np.pi); s=rng.uniform(.03,.25); end=rng.uniform(.62,1.0); t=np.linspace(s,end,20); P,o=along(t,a,1.02+.08*rng.random(),1.5); P=P+o*(.013*np.sin(t*2*np.pi*2.3+a+.5))[:,None]*ss(.1,.4,t)[:,None]; n0=len(P)
     P=curlend(P,rng.uniform(.012,.026),rng.uniform(2.,4.6),np.array([0,-1 if i%3 else 1,0])+rng.normal(size=3)*.3,7); lock(P,rng.uniform(.0055,.0095),.6,6,len(P),N=np.vstack([o,np.repeat(o[-1:],len(P)-n0,0)]),prof=lambda t:np.interp(t,[0,.12,.5,.8,1],[.15,.8,1.,.6,.03]))
 def pw(v):
     # five bones along the tail

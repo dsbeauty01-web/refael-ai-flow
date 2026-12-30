@@ -20,3 +20,9 @@ Pictures: `shot.py`, `sheet.py`, `turn.py`, `compare.py`.
 - Rio's hair and Bobo's fur are cut-out cards (alpha test). Turn `castShadow` off for `Fur` and `FaceFur`.
 - `Face` and `FaceFur` carry the same shape names: set both. 
 - `.min.glb` needs the meshopt decoder.
+
+## Live (30 Dec 2026, on Refael's word)
+- `live/live_export.py`: model for the live engine (T-pose, eyes by face shapes, smileSoft, mouthOpen) -> `out/rio-live.glb`, `out/bobo-live.glb`.
+- `live/rio-wave.json`, `live/rio.js`, `live/make_wave_page.py`: the Wave game with Rio, same game code, nothing edited in public/n3d/live. The script also makes the stand-alone test page.
+- `voice/gen.py`: free voices (Kokoro am_puck, Rhubarb mouth shapes), 164 lines for Rio.
+- `duo/`: page where Rio and Bobo talk live. `mind.js` = two minds + stage manager, `body.js` = bodies, lips, `main.js` = page. Language model and voice come from the claude.ai page (sample, tts), no ElevenLabs.

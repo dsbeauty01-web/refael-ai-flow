@@ -16,7 +16,7 @@ def syn(n):
     if n.startswith('fz_ding'): t = t_(.4); return np.sin(2 * np.pi * 1046.5 * 2 ** (int(n[7:]) / 12) * t) * np.exp(-9 * t)
     if n == 'fz_chime': t = t_(.7); return np.sin(2 * np.pi * 784 * t) * np.exp(-5 * t)
     if n == 'fz_snap': t = t_(.06); return rg.standard_normal(len(t)) * np.exp(-90 * t) * .25
-G = [(0, 1, .05)]; U = [(0, 1)]; song = None
+BED = [(0, 0)]; G = [(0, 1, .05)]; U = [(0, 1)]; song = None
 def stop(t):
     global song
     if not song: return
@@ -24,6 +24,7 @@ def stop(t):
 S = R['snd']
 for q in S:
     t, n = q[0], q[1]
+    if n == 'bed': BED.append((t, q[2])); continue
     if n == 'under': U.append((t, q[2])); continue
     if n == 'gain': G.append((t, q[2], q[3])); continue
     if n == 'song+':
@@ -33,7 +34,7 @@ for q in S:
     if n in ('fin',): a = load(os.path.join(live, 'fin.mp3')); put(fx, a, t, q[2] or 1); continue
     s = syn(n)
     if s is not None: put(fx, s, t, (q[2] or 1) * (.9 if n.startswith('fz') else .6)); continue
-    for d in (R['cfg']['voice'], './voice-live/', './voice-chat/', './voice-up/', './voice-up2/', './voice-wave/', './voice-wave2/', './voice/'):
+    for d in ([k for k, v in (R['cfg'].get('more') or {}).items() if n in v][::-1][:1] or [R['cfg']['voice']]) + ['./voice-live/', './voice-chat/', './voice-up/', './voice-up2/', './voice-wave/', './voice-wave2/', './voice/']:
         a = load(os.path.join(live, d, n + '.mp3'))
         if a is not None: e = next((x[0] for x in S if x[1] == 'cut' and x[2] == n and t <= x[0] < t + len(a) / SR), None); put(vo, a[:int((e - t + .1) * SR)] if e else a, t, 1.15); break
 stop(F + T); g = np.ones(N); G.sort(); k = 1.0; j = 0; u = 1.0; ju = 0; ut = 1; st = 512   # the music's loudness follows the page's own wishes (setTargetAtTime)
@@ -43,6 +44,13 @@ for i in range(0, N, st):
     k += (tgt - k) * (1 - np.exp(-(st / SR) / max(.001, sec / 3)))
     while ju < len(U) and U[ju][0] <= t: ut = U[ju][1]; ju += 1
     u += (ut - u) * (1 - np.exp(-(st / SR) / (.05 if ut < 1 else .22))); g[i:i + st] = k * u
-mu *= g; act = np.convolve(np.abs(vo), np.ones(2048) / 2048, 'same') > .03; mact = act & (np.convolve(np.abs(mu), np.ones(4096) / 4096, 'same') > .003); r = lambda x: 20 * np.log10(np.sqrt(np.mean(x ** 2)) + 1e-9)
+mu *= g
+if len(BED) > 1:
+    a = load(os.path.join(live, R['cfg']['bed']['file'])); q = 0.; j = 0; tg = 0; e = np.zeros(N)
+    for i in range(0, N, st):
+        while j < len(BED) and BED[j][0] <= F + i / SR: tg = BED[j][1]; j += 1
+        q += (tg - q) * (1 - np.exp(-(st / SR) / (.35 if tg else .12))); e[i:i + st] = q
+    fx += a[np.arange(N) % len(a)] * e
+act = np.convolve(np.abs(vo), np.ones(2048) / 2048, 'same') > .03; mact = act & (np.convolve(np.abs(mu), np.ones(4096) / 4096, 'same') > .003); r = lambda x: 20 * np.log10(np.sqrt(np.mean(x ** 2)) + 1e-9)
 print('her voice over the music while she talks: %.1f dB; music alone %.1f dB, voice %.1f dB' % (r(vo[mact]) - r(mu[mact]) if mact.any() else 99, r(mu[~act & (np.abs(mu) > 0)]) if (np.abs(mu) > 0).any() else -99, r(vo[act]) if act.any() else -99))
 x = np.tanh((vo + mu + fx) * 1.0); sf.write(sys.argv[2], x.astype(np.float32), SR)

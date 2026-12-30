@@ -1,0 +1,11 @@
+/* BED (lane n23, 30 Dec 2026): a soft floor of sound while a lesson has no music, so a dance game is never dead quiet. Page json: "mods": [..., "bed"], "bed": { "file": "./wave-bed.mp3", "vol": .5, "under": .45 }.
+   Our own music (tools/n3d/fe/song.py bed). It is silent while the game's song plays, during a freeze, before the start and after the end; it goes down while she talks and while he talks.
+   Every change is told as event `bed {k}` (clip.cjs writes it under the films). A missing file = the red banner, the game goes on. */
+export async function make(API) {
+  const C = Object.assign({ file: '', vol: .5, under: .45 }, API.CFG.bed || {}); if (!C.file || API.MUTE || API.Q.get('bed') === 'off') return {};
+  const url = new URL('../' + C.file.replace(/^\.\//, ''), import.meta.url).href, red = m => { console.error(m); const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99;background:#c22;color:#fff;font:700 14px/1.3 system-ui;padding:8px 12px;text-align:center'; d.textContent = m; document.body.append(d); };
+  let load = null; const bytes = () => load = load || fetch(url).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).catch(() => { red('Missing sound: ' + C.file); return null; }); let g = null, s = null, k = -1, busy = false;
+  async function open() { if (busy || !API.AC || API.FILM) return; busy = true; const b = await bytes(); if (!b) return; const buf = await API.AC.decodeAudioData(b.slice(0)).catch(() => null); if (!buf) return red('Broken sound: ' + C.file); g = API.AC.createGain(); g.gain.value = 0; g.connect(API.AC.destination); s = API.AC.createBufferSource(); s.buffer = buf; s.loop = true; s.connect(g); s.start(); k = -1; }
+  API.on('start', open); API.on('stage.leave', () => { try { s && s.stop(); } catch (e) { } });
+  return { after() { const p = API.part.n, he = !!(window.__brain && window.__brain.kid), on = API.started && p !== 'done' && p !== 'wait' && !API.song() && !API.frozen; if (API.started && API.AC && !g && !busy) open(); const q = !on ? 0 : C.vol * (API.talking || he ? C.under : 1); if (q === k) return; k = q; API.fire('bed', { k }); if (g) g.gain.setTargetAtTime(q, API.AC.currentTime, q ? .35 : .12); } };
+}

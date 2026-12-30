@@ -295,7 +295,7 @@ export function makeWave(X) {
   /* COUNTED: called by the step in the moment it counts a try */
   function countedNow(o, c) {
     const parts = o.i != null ? [o.i] : o.w ? WAY[o.w][2] : [sg.s.indexOf(Math.max(...sg.s))], grade = o.w && WAY[o.w][2].length > 3 ? 'perfect' : 'good';
-    ck.n = c; ck.hit = { t: X.clock, parts, grade, a: st.animal }; ck.near = null; ck.pk = 0; ck.cool = X.clock; if (!(o.w && grade === 'good' && c >= o.tries)) word(grade === 'perfect' ? 'YOUR WAVE!' : RND && !st.animal ? String(c) : 'GREAT!', GREEN); /* the last row of a side: the big FURRY ARM! is the one word */
+    ck.n = c; ck.hit = { t: X.clock, parts, grade, a: st.animal }; ck.near = null; ck.pk = 0; ck.cool = X.clock; if (RND && RND.unflash) RND.unflash(); if (!(o.w && grade === 'good' && c >= o.tries)) word(grade === 'perfect' ? 'YOUR WAVE!' : RND && !st.animal ? String(c) : 'GREAT!', GREEN); /* the last row of a side: the big FURRY ARM! is the one word */
     ck.up = Math.ceil(gb() + .45) + 2;                                  // the next lift is counted in again
   }
   /* ALMOST: a soft ripple. Never more than once in 3 seconds, at most 3 times a step */

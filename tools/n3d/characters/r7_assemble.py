@@ -69,7 +69,7 @@ def lighten(o,r):
     else: md=o.modifiers.new('d','DECIMATE'); md.ratio=r; sel(o); bpy.ops.object.modifier_apply(modifier='d')
 GR={}
 for n,p in P.items():
-    o=build(n,p); lighten(o,ratio(n)); g='FaceFur' if n=='furFace' else 'Face' if 'sh' in p else {'eye':'Eyes','hair':'Hair','skin':'Skin','A':'Top','B':'Legs','fur':'Body','card':'Fur'}.get(p['atlas'],p['atlas']); GR.setdefault(g,[]).append(o)
+    o=build(n,p); lighten(o,ratio(n)); g='FaceFur' if n.startswith('furFace') else 'Face' if 'sh' in p else {'eye':'Eyes','hair':'Hair','skin':'Skin','A':'Top','B':'Legs','fur':'Body','card':'Fur'}.get(p['atlas'],p['atlas']); GR.setdefault(g,[]).append(o)
 tot=0
 for g,L in GR.items():
     if len(L)>1: bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in L]; bpy.context.view_layer.objects.active=L[0]; bpy.ops.object.join()

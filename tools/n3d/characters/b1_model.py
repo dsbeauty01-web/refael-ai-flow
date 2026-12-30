@@ -76,7 +76,7 @@ def lipcurve(w,cu,c0,o,wl=None,wr=None,cl=None,cr=None):
 REST=(.058,.014,-.006,.0012)
 SHAPE=dict(jawOpen=(.056,.008,.003,.072),smileOpen=(.093,.036,-.003,.080),mouthPucker=(.024,.002,-.002,.007),viseme_PP=(.054,.010,-.007,.0004),viseme_FF=(.056,.012,-.001,.010),viseme_TH=(.056,.012,-.002,.019),viseme_DD=(.058,.013,-.002,.020),viseme_kk=(.056,.011,-.001,.025),viseme_CH=(.038,.006,.001,.024),viseme_SS=(.066,.016,-.002,.014),viseme_nn=(.057,.013,-.002,.016),viseme_RR=(.042,.007,.000,.021),viseme_aa=(.062,.012,.003,.064),viseme_E=(.070,.017,0,.040),viseme_I=(.075,.019,-.001,.025),viseme_O=(.036,.003,.006,.052),viseme_U=(.024,.001,.004,.026))
 NAMES=['jawOpen','mouthSmileLeft','mouthSmileRight','smileOpen','eyeBlinkLeft','eyeBlinkRight','eyeWideLeft','eyeWideRight','eyeSquintLeft','eyeSquintRight','browInnerUp','browOuterUpLeft','browOuterUpRight','browDownLeft','browDownRight','mouthPucker','viseme_PP','viseme_FF','viseme_TH','viseme_DD','viseme_kk','viseme_CH','viseme_SS','viseme_nn','viseme_RR','viseme_aa','viseme_E','viseme_I','viseme_O','viseme_U']
-rho=np.r_[0,.045,.10,.17,.25,.34,.44,.55,.67,.80,.95,1.12,1.30,1.50,1.72,1.96,2.22,2.50,2.80,3.02]; L0=lipcurve(*REST); circle=np.stack([np.cos(th),np.sin(th)],1)
+rho=np.r_[0,.045,.10,.17,.25,.34,.44,.55,.67,.80,.94,1.09,1.24,1.40,1.56,1.73,1.90,2.08,2.26,2.45,2.65,2.85,3.02]; L0=lipcurve(*REST); circle=np.stack([np.cos(th),np.sin(th)],1)
 def rings(lip,o):
     """angles of every ring for a lip line; the move fades out over the face"""
     R=[]; dl=lip-L0
@@ -110,8 +110,8 @@ def boxy(c,r,p=.55,n=14,m=9):
     a=np.linspace(0,2*np.pi,n,endpoint=False); e=np.linspace(-np.pi/2,np.pi/2,m); f_=lambda x:np.sign(x)*np.abs(x)**p; rows=[np.stack([c[0]+r[0]*f_(np.cos(t))*f_(np.cos(a)),c[1]+r[1]*f_(np.cos(t))*f_(np.sin(a)),np.full(n,c[2]+r[2]*f_(np.sin(t)))],1) for t in e]; v,f,u=strip(rows,True); return v,f,u
 lipm=lambda n,up:SHH[n][4*NC+(NC//4 if up else 3*NC//4)]          # move of the middle of the upper / lower lip
 U0=H0[4*NC+NC//4]; D0=H0[4*NC+3*NC//4]
-T=join([boxy(U0+V(sg*.0166,.012,-.0030),V(.0160,.0080,.0185),.62) for sg in(1,-1)]); add('teeth',*T[:3],'teeth',one(len(T[0]),'Head'),sh={n:np.tile(lipm(n,1)*V(1,.6,1),(len(T[0]),1)) for n in NAMES})
-v,f,u=boxy(D0+V(0,.058,-.012),V(.060,.046,.026),.9,18,9); v[:,2]+=-.004*np.exp(-((v[:,0])/.006)**2)*(v[:,2]>D0[2]-.004)+.12*(v[:,1]-v[:,1].min())*0; add('tongue',v,f,u,'tongue',one(len(v),'Head'),sh={n:np.tile(lipm(n,0)*V(1,.5,.80)+V(0,0,.004)*(abs(lipm(n,0)[2])>.01),(len(v),1)) for n in NAMES})
+T=join([boxy(U0+V(sg*.0166,.026,.0060),V(.0160,.0080,.0185),.62) for sg in(1,-1)]); add('teeth',*T[:3],'teeth',one(len(T[0]),'Head'),sh={n:np.tile(lipm(n,1)*V(1,.6,1)+V(0,-.014,-.0090)*min(1,(SHAPE[n][3]/.030 if n in SHAPE else 0)),(len(T[0]),1)) for n in NAMES})
+v,f,u=boxy(D0+V(0,.068,.004),V(.050,.046,.021),.9,18,9); v[:,2]+=-.004*np.exp(-((v[:,0])/.006)**2)*(v[:,2]>D0[2]-.004)+.12*(v[:,1]-v[:,1].min())*0; add('tongue',v,f,u,'tongue',one(len(v),'Head'),sh={n:np.tile(lipm(n,0)*V(1,.5,.66)+V(0,0,.004)*(abs(lipm(n,0)[2])>.01),(len(v),1)) for n in NAMES})
 # eyes and lids
 EYE={}
 for s,sg in(('Left',1),('Right',-1)):

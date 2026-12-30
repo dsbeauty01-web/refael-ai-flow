@@ -58,6 +58,11 @@ POSES={'hero':HERO,'rest':[],
  'twist':[('Hips',Z,-14),('Spine',Z,16),('Spine1',Z,18),('Spine2',Z,16),('LeftArm',Y,20),('RightArm',Y,-20),('LeftForeArm',Z,-60),('RightForeArm',Z,60)],
  'pop':[('move',(0,.0,-.03)),('LeftShoulder',Y,-8),('RightShoulder',Y,8),('LeftArm',Y,-30),('RightArm',Y,30),('LeftForeArm',Y,-88),('RightForeArm',Y,-88),('LeftHand',Y,30),('RightHand',Y,-30),('Spine1',X,-8),('Spine2',X,-8),('Neck',X,8),('Head',Z,18),('LeftUpLeg',Y,-9),('RightUpLeg',Y,9),('LeftUpLeg',X,-16),('RightUpLeg',X,-16),('LeftLeg',X,30),('RightLeg',X,30),('LeftFoot',X,-14),('RightFoot',X,-14)],
  'legup':[('LeftUpLeg',X,-88),('LeftLeg',X,82),('LeftFoot',X,10),('LeftArm',Y,22),('RightArm',Y,24),('RightForeArm',Y,40),('Spine',X,4)]}
+if WHO=='bobo':
+    tw=[('LeftHand',tuple(fd),-55),('RightHand',tuple(mx(fd)),55)]
+    POSES['stand']=[('LeftArm',Y,14),('RightArm',Y,-14)]+tw; POSES['squat']=[q for q in POSES['squat'] if q[0] not in('LeftArm','RightArm')]+[('LeftArm',Z,-45),('RightArm',Z,45),('LeftArm',Y,-6),('RightArm',Y,6)]+tw
+    POSES['armsup']=[('LeftShoulder',Y,-10),('RightShoulder',Y,10),('LeftArm',Y,-62),('RightArm',Y,62),('LeftForeArm',Y,-10),('RightForeArm',Y,10)]
+    for k in('armsup','wave','pop'): POSES[k]=[q for q in POSES[k] if 'Hand' not in q[0] or k=='wave']+tw
 def face(v):
     for o in bpy.data.objects:
         if o.type=='MESH' and o.data.shape_keys:

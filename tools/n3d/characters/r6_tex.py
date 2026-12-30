@@ -105,8 +105,7 @@ print('cloth',round(time.time()-t0))
 MP=W+'/snow/x/Snow v4.3/textures/'
 def loadt(n,S): return np.asarray(Image.open(MP+n).convert('RGB').resize((S,S),Image.LANCZOS),float)/255
 atlas('skin',2048); LOWV=.60; 
-u0=P['head']['uv'].copy(); nv=np.where(u0[:,1]>=LOWV,u0[:,1],LOWV-(LOWV-u0[:,1])*.45); cx_=u0[:,0]>1; un=np.stack([np.where(cx_,.5+(u0[:,0]-1)*.02,u0[:,0]),nv],1); hp=dict(P['head']); s=Patch('head',2048,2048,extra=None,uvs=un)
-O0=Patch('head',2048,2048,uvs=un,extra=None); 
+u0=P['head']['uv'].copy(); nv=np.where(u0[:,1]>=LOWV,u0[:,1],LOWV-(LOWV-u0[:,1])*.45); cx_=u0[:,0]>1; un=np.stack([np.where(cx_,.5+(u0[:,0]-1)*.02,u0[:,0]),nv],1); hp=dict(P['head']); s=Patch('head',2048,2048,uvs=un)
 # where each new pixel sat in the old picture
 T=[];st=0
 base0=loadt('skin_diffuse.1001.png',2048); V_=1-(np.nonzero(s.m)[0]+.5)/2048; U_=(np.nonzero(s.m)[1]+.5)/2048; oldv=np.where(V_>=LOWV,V_,LOWV-(LOWV-V_)/.45); base=np.stack([map_coordinates(base0[...,k],[np.clip((1-oldv)*2048-.5,0,2047),U_*2048-.5],order=1) for k in range(3)],1)

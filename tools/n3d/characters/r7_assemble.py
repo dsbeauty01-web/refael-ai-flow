@@ -47,6 +47,7 @@ for s_ in('Left','Right'):
 bpy.ops.object.mode_set(mode='OBJECT'); ORDER=list(P['head']['sh'])
 def build(n,p):
     m=bpy.data.meshes.new(n); m.from_pydata(p['v'].tolist(),[],p['f']); m.uv_layers.new(name='UVMap').data.foreach_set('uv',p['uv2'].ravel()); m.shade_smooth(); m.materials.append(MATS[p['atlas']])
+    if WHO=='bobo' and 'col' not in p and 'sh' in p: p['col']=np.ones((len(p['v']),3))      # white, or the browser multiplies teeth and tongue with black
     if 'col' in p: m.color_attributes.new('Color','FLOAT_COLOR','POINT').data.foreach_set('color',np.c_[p['col']**2.2,np.ones(len(p['v']))].ravel())
     if 'nrm' in p: m.normals_split_custom_set_from_vertices(p['nrm'].tolist())
     o=bpy.data.objects.new(n,m); s.collection.objects.link(o); W_=p['w']; K=[k for k in W_ if W_[k].max()>.004]; A=np.stack([W_[k] for k in K],1); A[A<.004]=0

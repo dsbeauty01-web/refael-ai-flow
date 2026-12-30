@@ -46,7 +46,7 @@ for s,sg in(('Left',1),('Right',-1)):
     F_=[q[::-1] for q in F_]
     keep=np.unique(np.concatenate([list(q) for q in F_])); re_=-np.ones(len(V_),int); re_[keep]=np.arange(len(keep)); F_=[tuple(re_[list(q)]) for q in F_]; V_=V_[keep]; U_=U_[keep]
     n=norms(V_,F_); 
-    if n[0,1]>0: F_=[q[::-1] for q in F_]
+    if np.sum(n*(V_-c))<0: F_=[q[::-1] for q in F_]
     add('eye'+s[0],V_,F_,np.vstack([U_[list(q)] for q in F_]),'eye',one(len(V_),s+'Eye'))
 # ================= hands (Snow's), right one becomes the white glove
 b=SNOW['body']; bv=b['shapes']['neutral']; BN=SNOW['bones']; SW=np.array(BN['Wrist.L'][0]); SE=np.array(BN['Forearm.L'][0]); sx=unit(SW-SE); sy=unit(np.cross([0,0,1.],sx)); sz=np.cross(sx,sy); rx=fd; ry=unit(np.cross([0,0,1.],rx)); rz=np.cross(rx,ry); LF=np.linalg.norm(SW-SE); HAND=.86

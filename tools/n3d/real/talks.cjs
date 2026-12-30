@@ -6,3 +6,9 @@ exports.SC = {
   B: { c: 'home-talk', name: 'Rafi', say: [[24, 'hiletsplay']], max: 42 },
   C: { c: 't-wave', name: 'Rafi', session: carry, say: [[9, 'readyhear'], [20.4, 'okay'], [30.5, 'right'], [70.5, 'right'], [80.2, 'rightarm'], [85, 'okay'], [93, 'okay'], [109, 'next']], max: 215 },
 };
+/* whole games by voice only, from the first word to the end */
+Object.assign(exports.SC, {
+  W: { c: 't-wave', name: 'Rafi', session: carry, say: [[9, 'readyhear'], [40, 'right'], [75, 'hard'], [110, 'whatdo']], max: 260 },
+  U: { c: 't-up', name: 'Rafi', session: { 'nova.live.v1': { live: true, name: 'Rafi', game: 'Up Groove', page: 't-up' } }, say: [[9, 'readyhear'], [45, 'hard'], [80, 'both'], [100, 'whatdo']], max: 220 },
+  N: { c: 't-wave', say: [[5, 'rafi'], [40, 'right']], max: 90 },
+});

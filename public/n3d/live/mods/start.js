@@ -166,8 +166,8 @@ export async function make(API) {
   let lock = null, playing = false; const wake = async () => { try { if (playing && !document.hidden && navigator.wakeLock && !lock) { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); } } catch (e) { lock = null; } };
   on('start', () => { playing = true; wake(); }); on('done', () => { playing = false; if (lock) lock.release().catch(() => { }); }); document.addEventListener('visibilitychange', wake);
 
-  let boxed = false;
+  let boxed = false, oneAt = 0;
   API.starter = { cfg: C, S, hello, place, arrow(d, sec = .7) { arrow.innerHTML = ARR(d); arrow.dataset.d = d; arrow.hidden = false; arrT = API.clock + sec; }, reset() { card.hidden = pan.hidden = arrow.hidden = true; S.step = ''; S.offer = false; } };
   on('start', () => API.starter.reset());
-  return { after() { if (arrT && API.clock > arrT) { arrT = 0; arrow.hidden = true; } if (API.started) one(); const bx = !card.hidden || !pan.hidden; if (bx !== boxed) { boxed = bx; document.body.classList.toggle('stbox', bx); } } };
+  return { after() { if (arrT && API.clock > arrT) { arrT = 0; arrow.hidden = true; } if (API.started && (API.FILM || performance.now() - oneAt > 60)) { oneAt = performance.now(); one(); } /* asking the browser how 16 things look costs more than her whole pose: 16 times a second is enough */ const bx = !card.hidden || !pan.hidden; if (bx !== boxed) { boxed = bx; document.body.classList.toggle('stbox', bx); } } };
 }

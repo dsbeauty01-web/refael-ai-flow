@@ -10,6 +10,7 @@
    ONE MOUTH: every line goes through API.say / the brain's file(), only into a free mouth. LIVE VOICE: the same lines in her live voice (l_t_*), and short facts for the live brain.
    EASIER / HARDER: API.tryEase (1 = as built). After sure tries that did not count it goes down to .74, after three clean ones up to 1.1. The games multiply their bar with it; under 1 only while a try is really seen.
    Events: `trying {part, side, state, conf, n, delay}` at the start of a try, `tried {...}` at its end; log line `try`. Nothing is kept, nothing leaves the device. Debug: window.TRY. */
+import { easy } from '../keep.js';
 import { makeTryJudge } from '../try-judge.js';
 const DEF = {
   clear: 1.35, clearBody: 1.8,      /* arm; knees, hips, chest, shoulders, head: a try gets words only when it was this many times his own noise line: a light may flicker, a word must be true */
@@ -38,7 +39,7 @@ export async function make(API) {
   /* ---- her lines ---- */
   const VO = new URL('.' + O.voice, import.meta.url).href; let LN = {}, buf = {}, loading = null; try { LN = await fetch(VO + 'lines.json').then(r => { if (!r.ok) throw 0; return r.json(); }); } catch (e) { red('Her words for a try (voice-try/lines.json) are missing.'); }
   for (const k of new Set(Object.values(SAY).flat())) if (Object.keys(LN).length && !LN[k]) red('Voice line missing: ' + k);
-  const load = () => loading || (loading = (async () => { const AC = API.AC; if (!AC || API.FILM) return; await Promise.all(Object.keys(LN).map(k => fetch(VO + k + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => AC.decodeAudioData(b)).then(b => { buf[k] = b; }).catch(() => red('Voice file missing: ' + k)))); })());
+  const load = () => loading || (loading = (async () => { const AC = API.AC; if (!AC || API.FILM) return; await easy(Object.keys(LN), k => fetch(VO + k + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => AC.decodeAudioData(b)).then(b => { buf[k] = b; }).catch(() => red('Voice file missing: ' + k))); })());
   const brain = () => { const b = window.__brain; return b && b.S && API.voice && API.voice.live ? b : null; }, note = t => { const b = brain(); if (b && b.note) b.note(t); };
   let togT = -9, lastSay = -9, sayEnd = -9, lastMine = -9; on('say', d => { lastSay = c(); sayEnd = c() + ((d && d.d) || 0); if (d && /s_tog$|l_tog$/.test(d.n || '')) togT = c(); });
   function utter(k, pr = 0) { const b = brain(), n = b ? 'l_' + k : k, l = LN[n]; if (!l) return 0; if (b && (b.kid || b.line || b.think)) return 0; if (pr < 1 && API.talking) return 0; const x = { t: l.t, m: l.m, d: l.d, buf: buf[n], by: 'try', show: true }; const d = b ? b.file(n, x) : API.say(k, pr, x); if (!d) return 0; if (b && b.note) b.note(`The page has just said in your voice: "${l.t}"`); lastMine = c(); S.words.push([+c().toFixed(2), k, l.t]); return d; }

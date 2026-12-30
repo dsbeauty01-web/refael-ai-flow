@@ -1,0 +1,9 @@
+#!/usr/bin/env node
+/* n20: a film for Chromium's pretend camera: the drawn child of qa/doll.js, moved by a real tracked film of games/lm, 640x480, 15 pictures a second.
+   NODE_PATH=/opt/npm-tools/node_modules node camera.cjs <film, e.g. wave-desk2> <seconds> <out.mjpeg> */
+const L = require('../test/lib.cjs'), fs = require('fs'), path = require('path'), { spawnSync } = require('child_process');
+(async () => { const [film, sec, out] = process.argv.slice(2), F = JSON.parse(fs.readFileSync(path.join(__dirname, '../games/lm', film + '.json'))), b = await L.browser(), p = await b.newPage(), dir = '/dev/shm/tmp/cam' + process.pid; fs.mkdirSync(dir, { recursive: true });
+  await p.setContent('<canvas id=c width=640 height=480></canvas>'); await p.addScriptTag({ path: path.join(__dirname, '../games/bench_page.js') }); await p.addScriptTag({ path: path.join(__dirname, '../qa/doll.js') });
+  const N = Math.round(+sec * 15); await p.evaluate(f => { window.F = f; }, F);
+  for (let i = 0; i < N; i++) { const u = await p.evaluate(([i]) => { const n = F.f.length, x = i / 15 * F.fps % (2 * n - 2), j = Math.min(n - 1, Math.floor(x < n ? x : 2 * n - 2 - x)), q = F.f[j] || F.f.find(Boolean), k = Array.from({ length: 33 }, () => ({ x: .5, y: .5, visibility: 0 })); F.pts.forEach((id, m) => { k[id] = { x: q[m * 3] / 1e4, y: q[m * 3 + 1] / 1e4, visibility: Math.max(.5, q[m * 3 + 2] / 100) }; }); const c = document.getElementById('c'); DOLL.paint(c.getContext('2d'), 640, 480, k, {}); return c.toDataURL('image/jpeg', .85); }, [i]); fs.writeFileSync(`${dir}/${String(i).padStart(5, '0')}.jpg`, Buffer.from(u.split(',')[1], 'base64')); }
+  spawnSync('ffmpeg', ['-v', 'error', '-y', '-r', '15', '-i', dir + '/%05d.jpg', '-c:v', 'mjpeg', '-q:v', '4', '-r', '15', out], { stdio: 'inherit' }); fs.copyFileSync(dir + '/00030.jpg', out + '.jpg'); fs.rmSync(dir, { recursive: true }); await L.closeBrowser(); console.log(out, fs.statSync(out).size); process.exit(0); })();

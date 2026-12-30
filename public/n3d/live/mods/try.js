@@ -25,7 +25,7 @@ const DEF = {
   light: 1, sound: 1, voice: './voice-try/' };
 /* what she can say, by the reason. {part} lines first. The words are in voice-try/lines.json (made by tools/n3d/cues/voice.py) */
 const SAY = { wrist: ['t_wrist', 't_wrist2'], elbow: ['t_elbow', 't_elbow2'], shoulder: ['t_shoulder', 't_shoulder2'], arm: ['t_arm', 't_arm2'], arms: ['t_arm2', 't_arm'], knees: ['t_knees', 't_knees2'], hips: ['t_hips', 't_hips2'], ribs: ['t_chest', 't_chest2'], shoulders: ['t_shoulders', 't_shoulders2'], head: ['t_head', 't_head2'], all: ['t_body', 't_body2'], body: ['t_dance', 't_dance2', 't_body2'],
-  try: ['t_try', 't_try2'], close: ['t_bigger', 't_higher'], back: ['t_back', 't_back2'], best: ['t_best', 't_best2'], got: ['t_got', 't_got2'], other: ['t_other', 't_other2'], walk: ['t_come', 't_other2'], tiny: ['t_tiny', 't_tiny2'], ask: ['t_part'], stop: ['t_stop', 't_stop2'],
+  try: ['t_try', 't_try2'], close: ['t_bigger', 't_higher'], back: ['t_back', 't_back2'], best: ['t_best', 't_best2'], got: ['t_got', 't_got2'], other: ['t_other', 't_other2'], walk: ['t_come', 't_other2'], tiny: ['t_tiny', 't_tiny2'], show: ['t_show'] /* knees, hips, chest: a very small lift can not be told from the camera's shake. Then she asks for a big one instead of a small one: true for the still child and for the shy one */, ask: ['t_part'], stop: ['t_stop', 't_stop2'],
   endMany: ['t_endMany', 't_endMany2'], endGrew: ['t_endGrew'], endOnce: ['t_endOnce'], byeMany: ['t_byeMany'], byeGrew: ['t_byeGrew'], byeFew: ['t_byeFew'] };
 const NAME = { ribs: 'chest', arm: 'arm wave', arms: 'big wave', all: 'whole body', body: 'dancing', hold: 'freeze' }, JT = ['wrist', 'elbow', 'shoulder'];
 
@@ -99,7 +99,7 @@ export async function make(API) {
   on('done', () => { S.ask = null; J.stop(); API.closer = 0; });
 
   /* ---- words: one reason at a time, the best one, when there is room ---- */
-  const pick = (k, part) => { const L = SAY[k === 'part' ? part.split('+')[0] : k] || [], g0 = S.G, w = S.R; return L.filter(n => LN[n] && !w.said.has(n) && (g0.told[n] || 0) < (part === 'body' || k === 'tiny' ? 1 : 2)).sort((a, b) => (g0.told[a] || 0) - (g0.told[b] || 0))[0] || ''; };
+  const pick = (k, part) => { const L = SAY[k === 'part' ? part.split('+')[0] : k === 'tiny' && S.G.told.t_tiny && /^(knees|hips|ribs|shoulders|head|all)/.test(part) ? 'show' : k] || [], g0 = S.G, w = S.R; return L.filter(n => LN[n] && !w.said.has(n) && (g0.told[n] || 0) < (part === 'body' || k === 'tiny' ? 1 : 2)).sort((a, b) => (g0.told[a] || 0) - (g0.told[b] || 0))[0] || ''; };
   const room = a => { const F = window.FZ; if (a && a.cue || API.frozen) return false; if (F && F.on && (F.cutB - API.beat()) / 2 < 3.2) return false; return true; };
   function words() { const a = S.ask, t = c(); if (!pend || t < pend.t) return; const w = S.R, g0 = S.G, k = pend.k; if (t - pend.t > O.wait + (k === 'part' ? O.first : 0) + (k === 'stop' ? 2 : 0)) { pend = null; return; }
     if (k === 'part' && t - pend.t < O.first) return; if (k === 'part' && w.clean > (pend.n || 0)) { pend = null; return; } if (/^(part|back|close|best)$/.test(k) && !w.clear && !(J.cur && strong(J.cur)) && !ends.some(e => strong(e.d))) return;   /* counted meanwhile: the game has its own word for it */

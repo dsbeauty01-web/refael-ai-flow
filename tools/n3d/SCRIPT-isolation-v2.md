@@ -18,6 +18,14 @@ Pages: `play.html?c=t-wave`, `play.html?c=t-up`. The older lesson: add `&lesson=
 
 On the screen: the name of the part, one arrow, "YOU!" in his turn. Never more than three words.
 
+## WHAT IS BUILT (30 Dec, after five judge rounds). Where it differs from the tables below, this counts
+- The way in is 2 counts, not 4: Wave = the game at 30.6 s, Up Groove = the dance at 40.4 s (near play 34.0 and 30.9; returning 13.2 and 18.3).
+- Wrist: her lifts top on counts 2 and 4. Shoulders and head in the Up Groove: she lifts twice, because her line is longer.
+- Hips = one side goes up, left and right in turn, the head stays still.
+- The dance: the first 8 and the last 8 counts are the groove he learned, between them her own dance; the lesson's melody lies on top of the whole song.
+- The Wave game: after his catch one word of praise, then the next throw at once; only after the last one she shows that she has it.
+- After his whole wave at the end of the lesson one true word, only when the camera counted it.
+
 ## WAVE: 69 counts a minute, one count = .87 s. 4 + 3 x 8 + 8 = 36 counts = 31.3 s
 | Counts | She shows | She says | He does | Lights up | Sound | If he does not |
 |---|---|---|---|---|---|---|

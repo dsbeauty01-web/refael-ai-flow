@@ -191,7 +191,7 @@ body.uscript #ucin{display:none!important}#uword{position:fixed;left:calc(var(--
     if (along()) return; st.picks = []; st.skip = false; st.asking = 'pick'; pick.hidden = false; ui.hidden = false; st.click = false; demoOff(); P('pick'); turn('you', 'PICK TWO'); st.taskT = X.clock; yield* line('g_two', { pad: 0 }); S.chat = 0;
     const T0 = X.clock; let again = false; while (st.picks.length < 2 && !st.skip) {
       if (S.chat) { while (X.talking) yield .05; S.chat = 0; }
-      if (!again && X.clock - T0 > 9) { again = true; say('g_two'); } if (X.clock - T0 > O.try) { for (const p of st.desk ? ['ribs', 'shoulders'] : ['knees', 'ribs']) if (st.picks.length < 2 && !st.picks.includes(p)) st.picks.push(p); note('picked'); }
+      if (!again && X.clock - T0 > 9) { again = true; say(S.live && has('l_two2') ? 'g_two2' : 'g_two'); /* [n20d] never the same sentence twice */ } if (X.clock - T0 > O.try) { for (const p of st.desk ? ['ribs', 'shoulders'] : ['knees', 'ribs']) if (st.picks.length < 2 && !st.picks.includes(p)) st.picks.push(p); note('picked'); }
       st.again = false; paint(); yield .05;
     }
     paint(); if (!st.skip) yield .35; pick.hidden = true; st.asking = ''; if (st.skip) { yield* next(); return; }

@@ -10,7 +10,7 @@ for i,p in enumerate(cv):            # hair at the nape lies close to the neck
 TB=BVHTree.FromPolygons([tuple(x) for x in np.vstack([cv,hv])],[tuple(q) for q in cf]+[tuple(np.array(q)+len(cv)) for q in hf])
 def surf(d,off=0.):
     d=np.asarray(d,float); d=d/np.linalg.norm(d); p=CEN+d*.35; h=TB.ray_cast(Vc(p),Vc(-d)); q=np.array(h[0]); return q+d*off
-PB=np.array([.012,.055,1.640]); PA=unit(np.array([.10,.55,.80])); PONY=[]           # pony base and its direction
+PB=np.array([.020,.042,1.640]); PA=unit(np.array([.20,.34,.90])); PONY=[]           # pony base and its direction
 sph=lambda az,el:np.array([np.sin(np.radians(az))*np.cos(np.radians(el)),-np.cos(np.radians(az))*np.cos(np.radians(el)),np.sin(np.radians(el))])
 # scalp: strands run to the scrunchie
 bd=unit(surf(PB-CEN)-CEN); e1=unit(np.cross(bd,[1,0,0])); e2=np.cross(bd,e1)
@@ -76,31 +76,22 @@ for sg in(-1,1):
     p=onhead(sg*66,6,.004)
     P=curl(p,.200,.0125,1.75,sg); P[:2]=[onhead(sg*62,18,.003),onhead(sg*65,10,.005)]; lock(gf(P,1,axis=0,mode='nearest'),.0062,.6,6,26,taper=(.5,0))
     P=curl(onhead(sg*72,4,.004)+[sg*.002,.004,0],.135,.010,1.35,sg,20); lock(P,.0036,.6,5,20,taper=(.5,0))
-# fine baby hairs along the hairline and a few that got loose
-for i in range(26):
-    sg=-1 if i%2 else 1; az=rng.uniform(4,64)*sg; el=43-abs(az)*.52+rng.normal()*2.; P=[onhead(az,el+3,.002)]; dr=sg*rng.uniform(3,9); dn_=rng.uniform(3,7)
-    for k in(1,2,3): P.append(onhead(az+dr*k*.8,el-dn_*k*.75+.5*k*k*.5,.004+.0025*k))
-    lock(catmull(P,8),rng.uniform(.0009,.0014),.8,3,8,taper=(.8,0))
-for i in range(0):
-    az=rng.uniform(-75,75); P=[onhead(az,62+rng.normal()*8,.003)]; o_=unit(P[0]-CEN); t2=unit(np.cross(o_,rng.normal(size=3))); 
-    for k in(1,2,3,4): P.append(P[0]+t2*.011*k+o_*(.004*k-.0007*k*k))
-    lock(catmull(P,9),.0006,.8,3,9,taper=(.8,0))
 flush('strands',headw)
 # scrunchie: gathered cloth ring
 sc=PB+PA*.012; f1=unit(np.cross(PA,[1,0,0])); f2=np.cross(PA,f1); nu,nv=44,9; rows=[]
 for j in range(nv):
     b=2*np.pi*j/nv; r=[]
     for i in range(nu):
-        a=2*np.pi*i/nu; pu=1+.20*np.sin(a*11)+.10*np.sin(a*7+1); R=.030; rr=.0135*pu; r.append(sc+(f1*np.cos(a)+f2*np.sin(a))*(R+rr*np.cos(b))+PA*(rr*1.15*np.sin(b)+.002*np.sin(a*5)))
+        a=2*np.pi*i/nu; pu=1+.20*np.sin(a*11)+.10*np.sin(a*7+1); R=.034; rr=.0175*pu; r.append(sc+(f1*np.cos(a)+f2*np.sin(a))*(R+rr*np.cos(b))+PA*(rr*1.15*np.sin(b)+.002*np.sin(a*5)))
     rows.append(r)
 rows.append(rows[0]); R_=np.array(rows); v,f,u=strip(R_[:nv],True); f=list(f); uu=list(u)
 for i in range(nu): i2=(i+1)%nu; f.append(((nv-1)*nu+i,(nv-1)*nu+i2,i2,i)); uu+= [(i/nu,.9),((i+1)/nu,.9),((i+1)/nu,1),(i/nu,1)]
 if np.cross(v[f[0][1]]-v[f[0][0]],v[f[0][2]]-v[f[0][0]])@(v[f[0][0]]-sc-unit(v[f[0][0]]-sc)*.03)<0: f=[q[::-1] for q in f]; uu=[x for i in range(0,len(uu),4) for x in uu[i:i+4][::-1]]
 add('scrunchie',v,f,uu,'scrunchie',one(len(v),'Head'))
 # ponytail
-CP=[PB+PA*.0,PB+PA*.040+[.004,0,.004],[.058,.112,1.712],[.124,.130,1.690],[.180,.138,1.620],[.186,.138,1.540],[.160,.134,1.468],[.172,.128,1.396],[.232,.122,1.352],[.292,.118,1.345]]
+CP=[PB+PA*.0,PB+PA*.040+[.004,0,.004],[.074,.088,1.734],[.142,.106,1.716],[.194,.114,1.648],[.200,.114,1.565],[.184,.110,1.488],[.202,.106,1.414],[.262,.102,1.366],[.322,.098,1.356]]
 nC=60; Cc=catmull(CP,nC); Tt,Nn,Bb=frames(Cc,[1,0,0]); tC=np.linspace(0,1,nC); PONY=[Cc[int(k*(nC-1))] for k in(0,.25,.5,.75,1)]
-Rr=np.interp(tC,[0,.06,.16,.3,.5,.7,.85,1],[.018,.024,.050,.064,.066,.062,.052,.034])
+Rr=np.interp(tC,[0,.06,.16,.3,.5,.7,.85,1],[.019,.027,.054,.070,.071,.065,.056,.042])
 def along(t,a,rho,tw): # point inside the tail
     c=np.stack([np.interp(t,tC,Cc[:,i]) for i in range(3)],1); N_=np.stack([np.interp(t,tC,Nn[:,i]) for i in range(3)],1); B_=np.stack([np.interp(t,tC,Bb[:,i]) for i in range(3)],1); r=np.interp(t,tC,Rr)*rho; an=a+tw*t; o=np.cos(an)[:,None]*N_+np.sin(an)[:,None]*B_; return c+o*r[:,None],o
 # inner body so nothing shines through
@@ -108,20 +99,20 @@ t=np.linspace(0,.93,22); c,o=along(t,0,0,0); LOCK.append(tube(c,np.interp(t,tC,R
 def curlend(P,sz,turn,axis,n=12):
     """adds a small hook at the end of a lock"""
     d=unit(P[-1]-P[-3]); s=unit(np.cross(axis,d)); a=np.linspace(0,turn,n+1)[1:]; r=sz*(1-.45*a/turn); return np.vstack([P,P[-1]+d*(np.sin(a)*r)[:,None]+s*((1-np.cos(a))*r)[:,None]])
-nl=18
+nl=16
 for i in range(nl):
-    a=2*np.pi*i/nl+rng.normal()*.10; end=rng.uniform(.86,1.0); t=np.linspace(.0,end,30); rho=.80+.10*(i%2)+.04*rng.normal(); P,o=along(t,a,rho,1.5)
-    wv=.0175*np.sin(t*2*np.pi*2.6+a*.8+rng.uniform(-.35,.35))*ss(.12,.45,t); P=P+o*wv[:,None]+np.cross(o,np.gradient(P,axis=0)/np.linalg.norm(np.gradient(P,axis=0),axis=1)[:,None])*(.0130*np.sin(t*15+a*.6+rng.uniform(-.4,.4)))[:,None]*ss(.15,.5,t)[:,None]
+    a=2*np.pi*i/nl+rng.normal()*.10; end=rng.uniform(.86,1.0); t=np.linspace(.0,end,34); rho=.84+.07*(i%2)+.04*rng.normal(); P,o=along(t,a,rho,1.5)
+    P=P+o*(ss(.6,1.,t)*rng.uniform(-.006,.026))[:,None]; wv=.0225*np.sin(t*2*np.pi*2.6+a*.8+rng.uniform(-.35,.35))*ss(.12,.45,t); P=P+o*wv[:,None]+np.cross(o,np.gradient(P,axis=0)/np.linalg.norm(np.gradient(P,axis=0),axis=1)[:,None])*(.0130*np.sin(t*15+a*.6+rng.uniform(-.4,.4)))[:,None]*ss(.15,.5,t)[:,None]
     n0=len(P)
     if i%2==0:
-        P=curlend(P,rng.uniform(.020,.036),rng.uniform(3.0,5.2),(np.array([0,-1,0]) if rng.random()<.6 else np.array([0,1,0]))+rng.normal(size=3)*.25)
-    N_=np.vstack([o,np.repeat(o[-1:],len(P)-n0,0)]); n=len(P); r=.0205 if i%2 else .0180
-    lock(P,r,.62,8,n,N=N_,prof=lambda t:np.interp(t,[0,.10,.35,.62,.85,1],[.36,.70,1.0,.82,.42,.03]),us=1.25)
+        P=curlend(P,rng.uniform(.024,.044),rng.uniform(3.0,5.2),(np.array([0,-1,0]) if rng.random()<.6 else np.array([0,1,0]))+rng.normal(size=3)*.25)
+    N_=np.vstack([o,np.repeat(o[-1:],len(P)-n0,0)]); n=len(P); r=.0330 if i%2 else .0285
+    lock(P,r,.42,6,n,N=N_,prof=lambda t:np.interp(t,[0,.10,.35,.62,.85,1],[.36,.70,1.0,.82,.42,.03]),us=1.25)
 # big single curls that break away from the tail, as in the picture
-for t0_,a_,out_,dn_,sz_,sg_ in((.44,.2,.060,.075,.030,1),(.58,.6,.078,.050,.026,1),(.70,-.3,.062,.075,.032,1),(.66,3.0,-.030,.105,.026,-1),(.80,.9,.055,.050,.024,1)):
-    t=np.linspace(t0_-.30,t0_,9); P,o=along(t,a_,.95,1.5); e=P[-1]; d_=unit(P[-1]-P[-2]); T_=[e+d_*.02+[out_*.25,0,-dn_*.2],e+[out_*.55,-.006,-dn_*.75],e+[out_*.85,-.008,-dn_*.95],e+[out_,-.008,-dn_*.80]]; P=catmull(np.vstack([P,T_]),24); n0=len(P); P=curlend(P,sz_*.8,4.0,np.array([0,-1. if sg_>0 else 1.,0]),12); N_=np.vstack([np.repeat(o[-1:],len(P),0)]); lock(P,.0135,.62,8,len(P),N=N_,prof=lambda t:np.interp(t,[0,.12,.4,.7,1],[.2,.7,1.,.62,.03]),us=1.1)
+for t0_,a_,out_,dn_,sz_,sg_ in((.44,.2,.075,.080,.040,1),(.58,.6,.095,.045,.036,1),(.70,-.3,.075,.085,.040,1),(.66,3.0,-.030,.105,.026,-1),(.80,.9,.055,.050,.024,1)):
+    t=np.linspace(t0_-.30,t0_,9); P,o=along(t,a_,.95,1.5); e=P[-1]; d_=unit(P[-1]-P[-2]); T_=[e+d_*.02+[out_*.25,0,-dn_*.2],e+[out_*.55,-.006,-dn_*.75],e+[out_*.85,-.008,-dn_*.95],e+[out_,-.008,-dn_*.80]]; P=catmull(np.vstack([P,T_]),24); n0=len(P); P=curlend(P,sz_*.95,4.2,np.array([0,-1. if sg_>0 else 1.,0]),12); N_=np.vstack([np.repeat(o[-1:],len(P),0)]); lock(P,.0165,.55,7,len(P),N=N_,prof=lambda t:np.interp(t,[0,.12,.4,.7,1],[.2,.7,1.,.62,.03]),us=1.1)
 # thinner locks on top for the broken-up film look, and flyaways
-for i in range(9):
+for i in range(13):
     a=rng.uniform(0,2*np.pi); s=rng.uniform(.03,.25); end=rng.uniform(.62,1.0); t=np.linspace(s,end,20); P,o=along(t,a,1.02+.08*rng.random(),1.5); P=P+o*(.018*np.sin(t*2*np.pi*2.6+a*.8+.4))[:,None]*ss(.1,.4,t)[:,None]; n0=len(P)
     P=curlend(P,rng.uniform(.012,.026),rng.uniform(2.,4.6),np.array([0,-1 if i%3 else 1,0])+rng.normal(size=3)*.3,7); lock(P,rng.uniform(.0055,.0095),.6,6,len(P),N=np.vstack([o,np.repeat(o[-1:],len(P)-n0,0)]),prof=lambda t:np.interp(t,[0,.12,.5,.8,1],[.15,.8,1.,.6,.03]))
 def pw(v):
@@ -131,3 +122,12 @@ def pw(v):
         up=ss(b[i]-.10,b[i]+.10,t) if i<4 else 0*t; w[n]=rest*(1-up); rest=rest*up
     return w
 flush('pony',pw)
+# single fine hairs that catch the light
+FLY=len(LOCK)
+def fine(P,r=.0011): P=np.asarray(P); LOCK.append(tube(P,r*np.linspace(1,.25,len(P)),r*np.linspace(1,.25,len(P)),3,vs=3.2,us=.1,uo=rng.uniform(0,3),cap=False))
+for i in range(11):
+    a=rng.uniform(0,2*np.pi); s=rng.uniform(.15,.65); t=np.linspace(s,min(1,s+rng.uniform(.25,.5)),9); P,o=along(t,a,1.0,1.5); k=np.linspace(0,1,9); P=P+o*(k**1.3*rng.uniform(.010,.026)+.007*np.sin(k*rng.uniform(5,10)))[:,None]+np.array([.012,0,.010])*(k**2)[:,None]*rng.normal()*.5; fine(P)
+flush('flyp',pw)
+for i in range(9):
+    a=rng.uniform(-100,100); e=rng.uniform(38,62); P=[onhead(a+rng.uniform(-3,3)*0+k*rng.uniform(10,26)*np.sign(a+1e-6)*-1,e+k*14,.002+.017*np.sin(np.pi*min(k*.75,1))*rng.uniform(.6,1.2)) for k in np.linspace(0,1,7)]; fine(P,.0008)
+flush('flyh',headw)

@@ -50,4 +50,6 @@ if __name__=='__main__':
     if os.path.exists('mo/E1.her.npz'):timemove('arms','E1',.7,9.2,1.0)
     if os.path.exists('mo/calm.her.npz'):timemove('calm','calm',.3,9.8,1.0,mir=True)
     if os.path.exists('mo/B1.her.npz'):timemove('big','B1',.4,9.0,1.0)
+    beatmove('step2','D2',[.4,.92,1.40,1.88,2.38,2.92,3.38,3.83,4.38,4.84,5.42,6.,6.5,7.,7.5],2,8)
+    if os.path.exists('mo/B2.her.npz'):timemove('big2','B2',.5,9.0,1.0)
     P='/home/claude/refael-ai-flow/public/n3d/live/real';np.concatenate([b.ravel() for b in BUF]).tofile(P+'.bin');json.dump(OUT,open(P+'.json','w'));print('KB',off*2//1024)

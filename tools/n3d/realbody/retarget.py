@@ -70,7 +70,7 @@ def run(name):
         for s,S in ((0,'Left'),(1,'Right')):
             b=7+4*s;sh,el,wrp,GH=T[:,b],T[:,b+1],T[:,b+2],G[:,b+2];pts=[(wrp,.025),(wrp+jnp.einsum('nij,j->ni',GH,h_(S,'HandMiddle1')),.027),(wrp+jnp.einsum('nij,j->ni',GH,h_(S,'HandMiddle3')*.95),.018),(wrp+jnp.einsum('nij,j->ni',GH,h_(S,'HandThumb3')),.014),((el+wrp)/2,.038),(el,.052)]
             for i,(p,r) in enumerate(pts):
-                if i<5:q=jnp.einsum('nji,nj->ni',G[:,5],p-hd);rz_=jnp.where(q[:,2]>0,.21,.108)+r;u=jnp.sqrt((q[:,0]/(.100+r))**2+(q[:,1]/(.112+r))**2+(q[:,2]/rz_)**2+1e-6);col+=(jnp.maximum(1-u,0)**2).sum()*.02
+                if i<5:q=jnp.einsum('nji,nj->ni',G[:,5],p-hd);rz_=jnp.where(q[:,2]>0,.50,.108)+r;u=jnp.sqrt((q[:,0]/(.100+r))**2+(q[:,1]/(.112+r))**2+(q[:,2]/rz_)**2+1e-6);col+=(jnp.maximum(1-u,0)**2).sum()*.02
                 # jacket: an oval along the back, from hips to shoulders
                 a,b2=T[:,0],T[:,4];k_=jnp.clip(((p-a)*(b2-a)).sum(-1)/((b2-a)**2).sum(-1),-.35,.92);c_=a+(b2-a)*k_[:,None];m=jnp.where(k_[:,None,None]>.35,G[:,2],G[:,0]);q=jnp.einsum('nji,nj->ni',m,p-c_);rx=jnp.where(k_>.15,.108,.122)+r*(1. if i<5 else .55);rz=.088+r;u=jnp.sqrt((q[:,0]/rx)**2+(q[:,2]/rz)**2+1e-6);inside=jax.nn.sigmoid((k_+.34)*60)*jax.nn.sigmoid((.90-k_)*60);col+=(jnp.maximum(1-u,0)**2*inside).sum()*.012
                 if i<4:                                                    # legs

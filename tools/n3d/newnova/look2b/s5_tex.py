@@ -99,7 +99,10 @@ def atlas(n,S): AT[n]=dict(S=S,c=np.zeros((S,S,3))+.5,n=np.zeros((S,S,3))+[.5,.5
 def put(at,s,x,y,names,strength=1.):
     c,n,o=s.maps(strength); A=AT[at]; A['c'][y:y+s.h,x:x+s.w]=c; A['n'][y:y+s.h,x:x+s.w]=n; A['o'][y:y+s.h,x:x+s.w]=o; S=A['S']
     for q in names: u=P[q]['uv'].copy() if not hasattr(s,'uvs') else s.uvs; P[q]['uv2']=np.stack([(x+u[:,0]*s.w)/S,1-(y+(1-u[:,1])*s.h)/S],1); P[q]['atlas']=at
-exec(open(HERE+'/t_cloth.py').read()); exec(open(HERE+'/t_skin_hair.py').read())
+exec(open(HERE+'/t_cloth.py').read())
+import gc; s=None
+for k_ in [k for k,x in list(globals().items()) if isinstance(x,(Patch,np.ndarray)) and (isinstance(x,Patch) or x.nbytes>4e6)]: del globals()[k_]
+gc.collect(); exec(open(HERE+'/t_skin_hair.py').read())
 def save(n,a): Image.fromarray((np.clip(a,0,1)*255+.5).astype(np.uint8)).save(f'{W}/build/tex/{n}.png')
 for n,A in AT.items(): save(n+'_color',A['c']); save(n+'_normal',A['n']); save(n+'_orm',A['o'])
 pickle.dump(M,open(W+'/build/model_uv.pkl','wb')); print('textures done')

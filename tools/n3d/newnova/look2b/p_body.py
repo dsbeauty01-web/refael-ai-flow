@@ -15,7 +15,7 @@ def shapes(n,used,extra=(0,0,0),warp=True):
     return b,out
 used,f,uv,mt=dropf('head',lambda i,q:(lambda c:not((c[2]<1.388 and c[1]>-.042) or (D['head']['mat'][i]==1 and ((c[2]<1.424 and c[1]>-.03) or c[2]<1.409))))(head_xf(neutral[list(q)]).mean(0))); v,sh=shapes('head',used)
 hw=wcloth(v,'head'); t=ss(1.385,1.425,v[:,2]+.35*np.clip(-.02-v[:,1],0,.06)); hw={'Neck':1-t,'Head':t}
-add('head',v,f,uv,'skin',hw,sh=sh,fm=mt)
+add('head',v,f,uv,'skin',hw,sh=sh,fm=mt,rp=head_xf(neutral[used],False))
 def soft(v,f,sh):
     '''one step of smoothing, the face shapes go along'''
     b,g=subdiv(v,f); return b,g,{k:subdiv(v+e,f)[0]-b for k,e in sh.items()}
@@ -41,11 +41,11 @@ def lashset(v,f,sh):
             o=np.array([sg*np.cos(np.radians(ang*.80)),-.55,np.sin(np.radians(ang*.80))]); o/=np.linalg.norm(o); up=np.array([0,-.15,1.]); s=np.linspace(0,1,5); P=p0+o*(ln*s)[:,None]+up*(ln*.62*s**2)[:,None]; P[0]-=o*.001
             L.append(tube(P,w*(1-s)**.7+.00012,w*.6*(1-s)**.7+.0001,5)); S_.append(np.full(len(L[-1][0]),t.query(p0)[1]))
     lv,lf,_=join(L); ix=np.concatenate(S_); n0=len(v); return np.vstack([v,lv]),f+[tuple(np.array(q)+n0) for q in lf],{k:np.vstack([e,e[ix]]) for k,e in sh.items()}
-for n,m in(('lashes','dark'),('brows','brow')):
+for n,m in(('lashes','dark'),):
     used,f,uv,mt=dropf(n,lambda i,q:True); v,sh=shapes(n,used); 
-    if n=='brows': v,f,sh=soft(v,f,sh)
-    else: v,f,sh=lashset(v,f,sh)
-    add(n,v,f,np.tile([.5,.5],(sum(map(len,f)),1)),m,one(len(v),'Head'),sh=sh)
+    v0_=v.copy(); v,f,sh=lashset(v,f,sh)
+    add(n,v,f,np.tile([.5,.5],(sum(map(len,f)),1)),m,one(len(v),'Head'),sh=sh,root=v0_)
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'p_brows.py')).read())
 for n in('teethT','teethB'):                  # the gums poked through the cheeks and are never seen: left out
    
     vn=D[n]['shapes']['neutral']; used,f,uv,mt=dropf(n,lambda i,q:np.mean(vn[list(q),1])<-.045); v,sh=shapes(n,used,TOOTH[n]); wd_=1.13 if n[-1]=='T' else .97; v[:,0]*=wd_

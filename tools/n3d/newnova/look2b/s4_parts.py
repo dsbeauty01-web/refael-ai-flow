@@ -160,7 +160,7 @@ def hair_depth():
         OUT[n]['shade']=np.asarray(OUT[n].get('shade',np.ones(len(V_))))**.5*(.26+.74*ss(.05,.85,a))*(.80+.26*N[:,2]*(1 if n!='braid' else .7))*1.08; print('depth',n,np.round(np.percentile(a,[5,50,95]),2))
 hair_depth()
 # the head sits a little lower on the neck
-DH=-.013; HK=.945; HC=np.array(J['Head']); mvh=lambda q:HC+(np.asarray(q,float)-HC)*HK+np.array([0,0,DH])   # and is a little smaller, as in the picture
+EYE0={k:e.copy() for k,e in EYE.items()}; DH=-.013; HK=.945; HC=np.array(J['Head']); mvh=lambda q:HC+(np.asarray(q,float)-HC)*HK+np.array([0,0,DH])   # and is a little smaller, as in the picture
 for n,p in OUT.items():
     if n=='scarf': continue
     k=sum((x for b,x in p['w'].items() if b in('Head','LeftEye','RightEye') or b.startswith('Pony')),np.zeros(len(p['v']))); p['v'][:]+=((p['v']-HC)*(HK-1)+[0,0,DH])*k[:,None]
@@ -169,4 +169,4 @@ for b in('Head','HeadTop_End'): JN[b]=mvh(JN[b])
 for b in EYE: EYE[b]=mvh(EYE[b])
 PONY=[mvh(q) for q in PONY]
 print('TOTAL tris',sum(sum(len(q)-2 for q in p['f']) for p in OUT.values()))
-pickle.dump(dict(parts=OUT,joints=JN,fingers=FJ,cloth=PP,eyes=EYE,pony=PONY),open(W+'/build/model.pkl','wb'))
+pickle.dump(dict(parts=OUT,joints=JN,fingers=FJ,cloth=PP,eyes=EYE,eyes0=EYE0,pony=PONY),open(W+'/build/model.pkl','wb'))

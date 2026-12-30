@@ -14,7 +14,7 @@ const MD = flag('md'), JS = flag('json'), has = n => { const i = argv.indexOf('-
 const SIZES = QUICK ? ['390x844'] : ['390x844', '1280x720'], T = path.join(__dirname, '..');
 
 /* her lines that say "I saw you do it". A player who did nothing must never hear one (truth gate). */
-const PRAISE = /^(g_kP|g_hP|g_cP|g_j1|g_j2|g_end|v_1P|v_2P|v_3P|v_end|u_k[12]|u_h[12]|u_r[12]|u_s[12]|u_d[12]|u_row|u_mix|u_allP|u_flip|u_bigger|u_jamBeat|u_jamBig|u_jam1|held|r_high|r_low|r_lean|r_fast|a_got|a_end|c_wow|c_yes|w_p[123]|w_fur2?|w_you|w_got|w_fast)$/;
+const PRAISE = /^(g_kP|g_hP|g_cP|g_j1|g_j2|g_end|v_1P|v_2P|v_3P|v_end|u_k[12]|u_h[12]|u_r[12]|u_s[12]|u_d[12]|u_row|u_mix|u_allP|u_flip|u_bigger|u_jamBeat|u_jamBig|u_jam1|held|r_high|r_low|r_lean|r_fast|a_got|a_end|c_wow|c_yes|w_p[123]|w_fur2?|w_you|w_got|w_fast|(l_)?t_(?!other|come|tiny|show|part)\w+)$/;
 /* layout: things that may not sit on each other. Her face under words or buttons, words on a control, a control on a control. */
 const LAYOUT_OK = [/^say over big$/ /* judged apart, see below */];
 const PLAY = ['t-up', 't-wave', 't-freeze', 't-energy'], OLD = ['nova', 'uppulse', 'wave', 'creature', 'groove2'];
@@ -32,7 +32,7 @@ function judge(c, who, r, old) {
   else if (r.at !== 'done') bad.push(`STUCK: not ended after ${r.end} s of play, still in "${r.at}"`);
   if (did === 'well' && !old && !r.win) bad.push('played well but no win');
   if (did === 'well' && kind !== 'robot' && r.seen && r.seen[0] < r.seen[1] * .9) bad.push('test problem: the pretend player was not seen');
-  if (did === 'nothing' && !robotIgnoresStill) { if (r.win) bad.push('WON without playing'); const p = said.filter(n => PRAISE.test(n) && !(c === 't-freeze' && how === 'bad' && n !== 'held'));   /* the bad Freeze player dances and never stops: praise for the dancing is true, "held" is not */ if (p.length) bad.push('untrue praise for a player who did nothing: ' + [...new Set(p)].join(' ')); }
+  if (did === 'nothing' && !robotIgnoresStill) { if (r.win) bad.push('WON without playing'); const p = said.filter(n => PRAISE.test(n) && !(how === 'bad' && /^(l_)?t_/.test(n) /* [n22] the bad player bounces off the beat or throws his arms about: he does try, and "You're moving!" is true for him; a still player must never hear it */) && !(c === 't-freeze' && how === 'bad' && n !== 'held'));   /* the bad Freeze player dances and never stops: praise for the dancing is true, "held" is not */ if (p.length) bad.push('untrue praise for a player who did nothing: ' + [...new Set(p)].join(' ')); }
   if (r.overlaps.length) bad.push('two lines at once: ' + r.overlaps[0] + (r.overlaps.length > 1 ? ` (+${r.overlaps.length - 1} more)` : ''));
   /* [fix lane] Wave's reveal: the child's picture FLIES from its corner to the middle and grows (about half a second); on a wide screen its path crosses her chin once. That is the effect itself, not a layout fault: where the picture comes to rest it is clear of her face (looked at on stills). Only this pair, only in the part "reveal". */
   const cov = Object.keys(r.cov).filter(k => !LAYOUT_OK.some(x => x.test(k)) && !(k === 'face over you' && r.cov[k][1] === 'reveal')); if (cov.length) bad.push('layout: ' + cov.slice(0, 4).map(k => `${k} (at ${r.cov[k][0]} s)`).join(', ') + (cov.length > 4 ? ` (+${cov.length - 4} more)` : ''));

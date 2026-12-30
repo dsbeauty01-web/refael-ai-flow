@@ -37,6 +37,8 @@ HERO=[('move',(.012,0,-.014)),('Hips',Y,-3),('Spine',Y,-2),('Spine1',Y,-2),('Nec
  ('RightShoulder',Y,7),('RightArm',Y,33),('RightForeArm',Y,-100),('RightForeArm',Z,-8),('RightHand',Y,10),
  ('LeftShoulder',Y,3),('LeftArm',Y,30),('LeftArm',X,-3),('LeftForeArm',Y,-4),('LeftForeArm',X,-12),('LeftForeArm',Z,20),
  ('RightUpLeg',Y,11),('LeftUpLeg',Y,-9),('RightFoot',Y,-8),('LeftFoot',Y,12),('RightUpLeg',Z,-10),('LeftUpLeg',Z,14)]+curlhand('Left',1.2)+fist('Right',.8,('Index','Pinky'))+[('RightHandIndex1',Y,-10),('RightHandPinky1',Y,-6)]
+if WHO=='bobo':
+    HERO=[('Hips',Y,-2),('Spine1',Y,-3),('Head',Y,14),('Head',Z,2),('RightShoulder',Y,4),('RightArm',Y,38),('RightForeArm',Y,-2),('RightHand',Y,6),('LeftShoulder',Y,-2),('LeftArm',Y,-15),('LeftForeArm',Y,-3),('LeftHand',Y,-6),('RightUpLeg',Y,7),('LeftUpLeg',Y,-9),('RightFoot',Y,-5),('LeftFoot',Y,11),('RightUpLeg',Z,-8),('LeftUpLeg',Z,12),('RightEar1',Y,-6),('LeftEar1',Y,-6)]
 POSES={'hero':HERO,'rest':[],
  'stand':[('LeftArm',Y,38),('RightArm',Y,-38),('LeftForeArm',X,-8),('RightForeArm',X,-8)]+curlhand('Left',.9)+curlhand('Right',.9),
  'armsup':[('LeftShoulder',Y,-14),('RightShoulder',Y,14),('LeftArm',Y,-88),('RightArm',Y,88),('LeftForeArm',Y,-14),('RightForeArm',Y,14)],
@@ -49,7 +51,7 @@ def face(v):
     for o in bpy.data.objects:
         if o.type=='MESH' and o.data.shape_keys:
             for k in o.data.shape_keys.key_blocks[1:]: k.value=v.get(k.name,0)
-FACES={'hero':dict(smileOpen=.62,mouthSmileRight=.42,mouthSmileLeft=.10,browInnerUp=.55,browOuterUpRight=.25,browDownLeft=.05) if WHO=='rio' else dict(smileOpen=1.,browInnerUp=.2),'smile':dict(mouthSmileLeft=.9,mouthSmileRight=.9,browOuterUpLeft=.15,browOuterUpRight=.15),'neutral':{},
+FACES={'hero':dict(smileOpen=.62,mouthSmileRight=.42,mouthSmileLeft=.10,browInnerUp=.55,browOuterUpRight=.25,browDownLeft=.05) if WHO=='rio' else dict(smileOpen=.97,browInnerUp=.35),'smile':dict(mouthSmileLeft=.9,mouthSmileRight=.9,browOuterUpLeft=.15,browOuterUpRight=.15),'neutral':{},
  'talk_a':dict(viseme_aa=.85,mouthSmileLeft=.25,mouthSmileRight=.25,browInnerUp=.2),'talk_o':dict(viseme_O=.95,browInnerUp=.3),'talk_e':dict(viseme_E=.9,mouthSmileLeft=.4,mouthSmileRight=.4),'blink':dict(eyeBlinkLeft=1,eyeBlinkRight=1,mouthSmileLeft=.8,mouthSmileRight=.8)}
 SKY,BACK=((246,232,220),(222,176,146)) if WHO=='rio' else ((214,246,226),(150,214,180))
 def studio(floor=True,k=1.):

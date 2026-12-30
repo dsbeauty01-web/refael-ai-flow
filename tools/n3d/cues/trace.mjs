@@ -1,0 +1,5 @@
+/* one pretend child, picture by picture: trace.mjs <part> '<json spec>' [from] [to] */
+import { makeTryJudge } from '../../../public/n3d/live/try-judge.js'; import { child } from './players.mjs';
+const [part, js = '{}', a = 7, b = 18] = process.argv.slice(2), o = { part, ...JSON.parse(js) }, C = child({ seed: 3, ...o }), J = makeTryJudge(); let tt = 0; J.on = (k, d) => { if (k !== 'state') console.log('   ', tt.toFixed(2), k, d.k && d.k.toFixed(2), d.why || '', d.dur ?? '', d.size ?? ''); };
+for (let t = 0; t < +b; t += 1 / (o.fps || 18)) { tt = t; const q = C.at(t), i = C.asks.findIndex(a => t >= a[0] && t < a[1]); i >= 0 ? J.ask({ id: i, part, side: /^(wrist|elbow|shoulder|arm)$/.test(part) ? 1 : null }) : J.stop(); const r = J.feed(q.k, C.A, t); if (t > +a) console.log(t.toFixed(2), 'true', q.truth.lift.toFixed(2), q.truth.i, r.name, r.k.toFixed(2), r.size.toFixed(2), r.sure ? 'sure' : '', r.why); }
+const n = J.noise(); console.log(Object.entries(n).filter(e => e[0].startsWith(part.slice(0, 4))).map(e => e.join(' ')).join(' | '));

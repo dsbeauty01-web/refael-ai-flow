@@ -26,10 +26,10 @@ def curlhand(s,k=1.,thumb=.4):
 def fist(s,k=1.,skip=()):
     sg=1 if s=='Left' else -1; return [(f'{s}Hand{f}{j}',(0,1,0),sg*a*k) for f in('Index','Middle','Ring','Pinky') if f not in skip for j,a in((1,62),(2,80),(3,50))]
 # the picture: right elbow high, forearm hanging, two fingers down; left arm loose
-HERO=[('move',(.012,0,-.035)),('Hips',Y,-3),('Spine',Y,-2),('Spine1',Y,-2),('Neck',Y,6),('Head',Y,15),('Head',Z,3),('Head',X,2),
+HERO=[('move',(.012,0,-.014)),('Hips',Y,-3),('Spine',Y,-2),('Spine1',Y,-2),('Neck',Y,6),('Head',Y,15),('Head',Z,3),('Head',X,2),
  ('RightShoulder',Y,7),('RightArm',Y,33),('RightForeArm',Y,-100),('RightForeArm',Z,-8),('RightHand',Y,10),
  ('LeftShoulder',Y,3),('LeftArm',Y,30),('LeftArm',X,-3),('LeftForeArm',Y,-4),('LeftForeArm',X,-12),('LeftForeArm',Z,20),
- ('RightUpLeg',Y,17),('LeftUpLeg',Y,-14),('RightFoot',Y,-14),('LeftFoot',Y,11),('RightUpLeg',Z,-10),('LeftUpLeg',Z,14)]+curlhand('Left',1.2)+fist('Right',.8,('Index','Pinky'))+[('RightHandIndex1',Y,-10),('RightHandPinky1',Y,-6)]
+ ('RightUpLeg',Y,11),('LeftUpLeg',Y,-9),('RightFoot',Y,-8),('LeftFoot',Y,6),('RightUpLeg',Z,-10),('LeftUpLeg',Z,14)]+curlhand('Left',1.2)+fist('Right',.8,('Index','Pinky'))+[('RightHandIndex1',Y,-10),('RightHandPinky1',Y,-6)]
 POSES={'hero':HERO,'rest':[],
  'stand':[('LeftArm',Y,38),('RightArm',Y,-38),('LeftForeArm',X,-8),('RightForeArm',X,-8)]+curlhand('Left',.9)+curlhand('Right',.9),
  'armsup':[('LeftShoulder',Y,-14),('RightShoulder',Y,14),('LeftArm',Y,-88),('RightArm',Y,88),('LeftForeArm',Y,-14),('RightForeArm',Y,14)],
@@ -51,5 +51,5 @@ def studio(floor=True,k=1.):
         n=40; v=[];r=3.0; prof=[(-8,0)]+[(3.2+r*math.sin(a),r-r*math.cos(a)) for a in np.linspace(0,math.pi/2,12)]+[(3.2+r,12)]; 
         for y,z in prof: v+= [(-14,y,z),(14,y,z)]
         m=bpy.data.meshes.new('bg'); m.from_pydata(v,[],[(2*i,2*i+1,2*i+3,2*i+2) for i in range(len(prof)-1)]); m.shade_smooth(); o=bpy.data.objects.new('bg',m); s.collection.objects.link(o); k_=bpy.data.materials.new('bg'); p=k_.node_tree.nodes['Principled BSDF']; p.inputs[0].default_value=(*srgb(*BACK),1); p.inputs['Roughness'].default_value=1; p.inputs['Specular IOR Level'].default_value=0; m.materials.append(k_)
-    light('key',(-2.2,-3.4,3.5),165*k,1.5,(0,0,1.15),(1,.965,.92)); light('fill',(3.2,-3.6,1.7),52*k,2.6,(0,0,1.0),(.93,.90,1)); light('rim',(2.0,2.4,3.0),150*k,1.0,(0,0,1.3),(1,.90,.98)); light('rim2',(-2.4,2.2,2.4),70*k,1.0,(0,0,1.2),(.88,.85,1)); light('bgl',(0,1.2,5.5),110*k,4,(0,4,1.5))
+    light('key',(-2.2,-3.4,3.5),165*k,1.5,(0,0,1.15),(1,.965,.92)); light('fill',(3.2,-3.6,1.7),52*k,2.6,(0,0,1.0),(.93,.90,1)); light('rim',(2.0,2.4,3.0),150*k,1.0,(0,0,1.3),(1,.93,.86) if WHO=='rio' else (1,.95,.95)); light('rim2',(-2.4,2.2,2.4),70*k,1.0,(0,0,1.2),(1,.93,.88) if WHO=='rio' else (.92,.96,1)); light('bgl',(0,1.2,5.5),110*k,4,(0,4,1.5))
 V_='Khronos PBR Neutral'

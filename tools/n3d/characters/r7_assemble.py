@@ -3,7 +3,7 @@ import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); fr
 import pickle; from rio_layout import *; from sdf import mx; from scipy.spatial import cKDTree
 WHO='rio'; D=pickle.load(open(W+'/build/model_uv.pkl','rb')); P=D['parts']; TEX=W+'/build/tex/'; FULL='--full' in sys.argv
 bpy.ops.wm.read_factory_settings(use_empty=True); s=bpy.context.scene
-RATIO=dict(jacket=.78,laces=.36,sole=.55,upper=.62,tee=.62,crew=.5,teethT=.28,teethB=.14,gumsT=.16,gumsB=.10,tongue=.5,metal=.6,hem=.62,collar=.7,scuff=.75,cuff=.7,arm=.80,zip=.8,wrist=.7,glovecuff=.7,joggers=.92,curls=1,brows=1)
+RATIO=dict(jacket=.78,laces=.36,sole=.55,upper=.62,tee=.62,crew=.5,teethT=.28,teethB=.14,gumsT=.16,gumsB=.10,tongue=.5,metal=.6,hem=.62,collar=.7,scuff=.75,cuff=.7,arm=.80,zip=.8,wrist=.7,glovecuff=.7,joggers=.92,mass=1,curls=1,brows=1)
 def ratio(n): return RATIO.get(n) or RATIO.get(n[:-1],1.)
 def image(n,nc): i=bpy.data.images.load(f'{TEX}{WHO}_{n}.png'); i.colorspace_settings.name='Non-Color' if nc else 'sRGB'; return i
 MATS={}
@@ -14,7 +14,8 @@ def material(k):
     if k=='hair':
         a=t.nodes.new('ShaderNodeVertexColor'); a.layer_name='Color'; mu=t.nodes.new('ShaderNodeMix'); mu.data_type='RGBA'; mu.blend_type='MULTIPLY'; mu.inputs[0].default_value=1; L(c.outputs[0],mu.inputs[6]); L(a.outputs[0],mu.inputs[7]); L(mu.outputs[2],b.inputs['Base Color'])
     else: L(c.outputs[0],b.inputs['Base Color'])
-    m.use_backface_culling=k in('eye','hair')
+    if k=='hair': ro_=t.nodes.new('ShaderNodeMath'); ro_.operation='GREATER_THAN'; ro_.inputs[1].default_value=.45; L(c.outputs[1],ro_.inputs[0]); L(ro_.outputs[0],b.inputs['Alpha'])
+    m.use_backface_culling=k=='eye'
     if k=='skin': b.inputs['Subsurface Weight'].default_value=.16; b.inputs['Subsurface Radius'].default_value=(1,.35,.2); b.inputs['Subsurface Scale'].default_value=.007; b.inputs['Specular IOR Level'].default_value=.42
     if k=='eye': b.inputs['Coat Weight'].default_value=1; b.inputs['Coat Roughness'].default_value=.03
     if k=='hair': b.inputs['Specular IOR Level'].default_value=.55

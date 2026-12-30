@@ -22,16 +22,16 @@ def shapes(n,used,fix=None):
         o[k]=e if np.abs(e).max()>2e-5 else np.zeros_like(e)
     return b,o
 hn=D['head']['shapes']['neutral']; used,f,uv,mt=dropf('head',lambda i,q:np.mean(hn[list(q),2])>1.312); v,sh=shapes('head',used)
-r=np.hypot(v[:,0],(v[:,1]-.011)/.95); k=np.minimum(1,np.interp(v[:,2],[1.30,1.33,1.355,1.375,1.39,1.405],[.056,.052,.049,.050,.056,.3])/r); v[:,0]*=k; v[:,1]=.011+(v[:,1]-.011)*k
-hw=wcloth(v,'head'); t=ss(1.385,1.445,v[:,2]+.45*np.clip(-.02-v[:,1],0,.10)); hw={'Neck':(1-t)*ss(1.30,1.36,v[:,2]),'Spine2':(1-t)*(1-ss(1.30,1.36,v[:,2])),'Head':t}
+r=np.hypot(v[:,0],(v[:,1]-.011)/.95); k=np.minimum(1,np.interp(v[:,2],[1.30,1.33,1.350,1.365,1.38,1.395],[.056,.052,.049,.050,.056,.3])/r); v[:,0]*=k; v[:,1]=.011+(v[:,1]-.011)*k
+hw=wcloth(v,'head'); t=ss(1.365,1.425,v[:,2]+.45*np.clip(-.02-v[:,1],0,.10)); hw={'Neck':(1-t)*ss(1.30,1.36,v[:,2]),'Spine2':(1-t)*(1-ss(1.30,1.36,v[:,2])),'Head':t}
 add('head',v,f,uv,'skin',hw,sh=sh,fm=mt,rp=v.copy())
 # brows: thick inside, thin tail
-used,f,uv,mt=dropf('brows',lambda i,q:True); v,sh=shapes('brows',used); a=np.abs(v[:,0]); bi=np.round(a,3); xs=np.linspace(a.min(),a.max(),9); mid=np.interp(a,xs,[v[np.abs(a-x)<.007,2].mean() for x in xs]); th=np.interp(a,[.010,.030,.055,.078],[1.15,1.35,1.0,.40]); v[:,2]=mid+(v[:,2]-mid)*th; v[:,1]-=.0004
+used,f,uv,mt=dropf('brows',lambda i,q:True); v,sh=shapes('brows',used); a=np.abs(v[:,0]); bi=np.round(a,3); xs=np.linspace(a.min(),a.max(),9); mid=np.interp(a,xs,[v[np.abs(a-x)<.007,2].mean() for x in xs]); th=np.interp(a,[.010,.030,.055,.078],[1.15,1.35,1.0,.40]); th=th*np.sqrt(np.clip((a-a.min()+.0015)/.012,0,1)); v[:,2]=mid+(v[:,2]-mid)*th; v[:,1]-=.0004
 add('brows',v,f,uv,'brow',one(len(v),'Head'),sh=sh,rp=v.copy())
 for n in('teethT','teethB','gumsT','gumsB'):
     vn=D[n]['shapes']['neutral']; used,f,uv,mt=dropf(n,lambda i,q:np.mean(vn[list(q),1])<-.085); v,sh=shapes(n,used); 
     if n=='teethT':                    # the small gap between his two front teeth
-        a=np.abs(v[:,0]); s_=np.sign(v[:,0]); v[:,0]=s_*(a+np.where(a<.018,.0011*(1-a/.018),0)); v[:,0]=np.where((a<.009),s_*np.maximum(np.abs(v[:,0]),.0009),v[:,0])
+        a=np.abs(v[:,0]); s_=np.sign(v[:,0]); v[:,0]=s_*(a+np.where(a<.018,.0011*(1-a/.018),0)); v[:,0]=np.where((a<.009),s_*np.maximum(np.abs(v[:,0]),.0013),v[:,0]); zt=v[:,2].max(); v[:,2]=zt+(v[:,2]-zt)*(1+.22*np.exp(-(a/.016)**2))
     add(n,v,f,uv,'teeth' if n[0]=='t' else 'gum',one(len(v),'Head'),sh=sh)
 used,f,uv,mt=dropf('tongue',lambda i,q:np.mean(D['tongue']['shapes']['neutral'][list(q),1])<-.05); v,sh=shapes('tongue',used); add('tongue',v,f,uv,'tongue',one(len(v),'Head'),sh=sh)
 # eyes: own eyeballs, a half ball that follows the front of the old eye, with a small clear bulge over the iris
@@ -56,7 +56,7 @@ FJ={}
 for F in FING:
     for i in(1,2,3): h,t=BN[f'Finger_{F}{i}.L']; FJ[f'LeftHand{F}{i}']=(hand_xf(h)[0],hand_xf(t)[0])
 for s,sg in(('Left',1),('Right',-1)):
-    fs=b['faces']; st=np.r_[0,np.cumsum([len(q) for q in fs])]; kf=[i for i,q in enumerate(fs) if np.mean(bv[list(q),0])*sg>.425]; used=np.unique(np.concatenate([fs[i] for i in kf])); r=-np.ones(len(bv),int); r[used]=np.arange(len(used)); f=[tuple(r[list(fs[i])]) for i in kf]
+    fs=b['faces']; st=np.r_[0,np.cumsum([len(q) for q in fs])]; kf=[i for i,q in enumerate(fs) if np.mean(bv[list(q),0])*sg>.494]; used=np.unique(np.concatenate([fs[i] for i in kf])); r=-np.ones(len(bv),int); r[used]=np.arange(len(used)); f=[tuple(r[list(fs[i])]) for i in kf]
     uv=np.vstack([b['uv'][st[i]:st[i+1]] for i in kf]); 
     lo=uv[:,0]<2; u2=uv.copy(); base=2.505 if sg>0 else 2.005; u2[~lo,0]=(uv[~lo,0]-base)/.49; u2[~lo,1]=uv[~lo,1]*.80+.20
     x0=1.751 if sg>0 else 1.054; u2[lo,0]=.02+(uv[lo,0]-x0)/.1945*.60; u2[lo,1]=.005+(uv[lo,1]-.1915)/.2135*.19
@@ -92,6 +92,9 @@ v,f,u=strip(rows,True); rp=np.vstack(rr); jt0=BVHTree.FromPolygons([tuple(x) for
 for i,p in enumerate(v):                 # never through the jacket
     c=np.array([0,.012,p[2]]); d=p-c; l=np.linalg.norm(d); h=jt0.ray_cast(Vc(c),Vc(d/l))
     if h[0] is not None and h[3]<l+.006: v[i]=c+d/l*(h[3]-.006)
+    if p[2]<.95 and np.abs(np.arctan2(p[0],-(p[1]-.012)))>.70:
+        h=jt0.ray_cast(Vc((0,.012,.953)),Vc(d/l))
+        if h[0] is not None and h[3]<l+.017: v[i]=c+d/l*(h[3]-.017)
 kb=1-ss(.90,.98,rp[:,2]); add('tee',v,f,u,'cloth',smooth_w(mixw((1-kb,wcloth(np.minimum(rp,[9,9,1.30]),'torso')),(kb,wcloth(rp,'jog'))),f,3),rp=rp,hi=subdiv(T_['sim'],T_['f'],None,1)); TV,TF=v,f
 top=R_[-1][::2]; c0=np.array([0,.011]); d_=unit(np.c_[top[:,:2]-c0,np.zeros(len(top))]); rows=[top+d_*o+[0,0,z] for o,z in((.001,-.004),(.0028,-.002),(.0034,.004),(.0022,.010),(-.0004,.0125),(-.0032,.010),(-.004,.0))]
 v,f,u=strip(rows,True); add('crew',v,f,u,'cloth',wcloth(np.minimum(v,[9,9,1.31]),'torso'),rp=v.copy())
@@ -141,13 +144,13 @@ def pocket(s,z0,z1,wd,a0,thick,n,m,name,edge=.25,flat=.0):
     if np.sum(n_[:,0])*(1 if s=='Left' else -1)<0: f,u=flip(f,u)
     K_=list(PW); A=np.stack([PW[k] for k in K_],1); w,_,_=bary(PV,PF,A,v); w=w*0+w.mean(0)*.5+w*.5; add(name+s[0],v,f,u,'cloth',{k:w[:,i] for i,k in enumerate(K_)},rp=v.copy())
 for s in('Left','Right'):
-    pocket(s,.560,.722,.112,np.radians(72),.013,11,11,'pock'); pocket(s,.678,.736,.122,np.radians(72),.019,11,7,'flap')
+    pocket(s,.560,.722,.112,np.radians(60),.021,11,11,'pock'); pocket(s,.678,.736,.122,np.radians(60),.027,11,7,'flap')
 # ================= jacket, shoes, hair
 exec(open(HERE+'/r5_jacket.py').read())
 # standing collar, a little open at the front, with the zip running up its edge
 nk=(np.abs(rest[:,2]-PP['NECK'])<.0015); np_=sim[nk]; cc_=np.array([0,.012]); na=np.arctan2(np_[:,0],-(np_[:,1]-cc_[1])); a0=np.sort(np.abs(na))[1]; NN=48; tn=np.linspace(a0-.02,2*np.pi-a0+.02,NN); na2=np.where(na<0,na+2*np.pi,na); k_=np.argsort(na2); Rn=gaussian_filter1d(np.interp(tn,na2[k_],np.linalg.norm(np_[k_][:,:2]-cc_,axis=1)),3,mode='nearest'); fr=np.clip(np.cos(tn),0,1)**1.5; bk=np.clip(-np.cos(tn),0,1)
 def nring(o,dz): r=Rn+o*(1+1.9*fr)-.004*bk*dz/.05; return np.stack([r*np.sin(tn),cc_[1]-r*np.cos(tn),PP['NECK']+dz*(1-.20*fr+.10*bk)],1)
-rows=np.array([nring(*p) for p in((-.003,-.012),(.002,.001),(.007,.012),(.012,.024),(.017,.037),(.0205,.048),(.0205,.0525),(.0175,.0535),(.0140,.046),(.0090,.030),(.0030,.012),(-.0045,-.006))]); COL=rows
+rows=np.array([nring(*p) for p in((-.003,-.012),(.003,.001),(.0095,.012),(.0165,.025),(.0235,.039),(.0285,.051),(.0285,.056),(.0250,.057),(.0205,.049),(.0130,.032),(.0045,.013),(-.0045,-.006))]); COL=rows
 v,f,u=strip(rows); w,_,_=follow(np.minimum(v,[9,9,PP['NECK']-.004])); add('collar',v,f,u,'cloth',w,rp=v.copy())
 for s,j_,sg in(('L',0,1),('R',-1,-1)):
     P=COL[1:7,j_]; q=COL[1:7,1 if j_==0 else -2]; t_=unit(P-q); n_=unit(P-np.c_[np.zeros((6,1)),np.full(6,.012),P[:,2]]); rows=np.array([P-t_*.003+n_*.0022,P+t_*.0012+n_*.0026,P+t_*.0050+n_*.0014,P+t_*.0050-n_*.0016,P+t_*.0005-n_*.004]); v,f,u=strip(rows); nn=norms(v,f)

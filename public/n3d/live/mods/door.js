@@ -12,6 +12,7 @@
      taps into the same events. When live voice ends, the script layer carries on from the same step.
    Kept: the first name and the last game, in sessionStorage (this tab only, gone when the tab closes). Nothing is sent anywhere.
    A missing voice line = a red banner and the words in a bubble marked "text only" (no silent fallback). Debug handle: window.DOOR. */
+import { canStage, stageGo, staged, stageShow } from '../shell.js';
 const KEY = 'nova.door.v1';
 const NOT_NAME = new Set(['nova', 'yes', 'yeah', 'no', 'hi', 'hello', 'hey', 'ok', 'okay', 'um', 'uh', 'what', 'me', 'my', 'name', 'is', 'im', 'i', 'the', 'it', 'you']);
 /* a first name: letters only, one word, 2 to 16 letters (same rule as the brain add-on) */
@@ -58,7 +59,7 @@ body.door #bb{left:10px;bottom:auto;top:calc(max(10px,env(safe-area-inset-top)) 
 #go .dgo{background:#ffffffe6;font-size:18px;padding:14px 28px}#go .dhi{font-weight:800;font-size:22px;line-height:1.1;text-align:center;text-shadow:0 2px 0 #34205f}
 `;
 const TEXT = {   /* the words of every door line, used only when its sound file is missing (then marked "text only") */
-  d_hi: "Yo! Hi! I'm Nova. What's your name?", d_hi2: "I'd love to know your name. You can type it right here.", d_hi3: "No rush. Tell me your name when you're ready.",
+  d_hi: "Hi! I'm Nova, your dance teacher! What's your name?", d_hi2: "I'd love to know your name. You can type it right here.", d_hi3: "No rush. Tell me your name when you're ready.",
   d_name: "Ohh, I love that name! I'm so happy you're here.", d_name2: "Whoa, cool name! Okay, I'll remember it.", d_skip: "Okay okay! No name today. You're my dance buddy.",
   d_games: 'So, what do you want to play? Up Groove, Wave, Freeze, or Energy?', d_games2: 'Which one looks fun? Tap any game you like.', d_games3: "Take your time. I'm right here. Pick one when you're ready.", d_games4: "Hmm, they're all fun. You choose!",
   d_up: "Ohh, the Up Groove! Let's bounce!", d_wave: "The Wave! Ohh yes, let's go!", d_freeze: "Freeze! I love that one. Let's go!", d_energy: "Energy! Boom, let's fill the room!", d_back: "Hey, you're back! What do we play now?" };
@@ -66,15 +67,20 @@ const TEXT = {   /* the words of every door line, used only when its sound file 
 export async function make(API) {
   const { $, CFG, on, fire } = API, D = CFG.door || {}, st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
   const el = (tag, id, html = '', parent = document.body) => { const e = document.createElement(tag); if (id) e.id = id; e.innerHTML = html; parent.appendChild(e); return e; };
-  const go = page => { W.going = page; fire('door', { to: page }); { const m = load(); m.src = API.pl.src === 'cam' ? 'cam' : 'finger'; m.at = Date.now(); save(m); } /* [fix lane] the next page knows how the child plays (camera or finger) and that it comes straight from here */ if (window.__doorGo) return window.__doorGo(url(page)); location.assign(url(page)); };
+  const go = page => { W.going = page; fire('door', { to: page }); { const m = load(); m.src = API.pl.src === 'cam' ? 'cam' : 'finger'; m.at = Date.now(); save(m); } /* [fix lane] the next page knows how the child plays (camera or finger) and that it comes straight from here */ const B = window.__brain; if (B && B.S && B.S.mode === 'live' && canStage(API)) { const g = (D.games || []).find(x => x.page === page); W.staged = true; return stageGo(url(page), API, g ? g.label : 'The door'); } /* [n20] a live talk goes on over the change */ if (window.__doorGo) return window.__doorGo(url(page)); location.assign(url(page)); };
   const W = window.DOOR = { mode: D.home ? 'home' : 'game', step: 'idle', voice: 'script', log: [], going: '', mem: load() };
+  W.go = go;
+  /* this page came in under the old one: it is shown when it runs (her live talk is open, or 5 s after the start), or when it needs a tap */
+  if (staged()) { document.documentElement.dataset.staged = '1'; let on_ = 0, shown = false; const show = () => { if (!shown) { shown = true; stageShow(); } }; on('start', () => { on_ = Date.now(); }); on('voice', () => { if (on_) setTimeout(show, 60); }); const iv = setInterval(() => { if (shown) return clearInterval(iv); if (on_ && Date.now() - on_ > (window.__brain && window.__brain.S && window.__brain.S.mode === 'connecting' ? 9000 : 2500)) show(); if (window.ready && !API.started) { W.idle = W.idle || Date.now(); if (Date.now() - W.idle > 4000) show(); } }, 100); }
   const note = (k, d) => { W.log.push([+API.clock.toFixed(2), k, d === undefined ? '' : d]); if (W.log.length > 200) W.log.shift(); };
 
   /* [fix lane 27 Dec] ONE TAP AT MOST between the door and a game. The page before this one saved how the child plays (camera or finger) a moment ago. When the browser lets sound
      start without a new tap (it does after a tap on the page before, on most browsers), the game begins by itself; if not, the start screen stays: one tap, as before.
      The camera question of the browser comes as always when the camera was chosen. Not in tests (film, robot). */
+  /* [n13] ONE start. A tap while the page is already starting by itself (a slow phone, a big download) began the game twice: hello and music came again in the middle of the round */
+  for (const id of ['cam', 'nocam']) if ($(id)) $(id).addEventListener('click', () => { W.tapped = true; for (const k of ['cam', 'nocam']) if ($(k)) $(k).disabled = true; }); on('start', () => { W.tapped = false; for (const k of ['cam', 'nocam']) if ($(k)) $(k).disabled = false; });
   { const m = W.mem; if (m.src && Date.now() - m.at < 20000 && !API.FILM && !API.BOT) { const t0 = Date.now(), iv = setInterval(async () => { if (Date.now() - t0 > 30000) return clearInterval(iv); if (!window.ready) return; clearInterval(iv); if (API.started) return;
-      try { const K = window.AudioContext || window.webkitAudioContext, a = new K(); await Promise.race([a.resume(), new Promise(r => setTimeout(r, 400))]); const ok = a.state === 'running'; a.close(); if (ok && !API.started) { W.auto = m.src; window.begin(m.src === 'cam'); } } catch (e) { } }, 120); }
+      try { const K = window.AudioContext || window.webkitAudioContext, a = new K(); await Promise.race([a.resume(), new Promise(r => setTimeout(r, 400))]); const ok = a.state === 'running'; a.close(); if (ok && !API.started && !W.tapped) { W.auto = m.src; for (const k of ['cam', 'nocam']) if ($(k)) $(k).disabled = true; window.begin(m.src === 'cam'); } } catch (e) { } }, 120); }
     if (m.at) { const k = load(); k.at = 0; save(k); } }
   /* ================= a game page: the way back, and the name ================= */
   if (!D.home) {
@@ -175,6 +181,7 @@ export async function make(API) {
       if (S.moveBack && c >= S.moveBack && !busy()) { S.moveBack = 0; if (!live()) { API.go(API.mover('idle'), .5); API.smile = .7; } }
       if (S.step === 'hold') return;
       if (live()) {                                                                             /* live voice: no line, no timer from the door. After a pick the game opens when her line is over */
+        if (S.step === 'picked' && !W.going && canStage(API)) return go(byId[W.pick].page);   /* [n20] the game is made ready at once, under her, while she says her line */
         if (S.step === 'picked' && !W.going) { const t = c - S.pickAt; if (API.talking) S.sawTalk = true; S.calm = API.talking ? 0 : S.calm + dt; if ((S.sawTalk && t > .8 && S.calm > .6) || t > 6) go(byId[W.pick].page); }   /* [CLI-FILL] she gets up to 6 s to say her line about the pick; the game opens .6 s after her last word */
         return; }
       /* a finished line hands over to what comes next */

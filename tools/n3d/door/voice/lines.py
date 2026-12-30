@@ -1,7 +1,7 @@
 # Door page lines (27 Dec 2026). Same free local pipeline as voice-up: ref.py + ref2.py (made-up speaker), batch.py, pack.py.
 # She cannot say a child's name in a recorded voice, so no line needs one.
 L=dict(
-d_hi="Yo! Hi! I'm Nova. What's your name?",
+d_hi="Hi! I'm Nova, your dance teacher! What's your name?",
 d_hi2="I'd love to know your name. You can type it right here.",
 d_hi3="No rush. Tell me your name when you're ready.",
 d_name="Ohh, I love that name! I'm so happy you're here.",
@@ -18,6 +18,12 @@ d_energy="Energy! Boom, let's fill the room!",
 d_back="Hey, you're back! What do we play now?",
 # chat add-on lines (mods/chat.js): honest answers to the quick buttons
 k_hi="Hey! I'm right here.",
+# [n13, 29 Dec] short answers to words said while the music plays or while she talks
+k_hard="That's okay! Try it slow with me.",
+k_ok="I hear you! Keep going!",
+k_copy="Watch me, and copy me!",
+k_fun="Yay! Me too!",
+k_wait="Okay, I'm listening!",
 k_cant="I can't hear you yet. Use the buttons, or type to me.",
 k_dunno="Hmm, I didn't get that one. Try a button!",
 k_slow="I can't go slower yet. But I'll show it again.",

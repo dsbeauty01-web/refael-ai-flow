@@ -12,6 +12,7 @@
       heard speech (event heard) and her answers (event told) show as text. No recorded line and no word list then: the voice service is the one boss.
    Events fired: chat {intent, text, by: 'button' | 'typed'}.  Events read: voice {on}, heard {text, final}, told {text}, start, done.
    A missing chat voice file = red banner, the answer stays as text marked "text only". Debug handle: window.CHAT. */
+import { leaving } from '../meaning.js';
 const DKEY = 'nova.door.v1';
 const WORDS = {   /* [CLI-FILL] the word list: the owner's seven buttons, plus the plain words a child would type for them */
   again: /\b(again|repeat|one more|once more|replay)\b|עוד פעם|שוב|חזור|תחזרי/i,
@@ -22,10 +23,14 @@ const WORDS = {   /* [CLI-FILL] the word list: the owner's seven buttons, plus t
   hi: /\b(hi|hello|hey|yo|hiya)\b|שלום|היי|אהלן/i,
   back: /\b(back|games|menu|home|other game|another game)\b|חזרה|משחקים|תפריט|משחק אחר/i };
 const ORDER = ['back', 'tired', 'again', 'slow', 'skip', 'help', 'hi'];
-const LABEL = { again: 'Again', slow: 'Slower', skip: 'Skip', help: 'What do I do?', tired: "I'm tired", hi: 'Hi Nova', back: 'All games' };
+const LABEL = { whose: 'Whose turn?', ready: "I'm ready", again: 'Again', slow: 'Slower', skip: 'Skip', help: 'What do I do?', tired: "I'm tired", hi: 'Hi Nova', back: 'All games' };
 const TEXT = { k_hi: "Hey! I'm right here.", k_cant: "I can't hear you yet. Use the buttons, or type to me.", k_dunno: "Hmm, I didn't get that one. Try a button!", k_slow: "I can't go slower yet. But I'll show it again.",
   k_help: 'Watch me first, then copy me. Tap again to see it once more.', k_help2: 'Just move with me. Any way you like!', k_door: 'Pick a game, and we play!', k_stop: "Okay! Rest time. Come back whenever, I'll be here.", k_back: 'Okay! Back to the games.', k_none: 'Hmm, not right now. Keep going with me!',
+  k_hard: "That's okay! Try it slow with me.", k_ok: 'I hear you! Keep going!', k_copy: 'Watch me, and copy me!', k_fun: 'Yay! Me too!', k_wait: "Okay, I'm listening!",   /* [n13] words said while the music plays or while she talks */
+  t_louder: 'Say that once more?', t_leave: 'Want to stop? Say it once more, or tap the little house.',
   t_again: 'Okay okay! One more time.', t_skip: 'Okay, next one!', t_slow0: "I can't go slower yet." };
+/* [n13, 29 Dec 2026] what a line is ABOUT when it is no command: a small kind answer that is always true. Nothing fits = "I hear you! Keep going!" (in a game) */
+const SOFT = [['k_wait', /\b(wait|hold on|one (second|sec|moment)|listen)\b|רגע|חכי/i], ['k_hard', /\b(hard|difficult|tricky|can'?t|cannot|can not|too fast|slow|slower|not fun|boring|don'?t (like|know))\b|קשה|לא מצליח/i], ['k_fun', /\b(fun|funny|love|yay|yes|yeah|cool|awesome|wow|great|like (it|this|that))\b|כיף|איזה יופי/i]];
 const CSS = `
 #cbar{position:fixed;left:56px;right:8px;top:calc(max(8px,env(safe-area-inset-top)) + 84px);display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px;z-index:5;pointer-events:none}
 #cbar>*{pointer-events:auto}#cst{display:flex;align-items:center;gap:7px;padding:8px 12px 8px 10px;border-radius:999px;background:#fffffff2;color:#34205f;font-weight:800;font-size:15px;line-height:1;box-shadow:0 3px 0 #34205f40;white-space:nowrap}
@@ -105,21 +110,27 @@ export async function make(API) {
   /* [fix lane] one voice: the engine's one mouth decides. A chat answer is said only when her mouth is free; a game line waits for its last 1.5 s or fades it out; its words stay in the box */
   on('saycut', d => { if (d && LN && LN[d.n]) { (W.cut = W.cut || []).push(+API.clock.toFixed(2)); voiceUntil = API.clock; } });
   /* her answer: always as text; with her recorded voice only when she is silent, live voice is off and this answer started no game action */
-  function answer(key, o = {}) { const t = TEXT[key] || key; let tag = ''; const l = LN && LN[key];
+  /* [n13] THE NEXT SAFE GAP. An answer whose turn cannot be now (she is talking, a Freeze hold or its countdown is on) stands on the screen at once and is SAID in the next gap: her mouth free for
+     .25 s, no hold, and with music on the start of a beat. No gap within 4 s = the words on the screen were the answer. One waits at most; a newer one takes its place. [CLI-FILL] .25 s, 4 s */
+  let pend = null, freeAt = 0, hold = 0; on('fz', e => { if (!e) return; if (e.k === 'cue' || e.k === 'cut') hold = API.clock + 9; }); on('freeze', () => { hold = API.clock + 7; }); on('held', () => { hold = 0; }); on('done', () => { pend = null; hold = 0; });
+  const shut = () => API.talking || API.clock < hold, gap = () => { if (!pend) return; const c = API.clock; if (W.mode === 'live' || c - pend.at > 4) { if (W.mode !== 'live') (W.late = W.late || []).push(pend.key); pend = null; return; } if (shut()) { freeAt = 0; return; } freeAt = freeAt || c; if (c - freeAt < .25) return; if (API.song() && c - freeAt < 1 && ((API.beat() % 1) + 1) % 1 > .2) return; const k = pend.key; pend = null; freeAt = 0; if (speak(k)) (W.gaps = W.gaps || []).push([+c.toFixed(2), k]); };
+  const speak = key => { const l = LN && LN[key]; if (!l || !API.say(key, 0, { t: l.t, m: l.m, d: l.d, buf: buf[key], by: 'chat' })) return 0; voiceUntil = API.clock + l.d + .2; W.spoke = key; return l.d; };
+  function answer(key, o = {}) { const t = TEXT[key] || key; let tag = ''; const l = LN && LN[key]; W.said = t;
     if (o.voice && W.mode !== 'live') { if (!l) { if (LN && key.startsWith('k_')) { tag = 'text only'; redSay('Chat voice line missing: ' + key + '.'); } }
-      else if (API.say(key, 0, { t: l.t, m: l.m, d: l.d, buf: buf[key], by: 'chat' })) { voiceUntil = API.clock + l.d + .2; if (!API.MUTE && !API.FILM && !buf[key]) { tag = 'text only'; redSay('Chat voice file missing: ' + key + '.mp3.'); } W.spoke = key; }
-      else tag = ''; }
+      else { if (!API.MUTE && !API.FILM && !buf[key]) { tag = 'text only'; redSay('Chat voice file missing: ' + key + '.mp3.'); } if (!shut() && speak(key)) pend = null; else { pend = { key, at: API.clock }; freeAt = 0; } } }
     line('Nova', t, tag); W.last = key; return l ? l.d : Math.max(1.2, t.length * .06); }
 
   /* ---------- real game controls: the games' own AGAIN and NEXT buttons (uppulse.js #uui, wave.js #ui). Not there = she says so. ---------- */
   const gameBtn = next => { for (const id of ['uui', 'ui']) { const u = $(id); if (u && !u.hidden && getComputedStyle(u).display !== 'none') { const b = u.querySelector(next ? 'button.n' : 'button:not(.n)'); if (b) return b; } } return null; };
   const doorPage = () => { let d = ''; try { d = (JSON.parse(sessionStorage.getItem(DKEY)) || {}).door || ''; } catch (e) { } return /^[a-z0-9-]{1,30}$/.test(d) ? d : (CFG.door && CFG.door.back) || 'home'; };
-  const leave = () => { if (isDoor) return;   /* the door is already the place to be: "I'm tired" there must not load the page again in the middle of a talk */ try { const m = JSON.parse(sessionStorage.getItem(DKEY)) || {}; m.played = API.Q.get('c') || ''; sessionStorage.setItem(DKEY, JSON.stringify(m)); } catch (e) { } const q = new URLSearchParams(location.search); q.set('c', doorPage()); const u = location.pathname + '?' + q.toString(); W.going = u; if (window.__doorGo) return window.__doorGo(u); location.assign(u); };
+  const leave = () => { if (isDoor) return;   /* the door is already the place to be: "I'm tired" there must not load the page again in the middle of a talk */ try { const m = JSON.parse(sessionStorage.getItem(DKEY)) || {}; m.played = API.Q.get('c') || ''; sessionStorage.setItem(DKEY, JSON.stringify(m)); } catch (e) { } const q = new URLSearchParams(location.search); q.set('c', doorPage()); const u = location.pathname + '?' + q.toString(); W.going = u; if (!(window.DOOR && DOOR.go && window.__brain && window.__brain.S && window.__brain.S.mode === 'live' && !API.FILM && !API.BOT)) fire('door', { to: doorPage() });   /* [n13] the same event as the home button: live voice closes and leaves its note for the live door */ if (window.DOOR && DOOR.go && window.__brain && window.__brain.S && window.__brain.S.mode === 'live' && !API.FILM && !API.BOT) return DOOR.go(doorPage()); if (window.__doorGo) return window.__doorGo(u); location.assign(u); };
   let leaveAt = 0, tick = 0; const v1 = new API.T.Vector3(), v2 = new API.T.Vector3();
   const match = t => { if (/\b(can|do|did) (you|u) hear me\b|\bare (you|u) (there|listening)\b|שומעת אותי/i.test(t)) return 'hi';   /* [n9 robots, 28 Dec] "Can you hear me?" is a hello, not a game question and not nonsense: she answers "Hey! I'm right here." (before: typed = the game's help line, spoken = "I didn't get that one") */
-  for (const k of ORDER) if (WORDS[k].test(t)) return k; return ''; };
+  for (const k of ORDER) if (WORDS[k].test(t) && !(k === 'tired' && !leaving(t))) return k; return ''; };   /* [n19] "I'm not tired", "when does it stop" closed the game: only a clear short wish ends a visit (meaning.js) */
 
-  function act(intent) { W.did.push(intent);
+  /* [n16] a game with clear rounds (round.js) does the wish itself; button, typed word and spoken word all end here */
+  const GA = () => API.game && API.game.act ? API.game : null, G_TEXT = { again: 't_again', skip: 't_skip', slow: 'Okay, slower.', help: 'Watch me, then you.', whose: 'Look at the sign!', see: "I'm in the top half!", ready: 'Your turn!', left: 'Left side!', right: 'Right side!', tired: 'k_stop' };
+  function act(intent, by = 'voice') { W.did.push(intent); const g = GA(), done = g && intent !== 'hi' && intent !== 'back' && g.act(intent, by); if (done) return done === 'twice' ? 0 : answer(G_TEXT[intent] || 't_again');
     switch (intent) {
       case 'again': { const b = gameBtn(false); if (b) { b.click(); return answer('t_again'); } return answer('k_none', { voice: true }); }
       case 'skip': { const b = gameBtn(true); if (b) { b.click(); return answer('t_skip'); } return answer('k_none', { voice: true }); }
@@ -139,18 +150,22 @@ export async function make(API) {
       if (g && D.step !== 'idle' && (by !== 'voice' || D.panel === 'games')) { if (ask) return { intent: 'help', label: LABEL.help }; if (!deny) return { pick: g.id, label: g.label }; }   /* a spoken game word counts only while the games are offered ("up" is a common word) */
       if (D.step === 'askName') { if (/^(no|nope|no name|no name today|skip|לא)$/i.test(text)) return { skip: true, label: 'No name today' };
         const m = /(?:my name is|i am|i'm|im|call me|it's|קוראים לי|שמי|אני)\s+([\p{L}'-]{2,16})/iu.exec(text), n = m ? m[1] : (/^[\p{L}'-]{2,16}$/u.test(text) ? text : ''); if (n && !match(n)) return { name: n, label: 'Name' }; } }   /* "I'm tired" is not a name */
-    const i = match(text); return i ? { intent: i, label: LABEL[i] } : {}; }
+    const gr = GA() && !isDoor ? GA().read(text) : null; if (gr) return { intent: gr.intent, label: LABEL[gr.intent] || gr.label }; const i = match(text); return i ? { intent: i, label: LABEL[i] } : {}; }
   function input(intent, text, by, pre) {
     if (by !== 'voice') line('You', text); /* a spoken line is already in the box (event heard) */ fire('chat', { intent, text, by }); W.log.push([+API.clock.toFixed(2), by, intent || text]);
+    if (W.mode === 'live' && GA() && intent && intent !== 'hi' && intent !== 'back') { GA().act(intent, by); return; }
     if (W.mode === 'live') { if (by === 'button' && (intent === 'again' || intent === 'skip' || intent === 'back' || intent === 'tired')) { if (intent === 'again' || intent === 'skip') { const b = gameBtn(intent === 'skip'); if (b) b.click(); } else leaveAt = API.clock + 4; } return; }   /* live: her brain answers; only the real controls still act */
-    if (by === 'typed' || by === 'voice') { const r = pre || read(text, by);   /* [listen lane] spoken words (the listen add-on) take the same road as typed words */
+    if (by === 'typed' || by === 'voice') { if (by === 'typed' && window.LIVE && LIVE.on) { const a = LIVE.final(text, { by }); if (a) { if (a.text && a.key !== 'leave' && a.key !== 'back') line('Nova', a.text); return; } }   /* [n19] a typed line is talk too */ const r = pre || read(text, by);   /* [listen lane] spoken words (the listen add-on) take the same road as typed words */
       if (r.pick) { fire('pick', { game: r.pick, by }); return; }
       if (r.name) { fire('name', { name: r.name, by }); return; }
       if (r.skip) { fire('name', { name: '', by: 'skip' }); return; }
       intent = r.intent; if (!intent) { quick.classList.remove('nudge'); void quick.offsetWidth; quick.classList.add('nudge'); W.did.push('unknown'); return answer('k_dunno', { voice: true }); } }
-    return act(intent);
+    return act(intent, by);
   }
-  W.input = input; W.match = match; W.read = read;
+  /* [n13] an answer to a line that is no command. voice: false = only on the screen (the same line was said a moment ago, or the recognizer was not sure). Gives back her words */
+  const lastSoft = {}, soft = text => { const m = match(text); if (m === 'hi') return 'k_hi'; const s = SOFT.find(x => x[1].test(text)); return s ? s[0] : m === 'help' ? (isDoor ? 'k_door' : 'k_copy') : m === 'slow' ? 'k_hard' : m === 'tired' || m === 'back' ? 't_leave' : ''; };
+  const reply = (key, voice = true) => { const v = voice && key.startsWith('k_') && API.clock - (lastSoft[key] ?? -99) > (key === 'k_ok' ? 12 : 6); if (v) lastSoft[key] = API.clock; answer(key, { voice: v }); return TEXT[key] || key; };
+  W.TEXT = TEXT; W.shut = () => API.clock < hold; W.clip = key => LN && LN[key] ? { ...LN[key], buf: buf[key] } : null; W.input = input; W.match = match; W.read = read; W.soft = soft; W.reply = reply;
 
   /* [fix lane] the layout keepers (see the CSS note). Her face on the screen comes from her head bone. */
   const seenEl = e => { if (!e || e.hidden) return null; const c = getComputedStyle(e); if (c.display === 'none' || c.visibility === 'hidden' || +c.opacity < .05) return null; const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2 ? r : null; };
@@ -187,6 +202,7 @@ export async function make(API) {
       if (s !== W.state) { W.state = s; badge.dataset.s = s; badge.lastChild.textContent = s; if (innerWidth > innerHeight) fitSay(); }
       mic.hidden = live || !!LS; if (!live && mic.dataset.short === '0' && c - W.t0 > 12 && !W.open) mic.dataset.short = '1';   /* the whole sentence for the first seconds, and inside the open box; otherwise the crossed microphone stays */
       if (W.open) mic.dataset.short = '1'; hint.hidden = live || !!(LS && LS.on);
+      gap();
       if (leaveAt && c >= leaveAt) { leaveAt = 0; leave(); }
       if (seam) { const v = half() && W.lines.length && (isDoor || W.open || c - (W.lineAt ?? -99) < 7) ? '1' : '0'; if (seam.dataset.on !== v) seam.dataset.on = v; }   /* on the door always; in a game for 7 s after a line, so her feet are free again */
       if (W.open || tick++ % 6 === 0) place();   /* open: every picture (she moves), closed: now and then */

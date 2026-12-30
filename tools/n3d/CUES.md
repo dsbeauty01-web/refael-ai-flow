@@ -103,6 +103,7 @@ Six places instead of body parts: wrist, elbow, shoulder of each arm (left to ri
 | Almost | dashed ripple on the joint: from rest it rose to 80-99% of the bar, stayed up .3 s, on a steady arm, and went down; or a row stopped one joint before its end. 3 s apart, at most 3 a step | ALMOST |
 | Not seen | no light on an arm the judge does not use. Nobody: "I can't see you. Step into the picture!" + her line; arm out: "Show me your whole arm" + her line | |
 | Catch the wave | her wave on her joints, then the ball, then the player's joints on the animal AND in the box | YOUR WAVE! |
+| Her turn cue without words (29 Dec) | the ring and the dots go on, the frame of his half glows gold | YOUR TURN |
 | No camera (finger) | the same lights on Nova only; the count (1, 2, 3) is the big number | |
 The You box keeps its wide shape (a stretched arm is wide) but follows the player: the asked arm, or both, fills it. It is bigger than before in the catch part.
 Test: `tools/n3d/cues3/lab3.cjs`, numbers in `tools/n3d/cues3/README.md`.

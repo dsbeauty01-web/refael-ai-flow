@@ -8,7 +8,7 @@
    Events fired: step, stepdone, lift, streak, miss, win (the standard ones) and level {n}, help {}, moveon {}. Debug: window.ENERGY. */
 export async function make(API) {
   const { CFG, pl, sm, part, $, clamp, mix, ss } = API, Q = API.Q;
-  const C = Object.assign({ e0: .22, e1: .45, fill: 6.5, drain: 14, levels: 3, remind: 8, help: 20, moveon: 34, max: 75, lap: 6, deskGain: 1.5, lines: {} }, CFG.energy);
+  const C = Object.assign({ e0: .22, e1: .45, fill: 6.5, drain: 14, levels: 3, remind: 7, help: 20, moveon: 34, idle: 7, max: 75, lap: 6, deskGain: 1.5, lines: {} }, CFG.energy);
   const LN = Object.assign({ remind: 'a_you', gone: 'r_none', help: 'a_watch', l2: 'r_fast', win: 'c_wow', end: 'end', end0: 'u_end0' }, C.lines);
   const ez = (a, b, k, d) => a + (b - a) * (1 - Math.exp(-k * d)), calm = matchMedia('(prefers-reduced-motion: reduce)').matches, STILL = API.BOT && Q.get('wb') === 'still';
   const S = { on: false, e: 0, rate: 0, level: 0, charge: 0, moved: 0, t: 0, idle: 0, desk: false, pts: 0, result: null, shown: 0 }; window.ENERGY = S;
@@ -77,12 +77,17 @@ export async function make(API) {
   function* step() {
     Object.assign(S, { on: true, level: 0, charge: 0, moved: 0, t: 0, idle: 0, result: null, e: 0, helped: 0, reminded: 0, due: 0, soft: 0 }); seenUp = seenDuck = 0; lean0 = lean1 = 0; stars.forEach(s => s.classList.remove('pop')); res.style.opacity = 0; paint();
     API.P('dance', 1); API.shot = 'dance'; API.play(); API.go(API.mover('groove'), .4); API.smile = .8; yield .8; /* [fix lane] the camera moves to the dance framing first: the big word no longer pops up across her face */ API.big('MOVE!', '#ffd23f', 1.4); text('Move your body. Fill the light, 3 stars!', 6); API.fire('step', { id: 'level 1', i: 0, of: N });
-    let said = 0, lastWord = 0, lastLevel = 0, nudges = 0;
+    let said = 0, lastWord = 0, lastLevel = 0, nudges = 0, news = API.clock, inv = 0;
+    /* [n14 moves, 29 Dec 2026] a player who stands still got 12 to 14 s with nothing new. Now something comes after `idle` seconds: the friends wave and bounce, two words, a new small move of hers to copy. An invitation, never a praise. */
+    const INV = [['JOIN IN!', 'wave', 'The friends are bouncing. Bounce with them!', 'jam'], ['WIGGLE!', 'small', 'Just your shoulders. Or just one hand!', 'big'], ['WITH ME!', 'wave', 'Copy Nova: a small bounce is enough!', 'groove']];
+    let best = 0; const invite = () => { const [w, k, t, m] = gone() ? ['STEP IN!', 'wave', 'Come into the picture', 'groove'] : INV[inv++ % INV.length]; news = API.clock; if (API.cheer) API.cheer(k); API.big(w, '#ffd23f', 1.5); if (!fing()) text(t, 5); if (!S.helped || !said) API.go(API.mover(m), .4); };
     while (S.level < N && S.t < C.max && S.idle < C.moveon) {
       yield .05;
       if (S.idle > C.remind && !S.reminded && !API.talking) { S.reminded = 1; API.fire('miss', { part: 'energy', why: gone() ? 'gone' : 'still' }); line(gone() ? LN.gone : LN.remind); text(gone() ? 'Come into the picture' : fing() ? 'Slide your finger on the screen: she dances with you!' : 'Wiggle, wave, bounce: anything counts!', 5); }
       if (S.idle > C.help && !S.helped && !API.talking) { S.helped = 1; API.fire('help', {}); line(LN.help); API.go(API.mover('sky'), .4); text('Copy Nova: hands up, side to side!', 6); said = API.clock; }
       if (S.helped && said && API.clock - said > 7) { said = 0; API.go(API.mover(S.level > 1 ? 'big' : S.level ? 'jam' : 'groove'), .5); }
+      if (API.talking || S.level !== lastLevel) { news = API.clock; best = 0; } else if (S.charge > best + .2) { best = S.charge; news = API.clock; } else if (S.charge < best) best = S.charge;   /* the light climbs by a good piece = he sees something new; a little wobble is not */
+      if (C.idle && S.level < N && API.clock - news > C.idle && S.idle < C.moveon - 2 && S.t < C.max - 3) invite();
       if (S.idle < 1) S.reminded = 0;                                  // moved again: the next quiet spell gets its own invitation
       /* QA 27 Dec: a player who moves a little (sitting at a laptop) kept the quiet clock near zero, so she said nothing for up to 75 s. No star and no word from her for C.quiet seconds = she invites again (same true lines, no praise). */
       if (S.t - lastWord > (C.quiet || 14) && !API.talking && S.idle < C.remind) {   /* a fully still player already gets the remind / help / move-on lines above */ lastWord = S.t; nudges++; if (nudges % 2) { line(gone() ? LN.gone : LN.remind); text(gone() ? 'Come into the picture' : fing() ? 'Slide your finger, big and fast!' : 'Bigger! Wiggle, wave, bounce: anything counts!', 5); } else { line(LN.help); API.go(API.mover('sky'), .4); text('Copy Nova: hands up, side to side!', 6); said = API.clock; S.helped = 1; } }

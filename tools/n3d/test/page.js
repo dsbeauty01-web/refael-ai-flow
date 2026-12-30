@@ -31,7 +31,7 @@
     covers(bx) { const hit = (a, b) => Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 4 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 4, out = [], K = Object.keys(bx).filter(k => k[0] !== '_');
       for (let i = 0; i < K.length; i++) for (let j = i + 1; j < K.length; j++) if (hit(bx[K[i]], bx[K[j]])) out.push(K[i] + ' over ' + K[j]);
       const [W, H] = bx._win; for (const k of K) { const q = bx[k]; if (k !== 'face' && k !== 'big' && (q[0] < -2 || q[1] < -2 || q[2] > W + 2 || q[3] > H + 2)) out.push(k + ' off the screen'); } return out; } };
-  for (const k of ['lift', 'miss', 'streak', 'step', 'stepdone', 'win', 'freeze', 'held', 'level', 'help', 'moveon', 'start', 'done', 'wave', 'name', 'pick', 'chat', 'door']) api.on(k, d => { Q.ev.push([+Q.t.toFixed(2), k, d || {}]); if (k !== 'streak') Q.mark(k, d && (d.id || d.part || d.game || d.intent || '')); });
+  for (const k of ['lift', 'miss', 'streak', 'step', 'stepdone', 'win', 'freeze', 'held', 'level', 'help', 'moveon', 'start', 'done', 'wave', 'name', 'pick', 'chat', 'door', 'turnsign', 'intent', 'lead', 'side', 'turn']) api.on(k, d => { Q.ev.push([+Q.t.toFixed(2), k, d || {}]); if (k !== 'streak') Q.mark(k, d && (d.id || d.part || d.game || d.intent || '')); });
   api.on('say', d => { Q.say.push([+Q.t.toFixed(2), d.n, d.d || 0, d.t || '']); Q.mark('say', d.n); });
   api.on('saycut', d => { Q.cuts.push([+Q.t.toFixed(2), d.n]); Q.mark('saycut', d.n); });
   api.on('big', d => { Q.big.push([+Q.t.toFixed(2), d.t]); Q.mark('big', d.t); });

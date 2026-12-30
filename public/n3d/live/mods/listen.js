@@ -11,6 +11,8 @@
       everywhere the chat buttons. No list of words lives here. Not understood = her recorded "I didn't get that one", at most once in 20 s.
    Rules: ONE MOUTH (while she talks, and 0.4 s after, what the microphone hears is dropped and the bubble shows "…"; her own voice from the speaker would
    come back as text) · in a dance round (music on) only stop / tired / all games / again / skip act, and only as a short phrase · hidden tab = not listening ·
+   [n13, 29 Dec] NO LINE WITHOUT AN ANSWER: any other phrase in a round, and a phrase said while she talks that is not made of her own words, gets a short answer on the screen at once (in his bubble)
+   and, when it fits, her recorded voice in the next safe gap (chat.js: soft, reply). Only her own echo stays without one ·
    live voice (brain add-on) on = this add-on steps back, the voice service is the one boss · no silent fallback (every stop has a line on the screen).
    Events fired: heard {text, final, by: 'listen'} for every update, listen {on, why}.   Debug handle: window.LISTEN.
    Tests put their own recognizer in window.__listenRec (null = "this browser has none"). */
@@ -56,6 +58,7 @@ const CSS = `
 #lsay[hidden]{display:none}#lsay b{display:block;font:800 11px/1.3 system-ui,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:#8df5c8}
 #lsay .i{color:#ffffff8c}#lsay em{display:inline-flex;align-items:center;gap:3px;font-style:normal;font:800 12px/1 system-ui,sans-serif;margin-left:8px;padding:3px 8px 3px 6px;border-radius:999px;background:#ffd23f;color:#34205f;vertical-align:2px;white-space:nowrap}#lsay em[data-k=no]{background:#ffffff33;color:#fff}
 #lsay[data-c="1"]{font-size:15px;padding:5px 11px 6px;white-space:nowrap}#lsay[data-c="1"] b{display:none}
+#lsay s{display:block;text-decoration:none;color:#ffd23f}#lsay.a b{display:none}#lsay.a span{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}body.split #lsay#lsay.a{font-size:17px;padding:5px 12px 6px}#lsay[data-c="1"] s{margin-top:1px}
 body.listen #dheard{display:none}
 @media (max-width:350px){#lmic span{display:none}#lmic{padding:7px}#lnote{font-size:11.5px}body.door #cst,body.door #copen{font-size:13px;padding:6px 10px 6px 8px}}   /* a 320 px door: badge, mic and Chat stay in one row beside the You box */
 @media (max-aspect-ratio:1/1) and (max-height:640px){body.chat:not(.door) #lmic{padding:5px;font-size:13px}body.chat:not(.door) #lnote{font-size:11px;padding:4px 9px}}
@@ -85,7 +88,7 @@ export async function make(API) {
     btn.setAttribute('aria-pressed', String(W.on)); btn.setAttribute('aria-label', s === 'on' ? 'The microphone is on. Tap to turn it off.' : s === 'none' ? "This browser can't listen. Use the buttons or type." : 'The microphone is off. Tap so Nova can hear you.'); };
 
   /* ---------- the recognizer ---------- */
-  let rec = null, sid = 0, startAt = 0, retryAt = 0, quick = 0, dumb = 0, gotAny = false, talkEnd = -9, lastLine = '', lastDunno = -99, lastAct = ['', -9], hearUntil = 0;
+  let rec = null, sid = 0, startAt = 0, retryAt = 0, quick = 0, dumb = 0, gotAny = false, talkEnd = -9, lastLine = '', recent = [], lastDunno = -99, lastAct = ['', -9], hearUntil = 0;
   const taint = new Set(), done = new Set(), fresh = new Set(), used = new Map(); let cur = { key: '', text: '', at: 0, shown: 0 }, liveVoice = false;
   const clean = t => String(t || '').replace(/\s+/g, ' ').trim().replace(/^[\s.,!?;:…"]+|[\s.,!?;:…"]+$/g, '').slice(0, 120);
   const words = t => t.toLowerCase().split(/[^\p{L}\p{N}']+/u).filter(Boolean);
@@ -117,45 +120,60 @@ export async function make(API) {
       else if (c === 'language-not-supported') off(c, 'lang', 0);
       else if (c === 'no-speech') { if (++dumb >= 2) say('silent'); }                          /* twice in a row: about 10 to 16 s of nothing */
       else if (c !== 'aborted') say('broke'); };
-    r.onend = () => { if (rec !== r) return; rec = null; W.live = false; W.hearing = false; note('end', ''); if (cur.text && !taint.has(cur.key)) settle(); retryAt = API.clock + .3;
+    r.onend = () => { if (rec !== r) return; rec = null; W.live = false; W.hearing = false; note('end', ''); if (cur.text) settle(); retryAt = API.clock + .3;
       if (!gotAny && Date.now() - startAt < 1000) { if (++quick >= 4) return off('keeps stopping', 'stops', 0); retryAt = API.clock + .6 * quick; } paint(); };   /* no storm of restarts: four dead starts in a row and it says so */
     try { r.start(); } catch (e) { rec = null; note('error', 'start: ' + (e && e.name)); if (++quick >= 4) off('cannot start', 'stops', 0); else retryAt = API.clock + .6; }
   }
 
   /* ---------- what was heard ---------- */
   function partial(text, key, real, full) {
-    if (taint.has(key) || hers()) { taint.add(key); cur = { key, text: '', at: API.clock }; W.dropped++; return show('…', false); }
+    if (taint.has(key) || hers()) { taint.add(key); cur = { key, text, at: API.clock, real, full }; W.dropped++; const h = window.LIVE && LIVE.on ? LIVE.expects(text) ? text : his(text) : ''; if (h && LIVE.partial(h, true)) return show(h, false); return show('…', false); }   /* [n13] the words are kept: finished() looks whether they are his or her echo */
     if (!text) return; W.hearing = true; hearUntil = API.clock + 1.5;
     fresh.add(key); if (text !== cur.text || key !== cur.key) cur = { key, text, at: API.clock, real, full };
-    fire('heard', { text, final: false, by: 'listen' }); show(text, false);
+    if (window.LIVE && LIVE.on) LIVE.partial(text, false); fire('heard', { text, final: false, by: 'listen' }); show(text, false);
   }
   function settle() { const c = cur; cur = { key: '', text: '', at: 0 }; if (c.text && !done.has(c.key)) { done.add(c.key); if (c.real) used.set(c.real, clean(c.full)); note('settled', c.text); finished(c.text, 0, c.key, true); } }
+  /* [n13] words that came in while she spoke: his, hers (the speaker), or both? Her words of the last 6 s are known. The longest run at the start or at the end in which more than 7 in 10 words are not
+     hers is his line; none = her echo, '' */
+  function his(text) { const t = text.split(/\s+/).filter(x => words(x).length), h = new Set(recent.filter(x => API.clock - x.end < 6).flatMap(x => x.w)), own = t.map(x => words(x).every(y => h.has(y)) ? 0 : 1), n = t.length; let best = ''; if (n > 1 && n < 8 && own.reduce((x, y) => x + y, 0) / n >= .5 || n > 1 && n < 10 && own[0] && /^(why|what|how|who|when|where|which|can|is|are|do|does|my|i|no)\b/i.test(text)) return text;   /* [n19] a short line that is half his own: small words like "you" are in every line of hers, his sentence stays whole */
+    const good = (a, b) => { const k = own.slice(a, b); return k.length && k[0] && k.reduce((x, y) => x + y, 0) / k.length > .7; };
+    for (let len = n; len && !best; len--) { if (good(n - len, n)) best = t.slice(n - len).join(' '); else if (good(0, len)) best = t.slice(0, len).join(' '); }
+    return best && (best.split(' ').length > 1 || n <= 2) ? best : ''; }   /* one odd word inside a longer phrase of hers = a misheard echo */
   function finished(text, conf, key, settled) {
     if (cur.key === key || settled) cur = { key: '', text: '', at: 0 };
-    if (taint.has(key) || (hers() && !fresh.has(key))) { W.dropped++; note('own voice', text); return show('…', false, '', 1.2); }   /* any part of it came in while she spoke; a phrase that was heard clean and only finished late still counts */
-    if (!text) return;
+    if (!text) return; let over = taint.has(key) || (hers() && !fresh.has(key));   /* any part of it came in while she spoke; a phrase that was heard clean and only finished late still counts */
+    if (over) { const mine = window.LIVE && LIVE.on && LIVE.expects(text) ? text : his(text); if (!mine && isDoor && words(text).length < 3 && !/\bor\b/i.test(text) && CH.read(text, 'voice').pick) { const a = CH.reply('t_louder', false); W.acts.push([+API.clock.toFixed(2), 'over her', text, a]); return show(text, true, '', 0, a); }   /* "Wave" while she lists the games: his pick or her echo? Never a pick; she asks once more, on the screen */
+      if (!mine) { W.dropped++; note('own voice', text); return show('…', false, '', 1.2); } text = mine; }
     const w = words(text), mine = words(lastLine);                       /* her own line, heard back through the speaker a moment late */
     const same = w.filter(x => mine.includes(x)).length, ago = API.clock - talkEnd;
-    if (mine.length && w.length && (w.length >= 3 ? ago < L.echo && same >= w.length * .8 : ago < L.echoShort && same === w.length)) { W.dropped++; note('echo', text); return show('…', false, '', 1.2); }
+    if (!over && !(window.LIVE && LIVE.on && LIVE.expects(text)) && mine.length && w.length && (w.length >= 3 ? ago < L.echo && same >= w.length * .8 : ago < L.echoShort && same === w.length)) { W.dropped++; note('echo', text); return show('…', false, '', 1.2); }
     hearUntil = API.clock + .8; fire('heard', { text, final: true, by: 'listen' });
+    if (window.LIVE && LIVE.on) { const a = LIVE.final(text, { over, weak: conf > 0 && conf < L.minConf, by: 'voice' }); if (a) { W.acts.push([+API.clock.toFixed(2), 'live ' + a.key, text, a.text || '']); note('final', 'live ' + a.key + ': ' + text); return show(text, true, '', 0, a.text || ''); } }   /* [n19] the talk itself (mods/live.js): she stops, answers, goes on. Gives nothing back = a command or a name, the old road */
     const r = CH.read(text, 'voice'), isAct = !!(r.pick || r.name || r.skip || r.intent), round = !isDoor && (API.song() || L.round.includes(API.part.n)), weak = conf > 0 && conf < L.minConf;
-    let did = '', tag = '';
-    if (isAct && !weak && w.length <= (round ? L.roundWords : L.maxWords) && (!round || L.roundOk.includes(r.intent))) {
+    let did = '', tag = '', ans = '';
+    /* said over her: ONE lone word that leaves ("stop") or that would be a name could still be a misheard echo: she asks instead of acting */
+    const risky = over && w.length < 2 && !!(r.name || r.intent === 'tired' || r.intent === 'back');
+    if (isAct && !weak && !risky && w.length <= (round ? L.roundWords : L.maxWords) && (!round || L.roundOk.includes(r.intent))) {
       const k = r.pick || r.intent || (r.skip ? 'skip-name' : 'name');
-      if (k === lastAct[0] && API.clock - lastAct[1] < 2.5) did = 'twice';                  /* some phones send the same phrase twice */
-      else { lastAct = [k, API.clock]; did = k; tag = r.label || k; CH.input('', text, 'voice', r); }
-    } else if (round) did = 'round';                                                        /* in a dance round other words do nothing: music and shouts are not commands */
-    else if (API.clock - lastDunno >= L.dunnoEvery) { lastDunno = API.clock; did = 'unknown'; tag = '?'; CH.input('', text, 'voice', {}); }   /* her recorded "I didn't get that one", and the buttons pulse */
-    else { did = 'unknown quiet'; tag = '?'; }
-    W.acts.push([+API.clock.toFixed(2), did, text]); note('final', did + ': ' + text); show(text, true, tag);
+      if (k === lastAct[0] && API.clock - lastAct[1] < 2.5) { did = 'twice'; ans = CH.said || ''; }                  /* some phones send the same phrase twice */
+      else { lastAct = [k, API.clock]; did = k; tag = r.label || k; const n0 = CH.lines.length; CH.input('', text, 'voice', r); if (over || round || API.talking) { const a = CH.lines.slice(n0).reverse().find(x => x[0] === 'Nova'); if (a) ans = a[1]; } }
+    } else if (weak && (round || over)) { did = 'weak'; ans = CH.reply('t_louder', false); }
+    else if (risky && r.name) { did = 'over her'; ans = CH.reply('t_louder', false); }
+    else { const k = CH.soft(text) || (isDoor ? '' : round || over ? 'k_ok' : ''); if (k && !(isDoor && (k === 'k_hard' || k === 'k_copy'))) { did = 'soft'; ans = CH.reply(k); } }
+    if (did) { }   /* answered */
+    else if (API.clock - lastDunno >= L.dunnoEvery) { lastDunno = API.clock; did = 'unknown'; tag = '?'; const busy = API.talking; CH.input('', text, 'voice', {}); if (busy) ans = CH.said; }   /* her recorded "I didn't get that one", and the buttons pulse */
+    else { did = 'unknown quiet'; tag = '?'; ans = CH.reply('k_dunno', false); }   /* [n13] her voice at most once in 20 s, the words every time */
+    W.acts.push([+API.clock.toFixed(2), did, text, ans]); note('final', did + ': ' + text); show(text, true, tag, 0, ans);
   }
 
   /* ---------- the player's bubble ---------- */
   let hideAt = 0;
-  function show(text, final, tag = '', sec) {
+  function show(text, final, tag = '', sec, ans = '') { W.ans = ans; bub.classList.remove('a');
     W.text = text; W.final = !!final; W.tag = tag; if (!text) { bub.hidden = true; hideAt = 0; W.pos = null; return; }
     bub.textContent = ''; const b = document.createElement('b'); b.textContent = 'You'; bub.appendChild(b); const s = document.createElement('span'); s.textContent = text; if (!final) s.className = 'i'; bub.appendChild(s);
     if (tag) { const e = document.createElement('em'); if (tag === '?') { e.dataset.k = 'no'; e.textContent = 'not sure'; } else { e.innerHTML = TICK; e.appendChild(document.createTextNode(tag)); } bub.appendChild(e); }
+    if (isDoor && API.HALF && API.HALF.on) ans = '';   /* on the door her words always stand on the join of the halves; a taller bubble would reach his face */ bub.classList.toggle('a', !!ans);
+    if (ans) { const e = document.createElement('s'); e.textContent = 'Nova: ' + ans; bub.appendChild(e); }
     bub.hidden = false; delete bub.dataset.c; hideAt = API.clock + (sec || (final ? L.show : 2.5)); place();
   }
   const rect = e => CH.seenEl(e), hit = (a, o, g) => a.left < o.right + g && a.right > o.left - g && a.top < o.bottom + g && a.bottom > o.top - g;
@@ -173,17 +191,18 @@ export async function make(API) {
     const you = rect($('you')), mid = x => Math.max(6 + wmax / 2, Math.min(Wd - 6 - wmax / 2, x)), xs = [...new Set([you ? mid((you.left + you.right) / 2) : -1, mid(Wd / 2), mid(0), mid(Wd)].filter(x => x >= 0).map(Math.round))];
     if (you) for (const bot of [you.top - 8, you.bottom + 8 + h]) if (ok(xs[0], bot, wmax, true)) return set(xs[0], bot, true);
     for (const [w, hr] of [[wmax, true], [wNow, true], [wNow, false]]) for (const x of xs) for (let bot = H - 10; bot - h >= 6; bot -= 8) if (ok(x, bot, w, hr)) return set(x, bot, hr);
-    if (!bub.dataset.c) { bub.dataset.c = '1'; const s = bub.querySelector('span'), e = bub.querySelector('em'); if (e) e.remove(); if (s && s.textContent.length > 24) s.textContent = '…' + s.textContent.slice(-22); return place(); }
+    if (!bub.dataset.c) { bub.dataset.c = '1'; const s = bub.querySelector('span'), e = bub.querySelector('em'), n = bub.querySelector('s'); if (e) e.remove(); if (n && s) { s.textContent = n.textContent; n.remove(); return place(); }   /* no room for both: her answer matters more than his own words */ if (s && s.textContent.length > 24) s.textContent = '…' + s.textContent.slice(-22); return place(); }
     W.noroom++; note('no room', W.text); bub.hidden = true; W.pos = null; }
 
   /* ---------- the tap ---------- */
+  let tapped = false;
   btn.onclick = () => {
     if (!W.can) { say('none'); if (CH.input && !API.talking) { /* her own recorded honest line, as before */ const m = $('cmic'); if (m) m.click(); } return note('tap', 'no recognition'); }
     if (W.on) { note('tap', 'off'); return off('tap'); }
-    W.on = true; quick = 0; keep({ on: 1 }); note('tap', 'on'); if (!mem().told) { keep({ told: 1 }); say('first', 9); } else say(''); fire('listen', { on: true, why: 'tap' }); start('tap'); paint(); };   /* the browser's own microphone question comes from this tap */
-  on('start', () => { paint(); if (!W.can) return say('none', 12); if (mem().on && !liveVoice) { W.on = true; note('kept', 'on'); fire('listen', { on: true, why: 'kept' }); start('kept'); paint(); } else if (!W.on) say('off', 12); });
+    W.on = true; quick = 0; keep({ on: 1 }); note('tap', 'on'); if (!mem().told) { keep({ told: 1 }); say('first', L.first || 9); if (L.before) { fire('listen', { on: true, why: 'tap' }); tapped = true; retryAt = API.clock + L.before; paint(); return; } /* [n18] the note stands alone for a moment, then she listens (started below, in the picture loop) */ } else say(''); fire('listen', { on: true, why: 'tap' }); start('tap'); paint(); };   /* the browser's own microphone question comes from this tap */
+  on('start', () => { paint(); if (!W.can) return say('none', 12); if (mem().on && !liveVoice) { W.on = true; note('kept', 'on'); fire('listen', { on: true, why: 'kept' }); start('kept'); paint(); } else if (!W.on && !L.quiet) say('off', 12); });   /* [n18] quiet: the start of the game has its own microphone button */
   on('done', () => stop('game over'));
-  on('say', d => { if (d && d.t) lastLine = d.t; });
+  on('say', d => { if (d && d.t) { lastLine = d.t; recent.push({ w: words(d.t), end: API.clock + (d.d || 2) }); if (recent.length > 6) recent.shift(); } });
   on('big', () => { if (!nt.hidden && (noteKey === 'off' || innerWidth > innerHeight || (API.HALF && API.HALF.on))) say(''); });                           /* a big game word needs the room under the row */
   on('pause', () => stop('pause')); document.addEventListener('visibilitychange', () => { if (document.hidden) stop('hidden'); });
   on('voice', d => { liveVoice = !!(d && d.on); btn.hidden = liveVoice; if (liveVoice) { if (W.on) { W.on = false; stop('live voice'); show('', false); fire('listen', { on: false, why: 'live voice' }); } say(''); } paint(); });   /* live voice hears by itself: one boss */
@@ -200,7 +219,7 @@ export async function make(API) {
       if (hideAt && c > hideAt && !cur.text) show('', false);
       if (!bub.hidden) place();
       /* one place starts it again: after the service ended by itself, after a hidden tab, after a pause */
-      if (W.on && !rec && !document.hidden && !API.away && c >= retryAt && API.part.n !== 'done') start('again');
+      if (W.on && !rec && !document.hidden && !API.away && c >= retryAt && API.part.n !== 'done') { const w = tapped ? 'tap' : 'again'; tapped = false; start(w); }
     }
   };
 }

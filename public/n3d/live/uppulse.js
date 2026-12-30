@@ -7,6 +7,8 @@
 import * as T from 'three';
 import { makeNovaCues, drawYouCues, camPaint, band_ } from './cuekit.js';       // the cue language (tools/n3d/CUES.md); only used when the page json says "uppulse": {"cues": 2}
 
+import { makeUpScript } from './upscript.js';                                     // the owner's script of 29 Dec (only with the page json key "uppulse": {"script": {...}})
+
 const Q = new URLSearchParams(location.search), PI = Math.PI, TAU = 2 * PI;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const ez = (a, b, k, d) => a + (b - a) * (1 - Math.exp(-k * d));
@@ -50,6 +52,11 @@ export function makeUpPulse(X) {
   const HELP = W.help || [20, 34], HELP2 = W.help2 || [12, 24];           // seconds into a round: she helps, then moves on kindly (shorter once two rounds went by without a lift)
   const LAG = W.lag || [-10, 55];                                         // how far the player's own steady lateness may shift the count (degrees): a slow phone, never a wrong lift
   const WAIT = W.wait || [8, 12, 16, 20];
+  /* [n14 moves, 29 Dec 2026] THE SMALL PARTS ARE SAFE. A shoulder lift is about 8 pixels and a chin lift about 4 on a phone at 2.3 m; the tracker's own shake is 2. When nothing of it is
+     seen in the first `see` seconds that are judged (`almost` seconds more when small rises were seen), or nothing new for `stall` seconds after a counted lift, she does not go on asking: she leads the part
+     as a dance-along for `counts` counts (nothing judged, nothing praised, no lights on the player) and goes on with the next part. Seen lifts count exactly as before. "uppulse": {"tiny": false} = off.
+     IDLE: a player who does nothing gets something new after this many seconds: her other words, a small show, the friends who wave (join in). */
+  const TINY = W.tiny === false ? null : Object.assign({ parts: ['shoulders', 'head'], see: 7, almost: 4, stall: 7, max: 14, counts: 8 }, W.tiny), IDLE = W.idle ?? 7;
   /* cues 2 (27 Dec 2026): the same gold band on the same body part on her and on the player, one ring that lands on the click, honest signs. Off = everything as before. */
   const kit = W.cues === 2 ? makeNovaCues(X, W.cue) : null, C2 = !!kit, BLIND = W.blindAfter || 25;
   if (W.cues === 2 && !kit) console.warn('uppulse: cues 2 needs the standard skeleton, old lights are used');
@@ -77,6 +84,7 @@ export function makeUpPulse(X) {
   if (C2 && SH && SH.teach && SW && SW.teach) { SW.teachC = W.shotC || [120, SW.teach[1], SW.teach[2]]; SW.deskC = W.shotDesk || [110, 610, 640]; SW.jamC = [120, (SW.jam || SW.teach)[1], (SW.jam || SW.teach)[2]]; }
   const shotOf = n => C2 && SH && SH[n + 'C'] ? n + 'C' : n === 'desk' ? 'teach' : n;
 
+  const SCR = !!W.script && C2;                                             // [n17] the lesson word for word as the owner wrote it: live/upscript.js
   const st = {
     amt: Object.fromEntries(PARTS.map(p => [p, 0])), amtT: Object.fromEntries(PARTS.map(p => [p, 0])),
     done: {}, task: null, taskT: 0, n: 0, need: 4, total: 0, downs: 0, downRun: 0, flags: {}, flash: -9,
@@ -102,22 +110,27 @@ export function makeUpPulse(X) {
     const p = MV.idle(X.clock * .3), bar = Math.floor(((b % 16) + 16) % 16 / 4) % 2;      // his real groove, left and right taking turns
     const real = dance(bar ? 'baseM' : 'base', b, 1), was = dance(bar ? 'base' : 'baseM', b, 1), k4 = clamp((b % 4) * 1.5); blend(real, was, real, k4 * k4 * (3 - 2 * k4));
     /* a dancer's ready stance: soft knees, weight from foot to foot, arms bent and loose, everything a little late */
-    const w2 = Math.sin(b * PI / 2 - .4), late = lift(b - .16), up_ = late * (.5 + .5 * live), g = .55 + .45 * live;
+    const cm = calmK += ((st.calm ? 1 : 0) - calmK) * .08, LF = st.env ? x => clamp(st.env.f(X.clock - st.env.t0 + (x - b) * CT)) : lift;   /* [n17] a slow move drawn from the words of a line; calm = his turn, she stands almost still */
+    const w2 = Math.sin(b * PI / 2 - .4) * (1 - .85 * cm), late = LF(b - .16) * (1 - cm), up_ = late * (.5 + .5 * live), g = .55 + .45 * live;
     X.arm(p, 1, [.46 + .10 * up_, -.86, .10 + .06 * w2], [.16 + .16 * up_, -.42 + .34 * up_, .80], .35); X.arm(p, 0, [.50 + .10 * up_, -.84, .12 - .06 * w2], [.10 + .16 * up_, -.30 + .30 * up_, .84], .35);
     p[65] = .55; p[66] = .62; hip(p, .024 * w2 * g, -.022); X.body(p, -.05 * w2 * g, .035, .07 * w2 * g, -.7);
     blendArms(p, real, .22 * live);                                       // and a little of the real recording on top
     if (whole > .01) blend(p, p, real, whole * .85);                      // the whole body: the recording leads, the lesson's lift goes on top
     /* the lift climbs through her: every part a little after the one below it, like a person */
-    const at = d => lift(b - d), L = at(0), sink = (1 - L) * SIZE * (1 - .35 * whole);
-        hip(p, 0, -(.105 * a.knees + .045 * a.hips) * sink);                 // soft between counts, tall on the count
-    turn(p, 0, XA, -.22 * a.hips * L * SIZE); turn(p, 1, XA, .14 * a.hips * L * SIZE);   // pelvis lifts, belly answers
+    const at = d => LF(b - d), L = at(0), sink = (1 - L) * SIZE * (1 - .35 * whole);
+        const GN = SCR ? { knees: 1.25, hips: 2, ribs: 2, shoulders: 1.5, head: 2.3 } : { knees: 1, hips: 1, ribs: 1, shoulders: 1, head: 1 };   /* [n17] bigger: every move must be clear on a phone at 2 m */
+        hip(p, 0, -(.105 * a.knees * GN.knees + .045 * a.hips * GN.hips) * sink);                 // soft between counts, tall on the count
+    turn(p, 0, XA, -.22 * a.hips * L * SIZE * (SCR ? 1.3 : 1)); turn(p, 1, XA, .14 * a.hips * L * SIZE);   // pelvis lifts, belly answers
     const Lr = at(.04), Ls = at(.06), Lh = at(.09);
-    turn(p, 2, XA, -.18 * a.ribs * Lr * SIZE); turn(p, 3, XA, -.25 * a.ribs * Lr * SIZE);  // chest opens up
+    turn(p, 2, XA, (-.18 * Lr + (SCR ? .10 * (1 - Lr) : 0)) * a.ribs * SIZE); turn(p, 3, XA, (-.25 * Lr + (SCR ? .16 * (1 - Lr) : 0)) * a.ribs * SIZE);  // chest opens up
     const wide = .03 * Math.max(a.knees, a.hips); p[59] += wide; p[62] -= wide;          // feet a little apart
-    shrug[0] = shrug[1] = (.72 * a.shoulders + .14 * a.ribs) * Ls * SIZE * (1 - .4 * whole);
-    api.head = .21 * a.head * Lh * SIZE * (1 - .3 * whole);                                 // small, soft chin lift
+    shrug[0] = shrug[1] = (.72 * a.shoulders * GN.shoulders + .14 * a.ribs * GN.ribs) * Ls * SIZE * (1 - .4 * whole);
+    api.head = .21 * a.head * GN.head * Lh * SIZE * (1 - .3 * whole);                                 // small, soft chin lift
+    if (SCR && cm > .01) { X.body(p, 0, .05 * cm, innerWidth > innerHeight ? .30 * cm : 0, 0);   /* his turn: she turns to his half; at "your turn" her open hand goes to him for a moment */
+      const g_ = X.clock - st.point, k = g_ > 0 && g_ < 1.7 ? Math.min(1, g_ / .3) * Math.min(1, (1.7 - g_) / .5) : 0; st.amt.hand = k;   /* the move add-on lets arms alone that belong to the lesson */ if (k > 0) { const q = p.slice(), e = k * k * (3 - 2 * k); X.arm(q, 0, [.42, -.55, .72], [.05, -.10, 1], .5); blend(p, p, q, e); } }
     return p;
   }
+  let calmK = 0;
   function demo(parts) { for (const p of PARTS) st.amtT[p] = parts && (parts === 'all' || parts.includes(p)) ? 1 : 0; }
 
   /* ---------- the player: heights -> nine curves, kept with their beat position ---------- */
@@ -138,8 +151,8 @@ export function makeUpPulse(X) {
     /* sitting close (a laptop): the hips are out of the picture. After 2 s of a sure head and shoulders she plays with the top half only:
        the hips become a slow, flat line (the chair), so knees and hips can never count, and chest, shoulders and head are judged as always. */
     const hipIn = ok(23) && ok(24) && k[23].y < 1.02 && k[24].y < 1.02, top = ok(0) && ok(11) && ok(12) && k[11].y < .97 && k[12].y < .97;
-    if (hipIn) { hipT = X.clock; if (st.desk && X.clock - deskT > 1.5) { st.desk = false; shRef = null; } } else deskT = X.clock;
-    if (!hipIn && top && W.desk !== false && X.clock - hipT > 2 && !st.desk) { st.desk = true; shRef = null; note('desk');
+    if (hipIn) { hipT = X.clock; if (st.desk && X.clock - deskT > 1.5 && !(SCR && scr.sits())) { st.desk = false; shRef = null; } } else deskT = X.clock;
+    if (!hipIn && top && W.desk !== false && (!SCR || scr.deskOk()) && X.clock - hipT > 2 && !st.desk) { st.desk = true; shRef = null; note('desk');
       /* [n9 robots, 28 Dec] desk play can begin in the MIDDLE of a legs step (the player sat down, or was found late). Proven by the robot at a laptop: she said "I can see your top half..."
          and then kept teaching the knees for 38 more seconds. The running round ends now, like NEXT, without a word cut and without praise; practice() leaves the step. */
       if (st.task && st.task.mode !== 'jam' && st.task.parts !== 'all' && st.task.parts.every(p => p === 'knees' || p === 'hips')) st.skip = true; }
@@ -268,11 +281,12 @@ export function makeUpPulse(X) {
     (window.COUNTS = window.COUNTS || []).push((v.good ? did ? 'E' : 'G' : v.down ? 'D' : v.near ? ',' : '.') + (v.whole ? 'w' : ''));
     if (st.jam) jamCount(v);
     st.seen.push([v.good, v.amp, v.ph]);
-    if (v.good) { if (!did) credit(v, part); }
+    if (v.good) { const pm = marks[marks.length - 2]; if (SCR && !st.jam && pm && pm.b === k - 1 && pm.near && !pm.good && !pm.cr && k - 1 >= st.from && st.n < st.need - 1) { pm.cr = true; credit({ ...v, grade: 'ok' }, part); }   /* [n17] the count before was a small rise, and this one proves it was the start of the pulse: he sees both dots (four lifts, four dots) */
+      if (!did) credit(v, part); }
     else {
       if (st.row) X.fire('streak', { n: 0 }); st.row = 0; if (v.near) { st.near = X.clock; if (!v.down) { st.nearP = { t: X.clock, part }; X.fire('near', { part }); } }
       if (v.down) { st.downRun++; st.downs++; X.fire('miss', { part, why: 'down' }); } else st.downRun = Math.max(0, st.downRun - 1);
-      if (++st.empty % 3 === 0 && st.n > 0 && st.n < st.need) st.n--;   // only a living pulse fills the row: after three counts with no lift one light goes out again (nothing is said)
+      if (++st.empty % 3 === 0 && !SCR && st.n > 0 && st.n < st.need) st.n--;   // only a living pulse fills the row: after three counts with no lift one light goes out again (nothing is said)
       if (st.empty === 3 && !st.jam) X.fire('still', { part });           // the player stopped (three counts with no lift): add-ons may show her attention
     }
   }
@@ -296,7 +310,17 @@ export function makeUpPulse(X) {
   }
 
   /* ---------- steps: every one waits for the player ---------- */
-  const turnOf = {}, next = (k, L) => { turnOf[k] = (turnOf[k] ?? Math.floor(Math.random() * L.length) - 1) + 1; return L[turnOf[k] % L.length]; };
+  /* [n14] never the same line twice in a row, none more than three times in a game: when nothing is left to say she stays silent and the light leads */
+  const told = {}; let lastLn = ''; X.on('say', d => { if (d && d.n && d.by !== 'chat') { lastLn = d.n; told[d.n] = (told[d.n] || 0) + 1; } });
+  const turnOf = {}, next = (k, L) => { let i = (turnOf[k] ?? Math.floor(Math.random() * L.length) - 1) + 1; for (let q = 0; q < L.length; q++, i++) { const n = L[i % L.length]; if (n !== lastLn && (told[n] || 0) < 3) { turnOf[k] = i; return n; } } return ''; };
+  /* [n14] the player does nothing: the friends wave, two words on the screen. An invitation, never a praise */
+  let invN = 0; const invite = () => { invN++; note('invite'); if (X.cheer) X.cheer(invN % 2 ? 'wave' : 'small'); big(invN % 2 ? 'JOIN IN!' : 'BOUNCE WITH US!', GOLD, 1.6); };
+  /* [n14] she leads a small part that the camera does not see: no task = nothing is judged, nothing can be praised */
+  function* lead(o) {
+    st.task = null; st.help = false; st.lead = true; note('lead ' + o.parts.join('+')); demo(o.parts); P('show'); const d = say(next(o.id + ' lead', (o.again || []).filter(n => n !== 'u_rush' && n !== 'u_click'))); big('DANCE ALONG!', GOLD, 1.6); if (X.cheer) X.cheer('wave');
+    const k1 = Math.ceil(beatNow() + d * .4 / CT) + TINY.counts; let half = false; while (beatNow() < k1 && !st.skip) { if (!half && beatNow() > k1 - TINY.counts / 2) { half = true; if (!told.u_with) say('u_with', 0); if (X.cheer) X.cheer('small'); } yield .04; }
+    st.lead = false;
+  }
   const along = () => C2 && (pl.src === 'finger' || st.blind);          // she cannot see the player: the lesson goes on as a dance-along, nothing is judged, nothing is praised
   const here = () => pl.src === 'finger' || st.blind || pl.seen && !!seenY;
   function* gone() {                                                    // out of the picture: she waits and asks now and then
@@ -313,7 +337,7 @@ export function makeUpPulse(X) {
      or by itself: nobody is left stuck. After HELP[0] seconds she helps (does it with the player, a little more forgiving on size, never on timing);
      after HELP[1] she moves on with a kind word. A round she moved on from gives no light and no praise. */
   function* round(o, mode, i) {
-    const T0 = X.clock, [tHelp, tMove] = st.movedRow >= 2 ? HELP2 : HELP; let tLine = X.clock, shows = 0, showEnd = 0, fixes = 0, helped = false;
+    const T0 = X.clock, [tHelp, tMove] = st.movedRow >= 2 ? HELP2 : HELP; let tLine = X.clock, shows = 0, showEnd = 0, fixes = 0, helped = false, tInv = -9, got = false, led = false; const tiny = TINY && o.parts !== 'all' && o.parts.some(p => TINY.parts.includes(p));
     st.task = { parts: o.parts, mode }; st.taskT = X.clock; st.n = 0; st.need = o.tries; st.downRun = 0; st.tGood = X.clock; st.flags = {}; st.help = false; st.empty = 0; st.from = 1e9;
     st.seen = []; st.skip = st.again = false; st.click = true; ui.hidden = false; P(mode === 'with' ? 'show' : 'watch', i);
     demo(mode === 'with' ? o.parts : null);
@@ -327,10 +351,12 @@ export function makeUpPulse(X) {
       if (!here()) { const t = X.clock; yield* gone(); tLine = st.tGood = X.clock; tJ += X.clock - t; if (st.blind) break; }
       const quiet = X.clock - Math.max(tLine, st.tGood), t = X.clock - tJ;
       if (t > tMove) break;
+      if (st.n) got = true; if (tiny && (got ? X.clock - st.tGood > TINY.stall || t > TINY.max : t > TINY.see + (st.near > tJ ? TINY.almost : 0))) { led = true; break; }
+      if (IDLE && !st.n && X.clock - Math.max(tLine, tInv, st.tGood) > IDLE && (shows || helped) && !X.talking) { tInv = X.clock; invite(); if (mode === 'alone' && !helped) { demo(o.parts); showEnd = beatNow() + 4; P('show', i); } }
       if (!helped && t > tHelp) {                                       // she helps: does it with the player, on the click
         helped = st.help = true; st.again = false; tLine = X.clock; showEnd = 0; note('help'); say(next(o.id, o.again)); demo(o.parts); P('show', i);
       }
-      if (!helped && (st.again || quiet > WAIT[0] && !shows)) {         // one reminder: she shows it again, with other words
+      if (!helped && (st.again || quiet > Math.min(WAIT[0], IDLE || 99) && !shows)) {         // one reminder: she shows it again, with other words
         st.again = false; shows++; tLine = X.clock; say(next(o.id, o.again));
         if (mode === 'alone') { demo(o.parts); showEnd = beatNow() + 4; P('show', i); }
       }
@@ -341,12 +367,13 @@ export function makeUpPulse(X) {
       }
       yield .03;
     }
-    const ok = st.n >= st.need, how = ok ? helped ? 'helped' : 'done' : st.skip ? 'next' : st.blind ? 'along' : 'moved'; st.cin = 0;
+    if (led) { if (mode === 'with' || !o.first) yield* lead(o); st.n = 0; }   /* the first round was counted: he did it, she does not ask on */
+    const ok = st.n >= st.need, how = ok ? helped ? 'helped' : 'done' : st.skip ? 'next' : st.blind || led ? 'along' : 'moved'; st.cin = 0;
     st.movedRow = how === 'moved' ? st.movedRow + 1 : ok ? 0 : st.movedRow;
     log(o.id, mode, how, +(X.clock - T0).toFixed(1), st.n, Object.keys(st.flags).join('+'));
     const flags = st.flags, facts = read(fixes); st.task = null; st.help = false; ui.hidden = true; st.skip = false; demo(null);
-    if (how === 'moved' && !said.moved) { said.moved = true; note('moved'); yield say('u_rush') + .1; }   // kind, once; later she simply goes on
-    return { ok, how, flags, facts };
+    if (how === 'moved' && !said.moved) { said.moved = true; note('moved'); yield say(next('moved', ['u_rush'])) + .1; }   // kind, once; later she simply goes on
+    return { ok, how, flags, facts, led };
   }
   /* what really happened in this round, from the measured counts (never invented) */
   function read(fixes) {
@@ -381,7 +408,7 @@ export function makeUpPulse(X) {
     const legs = o.parts !== 'all' && o.parts.every(p => p === 'knees' || p === 'hips');
     for (let i = 0; i < o.rounds.length; i++) {
       if (st.desk && legs) { all = false; log(o.id, 'cut', 'desk', 0, 0, ''); break; }   // [n9] top half only from now on: no (further) round of a legs part
-      const r = yield* round(o, o.rounds[i], i); R.push(r); all = all && r.ok; Object.assign(flags, r.flags);
+      const r = yield* round({ ...o, first: i > 0 && all }, o.rounds[i], i); if (TINY && r.led && i && all) break; /* [n14] a small part that was counted in the first round is done, also when the second round was not seen */ R.push(r); all = all && r.ok; Object.assign(flags, r.flags);
       if (st.desk && legs) { all = false; log(o.id, 'cut', 'desk', 0, 0, ''); break; }
       if (r.how === 'moved' || r.how === 'along') break;                // she moved on: no second round of the same part
       if (r.ok && i < o.rounds.length - 1) yield .3;
@@ -400,14 +427,14 @@ export function makeUpPulse(X) {
     let t = X.clock, n = 0; const T0 = X.clock; say(o.say);
     while (st.picks.length < 2 && !st.skip) {
       if (X.clock - T0 > HELP[0]) { for (const p of W.botPick || ['ribs', 'shoulders']) if (st.picks.length < 2 && !st.picks.includes(p)) st.picks.push(p); note('picked'); break; }   // nobody chose: she chooses, kindly
-      if (X.clock - t > WAIT[Math.min(3, n)]) { t = X.clock; n++; say(next(o.id, o.again)); }
+      if (X.clock - t > (IDLE || WAIT[Math.min(3, n)])) { t = X.clock; n++; if (n > 1) invite(); else say(next(o.id, o.again)); }
       paint(); yield .05;
     }
     paint(); yield st.skip ? 0 : .6; pick.hidden = true; ui.hidden = true; $('you').classList.remove('uhide');
     if (st.picks.length < 2) { st.skip = false; log(o.id, 'pick', 'next', 0, 0, ''); return; }
     const parts = PARTS.filter(p => st.picks.includes(p)); window.PICK = parts;
     yield say(o.go) + .2;
-    yield* practice({ ...o, praise: 'two', id: o.id + ' ' + parts.join('+'), parts, say: o.together });
+    yield* practice({ ...o, praise: 'two', id: o.id + ' ' + parts.join('+'), parts, say: o.together, again: parts.map(p => (W.steps.find(x => x.do === 'part' && x.parts.length === 1 && x.parts[0] === p) || o).again[0]).concat('u_click') /* [n14] the words of the parts he chose; before she said "Tap any two" again in the middle of the round */ });
   }
   function* all(o) {
     yield say(o.say) + .2; X.play(); restartBeat(); X.smile = .9;
@@ -425,11 +452,12 @@ export function makeUpPulse(X) {
     ui.hidden = false; st.skip = false; st.click = false; st.cnt = 0; X.shot = shotOf('jam'); [X.nX, X.nZ] = [0, 0]; X.smile = 1;
     X.useSong(CFG.song2); go(X.mover('wave'), .3); yield say(o.say) * .8; X.play(); restartBeat(); P('dance'); const b0 = Math.ceil(beatNow() + .6); go(() => jamMove(beatNow() - b0), .5);
     st.task = { parts: 'all', mode: 'jam' }; st.taskT = X.clock; st.n = 0; st.need = 0; st.from = -1e9; st.help = false; st.seen = []; st.downRun = 0; st.jam = { counts: 0, hits: 0, run: 0, best: 0, big: 0 };
-    let i = 0, seen = 0; const T0 = X.clock;
+    let i = 0, seen = 0, quietT = X.clock; const T0 = X.clock;
     while (beatNow() - b0 < o.counts && !st.skip) {
       const b = beatNow() - b0, j = st.jam;
       if (i < o.shout.length && b > o.shout[i][0]) { const k = o.shout[i++][1]; if (k !== 'u_jam1' && k !== 'u_jam2' || j.hits > 2) say(k); }
       if (j.run >= 4 && j.run % 4 === 0 && j.run !== seen) { seen = j.run; big(j.run + ' IN A ROW', GREEN, .8); X.gold = Math.max(X.gold, .4); burst(14, 0, 1.0, .3, 1.2); }
+      if (j.run) quietT = X.clock; if (IDLE && X.clock - Math.max(quietT, SV.quiet) > IDLE - 1.5) { quietT = X.clock; invite(); }   /* [n14] he stands still in the dance */
       if (!j.run) seen = 0; yield .03;
     }
     const j = st.jam; st.jam = null; st.task = null; ui.hidden = true; const skip = st.skip; st.skip = false; X.halt(); X.useSong(null); restartBeat();
@@ -443,7 +471,7 @@ export function makeUpPulse(X) {
     st.calib = false; demo(null); calibrate();
   }
   function* finish() {
-    P('ask'); st.click = false; st.cnt = 0; demo(null); ui.hidden = true; X.shot = 'alive';
+    P('ask'); st.click = false; st.cnt = 0; demo(null); ui.hidden = true; X.shot = X.HALF && X.HALF.on ? shotOf('jam') : 'alive';   /* [n14] half screen: the goodbye keeps the dance's framing. The closer one put her face up under her words */
     const earned = PARTS.some(p => st.done[p]) || !!(window.JAM && window.JAM.best >= 4);   // a finished step, or a real row in the dance (a stray count is not a win)
     if (earned) {                                                       // earned: gold light and the number of clean lifts
       X.fire('win', {}); X.gold = 1; burst(80, 0, 1.0, .2, 1.7); snd('win', .9); snd('fin', .8); big(st.total + ' LIFTS!', GOLD, 2);
@@ -455,6 +483,7 @@ export function makeUpPulse(X) {
   X.on('resume', () => { if (st.task && st.task.mode !== 'jam') st.again = true; });   /* [fix lane] back from a hidden tab: she shows the step again, and the count starts clean */
   const DO = { part: practice, choose, all, jam, locked: function* () { } };
   function* step() {
+    if (SCR) { yield* scr.run(); return; }
     yield* intro();
     for (let i = 0; i < W.steps.length; i++) {
       const o = W.steps[i];
@@ -487,7 +516,7 @@ export function makeUpPulse(X) {
   const el = (tag, id, hidden = true) => { const e = document.createElement(tag); e.id = id; e.hidden = hidden; document.body.append(e); return e; };
   const ui = el('div', 'uui');
   [['AGAIN', '', 'M12 5V1L6 6l6 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z', 'again'], ['NEXT', 'n', 'M4 4l10 8L4 20zM16 4h4v16h-4z', 'skip']].forEach(([t, c, d, k]) => {
-    const b = document.createElement('button'); b.className = c; b.onclick = () => { st[k] = true; X.shh(); };   /* [fix lane] a button ends the line that is sounding (short fade): fast presses never stack lines */
+    const b = document.createElement('button'); b.className = c; b.onclick = () => { X.fire('tap', { k }); st[k] = true; X.shh(); };   /* [fix lane] a button ends the line that is sounding (short fade): fast presses never stack lines */
     b.innerHTML = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${d}"/></svg>${t}`; ui.append(b);
   });
   const ct = el('div', 'uct', false); ct.setAttribute('aria-hidden', 'true');
@@ -495,7 +524,7 @@ export function makeUpPulse(X) {
   const dk = el('div', 'udesk'); dk.textContent = 'DESK PLAY · I see your top half. Stand 2 m back for the full game.';
   const pick = el('div', 'upick'), pb = {};
   PARTS.slice().reverse().forEach(p => {                                 // head on top, knees at the bottom, like the body
-    const b = pb[p] = document.createElement('button'); b.textContent = p.toUpperCase(); pick.append(b);
+    const b = pb[p] = document.createElement('button'); b.textContent = SCR && p === 'ribs' ? 'CHEST' : p.toUpperCase(); pick.append(b);
     b.onclick = () => { const i = st.picks.indexOf(p); if (i >= 0) st.picks.splice(i, 1); else if (st.picks.length < 2) st.picks.push(p); };
   });
   function paint() { pb.knees.style.display = pb.hips.style.display = st.desk ? 'none' : '';                                                    // chosen = gold; the neighbours of one chosen part are hinted
@@ -508,6 +537,8 @@ export function makeUpPulse(X) {
     if (st.cnt === ctK) return; ctK = st.cnt; ct.style.opacity = st.cnt ? 1 : 0;
     [...ct.children].forEach((x, i) => x.className = i + 1 === st.cnt ? 'on' : '');
   }
+
+  const scr = SCR ? makeUpScript({ X, W, st, CT, PARTS, TINY, beatNow, restartBeat, demo, say, go, novaPose, jamMove, here, gone, along, log, note, calibrate, shotOf, pick, ui, paint, risen, seeing }) : null;
 
   /* ---------- lights on her body: where the pulse is now ---------- */
   const tex = (() => {
@@ -632,13 +663,15 @@ export function makeUpPulse(X) {
 
   /* ---------- cues 2: the state for the cue kit, the count-in dots, the honest signs, the You box ---------- */
   const CS = { t: 0, b: 0, parts: [], rings: [], done: st.done, cue: false, hit: null, near: null, dim: 0, hide: false }, YS = { rise: {} };
+  const sweep = b => { const f = b - Math.floor(b); return PARTS[f < .5 ? 0 : Math.min(4, Math.floor((f - .5) / .1))]; };                                    // [n17] whole body: one light, it climbs from the knees and reaches the head on the click
   function cueState() {
     const t = st.task, jam = !!st.jam, talk = part.n === 'alive' || part.n === 'dance' || part.n === 'ask' || part.n === 'done' || part.n === 'pick';
     CS.t = X.clock; CS.b = beatNow(); CS.done = st.done; CS.hide = talk;
     CS.parts = jam || talk ? [] : t ? (t.parts === 'all' ? PARTS : t.parts) : PARTS.filter(p => st.amtT[p] > 0);   // asked now; in her intro: what she shows
     if (st.desk) CS.parts = CS.parts.filter(p => p !== 'knees' && p !== 'hips');
-    CS.rings = t && t.parts === 'all' ? ['hips'] : CS.parts; CS.cue = !!t && !jam;                               // whole body: one ring (five at once are too many)
-    CS.dim = t && t.mode === 'alone' && st.amt[CS.parts[0] || 'knees'] < .5 ? 1 : 0; CS.hit = st.hit; CS.near = st.nearP;
+    if (SCR) { CS.done = {}; if (t && t.mode === 'alone' && !PARTS.some(p => st.amtT[p] > 0)) CS.parts = [];   /* his turn: the light is on him only */ if (!t && st.lead && st.leadParts) CS.parts = st.leadParts === 'all' ? PARTS : st.leadParts; }
+    CS.rings = t && t.parts === 'all' ? ['hips'] : CS.parts; if (SCR && CS.parts.length > 3) { CS.parts = [sweep(CS.b)]; CS.rings = ['head']; } CS.cue = !!t && !jam || !!st.lead;                               // whole body: one ring (five at once are too many)
+    CS.dim = t && t.mode === 'alone' && st.amt[CS.parts[0] || 'knees'] < .5 ? 1 : 0; const mine = SCR && t && !jam && !CS.parts.length; CS.hit = mine ? null : st.hit; CS.near = mine ? null : st.nearP;
     return CS;
   }
   /* count-in without words: three dots fill on the clicks, the third is the first click that counts */
@@ -664,7 +697,7 @@ export function makeUpPulse(X) {
     return '';
   }
   function sign() {
-    const w = part.n === 'wait' || part.n === 'alive' || part.n === 'done' || part.n === 'pick' || part.n === 'ask' || !X.started ? '' : whyNow();
+    let w = part.n === 'wait' || part.n === 'alive' || part.n === 'done' || part.n === 'pick' || part.n === 'ask' || !X.started ? '' : whyNow(); if (w && scr && scr.own(w)) w = '';   /* [n18] the start add-on has its own card for these */
     if (w !== whyC) { whyC = w; whyT = X.clock; }
     const hold = w === 'desk' || w === 'finger' || w === 'blind' ? .2 : 1.2;                                      // a blink of the tracker is not a sign
     const now = X.clock - whyT >= (w ? hold : .4) ? w : shown;
@@ -681,6 +714,12 @@ export function makeUpPulse(X) {
     for (let j = n - 2; j >= 0 && buf[j].b > last.b - 1; j--) if (buf[j].v[i] < lo) lo = buf[j].v[i];
     return isNaN(lo) ? 0 : clamp((last.v[i] - lo) / (thr[i] * 4));
   }
+  /* [n18 start] what she can see of him for a move of the legs: 'ok' = down to the knees, 'desk' = the top half only, and that is agreed, 'along' = nothing is judged; anything else = why not */
+  function seeing() { if (pl.src === 'bot') return 'ok'; const w = whyNow(); if (w === 'finger' || w === 'blind') return 'along'; if (w === 'dark' || w === 'nobody' || w === 'close') return w; if (st.desk) return 'desk'; return seenY && okS[25] && okS[26] && pl.pts && pl.pts[25].y < 1 && pl.pts[26].y < 1 ? 'ok' : 'knees'; }
+  /* [n18 start] ONE rise, seen by itself (the counts need a pulse of two or three; here he does one, together with her): the hips over the feet go from low to high by a clear bit inside 1.6 s, and the shoulders
+     go with them (a slip of the tracker moves one point, a person moves all). Size: .09 shoulder widths, or twice his own shake. Three pictures are put together, so one odd picture is nothing. */
+  function risen(since) { const leg = !buf.some(b => b.t >= since && isNaN(b.v[0])), i = leg ? 0 : 5, S = buf.filter(b => b.t >= since), need = Math.max(.09, 2 * thr[0]); if (S.length < 6) return 0; const m = (a, j) => (S[a - 1].v[j] + S[a].v[j] + S[a + 1].v[j]) / 3;
+    for (let a = 1; a < S.length - 1; a++) for (let b = a + 1; b < S.length - 1 && S[b].t - S[a].t <= 1.6; b++) if (S[b].t - S[a].t > .12 && m(b, i) - m(a, i) >= need && m(b, 6) - m(a, 6) >= need * .5) return S[b].t; return 0; }
   function drawYou2(g, vid) {
     const w = 240, h = 320, e = $('you'), t = st.task, jam = !!st.jam; g.fillStyle = '#231546'; g.fillRect(0, 0, w, h); let K = null;
     if (pl.src === 'cam' && vid && vid.videoWidth) {
@@ -702,7 +741,7 @@ export function makeUpPulse(X) {
     }
     if (K && K.shL && K.shR) {
       const act = jam ? [K.hipL && K.hipR ? 'hips' : 'ribs'] : t ? t.parts === 'all' ? PARTS : t.parts : [];
-      YS.t = X.clock; YS.b = beatNow(); YS.parts = act; YS.rings = t && t.parts === 'all' ? ['hips'] : act; YS.cue = !!t && !jam; YS.done = jam ? {} : st.done; YS.hit = st.hit; YS.near = st.nearP;
+      YS.t = X.clock; YS.b = beatNow(); YS.parts = act; YS.rings = t && t.parts === 'all' ? ['hips'] : act; YS.cue = !!t && !jam; YS.done = jam || SCR ? {} : st.done; if (SCR && t && !jam && t.parts === 'all') { YS.parts = [sweep(YS.b)]; YS.rings = ['head']; } YS.hit = st.hit; YS.near = st.nearP;
       for (const p of PARTS) YS.rise[p] = act.includes(p) && !jam ? rise(p) : 0;
       drawYouCues(g, K, YS, { min: 9, maxY: YS.maxY });
     } else if (window.CUE) window.CUE.you = {};
@@ -710,15 +749,15 @@ export function makeUpPulse(X) {
     /* the top band: one light per lift, the word for a counted lift, the asked part by name */
     { const gr = g.createLinearGradient(0, 0, 0, 74); gr.addColorStop(0, '#1b1238e6'); gr.addColorStop(.7, '#1b123855'); gr.addColorStop(1, '#1b123800'); g.fillStyle = gr; band_(g, w, 74); }
     const age = X.clock - st.flash;
-    if (jam) { const j = st.jam; g.fillStyle = '#1b1238d0'; g.beginPath(); g.roundRect(w - 84, 8, 76, 40, 12); g.fill(); g.fillStyle = GOLD; g.font = '800 27px system-ui,sans-serif'; g.textAlign = 'center'; g.fillText(j.hits, w - 46, 38); }
-    if (t && !jam) for (let i = 0; i < st.need; i++) {
+    if (jam && !SCR) { const j = st.jam; g.fillStyle = '#1b1238d0'; g.beginPath(); g.roundRect(w - 84, 8, 76, 40, 12); g.fill(); g.fillStyle = GOLD; g.font = '800 27px system-ui,sans-serif'; g.textAlign = 'center'; g.fillText(j.hits, w - 46, 38); }
+    if (t && !jam && !SCR) for (let i = 0; i < st.need; i++) {
       const on = i < st.n, pop = on && i === st.n - 1 ? 1 + .5 * clamp(1 - age / .25) : 1, bw = 220 / st.need - 6, x = 10 + i * (220 / st.need) + bw / 2;
       g.fillStyle = on ? GREEN : '#ffffff66'; g.beginPath(); g.roundRect(x - bw / 2 * (on ? 1 : .96), 22 - 5.5 * pop, bw * (on ? 1 : .96), 11 * pop, 5.5 * pop); g.fill(); if (on) { g.strokeStyle = INK; g.lineWidth = 1.5; g.stroke(); }
     }
     { const tx = (jam ? 'YOU' : t ? t.parts === 'all' ? 'WHOLE BODY' : t.parts.join(' + ').toUpperCase() : 'YOU') ; /* [fix lane] no "TOP HALF" tag: the spoken sign says it once, and only the parts she can see get a band */
       g.font = '800 13px "Baloo 2",system-ui,sans-serif'; g.textAlign = 'left'; const tw = g.measureText(tx).width;
-      const ly = st.desk ? 33 : g.__m ? h + g.__m.y - g.__m.tag : h - 26, lx = g.__m ? 7 - g.__m.x : 7;   /* half screen: at the edge, above the AGAIN button */ if (!(st.desk && t && age < .75)) { g.fillStyle = '#1b1238d8'; g.beginPath(); g.roundRect(lx, ly, tw + 14, 19, 9.5); g.fill(); g.fillStyle = t && !jam ? GOLD : '#fff'; g.fillText(tx, lx + 7, ly + 14); } }   // at a desk the chest is at the bottom of the box: the name goes up
-    if (t && !jam && age < .75 && WORD[st.grade]) {
+      const ly = st.desk ? 33 : g.__m ? h + g.__m.y - g.__m.tag : h - 26, lx = g.__m ? 7 - g.__m.x : 7;   /* half screen: at the edge, above the AGAIN button */ if (!SCR && !(st.desk && t && age < .75)) { g.fillStyle = '#1b1238d8'; g.beginPath(); g.roundRect(lx, ly, tw + 14, 19, 9.5); g.fill(); g.fillStyle = t && !jam ? GOLD : '#fff'; g.fillText(tx, lx + 7, ly + 14); } }   // at a desk the chest is at the bottom of the box: the name goes up
+    if (SCR) { /* [n17] the dots are the answer (upscript.js): no second word on top of him */ } else if (t && !jam && age < .75 && WORD[st.grade]) {
       const [tx, c] = WORD[st.grade], k = 1 + .28 * clamp(1 - age / .14); g.save(); g.translate(w / 2, 56 - 5 * clamp(age / .3)); g.rotate(st.grade === 'perfect' ? -.07 : 0); g.scale(k, k); g.globalAlpha = clamp((.75 - age) / .2);
       g.font = '800 29px "Baloo 2",system-ui,sans-serif'; g.textAlign = 'center'; g.lineWidth = 6; g.lineJoin = 'round'; g.strokeStyle = INK; g.strokeText(tx, 0, 0); g.fillStyle = c; g.fillText(tx, 0, 0); g.restore();
     } else if (t && !jam && st.nearP && X.clock - st.nearP.t < .6 && X.clock - st.nearP.t >= 0) {                  // almost: small, soft, never a verdict
@@ -749,16 +788,16 @@ body.uc2 #uui{justify-content:flex-start;gap:14px;bottom:max(18px,3vh)}body.uc2 
     shrug, head: 0, hold: 0, st, step, drawYou, cam: camIn, robotY, lift, get clock() { return X.clock; }, get beat() { return beatNow(); },
     next() { st.skip = true; X.shh(); }, more() { st.again = true; X.shh(); },
     reset() {
-      Object.assign(st, { done: {}, task: null, n: 0, total: 0, downs: 0, downRun: 0, flags: {}, skip: false, again: false, cnt: 0, click: false, calib: false, picks: [], away: 0, seen: [], jam: null, row: 0, off: 0, help: false, from: -1e9, grade: '', movedRow: 0, empty: 0, near: -9, cin: 0, blind: false, hit: null, nearP: null, why: '' });
+      Object.assign(st, { lead: false, done: {}, task: null, n: 0, total: 0, downs: 0, downRun: 0, flags: {}, skip: false, again: false, cnt: 0, click: false, calib: false, picks: [], away: 0, seen: [], jam: null, row: 0, off: 0, help: false, from: -1e9, grade: '', movedRow: 0, empty: 0, near: -9, cin: 0, blind: false, hit: null, nearP: null, why: '' });
       X.useSong(null); demo(null); restartBeat(); USUAL.forEach((f, i) => thr[i] = f); seenY = lastF = GF.means = null; if (GE) GE.means = GE.last = null; earlyK = -9; cal = []; phs = []; vS.fill(0); okS.fill(0); swS = 0; ankOn = false;
       ui.hidden = pick.hidden = later.hidden = true; $('you').classList.remove('ubig', 'uhide'); $('you').style.boxShadow = '';
       api.deskShot = undefined; api.backT = 0; api.deskT = 0; fr.on = false; for (const k in KS) delete KS[k];
       window.STEPS = []; window.NOTES = []; delete window.JAM; window.COUNTS = []; delete window.UP;
-      for (const k in turnOf) delete turnOf[k]; for (const k in said) delete said[k]; Object.assign(SV, { until: -9, quiet: -9, last: -9, n: {}, at: {}, cur: '', defer: null, log: [], miss: false });
+      if (scr) scr.reset(); for (const k in turnOf) delete turnOf[k]; for (const k in said) delete said[k]; for (const k in told) delete told[k]; lastLn = ''; invN = 0; Object.assign(SV, { until: -9, quiet: -9, last: -9, n: {}, at: {}, cur: '', defer: null, log: [], miss: false });
     },
     input() { if (pl.src === 'bot') botIn(); },
     before(dt) {
-      dk.hidden = C2 || !st.desk || part.n === 'done'; for (const p of PARTS) st.amt[p] = ez(st.amt[p], st.amtT[p], 7, dt);
+      dk.hidden = C2 || !st.desk || part.n === 'done'; for (const p of PARTS) st.amt[p] = ez(st.amt[p], st.amtT[p], st.fast ? 15 : 7, dt);
       const b = beatNow(), kt = Math.floor(b + .02), kc = Math.floor(b - LATB - 1 - U0);
       if (kt !== lastTick) { lastTick = kt; if (st.click) { st.cnt = ((kt % 8) + 8) % 8 + 1; snd('tick', X.song() ? .3 : .5); } else st.cnt = 0; }
       if (GE) { const ke = Math.floor(b - LATB - 1 - GE.U0); if (ke !== lastKE) { lastKE = ke; onEarly(ke); } }
@@ -769,7 +808,7 @@ body.uc2 #uui{justify-content:flex-start;gap:14px;bottom:max(18px,3vh)}body.uc2 
         if (st.task && !st.jam && st.desk !== api.deskShot && part.n !== 'dance') { api.deskShot = st.desk; X.shot = shotOf(st.desk ? 'desk' : 'teach'); }
       }
     },
-    after() { if (C2) { kit.update(cueState()); cin(); sign(); } else lights(); counts(); }
+    after() { if (C2) { kit.update(cueState()); cin(); sign(); if (scr) scr.tick(); } else lights(); counts(); }
   };
   return api;
 }

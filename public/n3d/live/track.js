@@ -10,5 +10,5 @@ export function makeTracker({ bundle, integrity, wasm, model, delegate }) {
     w.onerror = e => { clearTimeout(to); no(new Error('tracker thread: ' + (e.message || 'could not load'))); };
     w.onmessage = ev => { const m = ev.data; if (m.ready) { clearTimeout(to); me.delegate = m.delegate; return ok(me); } if (m.fail) { clearTimeout(to); w.terminate(); return no(new Error(m.fail)); } if (m.delegate) { me.delegate = m.delegate; return; } if (m.err) { me.err = m.err; return; }
       me.trip = me.trip * .8 + (performance.now() - way) * .2; way = 0; me.ms = me.ms ? me.ms * .8 + m.ms * .2 : m.ms; me.n++; fresh = { landmarks: m.k ? [unflat(m.k)] : [], worldLandmarks: m.w ? [unflat(m.w)] : [], t: m.t }; };
-    w.postMessage({ init: { bundle, integrity, wasm: new URL(wasm, location.href).href, model: new URL(model, location.href).href, delegate } }); });
+    const init = { bundle, integrity, wasm: new URL(wasm, location.href).href, model: new URL(model, location.href).href, delegate }; fetch(init.model).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null).then(b => w.postMessage({ init: { ...init, buf: b } }, b ? [b] : [])); /* the 5.6 MB model comes from keep.js: once a visit */ });
 }

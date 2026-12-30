@@ -3,6 +3,7 @@
    One 3D body, mixed every frame:
    move (recorded or made here, all in one pose format) -> mixed with another move -> lean, arms, look, beat from the player
    -> feet locked to the floor by leg maths -> face, ponytail. No GPU server. See BRIEF-nova-puppet-test-2026-12-25. */
+import { warmGames } from './keep.js';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -190,11 +191,14 @@ function player(dt) {
 let SG = Object.assign({ off: 2, len: 16, bps: 2, id: 'song' }, CFG.song); const SG1 = SG; let AC, buf = {}, song = null, songAt = 0, songOff = SG.off, mouth = null; const LOG = window.LOG = [];
 const tnow = () => FILM ? clock : AC ? AC.currentTime : clock, beat = () => song ? (tnow() - songAt + songOff) * SG.bps : (clock * 2);
 function snd(n, g = 1) { LOG.push([+clock.toFixed(3), n, g]); fire('snd', { n, g }); if (FILM || !AC || !buf[n]) return null; const s = AC.createBufferSource(), v = AC.createGain(); s.buffer = buf[n]; v.gain.value = g; s.connect(v).connect(AC.destination); s.start(); return s; }
-function play() { if (song) return; songAt = tnow(); LOG.push([+clock.toFixed(3), SG.id + '+', songOff]); song = { stop() { } }; if (!FILM && AC && buf[SG.id]) { const s = AC.createBufferSource(), v = AC.createGain(); s.buffer = buf[SG.id]; s.loop = true; s.loopStart = SG.off; s.loopEnd = SG.off + SG.len; v.gain.value = .85 * mvol; s.connect(v).connect(AC.destination); s.start(0, songOff); song = { v, stop() { v.gain.setTargetAtTime(0, AC.currentTime, .03); s.stop(AC.currentTime + .2); } }; } }
+function play() { if (song) return; songAt = tnow(); LOG.push([+clock.toFixed(3), SG.id + '+', songOff]); song = { stop() { } }; if (!FILM && AC && buf[SG.id]) { const s = AC.createBufferSource(), v = AC.createGain(); s.buffer = buf[SG.id]; s.loop = true; s.loopStart = SG.off; s.loopEnd = SG.off + SG.len; v.gain.value = LOUD() * mvol; s.connect(v).connect(underVoice()); s.start(0, songOff); song = { v, stop() { v.gain.setTargetAtTime(0, AC.currentTime, .03); s.stop(AC.currentTime + .2); } }; } }
 function halt() { if (!song) return; songOff = SG.off + ((tnow() - songAt + songOff - SG.off) % SG.len); song.stop(); song = null; LOG.push([+clock.toFixed(3), 'song-']); }
 /* another song with its own tempo (null = the first one again) */
 function useSong(s) { halt(); SG = s ? Object.assign({ off: 0, id: 'song2' }, s) : SG1; songOff = SG.off; }
 let hush = 0, vol = 1, mvol = 1;
+/* [n23, 30 Dec 2026] THE MUSIC GOES DOWN BY ITSELF WHILE SHE TALKS (every line, recorded or live), and comes back softly after her last word. Measured before: the music of the dance was 2 dB LOUDER than her voice. Half-screen pages only; page key "duck": 1 = as before */
+const LOUD = () => .85 * (SG.vol ?? 1); /* page key song.vol: every game's music equally loud */
+const UNDER = CFG.duck ?? (CFG.split ? .34 : 1); let dg = null, under = 1; const underVoice = () => { if (!dg) { dg = AC.createGain(); dg.connect(AC.destination); } return dg; }, duckNow = () => { const k = mouth && song ? UNDER : 1; if (k === under) return; under = k; fire('under', { k }); if (dg) dg.gain.setTargetAtTime(k, AC.currentTime, k < 1 ? .05 : .22); };
 /* [fix lane 27 Dec] ONE MOUTH. Every spoken line (show steps, games, chat answers, signs) goes through say(name, priority, extra).
    The rule: a new line WAITS until the line before has ended; say() gives back wait + length, so `yield say(x)` is always right.
    priority 2 = a call that cannot wait ("Freeze!"): the line before fades out in about .1 s and the new one starts now.
@@ -334,7 +338,7 @@ let fin = null, lay = 1, headX = 0, headY = 0, lagX = 0, bk = 0, tick = 0, start
 function update(dt) {
   if (away) return; /* [fix lane] the tab is hidden or she counts back in: the game clock stands still */
   clock += dt; if (held) gone += dt; else part.t += dt; if (VO.cur && clock >= VO.cur.end) VO.cur = null; if (!VO.cur && VO.q.length) { const e = VO.q.shift(); sayGo(e.n, e.pr, e.x); } /* [fix lane] one mouth: the line that waited starts when the one before has ended */
-  player(dt); if (pl.src === 'cam' && pl.pts !== rbL) { rbL = pl.pts; RB.push([clock, pl.seen ? pl.pts : null]); if (RB.length > 240) RB.shift(); } /* [fix lane] what the camera really saw, for the truth checks */
+  duckNow(); player(dt); if (pl.src === 'cam' && pl.pts !== rbL) { rbL = pl.pts; RB.push([clock, pl.seen ? pl.pts : null]); if (RB.length > 240) RB.shift(); } /* [fix lane] what the camera really saw, for the truth checks */
   if (song) { const bn = Math.floor(beat()); if (bn !== lastBn) { lastBn = bn; fire('beat', { n: bn, bps: SG.bps }); } } if (script && !held) { sT -= dt; let g = 0; while (script && sT <= 0 && g++ < 9) { const r = script.next(); if (r.done) script = null; else sT += r.value; } }
   if (wv) wv.before(dt); for (const m of MODS) if (m.before) m.before(dt); if (recOn) rec.push({ arms: sm.arms.map(q => q.map(v => [v[0], v[1]])), duck: sm.duck, lean: sm.lean }); watch(dt); if (pb) pbLast = pbs(); else if (flw < .02 || flwT > 0) pbLast = null; const F = pbLast || sm;
   flw = ease(flw, flwT, pb ? 7 : 3.4, dt); ice = ease(ice, iceT, iceT ? 14 : 6, dt); gold = Math.max(0, gold - dt * .7); wob = Math.max(0, wob - dt * .55);
@@ -392,8 +396,8 @@ float an=atan(vS.y,vS.x)/6.2832*vS.w; float st=ln(an*13.+vS.z*50.)*.40+ln(an*37.
   /* [n8 freeze, 28 Dec] three small doors for a game add-on (mods/freeze.js); nothing calls them on other pages. statue(true) = she stands still in the pose she has right now
      (exactly what the engine's own freeze step does), statue(false) = she moves again; ice = the cold room (0..1); songGain(k, seconds) = the music k times as loud (the dip before "Freeze!"). */
   statue(on) { if (on) { const fr = fin.slice(); froze = fr; cur.f = () => fr; cur.k = 1; lay = 0; wob = 1; } else froze = null; }, get frozen() { return !!froze; }, set ice(v) { iceT = v; },
-  songGain(k, sec = .05) { if (song && song.v && AC) song.v.gain.setTargetAtTime(.85 * k * mvol, AC.currentTime, Math.max(.001, sec / 3)); } };
-  Object.assign(API, { hold: holdOn, release: letGo, lineNow: () => VO.cur && clock < VO.cur.end - .04 ? { n: VO.cur.n, pr: VO.cur.pr, left: VO.cur.end - clock, pos: (VO.cur.x && VO.cur.x.off || 0) + clock - VO.cur.t0, l: VO.cur.l, x: VO.cur.x } : null, bufOf: n => buf[n], duck: k => { if (VO.cur && VO.cur.g && AC) VO.cur.g.gain.setTargetAtTime(1.15 * k * vol, AC.currentTime, .05); } }); Object.defineProperties(API, { held: { get: () => held }, voiceVol: { get: () => vol, set: v => { vol = v; } }, musicVol: { get: () => mvol, set: v => { mvol = v; if (song && song.v && AC) song.v.gain.setTargetAtTime(.85 * v, AC.currentTime, .1); } } });   /* "your voice is loud", "music is too loud": she really does it */
+  songGain(k, sec = .05) { if (song && song.v && AC) song.v.gain.setTargetAtTime(LOUD() * k * mvol, AC.currentTime, Math.max(.001, sec / 3)); } };
+  Object.assign(API, { hold: holdOn, release: letGo, lineNow: () => VO.cur && clock < VO.cur.end - .04 ? { n: VO.cur.n, pr: VO.cur.pr, left: VO.cur.end - clock, pos: (VO.cur.x && VO.cur.x.off || 0) + clock - VO.cur.t0, l: VO.cur.l, x: VO.cur.x } : null, bufOf: n => buf[n], duck: k => { if (VO.cur && VO.cur.g && AC) VO.cur.g.gain.setTargetAtTime(1.15 * k * vol, AC.currentTime, .05); } }); Object.defineProperties(API, { held: { get: () => held }, voiceVol: { get: () => vol, set: v => { vol = v; } }, musicVol: { get: () => mvol, set: v => { mvol = v; if (song && song.v && AC) song.v.gain.setTargetAtTime(LOUD() * v, AC.currentTime, .1); } } });   /* "your voice is loud", "music is too loud": she really does it */
   /* what a game sees: the same interface with the game's own clock (it stands still during a hold) */
   const GAPI = new Proxy(API, { get: (o, k) => k === 'clock' ? clock - gone : k === 'beat' ? gbeat : o[k], set: (o, k, v) => { o[k] = v; return true; } }), gbeat = () => song ? beat() : gclock() * 2, ONGAME = ['freeze', 'energy', 'start'];
   if (GAME) wv = GAME(GAPI);
@@ -426,6 +430,7 @@ const OFF = { full: false, rt: null, begin() { const w = $('c').width, h = $('c'
 /* the first picture builds every material and sends every texture and body to the card: a few at a time, before the talk begins, never in one piece of 1 to 3 s */
 async function warm() { cardBusy(true); const T_ = new Set(), M_ = []; scene.traverse(o => { if (!o.isMesh && !o.isPoints && !o.isSprite && !o.isLine) return; M_.push([o, o.visible]); for (const m of [].concat(o.material || [])) for (const k in m) { const v = m[k]; if (v && v.isTexture) T_.add(v); } }); for (const t of T_) { try { if (t.image) renderer.initTexture(t); } catch (e) { } await breathe(); }
   for (const [o] of M_) o.visible = false; const rt = PF.soft; for (let i = 0; i < M_.length; i++) { const [o, v] = M_[i]; if (!v) continue; o.visible = true; if (rt) OFF.begin(); renderer.render(scene, cam); if (rt) renderer.setRenderTarget(null); o.visible = false; await breathe(); if (i % 4 === 3) { await sleepGL(1500); await new Promise(r => setTimeout(r, 30)); cardBusy(true); } } await sleepGL(); for (const [o, v] of M_) o.visible = v; }
+if (CFG.door && CFG.door.home) on('voice', d => { if (d && d.on) setTimeout(() => warmGames((CFG.door.games || []).map(g => g.page).sort((a, b) => /freeze|energy/.test(a) - /freeze|energy/.test(b))), 5000); });
 let staging = false; on('stage.go', () => { staging = true; setTimeout(() => { staging = false; }, 30000); });
 let stopped = false; const breathe = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); });
 /* every sound is fetched and unpacked while the start screen stands, not in the first seconds of the talk */
@@ -435,7 +440,7 @@ const sounds = () => [['song', SG.file ? new URL(SG.file, import.meta.url).href 
 async function sound() {
   try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); await Promise.race([AC.resume(), new Promise(r => setTimeout(r, 600))]); } catch (e) { }
   if (AC && !buf.win) { const syn = { ice: tone([[1760, 0], [2637, .05], [3520, .1]], .9, 7), win: tone([[659, 0], [784, .09], [988, .18], [1318, .27]], 1.3, 5), tick: tone([[830, 0], [1660, 0]], .16, 38) }; for (const k in syn) { const b = AC.createBuffer(1, syn[k].length, 22050); b.copyToChannel(syn[k], 0); buf[k] = b; }
-    const get = (n, u) => fetch(u).then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(b => buf[n] = b).catch(() => { }); await Promise.all(sounds().filter(l => !buf[l[0]]).map(l => get(...l))); }
+    const get = (n, u) => fetch(u).then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(b => buf[n] = b).catch(() => { }); const all = sounds().filter(l => !buf[l[0]]), rest = Promise.all(all.map(l => get(...l))); rest.then(() => { rest.end = 1; }); await Promise.all(all.filter(l => /^(song|song2|fin)$/.test(l[0])).map(async l => { while (!buf[l[0]] && !rest.end) await new Promise(r => setTimeout(r, 30)); })); await Promise.race([rest, new Promise(r => setTimeout(r, 5000))]); /* [n20] a slow line: the game does not wait for every one of 100 lines, the late ones come while it runs */ }
 }
 async function begin(useCam) {
   $('cam').disabled = true; await sound();

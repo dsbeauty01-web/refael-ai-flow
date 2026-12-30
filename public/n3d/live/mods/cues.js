@@ -20,7 +20,7 @@ import { makeNovaCues, drawYouCues, youFrame, band_, PARTS6, GOLD, GREEN, INK, S
 export async function make(API) {
   const { CFG, pl, part, $, clamp } = API;
   const C = Object.assign({ game: CFG.energy ? 'energy' : 'freeze', voice: './voice-up/', signVoice: true, darkBelow: 42, farBelow: .046, deskSign: 7,
-    win: .5, move0: .32, move1: .48, ring: .72 }, CFG.cues), GAME = C.game, OWN = C.lights === 0;   /* [n8 freeze] "cues": {"lights": 0} = the game draws its own lights and words (mods/freeze.js); this add-on keeps the camera picture, the honest signs and their voice */   // move0 = the judge's bar (page json "freeze".max): the hold light starts where the judge says "moved"; full at 1.5 bars [look]
+    win: .5, move0: .32, move1: .48, ring: .72 }, CFG.cues), GAME = C.game, OWN = C.lights === 0, CONV = !!CFG.start;   /* [n23] a page that starts as a conversation: words, stars and signs stand in one place (talkkit.js), not on the camera picture */   /* [n8 freeze] "cues": {"lights": 0} = the game draws its own lights and words (mods/freeze.js); this add-on keeps the camera picture, the honest signs and their voice */   // move0 = the judge's bar (page json "freeze".max): the hold light starts where the judge says "moved"; full at 1.5 bars [look]
   if (CFG.freeze && CFG.freeze.max && !(CFG.cues && CFG.cues.move0)) { C.move0 = CFG.freeze.max; C.move1 = C.move0 * 1.5; }
   const GRACE = (CFG.freeze && CFG.freeze.grace) || .9, EDGE = (CFG.freeze && CFG.freeze.edge) || .02;
   const kit = makeNovaCues(API, { hands: true, light: 0 });
@@ -56,7 +56,7 @@ body.c2g #enr{left:27%}body.c2g #ent{bottom:auto;top:max(64px,9vh);font-size:18p
   document.head.append(css);
   const yc = document.createElement('canvas'); yc.id = 'yc2'; yc.width = 240; yc.height = 320; $('you').append(yc); const g = yc.getContext('2d');
   const mk = (id, html = '') => { const e = document.createElement('div'); e.id = id; e.innerHTML = html; document.body.append(e); return e; };
-  const cinE = mk('c2cin', '<i></i><i></i><i>\u25A0</i>'); cinE.setAttribute('aria-hidden', 'true'); const sgE = mk('c2sign'); sgE.hidden = true; sgE.setAttribute('aria-live', 'polite');
+  const cinE = mk('c2cin', '<i></i><i></i><i>\u25A0</i>'); cinE.setAttribute('aria-hidden', 'true'); const sgE = mk(CFG.start ? 'usign' : 'c2sign'); sgE.hidden = true; sgE.setAttribute('aria-live', 'polite');
   let dotK = -1; const dots = n => { D.dots = n; if (n === dotK) return; dotK = n; cinE.style.opacity = n ? 1 : 0; [...cinE.children].forEach((x, i) => x.className = i < n ? (i === 2 ? 'on go' : 'on') : ''); };
   if (GAME === 'energy') { const fixLabel = () => { const b = document.querySelector('#en b'); if (b) b.textContent = 'YOUR ENERGY'; }; fixLabel(); API.on('start', fixLabel); }
 
@@ -71,7 +71,7 @@ body.c2g #enr{left:27%}body.c2g #ent{bottom:auto;top:max(64px,9vh);font-size:18p
     try { LN = await fetch(VO + 'lines.json').then(r => { if (!r.ok) throw 0; return r.json(); }); } catch (e) { LN = {}; }
     const miss = Object.values(SVO).filter(n => !LN[n]); if (miss.length && C.signVoice) banner('Sign voice lines are missing (' + miss.join(', ') + '): the signs are text only.');
     const AC = API.AC; if (!AC || API.FILM) return; await Promise.all(Object.values(SVO).filter(n => LN[n]).map(n => fetch(VO + n + '.mp3').then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(b => { vbuf[n] = b; }).catch(() => banner('Sign voice file missing: ' + n + '.mp3')))); })());
-  loadVoice();
+  loadVoice(); API.dark = () => luma < C.darkBelow;   /* [n23] for the start card */
   /* one mouth: a sign line starts only when she is silent; when one of her game lines starts, the sign line stops at once */
   API.on('say', d => { if (d && d.by === 'sign') return; SV.quiet = API.clock + ((d && d.d) || 0) + .35; });   /* [fix lane] the sound is the engine's one mouth now: a game line waits for a sign line, nothing is cut short */
   function speak(k) {
@@ -97,7 +97,7 @@ body.c2g #enr{left:27%}body.c2g #ent{bottom:auto;top:max(64px,9vh);font-size:18p
     return '';
   }
   function sign() {
-    const playing = API.started && part.n !== 'wait' && part.n !== 'alive' && part.n !== 'done' && part.n !== 'end', w = playing ? whyNow() : '';
+    const playing = API.started && part.n !== 'wait' && part.n !== 'alive' && part.n !== 'done' && part.n !== 'end', w0 = playing ? whyNow() : '', w = CFG.start && (/^(desk|finger)$/.test(w0) || window.START && START.step) ? '' : w0;   /* [n23] a page with the start as a conversation: the desk and the finger are told by her lines, and while her card stands no sign says it again */
     if (w !== whyC) { whyC = w; whyT = API.clock; }
     const hold = w === 'desk' || w === 'finger' ? .2 : 1.2, now = API.clock - whyT >= (w ? hold : .4) ? w : shown;
     if (shown) speak(shown);
@@ -165,9 +165,9 @@ body.c2g #enr{left:27%}body.c2g #ent{bottom:auto;top:max(64px,9vh);font-size:18p
   function energyState() {
     const E = API.energy || window.ENERGY, t = API.clock; S.calm = null; S.cue = false; S.rings = []; S.b = API.beat(); D.bar = -1;
     if (!E || !(E.on || part.n === 'dance' && E.level >= (E.of || 3))) { D.phase = ''; S.parts = []; S.aura = 0; S.rise = {}; en.cueOn = false; return; }
-    const N = E.of || 3, lv = clamp(E.live || 0); D.phase = E.on ? 'fill' : 'lap'; S.parts = ['shoulders', 'hands']; S.rise = { shoulders: lv, hands: lv }; S.aura = clamp((E.level + (E.on ? E.charge : 0)) / N);
+    const N = E.of || 3, lv = clamp(E.live || 0); D.phase = E.on ? 'fill' : 'lap'; S.parts = E.parts || ['shoulders', 'hands']; S.rise = Object.fromEntries(S.parts.map(p => [p, lv])); S.aura = clamp((E.level + (E.on ? E.charge : 0)) / N);
     if (E.on && (E.charge > C.ring || E.due)) { S.cue = true; S.rings = ['shoulders']; if (!en.cueOn) API.fire('cue', { part: 'shoulders', parts: S.parts, at: t, mode: 'energy' }); } en.cueOn = S.cue;
-    if (en.more && t - en.more < 8 && t > en.more + .5) { if (speak('more')) en.more = 0; }
+    if (!CONV && en.more && t - en.more < 8 && t > en.more + .5) { if (speak('more')) en.more = 0; }
   }
 
   /* ---------- the You box ---------- */
@@ -181,14 +181,14 @@ body.c2g #enr{left:27%}body.c2g #ent{bottom:auto;top:max(64px,9vh);font-size:18p
     const t = API.clock, age = t - D.wordT, E = GAME === 'energy' ? API.energy || window.ENERGY : null;
     if (D.bar >= 0) {                                                    // the hold: one bar that fills to the end of the freeze, so the player knows how long
       g.fillStyle = '#ffffff55'; g.beginPath(); g.roundRect(10, 13, 220, 11, 5.5); g.fill(); g.fillStyle = '#dff3ff'; g.beginPath(); g.roundRect(10, 13, Math.max(11, 220 * D.bar), 11, 5.5); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.5; g.stroke();
-    } else if (E && (E.on || D.phase === 'lap')) {                       // the stars the player has really filled
+    } else if (E && (E.on || D.phase === 'lap') && !CONV) {                       // the stars the player has really filled
       const N = E.of || 3; g.font = '800 24px system-ui,sans-serif'; g.textAlign = 'center';
       for (let i = 0; i < N; i++) { const on = i < E.level, pop = on && i === E.level - 1 ? 1 + .5 * clamp(1 - (t - en.lvT) / .3) : 1, x = w / 2 + (i - (N - 1) / 2) * 34; g.save(); g.translate(x, 27); g.scale(pop, pop); g.lineWidth = 4; g.lineJoin = 'round'; g.strokeStyle = INK; g.strokeText('\u2605', 0, 0); g.fillStyle = on ? GOLD : '#ffffff66'; g.fillText('\u2605', 0, 0); g.restore(); }
     }
     if (API.youDraw) API.youDraw(g, K, { w, h, maxY, desk, vid });   /* [n8 freeze] a game add-on draws on the player's picture, in the same units, with the same named points */
-    if (!OWN) { const tx = (GAME === 'energy' && D.phase ? 'YOUR ENERGY' : D.phase === 'dance' ? 'DANCE!' : D.phase === 'hold' ? 'HOLD STILL' : 'YOU') ; g.font = '800 13px "Baloo 2",system-ui,sans-serif'; g.textAlign = 'left'; const tw = g.measureText(tx).width, ly = desk ? 33 : g.__m ? h + g.__m.y - g.__m.tag : h - 26, lx = g.__m ? 7 - g.__m.x : 7;
+    if (!OWN && !CONV) { const tx = (GAME === 'energy' && D.phase ? 'YOUR ENERGY' : D.phase === 'dance' ? 'DANCE!' : D.phase === 'hold' ? 'HOLD STILL' : 'YOU') ; g.font = '800 13px "Baloo 2",system-ui,sans-serif'; g.textAlign = 'left'; const tw = g.measureText(tx).width, ly = desk ? 33 : g.__m ? h + g.__m.y - g.__m.tag : h - 26, lx = g.__m ? 7 - g.__m.x : 7;
       if (!(desk && age < D.wordD)) { g.fillStyle = '#1b1238d8'; g.beginPath(); g.roundRect(lx, ly, tw + 14, 19, 9.5); g.fill(); g.fillStyle = D.phase ? GOLD : '#fff'; g.fillText(tx, lx + 7, ly + 14); } }
-    if (age >= 0 && age < D.wordD && D.word) {
+    if (age >= 0 && age < D.wordD && D.word && !CONV) {
       const k = 1 + .28 * clamp(1 - age / .14), big = !D.wordS; g.save(); g.translate(w / 2, (big ? 58 : 56) - 5 * clamp(age / .3)); g.scale(k, k); g.globalAlpha = clamp((D.wordD - age) / .2) * (big ? 1 : .95);
       g.font = `800 ${big ? (D.word.length > 10 ? 25 : 29) : 19}px "Baloo 2",system-ui,sans-serif`; g.textAlign = 'center'; g.lineWidth = big ? 6 : 5; g.lineJoin = 'round'; g.strokeStyle = INK; g.strokeText(D.word, 0, 0); g.fillStyle = D.wordC; g.fillText(D.word, 0, 0); g.restore();
     }

@@ -17,7 +17,7 @@ Bobo: `WHO=bobo`: `b1_model` > `b2_tex` (normal Python) > `r7_assemble --glb`
 Pictures: `shot.py`, `sheet.py`, `turn.py`, `compare.py`.
 
 ## In three.js
-- Rio's hair and Bobo's fur are cut-out cards (alpha test). Turn `castShadow` off for `Fur` and `FaceFur`.
+- Rio's hair and Bobo's fur are cut-out cards (alpha test). Turn `castShadow` off for `Fur` and `FaceFur`. Bobo's browser look (soft edges, fur light, wet eyes, room) is `duo/look.js`: `dress(root, renderer)`.
 - `Face` and `FaceFur` carry the same shape names: set both. 
 - `.min.glb` needs the meshopt decoder.
 
@@ -26,3 +26,9 @@ Pictures: `shot.py`, `sheet.py`, `turn.py`, `compare.py`.
 - `live/rio-wave.json`, `live/rio.js`, `live/make_wave_page.py`: the Wave game with Rio, same game code, nothing edited in public/n3d/live. The script also makes the stand-alone test page.
 - `voice/gen.py`: free voices (Kokoro am_puck, Rhubarb mouth shapes), 164 lines for Rio.
 - `duo/`: page where Rio and Bobo talk live. `mind.js` = two minds + stage manager, `body.js` = bodies, lips, `main.js` = page. Language model and voice come from the claude.ai page (sample, tts), no ElevenLabs.
+
+## Bobo, sharper look (30 Dec 2026)
+- `bash build_bobo.sh`: Bobo from nothing to the browser file in half a minute. `bash shoot.sh name 10,60,430`: browser stills. `lips/film.cjs`: the talking film; `lips/motion0.json` holds the start values, so voice, lips and movement are always the same. `lips/page.cjs`: the two-friends page at phone or laptop size.
+- `studio_room.py` renders the dance room (own model) -> `out/room.webp`. Rename it to .wasm on claude.ai pages.
+- Traps: soft hair edges (alpha to coverage) need a canvas made with `alpha:false`, or white dots appear. The middle of the eyeball had a hole (wrong face direction). Lid fur needs normals of the closed lid. Skin under the fur must be as bright as the fur, or dark specks show.
+- `out/bobo_sheet.jpg`, `bobo_picture_and_3d.jpg` and `bobo_turntable.mp4` still show the first look.

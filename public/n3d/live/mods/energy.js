@@ -132,7 +132,7 @@ export async function make(API) {
     let tog = false, half = false, inv = API.clock, best = 0, how = ''; const T = API.clock; S.lv = i; S.got = 0; S.charge = 0; S.idle = 0; S.due = 0; S.on = true; S.parts = L.parts; API.P('dance', i + 1); API.shot = 'dance'; const n0 = S.level; let soft = -9;
     while (!how) { yield .04; if (S.level > n0) { how = 'star'; break; } if (KS.skip) { how = 'next'; break; } if (KS.again) { how = 'again'; break; } const t = API.clock - T;
       if (pl.src === 'cam' && !pl.seen) { S.goneT = S.goneT || API.clock; if (API.clock - S.goneT > 2.2) { S.on = false; API.halt(); API.go(API.mover('idle'), .4); const w = yield* K.place(() => { const v = seeNow(); return v === 'close' && !S.whole ? 'ok' : v; }, true); S.goneT = 0; if (w === 'along' && !pl.seen) { how = 'gone'; break; } KS.skip = false; API.play(); API.go(tog ? L.mv() : API.mover('watch'), .4); S.on = true; S.idle = 0; inv = API.clock; } continue; } S.goneT = 0;
-      if (!half && S.charge > .52) { half = true; if (i !== 1 && API.clock - T > 1.5) K.say('e_half', 0); }   /* true: the light is half full */
+      if (!half && S.charge > .52) { half = true; API.fire('start.seen', {}); if (i !== 1 && API.clock - T > 1.5) K.say('e_half', 0); }   /* true: the light is half full */
       if (S.charge > best + .12) { best = S.charge; inv = API.clock; }
       if (!tog && (S.idle > (slow ? 4 : O.tog) || t > 15 && S.charge < .5)) { tog = true; K.turn('both'); API.go(L.mv(), .4); K.say('s_tog', 0); inv = API.clock; continue; }
       if (API.clock - inv > O.idle) { inv = API.clock; if (S.rate > .02 || S.e > SOFT0) { if (API.clock - (S.moreT || -99) > 12 && (S.nMore = (S.nMore || 0) + 1) <= O.soft && (S.moreT = API.clock)) K.say('e_more', 0); else K.join(); } else K.join(); }

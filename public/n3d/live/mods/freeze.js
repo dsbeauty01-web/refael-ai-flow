@@ -292,7 +292,7 @@ body.split #fzcard{left:7px;top:52px;padding:5px 9px 6px}#fzcard svg{width:clamp
     const brief = () => !!(window.LIVE && window.LIVE.brief); K.ui.hidden = false;
     if (!back && !brief()) for (; ;) {   /* the move and the word are one: the music starts on "plays", stops on "stops", she stands on "freeze" */
       yield* K.line('z_music', { pad: .05, hold: 3.1, marks: [['plays', () => { API.play(); K.music(.8, .02); API.go(mv(0), .3); }, .12]], move: () => { if (live && !K.has('l_z_music')) { API.play(); API.go(mv(0), .3); } } }); if (!KS.skip && !KS.again) { if (!API.song()) API.play();
-      yield* K.line('z_stop', { pad: .1, hold: 2.3, marks: [['stops', () => { API.halt(); API.go(pose, .28); }, .02], ['freeze', () => { API.statue(true); API.ice = 1; sfx('crack', .8); }, .02]], move: () => { if (live && !K.has('l_z_stop')) { API.halt(); API.go(pose, .4); } } }); }
+      yield* K.line('z_stop', { pad: .1, hold: 2.3, marks: [['stops', () => { API.halt(); API.go(pose, .28); }, .02], ['freeze', () => { API.ice = 1; sfx('crack', .8); }, .02]], move: () => { if (live && !K.has('l_z_stop')) { API.halt(); API.go(pose, .4); } } }); }
       API.halt(); API.statue(false); API.ice = 0; if (KS.again) { KS.again = false; API.go(API.mover('idle'), .3); continue; } break; }
     KS.skip = KS.again = false; API.go(API.mover('idle'), .4);
     /* his place */

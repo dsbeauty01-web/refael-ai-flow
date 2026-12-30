@@ -11,7 +11,7 @@ const BOX = 'https://c--c4c281d1-d394-4ead-b316-54302d08fab4-prod.lovable.cloud/
 const CUT = 7e6, MAXV = 400;   /* [CLI-FILL] at most 400 film pieces (about 175 MB, half an hour) wait on the phone; then the oldest goes */
 const CSS = `body.nqa #nlog{display:none!important}
 #nqa{position:fixed;z-index:84;left:50%;transform:translateX(-50%);bottom:max(2px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:5px;border:0;border-radius:999px;padding:3px 9px;min-height:18px;background:#150c2cb8;color:#fff;font:600 10.5px/1.1 system-ui,sans-serif;white-space:nowrap;cursor:pointer}
-#nqa::after{content:"";position:absolute;inset:-10px -6px -2px}#nqa i{width:7px;height:7px;border-radius:50%;background:#ff2d2d;flex:none}#nqa.off i{background:#9a90b5}#nqa:focus-visible{outline:3px solid #ffd23f}
+#nqa::after{content:"";position:absolute;inset:-1px -4px -4px}#nqa i{width:7px;height:7px;border-radius:50%;background:#ff2d2d;flex:none}#nqa.off i{background:#9a90b5}#nqa:focus-visible{outline:3px solid #ffd23f}
 #nqend{font:700 14px/1.2 system-ui,sans-serif;background:#ffffffe6;color:#34205f;border-radius:999px;padding:8px 14px;text-align:center}`;
 const pad = (n, w = 4) => String(n).padStart(w, '0'), now = () => Date.now(), sleep = ms => new Promise(r => setTimeout(r, ms));
 const get = (s, k) => { try { return s().getItem(k); } catch (e) { return null; } }, put = (s, k, v) => { try { v == null ? s().removeItem(k) : s().setItem(k, v); } catch (e) { } }, SS = () => sessionStorage, LS = () => localStorage;

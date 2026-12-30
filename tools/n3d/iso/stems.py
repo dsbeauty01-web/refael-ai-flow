@@ -83,4 +83,10 @@ for src, dst, L in (('wave-song.mp3', 'w-song', 27.82609), ('uppulse-jam.mp3', '
             ch = [(69, 72, 76, 79), (69, 72, 77, 76), (67, 72, 76, 79), (67, 71, 74, 79)][c // 4 % 4]
             for j, k in enumerate((0, .5)): K.add(c + k, bell(m(ch[(c * 2 + j) % 4] + 12), 1, 5), .3, .5 * (-1) ** j)
     k_ = K.loop(); a = a / np.abs(a).max() + k_ / np.abs(k_).max() * .55
-    save(dst, np.tanh(a / np.abs(a).max() * 2.4) * .85, '112k')
+    if dst == 'u-jam':   # the head melody of the lesson, five notes lower in the song's own key (A minor), on top of the whole dance: what he built is what he hears
+        M_ = Track(100, 32, 12)
+        for rep in range(0, 32, 8):
+            for at, n in H:
+                for d, g_ in ((0, 1), (.5, .3)): M_.add(rep + at + d, mix(bell(m(n - 5), 1.1, 4), .55 * bell(m(n + 7), .9, 6)), g_, .12 if not d else -.4)
+        q = M_.loop(); a = a / np.abs(a).max() + q / np.abs(q).max() * .8
+    save(dst, np.tanh(a / np.abs(a).max() * 2.9) * .88, '112k')

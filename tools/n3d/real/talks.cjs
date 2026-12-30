@@ -29,3 +29,5 @@ exports.SC.QP = { c: 't-wave', name: 'Rafi', session: carry, say: [[28, 'seemeno
 exports.SC.QN = { c: 't-wave', name: 'Rafi', session: carry, say: [[36, 'okaynext'], [48, 'okaynext'], [54.5, 'yesplease']], max: 85 };   /* two parts passed over: "Want the music now?" "Yes please!" */
 exports.SC.QU = { c: 't-up', name: 'Rafi', session: { 'nova.live.v1': { live: true, name: 'Rafi', game: 'Up Groove', page: 't-up' } }, say: [[50, 'playgame']], max: 95 };
 exports.SC.QM = { c: 't-wave', name: 'Rafi', session: carry, say: [[34, 'hard'], [45, 'playgame']], max: 80 };   /* he asks for the game and the song early */
+/* the film of 30 Dec evening, phone size: his door talk in short, "Let's play Wave", the lesson, "Okay, next." twice, "Want the music now?" "Yes please!", the music, "A new game.", the door */
+exports.SC.FP = { c: 'home-talk', name: 'Rafi', tap2: 1, say: [[3.5, 'hihear'], [8, 'hearwell'], [12, 'playwave'], [33, 'okaynext', 1], [45, 'okaynext', 1], [50.6, 'yesplease', 1]], max: 230 };

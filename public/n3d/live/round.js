@@ -89,7 +89,7 @@ export function makeRound(X, C = {}) {
     if (v && (spoken || ASKING[intent])) R.asking = { t: c, lines: v.lines, kind: intent };        /* she answers him first; the round waits for that */
     if (intent === 'left' || intent === 'right') { R.pick(intent === 'right' ? 1 : 0); return true; }
     if (intent === 'slow') R.slow = Math.min(O.slowMax, R.slow * O.slowBy);
-    if (intent === 'play') { R.toMusic = c || .01; R.offer = 0; if (!(X.starter && X.starter.S.step === 'place')) R.skip = true; } else if (intent === 'skip') R.skip = true; else if (intent === 'ready') R.ready = true; else if (intent === 'tired') { if (R.leave) R.leave(!!v); } else if (!R.pick) R.restart = intent;
+    if (intent === 'play') { R.toMusic = c || .01; R.offer = 0; if (!(X.starter && X.starter.S.step === 'place')) R.skip = true; } else if (intent === 'skip') { R.skip = true; R.skipAt = c; } else if (intent === 'ready') R.ready = true; else if (intent === 'tired') { if (R.leave) R.leave(!!v); } else if (!R.pick) R.restart = intent;
     if (R.onAct) R.onAct(intent); return true; };
   R.read = text => { const i = R.on ? readWords(text, !!R.pick) : ''; return i && i !== 'ask' ? { intent: i, label: LABEL[i] || '' } : null; };
   /* live voice: his words come from the service; the page reads them itself */
@@ -128,6 +128,6 @@ export function makeRound(X, C = {}) {
   /* the phone's screen must not go to sleep in the middle of a dance (nobody touches it): a sleeping screen hides the page and cuts her live voice */
   let lock = null; const wake = async () => { try { if (R.on && !document.hidden && navigator.wakeLock && !lock) { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); note('screen stays on'); } } catch (e) { lock = null; } };
   document.addEventListener('visibilitychange', wake); X.on('start', () => { if (R.on) wake(); }); X.on('done', () => { R.on = false; R.sign('', 0, 0); R.map(null, -1); showOk(''); if (lock) lock.release().catch(() => { }); });
-  R.reset = () => { Object.assign(R, { toMusic: 0, offer: 0, falses: 0, began: -9, chosen: false, pre: null, answered: -9, slow: 1, skip: false, restart: '', ready: false, asking: null, pend: [], leads: [], log: [], told: {}, on: true, pick: null, bright: false, was: '', part: '' }); last = ['', -9]; R.at = -2; R.sign('', 0, 0); document.body.classList.add('rnd'); };
+  R.reset = () => { Object.assign(R, { skipAt: -9, toMusic: 0, offer: 0, falses: 0, began: -9, chosen: false, pre: null, answered: -9, slow: 1, skip: false, restart: '', ready: false, asking: null, pend: [], leads: [], log: [], told: {}, on: true, pick: null, bright: false, was: '', part: '' }); last = ['', -9]; R.at = -2; R.sign('', 0, 0); document.body.classList.add('rnd'); };
   R.tick = () => { if (flashT && X.clock > flashT) { flashT = 0; if (tab.dataset.t) tab.firstChild.textContent = tab.dataset.t; } if (okT && X.clock > okT) { okT = 0; ok.style.opacity = 0; } };
   return R; }

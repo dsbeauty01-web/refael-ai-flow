@@ -229,3 +229,8 @@ His Wave with live voice (conv_5701mb2eetz3ebzv645cgtr1wmmz): answers up to 20 s
 - **Microphone.** Quiet or street noise gives no message. A dead microphone is opened again by itself; one small line after three failed tries. One yes (`consentBoth`) counts for every game; all four games ask it themselves (`direct`, `noAsk` = the game does not ask the name). No live voice = recorded voice and the free hearing starts by itself.
 - **live.js** (Up Groove): only a voice the service confirms (`__brain.voice`: vad_score or words) can hold the game, not loudness; short commands act at once.
 - **Wave on an upright phone:** `starter.place` before the first part ("Put the phone down..."); the small bent-arm wave only after "Stay here" or 40 s. "Right" said too early is kept (`ROUND.early`).
+
+## The real laptop (30 Dec 2026, lane n20-real)
+Read tools/n3d/real/README.md first. Laws from it: nothing that can wait for the graphics card runs on the page's thread · the voice line lives in `voice.worker.js` and answers every tool in .23 s · one place (`live/decide.js`) says what his words mean · every teaching line is a file `l_*` in her live voice, said by `R.tell` · after his word the quiet is sent on until the service has answered · files go through `live/keep.js` (once a visit) · a page never asks her to say anything about tools, pages or waiting.
+New short words after a counted move: `f_1`..`f_5` in turn; in "catch my wave" `c_mine`, `c_send`, `c_got`. "Now you!" is dropped when he has begun already.
+

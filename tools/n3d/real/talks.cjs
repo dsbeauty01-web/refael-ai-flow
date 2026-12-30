@@ -19,3 +19,6 @@ exports.SC.H = { c: 't-wave', name: 'Rafi', session: carry, say: [[4, 'hearme'],
 /* with the real agent (real=1): door -> name -> "Wave" -> the game, stopped by max. About 7 credits a second */
 exports.SC.RW = { c: 'home-talk', name: 'Rafi', tap2: 1, say: [[7, 'wave'], [5, 'readyhear', 1], [26, 'right', 1]], max: 50 };   /* 30 Dec: 50 s = about 350 credits */
 exports.SC.RU = { c: 't-up', name: 'Rafi', session: { 'nova.live.v1': { live: true, name: 'Rafi', game: 'Up Groove', page: 't-up' } }, say: [[8, 'readyhear'], [30, 'whatdo']], max: 48 };
+/* the two films: door -> the whole game -> the end, by voice only */
+exports.SC.FW = { c: 'home-talk', name: 'Rafi', tap2: 1, say: [[5, 'wave'], [5, 'readyhear', 1], [22.5, 'right', 1], [70, 'hard', 1], [105, 'whatdo', 1]], max: 290 };
+exports.SC.FU = { c: 'home-talk', name: 'Rafi', tap2: 1, say: [[5, 'upgroove'], [6, 'readyhear', 1], [50, 'hard', 1], [83, 'both', 1], [118, 'whatdo', 1]], max: 280 };

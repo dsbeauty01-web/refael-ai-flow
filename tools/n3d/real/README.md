@@ -41,5 +41,5 @@ The Log has a line `speed` every 5 s and header line 11.
 | his last word -> her sound | 5.1 to 6.5 s | 1.1 to 1.2 s |
 | the talk opens after the tap | 26.5 s | .6 to 1.5 s |
 | "Wave." opens the game | never | yes |
-NOT reached: in the change door -> game the page still stands .5 to .9 s once or twice (her voice, the microphone and the tools go on); in the Wave 1 to 3 stops of .2 to .34 s right after the start.
-
+NOT reached (last runs, 4x slower): in the change door -> game the page still stands .2 to .85 s, several times in about 10 s (her voice, the microphone and the tools go on meanwhile); in the Wave 2 or 3 stops of .2 to .5 s near the start; the change itself takes 8 to 20 s on such a machine. 6x slower at 1920x1080 the game was not up yet 23 s after the word; she keeps talking.
+Whole test of 30 Dec: 171 of 174; the 3 others (an echo tried 5 s late, a microphone box the owner had removed, a second hello in Energy) were fixed in test or game and pass, with all live-voice cases, on their own.

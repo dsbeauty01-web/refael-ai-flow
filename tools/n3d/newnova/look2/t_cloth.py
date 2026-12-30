@@ -1,20 +1,20 @@
 t0=time.time()
-PUR,PUD,LIL=rgb(94,52,146),rgb(74,38,122),rgb(180,148,220); NAV=rgb(40,42,76); MUS=rgb(222,160,48); CREAM=rgb(243,236,228); PINK=rgb(205,62,122)
+PUR,PUD,LIL=rgb(98,60,140),rgb(76,44,116),rgb(182,152,214); NAV=rgb(52,52,76); MUS=rgb(222,160,48); CREAM=rgb(243,236,228); PINK=rgb(205,62,122)
 def twill(s,amp=.00016,per=.0017,f=1.):
     a=np.sin((s.r[:,0]+s.r[:,2]*1.0+.6*s.r[:,1])*2*np.pi/per)*np.sin((s.r[:,0]-s.r[:,2]*.8)*2*np.pi/(per*1.7)); s.hgt+=amp*a; n=fbm(s.r,90,3,5); f_=fbm(s.r,900,2,9); s.col=s.col*(1+f*(.05*a+.20*n+.16*f_))[:,None]
 atlas('A',2048)
 # ---- jacket
 s=Patch('jacket',1500,1840); r=s.r; a=np.abs(r[:,0]); q=np.stack([a,r[:,1],r[:,2]],1); fr=r[:,1]<.012
-rr=q-J['LeftArm']; sl=rr@ad; d3=rr-sl[:,None]*ad; low=np.cross(ad,[0,1,0]); low=low if low[2]<0 else -low; s2=(q-J['LeftForeArm'])@fd; sl=np.where(s2>0,.245+s2,np.minimum(sl,.245)); ang=np.arctan2(d3[:,1],d3@low); dp=np.linalg.norm(d3,axis=1); arm=(sl>.030)&((dp<.078)|(sl>.12)); body=~arm
+rr=q-J['LeftArm']; sl=rr@ad; d3=rr-sl[:,None]*ad; low=np.cross(ad,[0,1,0]); low=low if low[2]<0 else -low; s2=(q-J['LeftForeArm'])@fd; sl=np.where(s2>0,.255+s2,np.minimum(sl,.255)); ang=np.arctan2(d3[:,1],d3@low); dp=np.linalg.norm(d3,axis=1); arm=(sl>.030)&((dp<.078)|(sl>.12)); body=~arm
 s.col=np.tile(PUR,(len(r),1)); twill(s,f=1.0); s.rough[:]=.82
 near=dp<.085; seam(s,sl-.030,dp*ang,near*1.,(-.0045,-.0085))
 E0,E1,HEM=PP['E0'],PP['E1'],PP['HEM']; ed=a-(E0+E1*(r[:,2]-HEM))
 f_=(body&fr)*1.; b_=(body&~fr)*1.; onb=body&fr&(a<.15)
-seam(s,r[:,2]-(1.176+.16*(a-.05)),a,f_*(a<.140)*(sl<.026),(.0045,.0085))
-seam(s,r[:,2]-1.205,r[:,0],b_*(sl<.026),(-.0045,-.0085))
+seam(s,r[:,2]-(1.176+.16*(a-.05)),a,f_*(a<.140)*(1-ss(.018,.034,sl)),(.0045,.0085))
+seam(s,r[:,2]-1.205,r[:,0],b_*(1-ss(.018,.034,sl)),(-.0045,-.0085))
 seam(s,ed-.0125,r[:,2],f_*(ed<.03),(0,),depth=.0005)
 seam(s,r[:,1]-.012,r[:,2],body*(a>.09)*(r[:,2]<1.19)*1.,(.004,))
-seam(s,r[:,2]-HEM,r[:,0]*1.25+r[:,1],body*1.,(.0055,)); seam(s,sl-.3213,dp*ang,arm*(sl>.29)*1.,(-.0055,))
+seam(s,r[:,2]-HEM,r[:,0]*1.25+r[:,1],body*1.,(.0055,)); seam(s,sl-.3107,dp*ang,arm*(sl>.29)*1.,(-.0055,))
 seam(s,(ang+1.75)*dp,sl,arm*1.,(.0042,-.0042)); seam(s,(ang-1.75)*dp,sl,arm*(sl>.03)*1.,(),depth=.0009)
 seam(s,(ang-np.pi)*dp*(ang>0)+(ang+np.pi)*dp*(ang<=0),sl,((sl<.03)&(r[:,2]>1.2)&(dp<.09))*1.,(.0045,))
 # slanted welt pocket
@@ -57,15 +57,15 @@ wv=.0127+.0018*np.sin((U[:,0]+U[:,1])*2*np.pi/.007); ink=np.maximum(ink,L(b-wv,.
 # ================= second sheet
 atlas('B',2048)
 s=Patch('joggers',1400,2040); r=s.r; a=np.abs(r[:,0]); uu=((s.uv[:,0]-np.where(s.uv[:,0]>.5,.505,.005))/.49); K_=66.; n1=fbm(r,70,3,1); n2=fbm(r,1300,2,2); s.col=np.tile(NAV,(len(r),1))*(1+.16*n1+.42*n2)[:,None]; s.hgt+=.00022*n2; s.rough[:]=.93
-circ=s.lu*.49; ds=(uu-24/K_)*circ; al=-r[:,2]
-strp=1-ss(.0108,.0116,np.abs(ds)); s.col=mix(s.col,rgb(150,98,204)*(1+.10*n1+.25*n2)[:,None],strp); s.hgt+=.0009*strp; s.col=s.col*(1-.35*np.exp(-((np.abs(ds)-.0118)/.0009)**2))[:,None]
-for o in(.0092,): q_=dashes(np.abs(ds)-o,al,.0005,.0045); s.col=mix(s.col,rgb(196,160,232),q_*.7)
+zb=np.round(r[:,2],2); circ=np.empty(len(r)); lut={z:np.median(s.lu[zb==z]) for z in np.unique(zb)}; zk=np.array(sorted(lut)); circ=np.interp(r[:,2],zk,gf(np.array([lut[z] for z in zk]),3))*.49; ds=(uu-19./K_)*circ; al=-r[:,2]
+strp=1-ss(.0126,.0134,np.abs(ds)); s.col=mix(s.col,rgb(156,112,204)*(1+.10*n1+.25*n2)[:,None],strp); s.hgt+=.0009*strp; s.col=s.col*(1-.35*np.exp(-((np.abs(ds)-.0137)/.0009)**2))[:,None]
+for o in(.0108,): q_=dashes(np.abs(ds)-o,al,.0005,.0045); s.col=mix(s.col,rgb(196,160,232),q_*.7)
 fr=r[:,1]<.012; up=r[:,2]>.80
 # slanted front pockets with double stitching
 pts=[(.050,1.012),(.062,.985),(.082,.952),(.108,.925),(.148,.905)]; D_=np.full(len(r),1.);T_=np.zeros(len(r)); L0=0
 for p0,p1 in zip(pts[:-1],pts[1:]):
     d,t=seg(np.stack([a,r[:,2]],1),p0,p1); k=d<D_; sg=np.sign((p1[0]-p0[0])*(r[:,2]-p0[1])-(p1[1]-p0[1])*(a-p0[0])); D_=np.where(k,d,D_); T_=np.where(k,L0+t,T_)*1.; S_=np.where(k,sg,S_) if L0 else sg; L0+=np.hypot(p1[0]-p0[0],p1[1]-p0[1])
-sd=D_*S_; msk=(fr&up&(np.abs(ds)>.0118)&(uu<24/K_))*1.; seam(s,sd,T_,msk,(),depth=.0018,puck=False); s.hgt+=.0012*(1-ss(-.0005,.0005,sd))*msk
+sd=D_*S_; msk=(fr&up&(np.abs(ds)>.0137)&(uu<19./K_))*1.; seam(s,sd,T_,msk,(),depth=.0018,puck=False); s.hgt+=.0012*(1-ss(-.0005,.0005,sd))*msk
 for o in(-.0045,-.0080): q_=dashes(sd-o,T_)*msk; s.col=mix(s.col,rgb(196,192,214),q_*.9); s.hgt+=.0004*q_
 seam(s,r[:,0],r[:,2],(up)*1.,(.0042,) ,stc=rgb(70,72,112),depth=.0014); seam(s,(uu-57/K_)*circ,al,(r[:,2]<.83)*1.,(),depth=.0012)
 put('B',s,0,0,['joggers']); print('joggers',round(time.time()-t0))

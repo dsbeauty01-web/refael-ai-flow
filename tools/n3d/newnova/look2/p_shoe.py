@@ -74,7 +74,7 @@ LAC.append(tube(np.array([b+[-.005,-.001,0],b+[.005,-.001,0]]),.0044,.0036,7,vs=
 v,f,u=strip(np.array(TON)); TONGUE=(v,f,u)
 def putshoe(v,s):
     a=np.radians(9); c,q=np.cos(a),np.sin(a); p=v@np.array([[c,-q,0],[q,c,0],[0,0,1]])          # toes a little outward
-    p=v.copy(); p[:,0],p[:,1]=v[:,0]*c-v[:,1]*q,v[:,0]*q+v[:,1]*c; p+=[.1105,.006,0]; return p if s=='Left' else mx(p)
+    p=v.copy(); p[:,0],p[:,1]=(v[:,0]*c-v[:,1]*q)*1.07,(v[:,0]*q+v[:,1]*c)*1.07; p+=[.1105,.006,0]; return p if s=='Left' else mx(p)
 for s in('Left','Right'):
     for n_,(v,f,u),rect,mat in(('sole',SOLE,'sole','cloth'),('upper',UPPER,'upper','cloth'),('tongue',TONGUE,'tongue','cloth'),('laces',join(LAC),None,'lace')):
         p=putshoe(v,s); 

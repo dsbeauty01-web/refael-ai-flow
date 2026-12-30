@@ -4,7 +4,7 @@ import pickle; from layout import *; from sdf import mx
 D=pickle.load(open(W+'/build/model_uv.pkl','rb')); P=D['parts']; TEX=W+'/build/tex/'; FULL='--full' in sys.argv
 bpy.ops.wm.read_factory_settings(use_empty=True); s=bpy.context.scene
 # how much each part is lightened (1 = as it is)
-RATIO=dict(scarf=.62,jacket=.86,pony=.62,locks=.55,cap=.50,braid=.78,strands=.8,armL=.72,armR=.72,laces=.5,sole=.55,upper=.72,top=.5,teethT=.45,teethB=.35,gumsT=.25,gumsB=.2,bracelet=.55,string=.6,metal=.7,scrunchie=.75,waist=.75,hem=.7,collar=.8,scuff=.8,cuff=.8,zip=.8,eyeL=.6,eyeR=.6)
+RATIO=dict(scarf=.62,jacket=.82,pony=.70,locks=.48,cap=.36,braid=.66,strands=.8,armL=.60,armR=.60,laces=.42,sole=.5,upper=.62,joggers=.9,head=.80,top=.5,teethT=.40,teethB=.28,gumsT=.18,gumsB=.15,bracelet=.55,string=.6,metal=.7,scrunchie=.75,waist=.75,hem=.7,collar=.8,scuff=.8,cuff=.8,zip=.8,eyeL=.6,eyeR=.6)
 def ratio(n): return RATIO.get(n) or RATIO.get(n[:-1],1.)
 # ---------- materials
 def image(n,nc): i=bpy.data.images.load(TEX+n+'.png'); i.colorspace_settings.name='Non-Color' if nc else 'sRGB'; return i
@@ -20,7 +20,7 @@ def material(k):
     m.use_backface_culling=k in('skin','hand','eye','hair')
     if k in('skin','hand'): b.inputs['Subsurface Weight'].default_value=.18; b.inputs['Subsurface Radius'].default_value=(1,.35,.2); b.inputs['Subsurface Scale'].default_value=.008; b.inputs['Specular IOR Level'].default_value=.42
     if k=='eye': b.inputs['Coat Weight'].default_value=1; b.inputs['Coat Roughness'].default_value=.03
-    if k=='hair': b.inputs['Specular IOR Level'].default_value=.55
+    if k=='hair': b.inputs['Specular IOR Level'].default_value=.38
     MATS[k]=m; return m
 for k in('A','B','skin','hand','eye','hair'): material(k)
 # ---------- skeleton
@@ -52,8 +52,22 @@ def hair_colour(n,p):
     elif n=='cap': d=np.linalg.norm(v-C0,axis=1); g=np.interp(d,[.02,.05,.13],[.62,.80,.86]); c=c*g[:,None]
     elif n=='locks': c*=.93
     elif n=='braid': c*=1.03
-    return np.clip(c,0,1)
+    return np.clip(c*np.asarray(p.get('shade',np.ones(len(v))))[:,None],0,1)
 C0=np.array(pn[0])
+def under_cap():
+    '''skin that is always covered by hair is thrown away'''
+    from mathutils.bvhtree import BVHTree
+    h=P['head']; v=h['v']; c=P['cap']; t=BVHTree.FromPolygons([tuple(x) for x in c['v']],c['f']); cen=np.array([0,.012,1.50]); cov=np.zeros(len(v),bool)
+    for i,q in enumerate(v):
+        if q[2]<1.47: continue
+        d=q-cen; l=np.linalg.norm(d); r=t.ray_cast(Vector(cen+d/l*(l+.0005)),Vector(d/l)); cov[i]=r[0] is not None and l>.06
+    for _ in range(3):
+        bad=[f for f in h['f'] if not all(cov[j] for j in f)]
+        for f in bad: cov[list(f)]=False
+    keep=[not all(cov[j] for j in f) for f in h['f']]; st=np.r_[0,np.cumsum([len(f) for f in h['f']])]
+    used=np.unique([j for f,k in zip(h['f'],keep) if k for j in f]); re=-np.ones(len(v),int); re[used]=np.arange(len(used))
+    h['uv2']=np.vstack([h['uv2'][st[i]:st[i+1]] for i,k in enumerate(keep) if k]); h['f']=[tuple(re[list(f)]) for f,k in zip(h['f'],keep) if k]; h['v']=v[used]; h['w']={k:x[used] for k,x in h['w'].items()}; h['sh']={k:e[used] for k,e in h['sh'].items()}; print('head points',len(v),'->',len(used))
+for q in('cap',): pass
 def build(n,p):
     m=bpy.data.meshes.new(n); m.from_pydata(p['v'].tolist(),[],p['f']); m.uv_layers.new(name='UVMap').data.foreach_set('uv',p['uv2'].ravel()); m.shade_smooth(); m.materials.append(MATS[p['atlas']])
     if p['atlas']=='hair':
@@ -79,7 +93,13 @@ def lighten(o,r,n):
     if 'sh' in p:                    # light first with the closed mouth, then carry the shapes over to the points that stay
         from scipy.spatial import cKDTree
         me=o.data; keys={k.name:np.array([q.co[:] for q in k.data]) for k in me.shape_keys.key_blocks}; o.shape_key_clear(); base=keys['Basis']
-        md=o.modifiers.new('d','DECIMATE'); md.ratio=r; md.use_collapse_triangulate=True; sel(o); bpy.ops.object.modifier_apply(modifier='d'); c=np.array([q.co[:] for q in o.data.vertices]); d,i=cKDTree(base).query(c,k=3); w=1/(d+1e-5)**2; w/=w.sum(1,keepdims=True)
+        md=o.modifiers.new('d','DECIMATE'); md.ratio=r; md.use_collapse_triangulate=True
+        if n=='head':                # only the scalp, ears, neck and the inside of the mouth get lighter, never the face
+            g=o.vertex_groups.new(name='dec'); fr=(base[:,1]<-.022)&(base[:,2]>1.37); fm=np.array(p['fm']) if len(p['fm'])==len(p['f']) else np.zeros(len(p['f'])); inn=np.zeros(len(base),bool)
+            for f_,k in zip(p['f'],fm):
+                if k==1: inn[list(f_)]=1
+            g.add(np.where(~fr|inn)[0].tolist(),1.0,'REPLACE'); md.vertex_group='dec'; md.vertex_group_factor=10
+        sel(o); bpy.ops.object.modifier_apply(modifier='d'); c=np.array([q.co[:] for q in o.data.vertices]); d,i=cKDTree(base).query(c,k=3); w=1/(d+1e-5)**2; w/=w.sum(1,keepdims=True)
         o.shape_key_add(name='Basis',from_mix=False)
         for k in D['order']: e=((keys[k]-base)[i]*w[...,None]).sum(1); o.shape_key_add(name=k,from_mix=False).data.foreach_set('co',(c+e).ravel())
     else:
@@ -95,6 +115,24 @@ for g,L in GR.items():
     sel(o); bpy.ops.object.vertex_group_limit_total(limit=4); bpy.ops.object.vertex_group_normalize_all(lock_active=False)
     for p in o.data.polygons: p.use_smooth=True
 print('ALL',tot,'triangles,',len(ar.bones),'bones')
+# soft contact shadows (ambient occlusion) baked into the cloth colours
+from PIL import Image
+def ao(obn,k,S=1024,amount=.80):
+    o=bpy.data.objects[obn]; m=MATS[k]; t=m.node_tree; im=bpy.data.images.new('ao'+k,S,S,float_buffer=False,is_data=True); nd=t.nodes.new('ShaderNodeTexImage'); nd.image=im; t.nodes.active=nd
+    for q in t.nodes: q.select=q==nd
+    s.render.engine='CYCLES'; s.cycles.samples=48; s.render.bake.margin=6; s.world=s.world or bpy.data.worlds.new('w'); s.world.light_settings.distance=.10
+    sel(o); bpy.ops.object.bake(type='AO'); a=np.empty(S*S*4,np.float32); im.pixels.foreach_get(a); a=np.flipud(a.reshape(S,S,4)[...,0]); t.nodes.remove(nd)
+    a=np.asarray(Image.fromarray((np.clip(a,0,1)*255).astype(np.uint8)).resize((2048,2048),Image.BICUBIC),float)/255; a=np.where(a<.02,1,a); a=np.maximum(a,.35)
+    if k=='B': a[1316:,1400:]=1
+    if k=='A': a[850:1910,1500:]=np.maximum(a[850:1910,1500:],.72)
+    a=1-amount*(1-np.clip(a*1.12,0,1)); fn=TEX+k+'_color.png'; c=np.asarray(Image.open(fn).convert('RGB'),float)/255
+    tint=np.array([1.,.96,1.08]); c=c*(a[...,None]**np.array([1.05,1.15,.9])); Image.fromarray((np.clip(c,0,1)*255).astype(np.uint8)).save(TEX+k+'_color2.png')
+    for n_ in t.nodes:
+        if n_.type=='TEX_IMAGE' and n_.image and n_.image.filepath.endswith(k+'_color.png'): n_.image=image(k+'_color2',0)
+hid=[bpy.data.objects[q] for q in('Hair','Face','FaceParts','Neck')]
+for q in hid: q.hide_render=True
+if 1: ao('Jacket','A'); ao('Trousers','B')
+for q in hid: q.hide_render=False
 bpy.ops.wm.save_as_mainfile(filepath=W+'/build/nova2.blend')
 bpy.ops.object.select_all(action='SELECT')
 bpy.ops.export_scene.gltf(filepath=W+'/build/nova2_raw.glb',export_format='GLB',export_yup=True,export_skins=True,export_morph=True,export_morph_normal=True,export_animations=False,export_def_bones=False,export_influence_nb=4,use_selection=True,export_vertex_color='ACTIVE' ,export_image_format='WEBP',export_image_quality=88)

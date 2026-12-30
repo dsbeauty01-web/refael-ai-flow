@@ -54,7 +54,7 @@ me=bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgra
 lv=vco(me); lf=[tuple(p.vertices) for p in me.polygons]; rp,_,_=bary(jk['sim'],jk['f'],np.asarray(jk['rest']),lv)
 def jcoords(p):
     q=np.stack([np.abs(p[:,0]),p[:,1],p[:,2]],1); r=q-J['LeftArm']; s=r@ad; d=r-s[:,None]*ad; low=np.cross(ad,[0,1,0]); low=low if low[2]<0 else -low
-    q2=q-J['LeftForeArm']; s2=q2@fd; s=np.where(s2>0,.245+s2,np.minimum(s,.245)); ang=np.arctan2(d[:,1],d@low); return s,ang,np.linalg.norm(d,axis=1)
+    q2=q-J['LeftForeArm']; s2=q2@fd; s=np.where(s2>0,.255+s2,np.minimum(s,.255)); ang=np.arctan2(d[:,1],d@low); return s,ang,np.linalg.norm(d,axis=1)
 s_,an_,dp_=jcoords(rp); SEAM_S=.030
 def slabel(p):
     s,an,dp=jcoords(p); q=np.abs(p[:,0]); slv=(s>SEAM_S)&((dp<.078)|(s>.12)); return np.where(slv,np.where(p[:,0]>0,3,4),np.where(p[:,1]>.012,2,np.where(p[:,0]>0,0,1)))
@@ -102,11 +102,17 @@ nk=(np.abs(rest[:,2]-PP['NECK'])<.0015); np_=sim[nk]; na=np.arctan2(np_[:,0],-(n
 back=.5-.5*np.cos(tn)     # 1 at the back
 def nring(o,dz): r=Rn+o; return np.stack([r*np.sin(tn),.013-r*np.cos(tn),PP['NECK']+dz*np.ones(44)],1)
 rows=[nring(-.003,-.012),nring(.001,.002),nring(.005,.010),nring(.009,.014),nring(.014,.013),nring(.020,.005),nring(.028,-.010),nring(.036,-.0245),nring(.0372,-.027),nring(.035,-.027),nring(.025,-.012)]
-rows=np.array(rows); 
+rows=np.array(rows)
+jt0=BVHTree.FromPolygons([tuple(x) for x in JV],JF); from mathutils import Vector as Vc
+for k_,(o,th_) in {5:(.016,.0085),6:(.026,.0080),7:(.036,.0070),8:(.0385,.0040),9:(.036,.0012),10:(.024,.0012)}.items():      # the turned-down part lies on the shoulders
+    for j in range(44):
+        r=Rn[j]+o*(1+.18*back[j]*0+.22*(1-back[j])); h=jt0.ray_cast(Vc((r*np.sin(tn[j]),.013-r*np.cos(tn[j]),1.5)),Vc((0,0,-1)))
+        if h[0] is not None: rows[k_,j]=np.array(h[0])+np.array(h[1])*np.sign(h[1].z+1e-9)*th_
+rows[5:]=gaussian_filter1d(rows[5:],1.5,axis=1,mode='nearest')
 v,f,u=strip(rows); w,_,_=follow(np.minimum(v,[9,9,PP['NECK']-.004])); add('collar',v,f,u,'cloth',w,rp=v.copy(),rect='collar')
 # --- scarf: Spring's own, moved and shaped to the longer neck
 sv=D['scarf']['shapes']['neutral']; used,f,uv,_=dropf('scarf',lambda i,q:True); z0=1.102
-v=sv.copy(); zt=(z0-v[:,2]); v[:,2]=1.383-zt*.80; k=ss(0,.09,zt); v[:,0]*=.80+.10*k; v[:,1]=(v[:,1]+.006)*(.86+.12*k)+.012-.004*k
+v=sv.copy(); zt=(z0-v[:,2]); v[:,2]=1.383-zt*.80; k=ss(0,.09,zt); v[:,0]*=.84+.16*k; v[:,1]=(v[:,1]+.006)*(.86+.12*k)+.012-.004*k
 # sides and back stay inside the jacket collar
 q_=v[:,:2]-[0,.013]; r_=np.linalg.norm(q_,axis=1); an=np.abs(np.arctan2(q_[:,0],-q_[:,1])); lim=np.interp(an,[.0,.65,1.15,3.2],[.5,.115,.060,.056]); zz=ss(1.375,1.345,v[:,2])*0+1; k=np.minimum(1,lim/np.maximum(r_,1e-6)); k=np.where(k<1,k+(1-k)*.12,1); v[:,:2]=[0,.013]+q_*k[:,None]
 low=(v[:,2]<1.325)&(an>1.1); v[low,2]=1.325-(1.325-v[low,2])*.25
@@ -121,6 +127,14 @@ for it in range(4):
         if h[0] is not None and p[1]<.0 and p[1]>h[0].y-.007: push[i]=p[1]-(h[0].y-.007)
     v[:,1]-=push
     e=np.array([(q[i],q[(i+1)%len(q)]) for q in f for i in range(len(q))]); s0=np.zeros_like(v); c0=np.zeros(len(v)); np.add.at(s0,e[:,0],v[e[:,1]]); np.add.at(s0,e[:,1],v[e[:,0]]); np.add.at(c0,e[:,0],1); np.add.at(c0,e[:,1],1); m_=(push>0)[:,None]*.5; v=v*(1-m_)+m_*s0/c0[:,None]
+cn_={}
+for q in f:
+    for i in range(len(q)): e_=(min(q[i],q[(i+1)%len(q)]),max(q[i],q[(i+1)%len(q)])); cn_[e_]=cn_.get(e_,0)+1
+be=np.array([e_ for e_,k in cn_.items() if k==1])
+for it in range(14):                     # clean hem of the scarf
+    s0=np.zeros_like(v); c0=np.zeros(len(v)); np.add.at(s0,be[:,0],v[be[:,1]]); np.add.at(s0,be[:,1],v[be[:,0]]); np.add.at(c0,be[:,0],1); np.add.at(c0,be[:,1],1); b_=c0>0; v[b_]=.5*v[b_]+.5*s0[b_]/c0[b_][:,None]
+    if it%3==0:
+        s0=np.zeros_like(v); c0=np.zeros(len(v)); np.add.at(s0,e[:,0],v[e[:,1]]); np.add.at(s0,e[:,1],v[e[:,0]]); np.add.at(c0,e[:,0],1); np.add.at(c0,e[:,1],1); nb_=np.zeros(len(v),bool); nb_[e[b_[e[:,0]],1]]=1; nb_[e[b_[e[:,1]],0]]=1; nb_&=~b_; v[nb_]=.5*v[nb_]+.5*s0[nb_]/c0[nb_][:,None]
 T=wtorso(v[:,2]); T={'Spine2':T['Spine2']+T['Spine1']+.45*T['Neck'],'Neck':.55*T['Neck']+T['Head']}; add('scarf',v,f,uv,'cloth',smooth_w(T,f,3),rp=v.copy(),rect='scarf')
 hs=subdiv(v,f,None,1); OUT['scarf']['hi']=hs
 # --- drawstring with a bow, metal tips; eyelets
@@ -161,7 +175,7 @@ def place(shape,x,z,rot,h=.0028,sc=1.):
     for q in shape:
         v,f=poly(np.array(q)*sc,h); xy=v[:,:2]@np.array([[c,s],[-s,c]]); o.append((np.array(l[0])+xy[:,:1]*X+xy[:,1:2]*Y+nn*(v[:,2:3]+.0012),f,np.zeros((sum(map(len,f)),2))))
     return join(o)
-for n_,sh_,x,z,rot,m,sc in(('pinNote',note,-.106,1.222,.10,'pinpink',1.12),('pinStar',[star(.0125)],-.078,1.198,.2,'gold',1.05),('pinBolt',[bolt],-.098,1.163,-.12,'gold',1.05)):
+for n_,sh_,x,z,rot,m,sc in(('pinNote',note,-.112,1.226,.10,'pinpink',1.15),('pinStar',[star(.0125)],-.088,1.206,.2,'gold',1.12),('pinBolt',[bolt],-.110,1.166,-.12,'gold',1.12)):
     v,f,u=place(sh_,x,z,rot,sc=sc); w,_,_=follow(v.mean(0)[None]); add(n_,v,f,u,m,{k:np.full(len(v),x_[0]) for k,x_ in w.items()})
 # --- woven bracelets on her right wrist
 L=[]

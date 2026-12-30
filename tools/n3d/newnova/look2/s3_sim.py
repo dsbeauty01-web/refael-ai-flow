@@ -70,12 +70,12 @@ def run(name,x0,rest,F,pin,grow,kb,g,arm,rounds,seed=3,growdir=None,gap=.004):
 P=D['P']; j=D['jog']; k=D['jack']
 def gj(p,d):                               # joggers: more length near the ankle and the knee, little at the seat
     z=p[:,2]; u=np.abs(d[:,2])/(np.linalg.norm(d,axis=1)+1e-9)
-    lng=np.interp(z,[.20,.26,.38,.46,.55,.75,.9,1.03],[.09,.14,.085,.075,.06,.035,.02,.02]); wid=np.interp(z,[.20,.28,.45,.8,.95,1.03],[.05,.05,.03,.02,.02,.05]); return u*lng+(1-u)*wid
+    lng=np.interp(z,[.20,.26,.38,.46,.55,.75,.9,1.03],[.10,.15,.10,.095,.08,.05,.03,.02]); wid=np.interp(z,[.20,.28,.45,.8,.95,1.03],[.05,.05,.03,.02,.02,.05]); return u*lng+(1-u)*wid
 def gk(p,d):
-    a=np.abs(p[:,0]); q=np.stack([a,p[:,1],p[:,2]],1); s=(q-J['LeftArm'])@ad/.245; dn=np.stack([np.abs(d[:,0])*np.sign(d[:,0]*p[:,0]+1e-12),d[:,1],d[:,2]],1)/(np.linalg.norm(d,axis=1)[:,None]+1e-9)
+    a=np.abs(p[:,0]); q=np.stack([a,p[:,1],p[:,2]],1); s=(q-J['LeftArm'])@ad/.255; dn=np.stack([np.abs(d[:,0])*np.sign(d[:,0]*p[:,0]+1e-12),d[:,1],d[:,2]],1)/(np.linalg.norm(d,axis=1)[:,None]+1e-9)
     u=np.abs(dn@ad); arm=np.clip((s-.05)/.2,0,1)
-    sl=u*np.interp(s,[0,.4,.8,1.1,1.4],[.02,.05,.10,.12,.13])+(1-u)*.03
-    v=np.abs(d[:,2])/(np.linalg.norm(d,axis=1)+1e-9); tr=v*np.interp(p[:,2],[1.04,1.08,1.15,1.25],[.12,.09,.04,.0])+(1-v)*np.interp(p[:,2],[1.04,1.08,1.15,1.3],[.04,.03,.01,0]); return arm*sl+(1-arm)*tr
+    sl=u*np.interp(s,[0,.4,.8,1.1,1.4],[.04,.11,.20,.21,.16])+(1-u)*.04
+    v=np.abs(d[:,2])/(np.linalg.norm(d,axis=1)+1e-9); tr=v*np.interp(p[:,2],[1.04,1.08,1.15,1.25],[.15,.12,.06,.01])+(1-v)*np.interp(p[:,2],[1.04,1.08,1.15,1.3],[.04,.03,.01,0]); return arm*sl+(1-arm)*tr
 j['sim']=run('joggers',j['rest'],j['rest'],j['f'],j['pin'],gj,float(os.environ.get('KBJ','.25')),.5,False,int(os.environ.get('RJ','40')))
 k['sim']=run('jacket',k['start'],k['rest'],k['f'],k['pin'],gk,float(os.environ.get('KBK','.25')),.3,True,int(os.environ.get('RK','40')),gap=.006)
 pickle.dump(D,open(W+'/build/cloth.pkl','wb'))

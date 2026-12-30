@@ -77,8 +77,19 @@ def smooth_w(w,f,it):
         s=np.zeros_like(A); c=np.zeros(n)
         np.add.at(s,e[:,0],A[e[:,1]]); np.add.at(s,e[:,1],A[e[:,0]]); np.add.at(c,e[:,0],1); np.add.at(c,e[:,1],1); A=.4*A+.6*s/np.maximum(c,1)[:,None]
     return {k:A[:,i] for i,k in enumerate(K)}
+def flipall(f,uv):
+    out=[];st=0
+    for q in f: out.append(uv[st:st+len(q)][::-1]); st+=len(q)
+    return [tuple(q[::-1]) for q in f],np.concatenate(out)
+AXIS={'hem':0,'waist':0,'collar':0,'top':0,'scarf':0,'scuffL':1,'scuffR':1,'cuffL':1,'cuffR':1,'neck':0,'ankleL':1,'ankleR':1,'upperL':1,'upperR':1,'soleL':1,'soleR':1,'scrunchie':2,'cap':1,'jacket':3,'joggers':3}
 def add(n,v,f,uv,mat,w,**kw):
-    v=np.asarray(v,float); OUT[n]=dict(v=v,f=[tuple(map(int,q)) for q in f],uv=np.asarray(uv,float),mat=mat,w={k:np.asarray(x,float) for k,x in w.items()},**kw)
+    v=np.asarray(v,float); uv=np.asarray(uv,float)
+    if n in AXIS and AXIS[n]<2:              # outside must be outside
+        c=v.mean(0); s_=0
+        for q in f:
+            nn=np.cross(v[q[1]]-v[q[0]],v[q[2]]-v[q[0]]); d=v[list(q)].mean(0)-c; d=d*[1,1,0] if n!='cap' and 'scuff' not in n else d; r_=np.linalg.norm(d); s_+=(nn@d)*r_**3
+        if s_<0: f,uv=flipall(f,uv); print('  turned',n)
+    OUT[n]=dict(v=v,f=[tuple(map(int,q)) for q in f],uv=np.asarray(uv,float),mat=mat,w={k:np.asarray(x,float) for k,x in w.items()},**kw)
     print(f'{n:12s} points {len(v):6d} tris {sum(len(q)-2 for q in f)}')
 one=lambda n,b:{b:np.ones(n)}
 # ---------------- tubes: hair locks, laces, bands ----------------
@@ -111,7 +122,10 @@ def tube(P,ra,rb,seg=8,N=None,close=False,cap=True,uo=0,vs=1.,us=1.,power=1.,rol
     return V_,F_,np.array(U_)
 def join(L):
     v=[];f=[];u=[];o=0
-    for a,b,c in L: v.append(a); f+=[tuple(np.array(q)+o) for q in b]; u.append(c); o+=len(a)
+    for a,b,c in L:
+        vol=sum(np.dot(a[q[0]]-a[0],np.cross(a[q[i]]-a[0],a[q[i+1]]-a[0])) for q in b for i in range(1,len(q)-1))
+        if vol<0 and len(c): b,c=flipall(b,np.asarray(c))
+        v.append(a); f+=[tuple(np.array(q)+o) for q in b]; u.append(c); o+=len(a)
     return np.vstack(v),f,np.vstack(u)
 def strip(rows,closed=False,uv=None):
     """rows: (n rows, m points, 3) grid -> mesh; uv grid (n,m,2)"""

@@ -42,7 +42,7 @@ def armpart(side):
         for g,x in D['arms']['w'][q]:
             m=re.match(r'fing_(thumb|ind|mid|ring|lit)_(\d)_def_'+('L' if sg>0 else 'R'),g)
             if m:
-                F={b:a for a,b in FING.items()}[m[1]]; k=int(m[2])-(0 if m[1] in('thumb','lit') else 1)
+                F={b:a for a,b in FING.items()}[m[1]]; k=int(m[2])-(0 if m[1]=='thumb' else 1)
                 b=side+'Hand'+(F+str(k) if k>0 else ''); acc.setdefault(b,np.zeros(len(used)))[i]+=x
             elif g=='hand_def_'+('L' if sg>0 else 'R'): acc.setdefault(side+'Hand',np.zeros(len(used)))[i]+=x
     tot=sum(acc.values()); ok=tot>.15; h=(s-J['LeftHand'])@fd; far=ss(.015,.04,h)*ok
@@ -51,7 +51,7 @@ def armpart(side):
     return v,f,uv,smooth_w(o,f,2)
 for s in('Left','Right'):
     v,f,uv,w=armpart(s); add('arm'+s[0],v,f,uv,'hand',w)
-    print('  arm starts at t=',(((v if s=='Left' else mx(v))-J['LeftForeArm'])@fd).min()/.212)
+    print('  arm starts at t=',(((v if s=='Left' else mx(v))-J['LeftForeArm'])@fd).min()/.232)
     c=np.array([.1105,.021]); rows=[]
     for z,r in((.212,.034),(.18,.033),(.15,.033),(.125,.035)): rows.append(np.stack([(c[0]+r*np.sin(a[::2])),c[1]-r*1.1*np.cos(a[::2]),np.full(10,z)],1))
     v,f,u=strip(rows,True); v=v if s=='Left' else mx(v); f=f if s=='Left' else [q[::-1] for q in f]; add('ankle'+s[0],v,f,np.tile([.5,.5],(len(u),1)),'skinflat',one(len(v),s+'Leg'))

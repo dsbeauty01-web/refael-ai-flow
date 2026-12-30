@@ -1,7 +1,7 @@
 """Nova's proportions: about 6.2 heads tall. All numbers in metres, she faces -Y, her left is +X. No Blender needed."""
 import numpy as np
 V=lambda *a: np.array(a,float)
-HS=.80; TOP=1.66; ZS=1.03          # head scale, total height with hair, a little longer face
+HS=.825; TOP=1.665; ZS=1.0          # head scale, total height with hair, a little longer face
 def head_xf(c):
     c=np.asarray(c,float).copy()
     c[:,2]=TOP-(1.41-c[:,2])*HS*ZS; c[:,0]*=HS; c[:,1]=c[:,1]*HS+.004
@@ -11,20 +11,20 @@ def head_xf(c):
 J={ 'Hips':V(0,.004,.90),'Spine':V(0,.006,.985),'Spine1':V(0,.010,1.075),'Spine2':V(0,.014,1.165),'Neck':V(0,.016,1.300),'Head':V(0,.004,1.412),'HeadTop_End':V(0,.0,1.66),
  'LeftShoulder':V(.025,.012,1.264),'LeftArm':V(.126,.014,1.240),
  'LeftUpLeg':V(.082,.006,.868),'LeftLeg':V(.098,-.004,.480),'LeftFoot':V(.110,.022,.108),'LeftToeBase':V(.116,-.090,.030),'LeftToe_End':V(.120,-.150,.024)}
-ad=V(.846,0,-.533); J['LeftForeArm']=J['LeftArm']+ad*.245
-fd=V(.872,-.098,-.479); fd/=np.linalg.norm(fd); J['LeftHand']=J['LeftForeArm']+fd*.212
+ad=V(.846,0,-.533); J['LeftForeArm']=J['LeftArm']+ad*.255
+fd=V(.872,-.098,-.479); fd/=np.linalg.norm(fd); J['LeftHand']=J['LeftForeArm']+fd*.232
 SW=V(.389,0,.815); SE=V(.256,.015,.888)       # Spring's wrist and elbow
 def hand_xf(c,s=.98):
     """Spring's arm (her left) moved to the new wrist; the forearm part gets longer"""
     c=np.asarray(c,float); sd=(SW-SE)/np.linalg.norm(SW-SE); t=(c-SW)@sd
-    k=.212/np.linalg.norm(SW-SE)/s
+    k=.232/np.linalg.norm(SW-SE)/s
     ax=np.where(t<0,t*(k-1),0)[:,None]*sd
     return J['LeftHand']+(c-SW+ax)*s
 FING={'Thumb':'thumb','Index':'ind','Middle':'mid','Ring':'ring','Pinky':'lit'}
 def finger_joints(bones):
     out={}
     for F,k in FING.items():
-        ids=(1,2,3) if k in('thumb','lit') else (2,3,4)
+        ids=(1,2,3) if k=='thumb' else (2,3,4)
         for n,i in enumerate(ids,1):
             h,t=bones[f'fing_{k}_{i}_def_L']; h,t=map(np.array,(h,t))
             if k=='thumb' and i==1: h,t=t,h

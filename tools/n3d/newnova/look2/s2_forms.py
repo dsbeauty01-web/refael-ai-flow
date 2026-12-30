@@ -93,7 +93,7 @@ def bis(pt,no,test=None,remove=None):
     g=[x for x in bm.faces if test is None or test(x.calc_center_median())]; ge=set(e for q in g for e in q.edges); gv=set(e for q in g for e in q.verts)
     bmesh.ops.bisect_plane(bm,geom=g+list(ge)+list(gv),dist=1e-4,plane_co=pt,plane_no=no)
 HEM=1.047; bis((0,0,HEM),(0,0,1))
-CUFF_T=.36; cp=J['LeftForeArm']+(J['LeftHand']-J['LeftForeArm'])*CUFF_T; cd=J['LeftHand']-J['LeftForeArm']; cd/=np.linalg.norm(cd)
+CUFF_T=.24; cp=J['LeftForeArm']+(J['LeftHand']-J['LeftForeArm'])*CUFF_T; cd=J['LeftHand']-J['LeftForeArm']; cd/=np.linalg.norm(cd)
 near=lambda sx:(lambda c:abs(c.x)>.3 and c.x*sx>0)
 bis(cp,cd,near(1)); bis(sdf.mx(cp),sdf.mx(cd),near(-1))
 NECK=1.322; bis((0,0,NECK),(0,0,1))

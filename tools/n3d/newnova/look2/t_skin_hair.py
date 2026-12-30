@@ -5,9 +5,9 @@ atlas('skin',2048); s=Patch('head',2048,2048); base=load('TEX_spring_head_color.
 fm=np.array(P['head']['fm']); tri=[]; 
 for i,q in enumerate(P['head']['f']): tri+=[fm[i]]*(len(q)-2)
 ins=np.array(tri)[s.idx[s.m]]==1
-TONE=rgb(250,205,176)/rgb(245,196,174); c=base*TONE*np.array([1.0,.975,.94]); r=s.r; x,y,z=r.T; ax=np.abs(x); front=y<-.02
+TONE=rgb(243,190,154)/rgb(245,196,174); c=base*TONE*np.array([1.0,.975,.94]); r=s.r; x,y,z=r.T; ax=np.abs(x); front=y<-.02
 EY=M['eyes']['Left']; cz=EY[2]-.047
-bl=np.exp(-(((ax-.066)/.026)**2+((z-cz)/.017)**2))*front; c=mix(c,rgb(238,112,96),np.clip(bl*.50,0,1)); ns=np.exp(-((ax/.012)**2+((z-(cz+.004))/.010)**2))*(y<-.085); c=mix(c,rgb(236,120,102),ns*.30)
+bl=np.exp(-(((ax-.066)/.027)**2+((z-cz)/.020)**2))*front; c=mix(c,rgb(238,112,96),np.clip(bl*.36,0,1)); ns=np.exp(-((ax/.012)**2+((z-(cz+.004))/.010)**2))*(y<-.085); c=mix(c,rgb(236,120,102),ns*.30)
 rng=np.random.default_rng(5); fk=np.zeros(len(r)); 
 for _ in range(190):
     sg=rng.choice([-1,1]); fx=abs(rng.normal(.052,.022)); fz=cz+.006+rng.normal(0,.0105); 
@@ -31,7 +31,7 @@ for n in('armL','armR'): P[n]['uv2']=P[n]['uv']; P[n]['atlas']='hand'
 # ---- eyes: brighter green, clean white, soft shadow under the lid, painted light spot
 E=load('TEX_spring_eyes_color.png',1024); yy,xx=np.mgrid[0:1024,0:1024]; u,v=xx/1024,yy/1024; wh=E.mean(2,keepdims=True); W_=np.ones_like(E)*rgb(250,247,244); vein=np.clip((np.hypot(u-.396,v-.398)-.10)/.18,0,1)[...,None]; EC=W_*(1-.35*vein)+E*.35*vein
 ic=np.array([.857,.143]); ir=.136; q=np.hypot(u-ic[0],v-ic[1]); a=np.arctan2(v-ic[1],u-ic[0]); reg=(u>.68)&(v<.31); f=np.clip(q/ir,0,1); rs=np.random.default_rng(3); st=np.interp((a+np.pi)/(2*np.pi)*360,np.arange(361),gf(np.r_[rs.normal(size=360),0],1.0,mode='wrap')); st2=np.interp((a+np.pi)/(2*np.pi)*120,np.arange(121),gf(np.r_[rs.normal(size=120),0],.8,mode='wrap'))
-low_=np.clip((v-ic[1])/ir,-1,1); g=mix(np.broadcast_to(rgb(46,110,44),E.shape),np.broadcast_to(rgb(150,206,84),E.shape),np.clip(.42+.45*low_+.30*st+.18*st2,0,1)); g=mix(g,np.broadcast_to(rgb(206,214,110),E.shape),np.clip(1-np.abs(f-.50)/.13,0,1)*.40); g=mix(g,np.broadcast_to(rgb(16,44,26),E.shape),ss(.80,.99,f)*.92); g=mix(g,np.broadcast_to(rgb(8,10,10),E.shape),1-ss(.40,.46,f)); EC=np.where(reg[...,None],g,EC)
+low_=np.clip((v-ic[1])/ir,-1,1); g=mix(np.broadcast_to(rgb(38,88,40),E.shape),np.broadcast_to(rgb(128,178,80),E.shape),np.clip(.42+.45*low_+.30*st+.18*st2,0,1)); g=mix(g,np.broadcast_to(rgb(186,196,104),E.shape),np.clip(1-np.abs(f-.56)/.12,0,1)*.40); g=mix(g,np.broadcast_to(rgb(16,44,26),E.shape),ss(.80,.99,f)*.92); g=mix(g,np.broadcast_to(rgb(8,10,10),E.shape),1-ss(.45,.51,f)); EC=np.where(reg[...,None],g,EC)
 EC=np.where(((u>.79)&(u<.89)&(v>.36)&(v<.45))[...,None],rgb(8,10,10),EC)
 hole=np.hypot(u-.396,v-.398)<.05; EC=np.where(hole[...,None],rgb(16,40,24),EC)
 atlas('eye',1024); AT['eye']['c']=EC; AT['eye']['o'][:]=[1,.08,0]
@@ -40,10 +40,10 @@ for n in('eyeL','eyeR'): P[n]['uv2']=P[n]['uv']; P[n]['atlas']='eye'
 S=1024; rs=np.random.default_rng(8); xx=np.arange(S)
 def st1(sig,seed): a=np.random.default_rng(seed).normal(size=S); a=gf(a,sig,mode='wrap'); return a/a.std()
 field=lambda sig,seed,wob:(lambda a:np.stack([np.roll(a,int(round(wob*np.sin(2*np.pi*i/S+seed)+.4*wob*np.sin(4*np.pi*i/S+seed*2)))) for i in range(S)]))(st1(sig,seed))
-F1,F2,F3,F4=field(26,1,14),field(9,2,18),field(3.0,3,20),field(1.1,4,16); var=gf(rs.normal(size=(S,S)),(90,2.0),mode='wrap'); var/=var.std()
-hgt=.50*F1+.55*F2+.45*F3+.22*F4+.2*var; hgt/=hgt.std(); lum=np.clip(.5+.17*(.35*F1+.6*F2+.7*F3+.45*F4+.45*var),0,1)
-c=mix(np.broadcast_to(rgb(150,26,78),(S,S,3)),np.broadcast_to(rgb(232,74,136),(S,S,3)),ss(.10,.75,lum)); c=mix(c,np.broadcast_to(rgb(255,150,186),(S,S,3)),ss(.72,1.05,lum)*.75)
-gy,gx=np.gradient(np.pad(hgt,4,mode='wrap')*2.0); gx=gx[4:-4,4:-4]; gy=gy[4:-4,4:-4]; n=np.dstack([-gx,gy,np.ones((S,S))]); n/=np.linalg.norm(n,axis=2,keepdims=True)
-AT['hair']=dict(S=S,c=c,n=n*.5+.5,o=np.dstack([np.ones((S,S)),np.clip(.40-.05*F3-.03*F4+.04*F1,.24,.62),np.zeros((S,S))]))
+F1,F2,F3,F4=field(22,1,14),field(7,2,18),field(2.2,3,20),field(.9,4,16); var=gf(rs.normal(size=(S,S)),(90,2.0),mode='wrap'); var/=var.std()
+hgt=.50*F1+.55*F2+.45*F3+.22*F4+.2*var; hgt/=hgt.std(); lum=np.clip(.46+.13*(.35*F1+.6*F2+.7*F3+.45*F4+.45*var),0,1)
+c=mix(np.broadcast_to(rgb(128,22,62),(S,S,3)),np.broadcast_to(rgb(214,68,120),(S,S,3)),ss(.10,.75,lum)); c=mix(c,np.broadcast_to(rgb(244,140,172),(S,S,3)),ss(.72,1.05,lum)*.75)
+gy,gx=np.gradient(np.pad(hgt,4,mode='wrap')*1.15); gx=gx[4:-4,4:-4]; gy=gy[4:-4,4:-4]; n=np.dstack([-gx,gy,np.ones((S,S))]); n/=np.linalg.norm(n,axis=2,keepdims=True)
+AT['hair']=dict(S=S,c=c,n=n*.5+.5,o=np.dstack([np.ones((S,S)),np.clip(.56-.03*F3-.03*F4+.04*F1,.42,.74),np.zeros((S,S))]))
 for k,p in P.items():
     if p['mat']=='hair': p['uv2']=p['uv']; p['atlas']='hair'

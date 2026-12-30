@@ -20,3 +20,4 @@ How bad: 3 = a buyer walks away, 2 = he notices, 1 = small. All seen with preten
 | 15 | Freeze, Energy | "YOU HELD IT!" cut at the edges of a phone | 2 | fixed: the big word always fits |
 | 16 | Energy | an empty light stood beside her at the name question | 1 | fixed |
 | 17 | all | her own whole line heard back 3 to 5 s late was taken for his words | 2 | fixed |
+| 18 | all | while the page loads there was an empty room and a grey button | 2 | fixed: Nova grooves in her room from the first half second (a small moving picture of the real page), then the real one takes over in the same place |

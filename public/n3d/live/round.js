@@ -34,8 +34,8 @@ body.rnd #ui button.lit,body.rnd #wb button.lit{background:#5dff9a!important;tra
 @media (min-aspect-ratio:1/1){#rt#rt[data-w=me]{bottom:16px}#rt#rt[data-w=you]{top:12px}}
 @media (prefers-reduced-motion:no-preference){#rt.pop{animation:rtpop .5s cubic-bezier(.2,1.6,.4,1)}@keyframes rtpop{0%{scale:.6}60%{scale:1.08}100%{scale:1}}#rt i.new{animation:rtdot .4s cubic-bezier(.2,1.8,.4,1)}@keyframes rtdot{0%{scale:.4}60%{scale:1.45}100%{scale:1}}}`;
 
-export const LABEL = { left: 'LEFT', right: 'RIGHT', again: 'AGAIN', slow: 'SLOWER', skip: 'NEXT', ready: "I'M READY", help: 'WHAT DO I DO?', whose: 'WHOSE TURN?', see: 'WHERE IS NOVA?', tired: 'STOP', ask: '' };
-const ASKING = { help: 1, whose: 1, see: 1, ask: 1 }, DOES = { again: 1, slow: 1, skip: 1, ready: 1 };
+export const LABEL = { left: 'LEFT', right: 'RIGHT', again: 'AGAIN', slow: 'SLOWER', skip: 'NEXT', ready: "I'M READY", help: 'WHAT DO I DO?', whose: 'WHOSE TURN?', see: 'WHERE IS NOVA?', tired: 'STOP', play: 'MUSIC', ask: '' };
+const ASKING = { help: 1, whose: 1, see: 1, ask: 1 }, DOES = { again: 1, slow: 1, skip: 1, ready: 1, play: 1 };
 
 export function makeRound(X, C = {}) {
   const O = Object.assign({ twice: 3 /* [CLI-FILL] s: the same wish by voice and by finger inside this time is one wish */, answer: 8 /* s: how long a round waits for her live answer */, slowBy: 1.35, slowMax: 1.85, waits: [9, 7], patience: 5 }, C);
@@ -77,7 +77,7 @@ export function makeRound(X, C = {}) {
   R.hint = n => { if (!n) return; const v = V(); if (own(n)) { if (R.free()) { X.voice.rec(() => R.say('l_' + n), X.LINES['l_' + n].t); R.told[n] = (R.told[n] || 0) + 1; } return; } v ? v.lead(T_(n), { soft: 1 }) : R.say(n, 0); };
 
   /* ---------- a wish, by voice, by typing or by a button: it does the same thing at once, only one time ---------- */
-  let last = ['', -9]; const TOLD = { again: 'this part starts again from its beginning', slow: 'this part starts again from its beginning, slower', skip: 'the game goes on to the next part', ready: 'it is the child\'s turn now', left: 'the left arm is chosen', right: 'the right arm is chosen', tired: 'the game stops now' };
+  let last = ['', -9]; const TOLD = { again: 'this part starts again from its beginning', slow: 'this part starts again from its beginning, slower', skip: 'the game goes on to the next part', ready: 'it is the child\'s turn now', left: 'the left arm is chosen', right: 'the right arm is chosen', tired: 'the game stops now', play: 'the lesson is over, the last game with the music starts right now' };
   R.act = (intent, by = 'button', text = '') => { if (!R.on || !LABEL.hasOwnProperty(intent)) return false; const c = X.clock; if (intent === last[0] && c - last[1] < O.twice) { note('twice', intent, by); return 'twice'; }
     if (by !== 'button' && intent === 'skip' && c - R.began < 3) { note('twice', 'a stage has just begun', by); showOk('✓ ' + LABEL.skip); return 'twice'; }   /* [n20] one word = one step: "next" while the new stage is only beginning was meant for the old one */
     if ((intent === 'left' || intent === 'right') && !R.pick) { R.pre = { side: intent === 'right' ? 1 : 0, t: c }; return false; }   /* [n20] said before the question: kept for it */ if (intent === 'ready' && (R.who !== 'me' || R.pick)) { if (by === 'button') return 'late'; return false; }
@@ -89,11 +89,11 @@ export function makeRound(X, C = {}) {
     if (v && (spoken || ASKING[intent])) R.asking = { t: c, lines: v.lines, kind: intent };        /* she answers him first; the round waits for that */
     if (intent === 'left' || intent === 'right') { R.pick(intent === 'right' ? 1 : 0); return true; }
     if (intent === 'slow') R.slow = Math.min(O.slowMax, R.slow * O.slowBy);
-    if (intent === 'skip') R.skip = true; else if (intent === 'ready') R.ready = true; else if (intent === 'tired') { if (R.leave) R.leave(!!v); } else if (!R.pick) R.restart = intent;
+    if (intent === 'play') { R.toMusic = c || .01; R.offer = 0; if (!(X.starter && X.starter.S.step === 'place')) R.skip = true; } else if (intent === 'skip') R.skip = true; else if (intent === 'ready') R.ready = true; else if (intent === 'tired') { if (R.leave) R.leave(!!v); } else if (!R.pick) R.restart = intent;
     if (R.onAct) R.onAct(intent); return true; };
   R.read = text => { const i = R.on ? readWords(text, !!R.pick) : ''; return i && i !== 'ask' ? { intent: i, label: LABEL[i] || '' } : null; };
   /* live voice: his words come from the service; the page reads them itself */
-  X.on('heard', d => { if (!d || !d.final || !d.text || !V() || !R.on) return; const D = decide(d.text, { picking: !!R.pick || !R.chosen }), i = D.act; R.heardAt = X.clock; X.fire('decided', { text: d.text, act: i, ask: D.ask }); if (i && R.act(i, 'voice', d.text)) { if (D.ask && R.asking) R.asking.ask = true; return; } if (!i && !D.ask) return; /* "okay", "yeah": he follows, the game goes on */ R.asking = R.asking || (R.who === 'me' ? { t: X.clock, lines: X.voice.lines, kind: 'talk' } : null); });
+  X.on('heard', d => { if (!d || !d.final || !d.text || !V() || !R.on) return; const D = decide(d.text, { picking: !!R.pick || !R.chosen }), i = R.offer && X.clock - R.offer < 7 && /^\W*(yes|yeah|yep|yup|sure|ok|okay|please|let'?s go|go|music|do it|of course)\b/i.test(d.text) && !/\b(next|no|not|don'?t)\b/i.test(d.text) ? 'play' : D.act; R.heardAt = X.clock; X.fire('decided', { text: d.text, act: i, ask: D.ask }); if (i && R.act(i, 'voice', d.text)) { if (D.ask && R.asking) R.asking.ask = true; return; } if (!i && !D.ask) return; /* "okay", "yeah": he follows, the game goes on */ R.asking = R.asking || (R.who === 'me' ? { t: X.clock, lines: X.voice.lines, kind: 'talk' } : null); });
   R.told = {}; X.on('say', d => { if (d && d.n) R.told[d.n] = (R.told[d.n] || 0) + 1; });
   X.on('resume', () => { if (R.on) R.restart = 'again'; });
   /* she answers him: wait until that line is over (live), or say the recorded answer */
@@ -128,6 +128,6 @@ export function makeRound(X, C = {}) {
   /* the phone's screen must not go to sleep in the middle of a dance (nobody touches it): a sleeping screen hides the page and cuts her live voice */
   let lock = null; const wake = async () => { try { if (R.on && !document.hidden && navigator.wakeLock && !lock) { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); note('screen stays on'); } } catch (e) { lock = null; } };
   document.addEventListener('visibilitychange', wake); X.on('start', () => { if (R.on) wake(); }); X.on('done', () => { R.on = false; R.sign('', 0, 0); R.map(null, -1); showOk(''); if (lock) lock.release().catch(() => { }); });
-  R.reset = () => { Object.assign(R, { falses: 0, began: -9, chosen: false, pre: null, answered: -9, slow: 1, skip: false, restart: '', ready: false, asking: null, pend: [], leads: [], log: [], told: {}, on: true, pick: null, bright: false, was: '', part: '' }); last = ['', -9]; R.at = -2; R.sign('', 0, 0); document.body.classList.add('rnd'); };
+  R.reset = () => { Object.assign(R, { toMusic: 0, offer: 0, falses: 0, began: -9, chosen: false, pre: null, answered: -9, slow: 1, skip: false, restart: '', ready: false, asking: null, pend: [], leads: [], log: [], told: {}, on: true, pick: null, bright: false, was: '', part: '' }); last = ['', -9]; R.at = -2; R.sign('', 0, 0); document.body.classList.add('rnd'); };
   R.tick = () => { if (flashT && X.clock > flashT) { flashT = 0; if (tab.dataset.t) tab.firstChild.textContent = tab.dataset.t; } if (okT && X.clock > okT) { okT = 0; ok.style.opacity = 0; } };
   return R; }

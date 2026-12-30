@@ -118,7 +118,7 @@ body.uscript #ucin{display:none!important}#uword{position:fixed;left:calc(var(--
       if (o.enough && st.n >= o.enough && n0() > (o.need || 4) + (tiny ? .6 : 2.2)) { how = 'some'; break; }   // small parts, and the eight counts: what was clearly seen is enough
       const quiet = X.clock - st.tGood, t = X.clock - t1;
       if (tiny && !st.n && t > TINY.see + (st.near > t1 ? TINY.almost : 0)) { how = 'lead'; break; }
-      if (!together && (st.n ? quiet > O.stop : t > O.idle) && !X.talking) { together = true; st.help = true; note('together'); turn('both'); st.calm = false; demo(parts); P('show', o.i); say('s_tog'); S.togAt = X.clock; st.tGood = X.clock; if (X.cheer) X.cheer('wave'); continue; }
+      if (!together && (st.n ? quiet > O.stop : t > O.idle || X.trying && X.trying.still && t > 3 /* [n22] he stands still: she helps now */) && !X.talking) { together = true; st.help = true; note('together'); turn('both'); st.calm = false; demo(parts); P('show', o.i); say('s_tog'); S.togAt = X.clock; st.tGood = X.clock; if (X.cheer) X.cheer('wave'); continue; }
       if (st.n ? together && quiet > 9 : t > O.try) { how = 'moved'; break; }
       if (st.downRun >= O.down && X.clock - tar > 7 && !X.talking) { tar = X.clock; st.downRun = 0; note('down'); target(); }   // his top is not on the click: only the next target
       if (together && !st.n && !told && X.clock - st.tGood > 5 && !X.talking) { told = true; target(); }
@@ -142,7 +142,7 @@ body.uscript #ucin{display:none!important}#uword{position:fixed;left:calc(var(--
       first = false; let how; if (along()) { how = 'along'; } else do { how = yield* yours(o); if (how === 'ask') yield* answer(); } while (how === 'ask' && !st.skip);
       if (how === 'again') { st.again = false; first = !!o.line; continue; }
       if (st.skip || how === 'next') { yield* next(); return 'next'; }
-      if (how === 'moved') { demoOff(); yield* line('s_try'); yield .4; return how; }
+      if (how === 'moved') { demoOff(); if (X.trying) yield* X.trying.end(); yield* line('s_try'); yield .4; return how; }
       if (how === 'lead' || how === 'along') { yield* dancealong(o); return how; }
       if (how === 'desk') return how;
       (o.parts === 'all' ? PARTS : o.parts).forEach(p => st.done[p] = true); S.up++; X.gold = Math.max(X.gold, .5); X.smile = 1; X.fire('stepdone', { id: o.id }); turn('');
@@ -213,7 +213,7 @@ body.uscript #ucin{display:none!important}#uword{position:fixed;left:calc(var(--
   function* finish() {
     P('ask'); st.click = false; demoOff(); ui.hidden = true; pick.hidden = true; turn(''); const j = window.JAM, kept = !!j && j.counts > 8 && (j.hits / j.counts >= .5 || j.best >= 8), earned = PARTS.some(p => st.done[p]) || !!(j && j.best >= 4);
     if (earned) { X.fire('win', {}); X.gold = 1; burst(80, 0, 1.0, .2, 1.7); snd('win', .9); snd('fin', .8); go(X.mover('cheer'), .3); X.smile = 1; yield .9; } else { snd('fin', .6); X.smile = .9; yield .3; }
-    const card = makeCard(), g = LN()[kept ? 'g_end' : 'g_end0']; if (kept && g) card(MEDAL(), j.best >= 4 ? j.best + ' BEATS IN A ROW' : 'THE UP GROOVE', g.t);   /* [n23] one true thing, the same card in all four games */ go(X.mover('talk'), .35); yield* line(kept ? 'g_end' : 'g_end0'); if (kept) yield .7; card(); $('you').classList.remove('ubig'); go(X.mover('wave'), .35); yield* line('s_again'); go(X.mover('idle'), .5); P('done');
+    const card = makeCard(), g = LN()[kept ? 'g_end' : 'g_end0']; if (kept && g) card(MEDAL(), j.best >= 4 ? j.best + ' BEATS IN A ROW' : 'THE UP GROOVE', g.t);   /* [n23] one true thing, the same card in all four games */ go(X.mover('talk'), .35); yield* line(kept ? 'g_end' : 'g_end0'); if (kept) yield .7; card(); $('you').classList.remove('ubig'); go(X.mover('wave'), .35); if (X.trying) yield* X.trying.bye(); yield* line('s_again'); go(X.mover('idle'), .5); P('done');
     window.UP = { lifts: st.total, downs: st.downs, parts: PARTS.filter(p => st.done[p]).length, away: +st.away.toFixed(1), jam: j };
   }
   /* ---------- [n18, 29 Dec 2026] THE START AS A CONVERSATION (page json "start", live/mods/start.js) ----------

@@ -206,8 +206,9 @@ export function makeUpPulse(X) {
      before it rise together on the beat (added up as arrows, shake points every way and cancels; a real pulse adds up). A clearly big lift counts alone.
      Size is forgiving (the player's own shake sets it), timing is not. P0, P1 = the one and two counts before. */
   const cs = f => [f.amp * Math.cos(f.ph * PI / 180), f.amp * Math.sin(f.ph * PI / 180)], deg = (s, c) => Math.atan2(s, c) * 180 / PI;
+  const easeUp = () => { const Y = X.trying, T_ = Y && Y.S.J.tries, l = T_ && T_[T_.length - 1]; return (X.tryEase || 1) < 1 && Y && (Y.now.state >= 4 || l && Y.S.J.asked && X.clock - l.t - l.dur < 1.2) ? X.tryEase : 1; };   /* [n22] easier after tries that did not count, only when the try judge has just seen this part move */
   function pulse(i, F, P0, P1, turn = 0) {                              // 0 = nothing, 1 = a small rise on the count (not yet a pulse), 2 = counts. turn 180 = the same test for "down on the count"
-    const f = F[i], t = thr[i] * (st.help ? .8 : 1), o = st.off + turn;
+    const f = F[i], t = thr[i] * Math.min(st.help ? .8 : 1, easeUp()) * Math.max(1, X.tryEase || 1), o = st.off + turn;
     if (f.pur < PUR || f.amp < RULE.a0 * t || Math.abs(dph(f.ph, o)) > WIN) return 0;
     for (const Q of [P0, P1]) if (Q && Q[i].amp >= t && Q[i].pur >= PUR && Math.abs(dph(f.ph, Q[i].ph)) > COH) return 1;   // a clear lift just before sat somewhere else in the count: another tempo, or luck
     if (f.amp >= RULE.a1 * t) return 2;
@@ -284,7 +285,7 @@ export function makeUpPulse(X) {
     if (v.good) { const pm = marks[marks.length - 2]; if (SCR && !st.jam && pm && pm.b === k - 1 && pm.near && !pm.good && !pm.cr && k - 1 >= st.from && st.n < st.need - 1) { pm.cr = true; credit({ ...v, grade: 'ok' }, part); }   /* [n17] the count before was a small rise, and this one proves it was the start of the pulse: he sees both dots (four lifts, four dots) */
       if (!did) credit(v, part); }
     else {
-      if (st.row) X.fire('streak', { n: 0 }); st.row = 0; if (v.near) { st.near = X.clock; if (!v.down) { st.nearP = { t: X.clock, part }; X.fire('near', { part }); } }
+      if (st.row) X.fire('streak', { n: 0 }); st.row = 0; if (v.near && !(X.trying && X.trying.idle) /* [n22] tracker shake of a child who stands still is no "almost" */) { st.near = X.clock; if (!v.down) { st.nearP = { t: X.clock, part }; X.fire('near', { part }); } }
       if (v.down) { st.downRun++; st.downs++; X.fire('miss', { part, why: 'down' }); } else st.downRun = Math.max(0, st.downRun - 1);
       if (++st.empty % 3 === 0 && !SCR && st.n > 0 && st.n < st.need) st.n--;   // only a living pulse fills the row: after three counts with no lift one light goes out again (nothing is said)
       if (st.empty === 3 && !st.jam) X.fire('still', { part });           // the player stopped (three counts with no lift): add-ons may show her attention

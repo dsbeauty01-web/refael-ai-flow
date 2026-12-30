@@ -16,7 +16,7 @@ for c, today, ctoday, how, about, song in (
     j['voice'] = './voice-fe/'; j['motions'] = True; j['song'] = song
     j['say'] = [n for n in W if n not in ('l_onesec',) and (not n.startswith(('z_', 'l_z_', 'freeze', 'l_freeze')) or g == 'freeze') and (not n.startswith(('e_', 'l_e_')) or g == 'energy')]
     j['show'] = [{'mod': g}, {'part': 'done', 'done': True}]
-    m = [x for x in j['mods'] if x not in ('extra', 'start')]; m.insert(m.index('live'), 'start'); j['mods'] = m; j.pop('extra', None)
+    m = [x for x in j['mods'] if x not in ('extra', 'start')]; m.insert(m.index('listen') + 1, 'start'); j['mods'] = m; j.pop('extra', None)
     j['start'] = {'today': today, 'meet': 'n_meet', 'down': 'n_down', 'wide': 'u_sClose', 'stay': 'u_sClose', 'downText': 'Put the phone down. Step back until I see your knees.', 'stayText': 'only the top half', 'self': 40}
     j['listen'] = up['listen']; j['live'] = {'game': g, 'about': about, 'turn': 's_you', 'long': 4}; j['title'] = 'Nova: ' + g
     j['shotsSplit'] = {'alive': [0, 668, 805], 'ask': [0, 528, 600, 250], 'game': [0, 606, 920, 700], 'dance': [0, 606, 920, 700]}

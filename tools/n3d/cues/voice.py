@@ -1,0 +1,2 @@
+# Her recorded voice for the try lines ($0): python3 voice.py <repo>/public/n3d/live/voice-try [line ...] in a work folder with heartW.wav (her voice sample; here cut from her own voice-live lines), wh/, Rhubarb*/ ; models in /dev/shm/cb. Same maker as tools/n3d/talk/voice.py.
+import sys, os, runpy; H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H); import lines; sys.modules['lines'] = lines; runpy.run_path(H + '/../talk/voice.py', run_name='__main__')

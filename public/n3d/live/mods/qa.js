@@ -49,7 +49,7 @@ export async function make(API) {
   const judge = async r => { if (r.ok) return 'ok'; let j = {}; try { j = await r.json(); } catch (e) { } const c = +j.statusCode || r.status; return c === 409 ? 'ok' : c === 400 || c === 401 || c === 403 ? 'no' : 'later'; };
   /* the page is going away: the last lines go at once, the copy in the store waits for the next page in case they did not arrive */
   function quick(it, p) { try { post(it, { keepalive: true }).then(judge).then(async a => { if (a === 'ok') { S.sent++; S.everOk = true; const q = await p; DB.del('s', q.k); } }).catch(() => { }); } catch (e) { } }
-  const roomForFilm = () => { if (S.done || document.hidden) return true; if (now() < S.slowTill) { if (!S.slowFrom) S.slowFrom = now(); if (now() - S.slowFrom < 20000) { S.paused++; return false; } S.slowFrom = now(); return true; /* never longer than 20 s, or the film of a slow phone would never leave */ } S.slowFrom = 0; return true; };
+  const roomForFilm = () => { if (S.done || document.hidden) return true; if (now() < S.slowTill) { if (!S.slowFrom) S.slowFrom = now(); if (now() - S.slowFrom < 10000) { S.paused++; return false; } S.slowFrom = now(); return true; /* never longer than 10 s, or the film of a slow phone would never leave */ } S.slowFrom = 0; return true; };
   let busy = false;
   async function pump() { if (busy || S.refused || !window.ready || now() < S.wait || navigator.onLine === false) return; busy = true;   /* window.ready: while the page loads the line belongs to the game */
     const run = async () => { for (let i = 0; i < 50 && !S.refused; i++) { let s = 's', f = await DB.first('s'); if (!f) { if (!roomForFilm()) break; s = 'v'; f = await DB.first('v'); } if (!f) break;
@@ -86,7 +86,7 @@ export async function make(API) {
   /* ---------- the clock ---------- */
   let sec = 0; 
   setInterval(async () => { sec++; if (X.on) { if (sec % 10 === 0) cutLog(); if (sec % 60 === 30) head(); if (sec % 30 === 5 && metaDirty) meta(); } S.left = await DB.count('s') + await DB.count('v'); if (S.done && API.$('go') && !API.$('go').hidden) showEnd(); pump(); }, 1000);
-  /* the picture and the voice come first: when the frame rate falls below 70% of what this phone does, or his microphone has gaps, film pieces wait */
+  /* the picture and the voice come first: when the frame rate falls below 70% of what this phone does, or his microphone has gaps, or his words stand in the queue behind a film piece (buf), the next film piece waits */
   let dts = [], last = 0, hist = [], at = 0;
-  return { draw() { const t = performance.now(); if (last) dts.push(t - last); last = t; if (t - at < 2000) return; at = t; if (dts.length < 4 || !API.started) { dts = []; return; } const f = 1000 / dts.sort((a, b) => a - b)[dts.length >> 1]; dts = []; S.fps = Math.round(f); hist.push(f); if (hist.length > 30) hist.shift(); const m = hist.slice().sort((a, b) => a - b)[hist.length >> 1], ln = window.__brain && window.__brain.S && window.__brain.S.lineSt || {}; if (f < m * .7 || ln.gap > 500) S.slowTill = now() + 4000; } };
+  return { draw() { const t = performance.now(); if (last) dts.push(t - last); last = t; if (t - at < 2000) return; at = t; if (dts.length < 4 || !API.started) { dts = []; return; } const f = 1000 / dts.sort((a, b) => a - b)[dts.length >> 1]; dts = []; S.fps = Math.round(f); hist.push(f); if (hist.length > 30) hist.shift(); const m = hist.slice().sort((a, b) => a - b)[hist.length >> 1], ln = window.__brain && window.__brain.S && window.__brain.S.lineSt || {}; if (f < m * .7 || ln.gap > 500 || ln.buf > 20000) S.slowTill = now() + 4000; } };
 }

@@ -94,7 +94,7 @@ FOLDER = the downloaded pieces of one visit (or a folder with several visits). I
 The stamp low left in the film (`REC 00:20 · t-wave · 50 s`) shows the same seconds as the log lines.
 
 ## How it behaves
-- About 700 kbit/s, 540 wide, 18 pictures a second (15 or 10 when the game itself is slow). One upload at a time, texts first. Film pieces wait up to 20 s when the picture gets slow or his microphone has gaps.
+- About 700 kbit/s, 540 wide, 18 pictures a second (15 or 10 when the game itself is slow). One upload at a time, texts first. Film pieces wait up to 10 s when the picture gets slow or his live voice does not get through.
 - No internet: the pieces wait on the phone and go later, also on the next visit. At most 400 film pieces wait.
 - Page closed in the middle: the last log lines are sent on the way out; of the film the last 4 to 8 s can be missing.
 - webm first: on a busy processor the sound in mp4 came out up to 7 s shorter than the picture.

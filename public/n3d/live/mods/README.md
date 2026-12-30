@@ -257,3 +257,7 @@ Faults and states: `tools/n3d/DAY-LIST.md`. Script of Freeze and Energy: `tools/
 - Live voice: "I want to stop" (`decided {act: 'tired'}`) holds the game, she says goodbye, the games come (chat.js).
 - freeze.js: the star is for stillness; `v.like` = he took the shape ("Just like me!"), `v.other` = still, but clearly another shape ("So still! Now copy my shape, too.", twice at most).
 - The owner's Log button and "Record this game" question are still on every start screen. Take `log` out of `mods` before people outside play.
+
+## The short lesson, iso (30 Dec 2026, lane n27)
+Page key `"iso": {}` (t-wave, t-up). `live/isokit.js` + `isowave.js` / `isoup.js`; notes `tools/n3d/iso/README.md`. `window.ISO`: `on` (the lesson runs), `part`, `turn` ('me' | 'you' | 'both'), `game` (the Wave's catch game), `wish(k)`, `log`. Event `iso {k: part | light | hit | no try | ear | wish | end}`.
+While `ISO.on` try.js says and sounds nothing (the lesson's own note answers), and typed or spoken "play the song" goes straight to the game. `API.putBuf(name, buffer)` = a sound of an add-on that `API.snd(name)` can play. `?lesson=1` = the older lesson.

@@ -16,7 +16,7 @@ for n in list(PARTS.values())+list(STATIC.values()):
     o=O[n]; o.hide_viewport=False
     for m in o.modifiers:
         if m.type=='SUBSURF': m.show_viewport=False; m.show_render=False
-B1,B2,B3=.0016,.0088,.0074
+B1,B2,B3=.0015,.0065,.0055
 def wmove(n,d):
     b=P[n]; b.location=b.bone.matrix_local.to_3x3().inverted()@Vector(d)
 def both(n,d):
@@ -25,11 +25,15 @@ def jaw(deg): P['maxi'].rotation_mode='XYZ'; P['maxi'].rotation_euler=(math.radi
 def corner(out=0,up=0,fwd=0): both('mouth_corner',(out,-fwd,up))
 def reset():
     for b in P: b.matrix_basis=Matrix()
+    for k in('smile lines','cheek lines','cheek up'): P['head_fk'][k]=0.
     # resting face: friendly instead of worried
     both('brow_ctrl_1',(0,0,B1)); both('brow_ctrl_2',(0,0,B2)); both('brow_ctrl_3',(0,0,B3)); corner(.0025,.0025); both('look',(.030,0,0))
-    for q in 'LR': P['iris_ctrl_'+q].scale=(1.10,)*3; P['pupil_ctrl_'+q].scale=(1.1,)*3
+    for q in 'LR': P['iris_ctrl_'+q].scale=(1.13,)*3; P['pupil_ctrl_'+q].scale=(1.1,)*3
 def lips(up=0,low=0,fup=0,flow=0):
     wmove('mouth_mstr_up',(0,-fup,up)); wmove('mouth_mstr_low',(0,-flow,low))
+def hprop(v):
+    for k in('smile lines','cheek lines','cheek up'): P['head_fk'][k]=v*(.55 if 'line' in k else 1.)
+    r.update_tag()
 def lid(s,up=0,low=0):
     wmove('eyelid_up_ctrl_'+s,(0,0,up)); wmove('eyelid_low_ctrl_'+s,(0,0,low))
 def brow(s,i=0,m=0,o=0):
@@ -43,7 +47,7 @@ L=lambda fn,*a,**k:(lambda:fn(*a,**k))
 SH={'neutral':f(),
  'jawOpen':f(L(jaw,14)),
  'mouthSmileLeft':f(L(wmove,'mouth_corner_L',(.0145,0,.0145))),'mouthSmileRight':f(L(wmove,'mouth_corner_R',(-.0145,0,.0145))),
- 'smileOpen':f(L(corner,.0245,.0325),L(jaw,11.5),L(lips,-.0004,-.0015),L(lid,'L',0,.0020),L(lid,'R',0,.0020),L(both,'cheek_ctrl',(.001,-.003,.009))),
+ 'smileOpen':f(L(corner,.0200,.0225),L(jaw,8.0),L(lips,-.0016,-.0015),L(hprop,.75),L(lid,'L',.002,.002),L(lid,'R',.002,.002),L(both,'cheek_ctrl',(0,-.001,.004))),
  'eyeBlinkLeft':f(L(lid,'L',-.05,.004)),'eyeBlinkRight':f(L(lid,'R',-.05,.004)),
  'eyeWideLeft':f(L(lid,'L',.006,-.001)),'eyeWideRight':f(L(lid,'R',.006,-.001)),
  'eyeSquintLeft':f(L(lid,'L',-.006,.007)),'eyeSquintRight':f(L(lid,'R',-.006,.007)),

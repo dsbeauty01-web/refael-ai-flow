@@ -12,3 +12,6 @@ Object.assign(exports.SC, {
   U: { c: 't-up', name: 'Rafi', session: { 'nova.live.v1': { live: true, name: 'Rafi', game: 'Up Groove', page: 't-up' } }, say: [[9, 'readyhear'], [45, 'hard'], [80, 'both'], [100, 'whatdo']], max: 220 },
   N: { c: 't-wave', say: [[5, 'rafi'], [40, 'right']], max: 90 },
 });
+exports.SC.D = { c: 'home-talk', name: 'Rafi', say: [[5, 'wave']], max: 32, tap2: 1 };   /* the change door -> game, short */
+exports.SC.R = { c: 't-wave', name: 'Rafi', session: carry, say: [[4, 'hearme'], [26, 'hard'], [47, 'whatdo']], cut: [[20, 'stop']], max: 60 };   /* the line dies without a word (his 29 and 30 Dec endings) in the middle of a game; he goes on talking */
+exports.SC.X = { c: 't-wave', name: 'Rafi', session: carry, say: [[4, 'hearme'], [30, 'hearme']], cut: [[20, 'drop']], max: 45 };      /* the line is cut (1006) */

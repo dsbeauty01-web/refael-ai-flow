@@ -117,7 +117,7 @@ body.uscript #ucin{display:none!important}#uword{position:fixed;left:calc(var(--
       if (o.enough && st.n >= o.enough && n0() > (o.need || 4) + (tiny ? .6 : 2.2)) { how = 'some'; break; }   // small parts, and the eight counts: what was clearly seen is enough
       const quiet = X.clock - st.tGood, t = X.clock - t1;
       if (tiny && !st.n && t > TINY.see + (st.near > t1 ? TINY.almost : 0)) { how = 'lead'; break; }
-      if (!together && (st.n ? quiet > O.stop : t > O.idle) && !X.talking) { together = true; st.help = true; note('together'); turn('both'); st.calm = false; demo(parts); P('show', o.i); say('s_tog'); st.tGood = X.clock; if (X.cheer) X.cheer('wave'); continue; }
+      if (!together && (st.n ? quiet > O.stop : t > O.idle) && !X.talking) { together = true; st.help = true; note('together'); turn('both'); st.calm = false; demo(parts); P('show', o.i); say('s_tog'); S.togAt = X.clock; st.tGood = X.clock; if (X.cheer) X.cheer('wave'); continue; }
       if (st.n ? together && quiet > 9 : t > O.try) { how = 'moved'; break; }
       if (st.downRun >= O.down && X.clock - tar > 7 && !X.talking) { tar = X.clock; st.downRun = 0; note('down'); target(); }   // his top is not on the click: only the next target
       if (together && !st.n && !told && X.clock - st.tGood > 5 && !X.talking) { told = true; target(); }
@@ -150,7 +150,7 @@ body.uscript #ucin{display:none!important}#uword{position:fixed;left:calc(var(--
   }
   function* next() { demoOff(); st.task = null; st.skip = st.again = false; S.chat = 0; note('next'); turn(''); if (S.live && X.clock - (S.toldAt || -9) < 3) { const t = X.clock; while (X.talking && X.clock - t < 3) yield .04; } else yield* line('s_next'); yield .4; }
   /* a small part the camera does not see, or no camera: she leads it, nothing is judged, nothing is praised */
-  function* dancealong(o) { note('lead ' + (o.parts === 'all' ? 'all' : o.parts.join('+'))); turn('both'); P('show', o.i); st.lead = true; st.leadParts = o.parts; demo(o.parts); const d = say('s_tog'); if (X.cheer) X.cheer('wave'); const k = Math.ceil(beatNow() + d * .5 / CT) + (o.need || 4); while (beatNow() < k - .5 && !st.skip) yield .04; st.lead = false; st.leadParts = null; demo(null); if (st.skip) yield* next(); }
+  function* dancealong(o) { note('lead ' + (o.parts === 'all' ? 'all' : o.parts.join('+'))); turn('both'); P('show', o.i); st.lead = true; st.leadParts = o.parts; demo(o.parts); const d = X.clock - (S.togAt || -99) < 12 ? 0 : say('s_tog'); if (X.cheer) X.cheer('wave'); const k = Math.ceil(beatNow() + d * .5 / CT) + (o.need || 4); while (beatNow() < k - .5 && !st.skip) yield .04; st.lead = false; st.leadParts = null; demo(null); if (st.skip) yield* next(); }
 
   /* the slow move inside each opening line. k = the seconds of the marked words */
   const SLOW = {

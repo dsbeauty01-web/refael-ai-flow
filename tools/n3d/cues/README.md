@@ -1,26 +1,48 @@
-# Cue lab (27 Dec 2026)
-Pretend players you can SEE, for judging where the lights sit. Rules of the cue language: `../CUES.md`.
-- `player.js` (page side): a drawn person (head, hair, shirt, arms, trousers, shoes) in a fake camera picture, plus the MediaPipe-shaped points of
-  that same person, handed to the page through `__n.fake`. Adult or child, any camera shape, standing or at a desk, off-centre, leaning, dark, gone.
-- `measure.js` (page side): every light's distance from the DRAWN body part, in % of the body's height in the picture. The truth goes through
-  the place where the game really drew the camera picture (crop, mirror, zoom), so a wrong You box shows up as distance.
-- `lab.cjs`: `shots` (16 players x 14 moments: stills + numbers), `timing` (ring against the click), `fall` (9 fallbacks to the end),
-  `perf` (draw calls, ms), `clip` (a short film from page pictures). `sheet.py`: one sheet a player + `table.md`.
-- `BENCH-before.md`, `BENCH-cues2.md`: the 36-player detection bench on `play.html?c=t-up`, old code and cues 2 (same seeds).
+# Is he TRYING? The judge, the tests, the honest limits (lane n22, 30 Dec 2026)
 
-## Before and after (all 16 players; worst case of each)
-| What | Before | After (cues 2) |
-|---|---|---|
-| Light to its body part, player, standing | knees 9-11%, shoulders 10-11% of body height (one blob between the knees, one on the neck) | 0.1-0.5% |
-| Light to its body part, player, sitting at a laptop | shoulders 27-28%, knees and hips lights OUTSIDE the box, chest light on the box edge | 0.6-1.0%, no light for a part that is not seen |
-| Light to her bone, Nova | 0-3% (but soft blobs in front of her, the head ring above her head, rings invisible on the bright wall) | 0-1.9% (bands on her body, rings with a dark edge) |
-| Player's body height on a 390 phone / a 1280 laptop | 111-124 px / 210-360 px | 187-205 px / 320-382 px |
-| Head light | on the nose (covers the face) | a crown on top of the head |
-| Whole body | five blobs hide the whole player | five thin bands, one ring |
-| Ring lands | 2-3 pictures (of 60 a second) before the click | within 1 picture of the click |
-| "It counted" after the click | 0.30 s | 0.14 s inside a row (57 of 76 lifts), 0.30 s for the first of a row |
-| Almost / the player stops / lost | nothing on screen | dashed ripple + ALMOST · she leans in · a kind sign |
-| Nobody, too dark, no camera | "Step back a little" for ever / 2.5 min of nothing | honest sign, dance-along after 25 s, ends by itself in 100-120 s |
-| Cost | 24 draw calls, 1.7 ms a step | 25 draw calls (+2,950 triangles), 2.3 ms |
-Honest limits: the pretend player has no tracker error, so the real distance on a real body is this plus MediaPipe's own error (not measured here);
-the real camera delay between the picture and the points is not measured; nothing here was seen by a child or on a real phone.
+The owner: "we want to know if the child mostly TRIES or not, and if so encourage, and have a live feeling."
+
+## How the judge sees (`public/n3d/live/try-judge.js`)
+1 gone · 2 still · 3 something else · 4 trying · 5 close · 6 clean, with a confidence. "Not sure" (`sure: false`) = nobody says anything that needs a yes.
+- **His body is the ruler.** Shoulder width (slow middle value; his back when he turns). No calibration step, no fixed sizes for big or small people.
+- **Each part against its neighbour**: wrist against elbow, elbow against shoulder, shoulder against head and the other shoulder, knees and hips against the feet. So walking and swaying cancel out.
+- **His own shake is the zero.** Every number of every part is listened to in his quiet seconds; a move = 1.5 x that shake or more. Only the lowest floor is fixed (what a camera shakes on a statue).
+- **On the beat** (`period` in the ask, Up Groove): a lift of 8 mm drowns in the shake, but it comes back on every count. Four counts are listened to at exactly that tempo and just beside it.
+- **Dancing** (Energy, Freeze): the bend in the path (second difference over .4 s): still .06, swaying .13 to .21, a small dance .35, a real one 1.1. The line is .245.
+- **Freeze**: trying = he danced and then slowed down. Standing all the time is STILL, no try.
+- Something else: walks (.85 shoulder widths to one side in .9 s), hand at his face, another part does all the moving.
+
+## What she does (`public/n3d/live/mods/try.js`)
+| he | she |
+|---|---|
+| first sign of the part | light on that joint and a small climbing tone, same picture |
+| a try | eyes, nod, smile; sometimes one true word ("Your wrist is moving!"), only when the move was well over his shake |
+| three misses, nearly | one small help ("So close! A little bigger."), the bar 7% lower each time (to 74%) |
+| three clean | bar 5% higher (to 110%) |
+| still 4.5 s in his turn | she comes closer, "Just a tiny one, with me."; knees, hips, chest: "Show me big, so I can see it!"; 13 s: "Do you want another part? Say next!" (once a game) |
+| still in the music | closer, "Come dance with me!" (twice a game at most) |
+| walks, does something else | "Come dance with me!" / "I like that! Now try this one." |
+| end | one true sentence: kept trying / got bigger (one joint, last three over the first three) / gave it a try. No try = no such sentence |
+
+Words: at most 2 a part, 10 a game, 7 s apart (16 in music), never in a move, never on a line, never the last 5.6 s before a freeze, none in the hello.
+
+## The tests (free)
+```
+node --experimental-default-type=module tools/n3d/cues/bench.mjs        the judge alone against the truth, seconds
+node --experimental-default-type=module tools/n3d/cues/bench-body.mjs   the same for dancing and freezing
+node tools/n3d/cues/robots.cjs [child] [game] [--v] [--md out.md]       15 kinds of children in the 4 games, the real page (25 min for all)
+node tools/n3d/cues/robots.cjs shy up --real --v                        a drawn child in front of the page's REAL body tracker (3 min)
+node tools/n3d/cues/film.cjs shy wave 32 78 out.mp4                     a film with sound, real tracker
+```
+After a merge conflict in a page file (one long line): take the other side, then `python3 tools/n3d/cues/keys.py`.
+`players.mjs` + `kids.js` make the children: real recorded body films (`tools/n3d/games/lm`: standing, swaying, dancing) with a known small move put on one joint, so the truth is exact. `noise.mjs` = the shake measured on those films.
+
+## Results
+See TABLE.md next to this file (every child in every game) .
+
+## Honest limits: what needs a real child
+- **A shy hip or chest lift of about 8 mm is under what the real tracker can see.** With the drawn child about 1 in 2 of those are seen (arms: 4 in 5, big moves: all). Then she says "Show me big, so I can see it!", which is true for him and for a statue.
+- **A child who sways without wanting anything** is called "trying" in about 1 of 12 seconds (worst: chest). A light may flicker; words need a clearer move.
+- Two people: the page follows one body. When the tracker jumps, the judge starts again.
+- The pretend children are adults' films. Real children wriggle more, have other shoulders and heads, stand in bad light. The lines above were not tuned on one.
+- Nobody but a machine has listened to the new lines.

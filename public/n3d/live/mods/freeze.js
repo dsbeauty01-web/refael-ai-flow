@@ -118,7 +118,9 @@ body.split #fzcard{left:7px;top:52px;padding:5px 9px 6px}#fzcard svg{width:clamp
   }
   function frame(t, k, d) {
     if (S.hold) S.hold.frame(t, k);
-    if ((S.phase === 'dance' || S.phase === 'cue') && k && J.st.energy > J.st.thr.move * C.danceK) S.dancedS += Math.min(.2, d);
+    if ((S.phase === 'dance' || S.phase === 'cue') && k) { const Y = API.trying, small = Y && Y.now.state >= 4 && Y.now.sure && Y.now.k >= 1 && Y.now.part === 'body' && t - S.resT > 1.6;
+      /* [n22] a small, shy dance is a dance too: she never says "dance first" to a child who does. It fills at a little over half speed; the first second and a half after a hold (he comes out of his shape) does not count as small dancing */
+      if (J.st.energy > J.st.thr.move * C.danceK) S.dancedS += Math.min(.2, d); else if (small) S.dancedS += Math.min(.2, d) * .55; }
     if (S.on) { if (k) { S.lostT = t; if (S.lost) { S.lost = false; } } else if (t - S.lostT > C.lostS && !S.lost) { S.lost = true; ev('lost'); } }
   }
 

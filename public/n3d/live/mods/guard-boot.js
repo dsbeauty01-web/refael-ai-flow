@@ -2,6 +2,10 @@
    While a page is still loading, any failure (missing file, blocked library, no 3D on this phone) shows a red banner
    instead of an endless "Loading Nova…". After the page is ready it stays silent, unless the page lists the "guard" add-on,
    which then takes over (live/mods/guard.js). It sends nothing anywhere. */
+/* [n26 qa] the owner's test link: ?qa=CODE is remembered on this device, ?qa=off forgets it; either way it leaves the address bar before anything else runs */
+(function () { try { var u = new URL(location.href), q = u.searchParams.get('qa'), K = 'nova.qa.v1'; if (q === null) return; u.searchParams.delete('qa'); history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+  if (q === 'off') { try { localStorage.removeItem(K); sessionStorage.removeItem('nova.qa.stop'); } catch (e) { } try { indexedDB.deleteDatabase('nova-qa'); } catch (e) { } }
+  else if (/^[a-z0-9]{10,40}$/.test(q)) { try { localStorage.setItem(K, q); sessionStorage.removeItem('nova.qa.stop'); } catch (e) { window.__qa = q; } } } catch (e) { } })();
 (function () {
   var seen = {}, count = 0, last = '';
   function file(u) { try { return decodeURIComponent(String(u).split('?')[0].split('/').pop()) || String(u); } catch (e) { return String(u); } }

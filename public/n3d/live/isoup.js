@@ -24,9 +24,9 @@ export function makeIsoUp(K, E) {
   /* the whole-body part and the fill before the dance: a drum roll over the last two counts */
   function* lesson() { G.posed = 0; G.calTill = 0; mel = 0; const G_ = E.starter(); S.toMusic = false; S.stay = false; S.marks = []; ui.hidden = true; st.click = false; X.shot = 'ask'; [X.nX, X.nZ] = X.HALF ? W.novaHalf || [0, 0] : [0, -.9]; $('you').classList.add('ubig'); P('ask'); go(X.mover('wave'), .35); X.smile = 1;
     if (G_) { Object.assign(G_.cfg, { offer: 1, self: 2.6, here: '', stay: '' }); yield* G_.hello({ ...E.T3(), line: (n, u) => E.line(n, { until: u }) }); } S.chat = 0; st.skip = st.again = false; st.noDots = true;
-    yield* I.music(); restartBeat(); X.shot = E.shot(P5[0]); go(novaPose, .4); G.posed = 1; P('show'); const tw = X.clock; if (G_) { const r = yield* E.placed(false); S.placed = true; if (r === 'desk') st.desk = true; }
+    yield* I.music(); restartBeat(); X.shot = E.shot(P5[0]); go(novaPose, .4); G.posed = 1; P('show'); if (G_) { const r = yield* E.placed(false); S.placed = true; if (r === 'desk') st.desk = true; }
     st.calib = true; G.calTill = X.beat() + 8.2; S.chat = 0; if (S.toMusic) I.play = true; else st.skip = false; st.again = false;
-    const r = I.run(X.clock - tw > 1.5 ? 2 : 4); let q; let rolled = false; for (; ;) { q = r.next(); if (!rolled && I.on && I.cur && I.cur.all && I.turn !== 'me' && I.he && X.beat() > I.bar + I.he - 2.25) { rolled = true; I.note('u-fill', .8, I.bar + I.he - 2); } if (q.done) break; yield q.value; }
+    const r = I.run(); let q; let rolled = false; for (; ;) { q = r.next(); if (!rolled && I.on && I.cur && I.cur.all && I.turn !== 'me' && I.he && X.beat() > I.bar + I.he - 2.25) { rolled = true; I.note('u-fill', .8, I.bar + I.he - 2); } if (q.done) break; yield q.value; }
     if (st.calib) { st.calib = false; calibrate(); } if (I.hitsAll() > 2) for (const p of P5) if (I.hits[p.id]) { st.done[p.id] = true; S.up++; } /* one stray sound is no lesson learnt: no win for it */ st.iso = 0; st.fast = false; st.task = null; demo(null); log('lesson', 'iso', 'done', 0, Object.keys(I.hits).length, ''); yield* dance(); I.keep = false; yield* E.finish(); I.musicEnd(); X.useSong(null); }
 
   /* the full dance, 32 counts: the fast song comes in on the count, her recorded dance, the tower beats with him. Calls only for what the camera counted */

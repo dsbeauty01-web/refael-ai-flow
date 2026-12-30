@@ -120,12 +120,12 @@ export function makeUpPulse(X) {
     /* the lift climbs through her: every part a little after the one below it, like a person */
     const at = d => LF(b - d), L = at(0), sink = (1 - L) * SIZE * (1 - .35 * whole);
         const GN = SCR ? { knees: 1.25, hips: 2, ribs: 2.9, shoulders: 2.2, head: 2.6 } : { knees: 1, hips: 1, ribs: 1, shoulders: 1, head: 1 };   /* [n17] bigger: every move must be clear on a phone at 2 m */
-        hip(p, 0, -(.105 * a.knees * GN.knees * (1 + .4 * iq) + .045 * a.hips * GN.hips) * sink);                 // soft between counts, tall on the count
-    turn(p, 0, XA, -.22 * a.hips * L * SIZE * (SCR ? 1.3 : 1)); turn(p, 1, XA, .14 * a.hips * L * SIZE);   // pelvis lifts, belly answers
+        hip(p, 0, -(.105 * a.knees * GN.knees * (1 + .4 * iq) + .045 * a.hips * GN.hips * (1 - .55 * iq)) * sink, .055 * a.hips * iq * (L - .5));   /* [n27 iso] hips alone: a push from the hips, not a knee bend */                 // soft between counts, tall on the count
+    turn(p, 0, XA, -.22 * a.hips * (L - .45 * iq) * SIZE * (SCR ? 1.3 : 1) * (1 + .9 * iq)); turn(p, 1, XA, .14 * a.hips * (L - .45 * iq) * SIZE * (1 + 1.9 * iq));   // pelvis lifts, belly answers
     const Lr = at(.04), Ls = at(.06), Lh = at(.09);
     turn(p, 2, XA, (-.18 * Lr + (SCR ? .10 * (1 - Lr) : 0)) * a.ribs * SIZE); turn(p, 3, XA, (-.25 * Lr + (SCR ? .16 * (1 - Lr) : 0)) * a.ribs * SIZE);  // chest opens up
     const wide = .03 * Math.max(a.knees, a.hips); p[59] += wide; p[62] -= wide;          // feet a little apart
-    shrug[0] = shrug[1] = (.72 * a.shoulders * GN.shoulders + .14 * a.ribs * GN.ribs) * Ls * SIZE * (1 - .4 * whole);
+    shrug[0] = shrug[1] = (.72 * a.shoulders * GN.shoulders * (1 + .25 * iq) + .14 * a.ribs * GN.ribs) * Ls * SIZE * (1 - .4 * whole);
     api.head = .21 * a.head * GN.head * Lh * SIZE * (1 - .3 * whole);                                 // small, soft chin lift
     if (SCR && cm > .01) { X.body(p, 0, .05 * cm, innerWidth > innerHeight ? .30 * cm : 0, 0);   /* his turn: she turns to his half; at "your turn" her open hand goes to him for a moment */
       const g_ = X.clock - st.point, k = g_ > 0 && g_ < 1.7 ? Math.min(1, g_ / .3) * Math.min(1, (1.7 - g_) / .5) : 0; st.amt.hand = k;   /* the move add-on lets arms alone that belong to the lesson */ if (k > 0) { const q = p.slice(), e = k * k * (3 - 2 * k); X.arm(q, 0, [.42, -.55, .72], [.05, -.10, 1], .5); blend(p, p, q, e); } }

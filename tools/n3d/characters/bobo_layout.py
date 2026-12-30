@@ -14,7 +14,7 @@ for F,o,a,l in(('Index',-.031,-.46,.066),('Middle',.001,.02,.073),('Ring',.033,.
     b=J['LeftHand']+fd*(.052 if F!='Thumb' else .018)+fy*o; d=_d(a)
     for i in(1,2,3): FJ[f'LeftHand{F}{i}']=(b+d*l*(i-1)/3,b+d*l*i/3)
 PAR={'Spine':'Hips','Spine1':'Spine','Spine2':'Spine1','Neck':'Spine2','Head':'Neck','LeftShoulder':'Spine2','LeftArm':'LeftShoulder','LeftForeArm':'LeftArm','LeftHand':'LeftForeArm','LeftUpLeg':'Hips','LeftLeg':'LeftUpLeg','LeftFoot':'LeftLeg','LeftToeBase':'LeftFoot'}
-EAR=np.array([(.085,.012,1.150),(.150,.014,1.225),(.232,.016,1.222),(.300,.012,1.130),(.332,.004,1.010),(.345,-.006,.900)])
+EAR=np.array([(.085,.012,1.150),(.155,.014,1.232),(.245,.016,1.230),(.325,.012,1.130),(.362,.000,.995),(.382,-.014,.870)])
 EYEC=V(.086,-.112,1.040); EYER=.067
 ARM_DOWN=np.degrees(np.arctan2(.533,.846))
 def lerp(tab,z): t=np.array(tab,float); return [np.interp(z,t[:,0],t[:,i]) for i in range(1,t.shape[1])]

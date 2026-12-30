@@ -21,7 +21,7 @@ def material(k):
         a=t.nodes.new('ShaderNodeVertexColor'); a.layer_name='Color'; mu=t.nodes.new('ShaderNodeMix'); mu.data_type='RGBA'; mu.blend_type='MULTIPLY'; mu.inputs[0].default_value=1; L(c.outputs[0],mu.inputs[6]); L(a.outputs[0],mu.inputs[7]); L(mu.outputs[2],b.inputs['Base Color'])
     else: L(c.outputs[0],b.inputs['Base Color'])
     if k in CUT: ro_=t.nodes.new('ShaderNodeMath'); ro_.operation='GREATER_THAN'; ro_.inputs[1].default_value=.45; L(c.outputs[1],ro_.inputs[0]); L(ro_.outputs[0],b.inputs['Alpha'])
-    m.use_backface_culling=k in('eye','fur')
+    m.use_backface_culling=k in('eye','fur','card')
     if k=='skin': b.inputs['Subsurface Weight'].default_value=.10; b.inputs['Subsurface Radius'].default_value=(1,.35,.2); b.inputs['Subsurface Scale'].default_value=.007; b.inputs['Specular IOR Level'].default_value=.42
     if k=='eye': b.inputs['Coat Weight'].default_value=1 if WHO=='rio' else .25; b.inputs['Coat Roughness'].default_value=.03
     if k=='hair': b.inputs['Specular IOR Level'].default_value=.55

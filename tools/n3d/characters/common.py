@@ -17,7 +17,7 @@ def render(path,w=720,h=960,samples=24,view='AgX'):
     s=bpy.context.scene; r=s.render; r.engine='CYCLES'; r.resolution_x,r.resolution_y,r.resolution_percentage=w,h,100
     r.use_border=False; r.use_compositing=False; r.use_sequencer=False; r.use_persistent_data=True; r.use_motion_blur=False
     c=s.cycles; c.samples=samples; c.use_adaptive_sampling=True; c.adaptive_threshold=.03; c.use_denoising=True; c.denoiser='OPENIMAGEDENOISE'
-    c.max_bounces=6; c.caustics_reflective=False; c.caustics_refractive=False
+    c.max_bounces=6; c.transparent_max_bounces=40; c.caustics_reflective=False; c.caustics_refractive=False
     s.view_settings.view_transform=view; s.view_settings.look='None'; s.view_settings.exposure=0; s.view_settings.gamma=1
     r.image_settings.media_type='IMAGE'; r.image_settings.file_format='PNG'; r.filepath=path; bpy.ops.render.render(write_still=True)
 def open_snow():

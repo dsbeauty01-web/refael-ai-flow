@@ -145,7 +145,7 @@ v,f,u=boxy(surf(unit(V(0,-.19,.996-HC[2]))[None])[0]+V(0,-.004,0),V(.0235,.0150,
 # ================= ears: long soft bags on three bones each
 EC=catmull(EAR,24)
 for s,sg in(('Left',1),('Right',-1)):
-    P=EC*V(sg,1,1); t=np.linspace(0,1,24); wd=np.interp(t,[0,.12,.35,.7,.88,.96,1],[.046,.056,.062,.074,.074,.056,.016]); dp=np.interp(t,[0,.12,.35,.7,.88,.96,1],[.030,.032,.032,.038,.037,.027,.008]); T_=unit(np.gradient(P,axis=0)); N=unit(np.cross(np.tile([0,1.,0],(24,1)),T_)); v,f,u=tube(P,dp,wd*1.0,14,N=N); 
+    P=EC*V(sg,1,1); t=np.linspace(0,1,24); wd=np.interp(t,[0,.12,.35,.7,.88,.96,1],[.052,.064,.072,.092,.092,.070,.020]); dp=np.interp(t,[0,.12,.35,.7,.88,.96,1],[.032,.034,.034,.044,.044,.033,.010]); T_=unit(np.gradient(P,axis=0)); N=unit(np.cross(np.tile([0,1.,0],(24,1)),T_)); v,f,u=tube(P,dp,wd*1.0,14,N=N); 
     if np.sum(norms(v,f)[:24*14]*(v[:24*14]-np.repeat(P,14,0)))<0: f,u=flip(f,u)
     tt=np.r_[np.repeat(t,14),0,1]; b=[0,.30,.62]; w={'Head':1-ss(.02,.16,tt),s+'Ear1':ss(.02,.16,tt)*(1-ss(.24,.42,tt)),s+'Ear2':ss(.24,.42,tt)*(1-ss(.54,.74,tt)),s+'Ear3':ss(.54,.74,tt)}; add('ear'+s[0],v,f,u,'fur',w,tt=tt,inn=np.r_[np.tile(-np.cos(np.linspace(0,2*np.pi,15)[:14]),24),0,0]); EARV=OUT['ear'+s[0]]
 EARJ=[EC[0],EC[7],EC[15],EC[23]]

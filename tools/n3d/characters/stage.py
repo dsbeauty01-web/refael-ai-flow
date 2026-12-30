@@ -5,7 +5,13 @@ WHO=_o.environ.get('WHO','rio')
 if WHO=='bobo': from bobo_layout import *
 else: from rio_layout import *
 def srgb(*c): c=np.array(c)/255; return tuple(np.where(c<=.04045,c/12.92,((c+.055)/1.055)**2.4))
-def load(): bpy.ops.wm.open_mainfile(filepath=W+f'/build/{WHO}.blend'); return bpy.data.objects[WHO.title()]
+def load():
+    A=load_()
+    for m in bpy.data.materials:           # Cycles does not hide the back of one-sided cards by itself, the browser does
+        if m.name.endswith('_card'):
+            t=m.node_tree; b=t.nodes['Principled BSDF']; l=b.inputs['Alpha'].links[0]; g=t.nodes.new('ShaderNodeNewGeometry'); x=t.nodes.new('ShaderNodeMath'); x.operation='SUBTRACT'; x.use_clamp=True; t.links.new(l.from_socket,x.inputs[0]); t.links.new(g.outputs['Backfacing'],x.inputs[1]); t.links.new(x.outputs[0],b.inputs['Alpha'])
+    return A
+def load_(): bpy.ops.wm.open_mainfile(filepath=W+f'/build/{WHO}.blend'); return bpy.data.objects[WHO.title()]
 def clear(A):
     for b in A.pose.bones: b.matrix_basis=Matrix()
 def rot(A,b,ax,deg):

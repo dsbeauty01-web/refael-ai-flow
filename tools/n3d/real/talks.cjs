@@ -38,3 +38,4 @@ exports.SC.ZE = { c: 't-energy', name: 'Rafi', session: at('Energy', 't-energy')
 exports.SC.ZR = { c: 't-freeze', name: 'Rafi', session: at('Freeze', 't-freeze'), say: [[9, 'stupid'], [40, 'boring'], [60, 'stopgame']], max: 100 };
 exports.SC.ZS = { c: 't-energy', name: 'Rafi', session: at('Energy', 't-energy'), say: [[9, 'sad'], [40, 'cantdo'], [70, 'readyhear']], max: 120 };
 exports.SC.ZX = { c: 't-freeze', name: 'Rafi', session: at('Freeze', 't-freeze'), say: [[4, 'hearme'], [40, 'hearme']], cut: [[20, 'drop']], max: 60 };
+exports.SC.RZ = { c: 't-freeze', name: 'Rafi', session: at('Freeze', 't-freeze'), say: [[8, 'sad'], [27, 'stopgame']], max: 38 };   /* [n23] with the real agent (real=1): a sad one who wants to stop. About 300 credits */

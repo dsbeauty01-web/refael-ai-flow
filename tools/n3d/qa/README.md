@@ -62,3 +62,44 @@ Mid-game live talk is not in here: on `main` the games have no live voice yet (l
 
 ## Files
 `robots.cjs` runner · `personas.cjs` the children · `body.js` dummy + real tracker + truth + speech + lights + faces (page side) · `doll.js` the drawing · `judge.cjs` checklist · `report.cjs` tables · `talk.cjs` live talk · `voices.py`, `lines.json` free voices (Kokoro) · `REPORT-2026-12-28.md` the first run · `proof/` its stills.
+
+# The test link: his log and his film come by themselves (n26-qa, 30 Dec 2026)
+
+The owner opens his private link once. From then on, on that phone, every Nova page films itself and sends the film and the log while he plays. He presses nothing.
+Everybody else: nothing of this is loaded, nothing is asked, nothing leaves the device.
+
+## On and off
+- `?qa=CODE` in the address = on. The phone remembers the code and it leaves the address bar at once. `?qa=off` = off.
+- A small red dot with "Test: film and log go to Refael.ai" is always there. A tap stops film and log for this visit; another tap starts them again.
+- **Never write a code into the repo, a commit, a log or a report.** The log is cleaned of it before it is sent.
+- A code the box does not know: five tries, then the film stops and the dot says so.
+
+## What arrives
+The private box `nova-qa` (insert only: no reading, no list, no writing over). One folder a visit: `CODE/20261230-1204-vXXXX/` (day and time in UTC). The door and the games it opens are one visit.
+
+| File | What |
+|---|---|
+| `vid-p01xy-RECID-0001.webm` | the film, a piece every 4 s. All pieces of one RECID, in order, are one file. A piece alone does not play (only the first one has the beginning). iPhone: `.mp4`. Cut pieces: `0003a`, `0003b` |
+| `log-p01xy-0001.txt` | the new log lines, every 10 s |
+| `head-p01xy-0001.txt` | the summary of the visit so far. The newest one counts |
+| `meta-p01xy-0001.json` | page, device, start in UTC, build, film format, list of pieces. The newest one counts |
+
+`p01` = first page of the visit, `p02` = second; the two letters after it only keep names apart.
+
+## Make one film and one log
+```
+python3 tools/n3d/qa/join.py FOLDER [OUT]
+```
+FOLDER = the downloaded pieces of one visit (or a folder with several visits). It writes `film.mp4` (all pages in order), one film a page, `log.txt`, stills every 5 s (`sheet-01-01.jpg`), and `report.txt`, which names every missing piece.
+The stamp low left in the film (`REC 00:20 · t-wave · 50 s`) shows the same seconds as the log lines.
+
+## How it behaves
+- About 700 kbit/s, 540 wide, 18 pictures a second (15 or 10 when the game itself is slow). One upload at a time, texts first. Film pieces wait up to 20 s when the picture gets slow or his microphone has gaps.
+- No internet: the pieces wait on the phone and go later, also on the next visit. At most 400 film pieces wait.
+- Page closed in the middle: the last log lines are sent on the way out; of the film the last 4 to 8 s can be missing.
+- webm first: on a busy processor the sound in mp4 came out up to 7 s shorter than the picture.
+- After the end of a game the film goes on for 60 s (their talk about the next game).
+- His own voice is in the film only while the page has the microphone open. This file never opens it.
+
+## Tests
+`QA_CODE=... node tools/n3d/qa/box.cjs play|close|cut|visit|fps ...`, without a code `none|wrong|off` (first lines of the file). `SYNC=1` + `sync.py film.mp4` = sound against picture. Never commit what they write.

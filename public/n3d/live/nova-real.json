@@ -1,5 +1,5 @@
 {"title": "New Nova: movement test", "assets": "../puppet/", "model": "nova-real.glb", "voice": "./voice-real/", "start": "auto", "motions": false,
  "song": {"file": "./real-song.mp3", "off": 0, "len": 34.90909, "bps": 1.8333333, "vol": 0.8}, "move": {}, "mods": ["real"], "real": {},
- "shots": {"wide": [-12, 850, 1330, 665], "wait": [-12, 815, 1230, 575], "dance": [-12, 815, 1230, 575]}, "shotsWide": {"wide": [0, 690, 1010], "dance": [0, 690, 1010], "wait": [0, 690, 1010]},
+ "shots": {"wide": [-12, 850, 1330, 665], "wait": [-12, 835, 1250, 590], "dance": [-12, 835, 1250, 590]}, "shotsWide": {"wide": [0, 690, 1010], "dance": [0, 690, 1010], "wait": [0, 690, 1010]},
  "show": [{"part": "dance", "shot": "dance", "move": "idle", "smile": 0.6}],
  "credit": "Spring Rig (CC-BY) Blender Foundation | studio.blender.org (changed by us)"}

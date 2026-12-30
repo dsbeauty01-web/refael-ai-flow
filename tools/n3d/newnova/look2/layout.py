@@ -9,7 +9,7 @@ def head_xf(c):
     zz=c[:,2]; k=np.exp(-((zz-1.425)/.04)**2)*np.clip((-.02-c[:,1])/.06,0,1); c[:,0]*=1-.045*k
     return c
 J={ 'Hips':V(0,.004,.90),'Spine':V(0,.006,.985),'Spine1':V(0,.010,1.075),'Spine2':V(0,.014,1.165),'Neck':V(0,.016,1.300),'Head':V(0,.004,1.412),'HeadTop_End':V(0,.0,1.66),
- 'LeftShoulder':V(.025,.012,1.272),'LeftArm':V(.128,.014,1.258),
+ 'LeftShoulder':V(.025,.012,1.264),'LeftArm':V(.126,.014,1.240),
  'LeftUpLeg':V(.082,.006,.868),'LeftLeg':V(.098,-.004,.480),'LeftFoot':V(.110,.022,.108),'LeftToeBase':V(.116,-.090,.030),'LeftToe_End':V(.120,-.150,.024)}
 ad=V(.846,0,-.533); J['LeftForeArm']=J['LeftArm']+ad*.245
 fd=V(.872,-.098,-.479); fd/=np.linalg.norm(fd); J['LeftHand']=J['LeftForeArm']+fd*.212

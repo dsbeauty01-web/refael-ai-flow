@@ -14,7 +14,7 @@ def noise(p,sc,seed):
 legp=[J['LeftUpLeg'],J['LeftLeg'],J['LeftFoot']]; armp=[J['LeftArm'],J['LeftForeArm'],J['LeftHand']]
 def bodyf(P,g=0):
     Q=np.abs(P[:,:1])*[1,0,0]+P*[0,1,1]
-    d=sdf.body(P,BODY,g); d=sdf.smin(d,sdf.chain(Q,legp,[(a,b+g) for a,b in LEG]),.03); return sdf.smin(d,sdf.chain(Q,[V(.06,.014,1.275)]+armp,[(a,b+g) for a,b in ARM]),.025)
+    d=sdf.body(P,BODY,g); d=sdf.smin(d,sdf.chain(Q,legp,[(a,b+g) for a,b in LEG]),.03); return sdf.smin(d,sdf.chain(Q,[V(.05,.014,1.262)]+armp,[(a,b+g) for a,b in ARM]),.025)
 bv,bf=sdf.mesh(bodyf,(-.6,-.15,.02),(.6,.15,1.45),.008)
 BODYO=obj('body',bv,bf)
 for q in (1,): 
@@ -73,11 +73,11 @@ jv+=np.stack([noise(jv,45,1),noise(jv,45,2),noise(jv,45,3)],1)*.0025
 JO=obj('joggers',jv,jf)
 grid={'vr':[np.where(vr>=0,re[np.maximum(vr,0)],-1),np.where(vr>=0,re[mir[np.maximum(vr,0)]],-1)],'M':M,'K':K,'RU':RU,'RL':RL}
 # ---------- jacket body and sleeves (without bands) ----------
-JK=[(1.02,.128,.104,.006),(1.05,.143,.116,.006),(1.10,.150,.119,.006),(1.16,.150,.117,.006),(1.21,.146,.112,.010),(1.245,.126,.096,.013),(1.275,.094,.076,.015),(1.298,.064,.060,.016),(1.33,.055,.054,.016)]
-SL=[(0,.054),(.12,.058),(.25,.060),(.45,.056),(.60,.054),(.75,.049),(.8,.044),(1,.044)]
+JK=[(1.02,.128,.104,.006),(1.05,.143,.116,.006),(1.10,.150,.119,.006),(1.16,.150,.117,.006),(1.21,.146,.112,.010),(1.245,.126,.096,.013),(1.275,.098,.078,.015),(1.300,.070,.064,.016),(1.322,.056,.055,.015),(1.35,.054,.053,.013)]
+SL=[(0,.040),(.10,.050),(.22,.058),(.45,.056),(.60,.054),(.75,.049),(.8,.044),(1,.044)]
 def jackf(P):
     Q=np.abs(P[:,:1])*[1,0,0]+P*[0,1,1]
-    d=sdf.body(P,JK); return sdf.smin(d,sdf.chain(Q,[V(.075,.014,1.250)]+armp,SL),.035)
+    d=sdf.body(P,JK); return sdf.smin(d,sdf.chain(Q,[V(.055,.014,1.243)]+armp,SL),.03)
 v,f=sdf.mesh(jackf,(-.62,-.17,.94),(.62,.17,1.36),.006)
 JA=obj('jacket',v,f); sel(JA)
 JA.data.remesh_voxel_size=.0088; bpy.ops.object.voxel_remesh()
@@ -96,9 +96,9 @@ HEM=1.047; bis((0,0,HEM),(0,0,1))
 CUFF_T=.36; cp=J['LeftForeArm']+(J['LeftHand']-J['LeftForeArm'])*CUFF_T; cd=J['LeftHand']-J['LeftForeArm']; cd/=np.linalg.norm(cd)
 near=lambda sx:(lambda c:abs(c.x)>.3 and c.x*sx>0)
 bis(cp,cd,near(1)); bis(sdf.mx(cp),sdf.mx(cd),near(-1))
-NECK=1.302; bis((0,0,NECK),(0,0,1))
+NECK=1.322; bis((0,0,NECK),(0,0,1))
 # open front: edge line x = +-(e0 + e1*(z-HEM))
-E0,E1=.078,(.050-.078)/(1.29-HEM)
+E0,E1=.078,(.050-.078)/(1.31-HEM)
 fr=lambda sx:(lambda c:c.y<-.02 and c.x*sx>-.001 and abs(c.x)<.14)
 for sx in(1,-1): bis((sx*E0,0,HEM),(sx*1,0,-E1),fr(sx))
 bm.faces.ensure_lookup_table(); kill=[]

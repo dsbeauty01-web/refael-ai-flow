@@ -112,7 +112,7 @@ body.uscript #ucin{display:none!important}#uword{position:fixed;left:calc(var(--
       if (st.desk && legs) { st.skip = false; how = 'desk'; break; }
       if (st.skip) { how = 'next'; break; } if (st.again) { how = 'again'; break; } if (S.chat) { how = 'ask'; break; }
       if (!here()) { if (G) { const r = yield* placed(true); if (r === 'skip') { how = 'next'; break; } } else yield* gone(); if (st.blind) { how = 'along'; break; } t1 = st.tGood = X.clock; }
-      if (st.n && st.n < st.need && !hail && (o.need || 4) > 1) { hail = X.clock + .12; } if (hail > 0 && X.clock > hail) { hail = -1; if (S.live && has('l_f1')) { const b = window.__brain; if (!X.talking && !(b && (b.kid || b.line))) liveFile('l_f' + ((S.nf = (S.nf || 0) + 1) % 2 + 1)); } else if (LN().g_j1) say('g_j1', 0); }   /* the first counted lift of a part gets a word: it is true, the judge saw it */
+      if (st.n && st.n < st.need && !hail && (o.need || 4) > 1) { hail = X.clock + .12; } if (hail > 0 && X.clock > hail) { hail = -1; if (S.live && has('l_f1')) { const b = window.__brain; if (!X.talking && !(b && (b.kid || b.line))) liveFile('l_f' + ((S.nf = (S.nf || 0) + 1) % 2 + 1)); } else if (LN().g_j1 && !(window.LISTEN && LISTEN.hearing) && !(window.LIVE && LIVE.st) && !(X.held) && (S.hails = (S.hails || 0) + 1) < 5) say(S.hails % 2 ? 'g_j1' : 'g_j2', 0); }   /* the first counted lift of a part gets a word: it is true, the judge saw it */
       if (st.n >= st.need) { how = 'done'; break; }
       if (o.enough && st.n >= o.enough && n0() > (o.need || 4) + (tiny ? .6 : 2.2)) { how = 'some'; break; }   // small parts, and the eight counts: what was clearly seen is enough
       const quiet = X.clock - st.tGood, t = X.clock - t1;
@@ -265,7 +265,7 @@ body.uscript #ucin{display:none!important}#uword{position:fixed;left:calc(var(--
     { id: 'knees', parts: ['knees'], open: 'g_k', say: 's_you', praise: 'g_kP' }, { id: 'hips', parts: ['hips'], open: 'g_h', say: 's_you2', praise: 'g_hP' }, { id: 'ribs', parts: ['ribs'], open: 'g_c', say: 's_you3', praise: 'g_cP' },
     { id: 'shoulders', parts: ['shoulders'], open: 'g_s', say: 's_go', enough: 1 }, { id: 'head', parts: ['head'], open: 'g_d', say: 's_you2', enough: 1 }, { id: 'two', do: two }, { id: 'all', do: all }, { id: 'dance', do: dance, counts: 32 }];
   function* run() {
-    S.up = S.clicks = 0; S.said = []; cnt = 0; st.noDots = false; G = X.CFG.start && X.starter || null; if (X.CFG.start && !G) red('(the start add-on is not in "mods")'); S.placed = !G; if (G) yield* begin_(); else yield* intro();
+    S.up = S.clicks = S.hails = 0; S.said = []; cnt = 0; st.noDots = false; G = X.CFG.start && X.starter || null; if (X.CFG.start && !G) red('(the start add-on is not in "mods")'); S.placed = !G; if (G) yield* begin_(); else yield* intro();
     for (let i = 0; i < STEPS.length; i++) { const o = { ...STEPS[i], i, told: !i && told0 };
       if (st.movedRow >= 3 && o.id !== 'dance') { log(o.id, 'skip', 'moved', 0, 0, ''); continue; }
       if (st.desk && (o.id === 'all' || o.parts && o.parts.every(p => p === 'knees' || p === 'hips'))) { log(o.id, 'skip', 'desk', 0, 0, ''); continue; }

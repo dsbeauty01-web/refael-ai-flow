@@ -223,7 +223,7 @@ export async function make(API) {
     /* sound flows, but is a voice in it? */
     if (line || (S.think && t - S.think < 6)) return; const from = Math.max(lastLineEnd, S.tLive, ear.from, mic.sndAt);
     if (t - mic.sndAt < .5 && mic.sndAt) { if (S.talkS > 3.5 && t - Math.max(S.wordAt || 0, S.vadAt || 0) > 6) micMsg('I hear sound, but no words yet. Come a bit closer and talk to me.'); else micMsg(''); }
-    else if (t - from > 4) micMsg(mic.track.muted ? 'Your phone has muted the microphone. Is a call or another app using it?' : mic.zero || !mic.sndAt ? 'I get no sound from your microphone.' : t - from > 9 ? "I don't hear you right now. Say something, nice and loud!" : '');
+    else if (t - from > 4) micMsg(mic.track.muted ? 'Your phone has muted the microphone. Is a call or another app using it?' : mic.zero || !mic.sndAt ? 'I get no sound from your microphone.'   : t - from > 9 && !INGAME /* a child who dances is quiet: no message about it in a game */ ? "I don't hear you right now. Say something, nice and loud!" : '');
   }
 
   /* ---------- the socket ---------- */

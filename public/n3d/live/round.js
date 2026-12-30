@@ -93,6 +93,8 @@ export function makeRound(X, C = {}) {
     if (R.onAct) R.onAct(intent); return true; };
   R.read = text => { const i = R.on ? readWords(text, !!R.pick) : ''; return i && i !== 'ask' ? { intent: i, label: LABEL[i] || '' } : null; };
   /* live voice: his words come from the service; the page reads them itself */
+  /* [n20] "Right." said while she still explains: it was thrown away and he had to say it three times. It is kept until she asks */
+  X.on('heard', d => { if (d && d.final && d.text && R.on && !R.pick) { const i = readWords(d.text, true); if (i === 'left' || i === 'right') R.early = { i, t: X.clock }; } });
   X.on('heard', d => { if (!d || !d.final || !d.text || !V() || !R.on) return; const i = readWords(d.text, !!R.pick); if (i) R.act(i, 'voice', d.text); else R.asking = R.asking || (R.who === 'me' ? { t: X.clock, lines: X.voice.lines, kind: 'talk' } : null); });
   R.told = {}; X.on('say', d => { if (d && d.n) R.told[d.n] = (R.told[d.n] || 0) + 1; });
   X.on('resume', () => { if (R.on) R.restart = 'again'; });
@@ -128,6 +130,6 @@ export function makeRound(X, C = {}) {
   /* the phone's screen must not go to sleep in the middle of a dance (nobody touches it): a sleeping screen hides the page and cuts her live voice */
   let lock = null; const wake = async () => { try { if (R.on && !document.hidden && navigator.wakeLock && !lock) { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); note('screen stays on'); } } catch (e) { lock = null; } };
   document.addEventListener('visibilitychange', wake); X.on('start', () => { if (R.on) wake(); }); X.on('done', () => { R.on = false; R.sign('', 0, 0); R.map(null, -1); showOk(''); if (lock) lock.release().catch(() => { }); });
-  R.reset = () => { Object.assign(R, { slow: 1, skip: false, restart: '', ready: false, asking: null, pend: [], leads: [], log: [], told: {}, on: true, pick: null, bright: false, was: '', part: '' }); last = ['', -9]; R.at = -2; R.sign('', 0, 0); document.body.classList.add('rnd'); };
+  R.reset = () => { Object.assign(R, { slow: 1, skip: false, restart: '', ready: false, asking: null, pend: [], leads: [], log: [], told: {}, on: true, pick: null, early: null, bright: false, was: '', part: '' }); last = ['', -9]; R.at = -2; R.sign('', 0, 0); document.body.classList.add('rnd'); };
   R.tick = () => { if (flashT && X.clock > flashT) { flashT = 0; if (tab.dataset.t) tab.firstChild.textContent = tab.dataset.t; } if (okT && X.clock > okT) { okT = 0; ok.style.opacity = 0; } };
   return R; }

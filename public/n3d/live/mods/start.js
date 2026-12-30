@@ -71,7 +71,7 @@ export async function make(API) {
   const brain = () => window.__brain && !window.__brain.off ? window.__brain : null;
 
   /* ---------- the card: put the phone down ---------- */
-  const card = el('scard', PIC + '<p></p><button type="button" hidden>Stay here<small>chest, shoulders and head only</small></button>'), cP = card.querySelector('p'), cB = card.querySelector('button'); card.setAttribute('role', 'status'); cB.onclick = () => { S.stay = true; note('stay', 'button'); };
+  const card = el('scard', PIC + '<p></p><button type="button" hidden>Stay here<small>' + (C.stayText || 'chest, shoulders and head only') + '</small></button>'), cP = card.querySelector('p'), cB = card.querySelector('button'); card.setAttribute('role', 'status'); cB.onclick = () => { S.stay = true; note('stay', 'button'); };
   /* ---------- the name: one line to type in, one button to talk ---------- */
   const pan = el('sname', `<form autocomplete="off"><input id="sin" type="text" maxlength="16" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Your first name" placeholder="Type your name"><button id="sok" type="submit" disabled>OK</button></form><div id="srow"><button id="smic" type="button">${MIC}<span>Say it</span></button><small></small><button id="sno" type="button">No name</button></div>`);
   const inp = pan.querySelector('#sin'), ok = pan.querySelector('#sok'), mic = pan.querySelector('#smic'), small = pan.querySelector('small'); let typed = -99;

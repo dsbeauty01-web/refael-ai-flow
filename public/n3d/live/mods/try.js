@@ -8,7 +8,7 @@
      round, game  one true sentence about his trying.
    TRUTH: words about a move need a sure try first; "close" and "clean" come from the game's own judge or from the size. No try = no such word, no light, no sound. Not sure = nobody says anything.
    ONE MOUTH: every line goes through API.say / the brain's file(), only into a free mouth. LIVE VOICE: the same lines in her live voice (l_t_*), and short facts for the live brain.
-   EASIER / HARDER: API.ease (1 = as built). After sure tries that did not count it goes down to .74, after three clean ones up to 1.1. The games multiply their bar with it; under 1 only while a try is really seen.
+   EASIER / HARDER: API.tryEase (1 = as built). After sure tries that did not count it goes down to .74, after three clean ones up to 1.1. The games multiply their bar with it; under 1 only while a try is really seen.
    Events: `trying {part, side, state, conf, n, delay}` at the start of a try, `tried {...}` at its end; log line `try`. Nothing is kept, nothing leaves the device. Debug: window.TRY. */
 import { makeTryJudge } from '../try-judge.js';
 const DEF = {
@@ -33,7 +33,7 @@ const NAME = { ribs: 'chest', arm: 'arm wave', arms: 'big wave', all: 'whole bod
 
 export async function make(API) {
   const O = Object.assign({}, DEF, API.CFG.try), { pl, on, fire, T: T3, B, mo } = API, c = () => API.clock, cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const J = makeTryJudge(O.judge), S = window.TRY = { J, on: true, ask: null, log: [], words: [], first: [], still: false, stillT: 0, early: false, G: null, R: null, states: {} }; API.ease = 1; API.closer = 0;
+  const J = makeTryJudge(O.judge), S = window.TRY = { J, on: true, ask: null, log: [], words: [], first: [], still: false, stillT: 0, early: false, G: null, R: null, states: {} }; API.tryEase = 1; API.closer = 0;
   const red = t => { let e = document.getElementById('tryerr'); if (!e) { e = document.createElement('div'); e.id = 'tryerr'; e.setAttribute('role', 'alert'); e.style.cssText = 'position:fixed;left:8px;right:8px;top:8px;background:#c8102e;color:#fff;font:700 13px/1.3 system-ui,sans-serif;padding:8px 12px;border-radius:12px;text-align:center;z-index:9'; document.body.append(e); } e.textContent = t; };
   /* ---- her lines ---- */
   const VO = new URL('.' + O.voice, import.meta.url).href; let LN = {}, buf = {}, loading = null; try { LN = await fetch(VO + 'lines.json').then(r => { if (!r.ok) throw 0; return r.json(); }); } catch (e) { red('Her words for a try (voice-try/lines.json) are missing.'); }
@@ -81,9 +81,9 @@ export async function make(API) {
   function ended(d, a) { const w = S.R, g0 = S.G; if (d.cut && d.dur < .3) return; w.tries++; g0.tries++; if (strong(d) || d.state === 6) { w.clear = (w.clear || 0) + 1; g0.clear = (g0.clear || 0) + 1; } g0.parts.add(a.part); w.sizes.push(d.size); const key = a.part, b = g0.best[key] || 0, L = g0.first[key] = g0.first[key] || []; L.push(d.size);
     /* grew = the middle of his last three is half as big again as the middle of his first three in the same part */
     if (L.length > 5 && !/^(body|arm|arms|all)$|\+/.test(a.part) /* a whole arm is many moves: the biggest of them says nothing about him */) { const m3 = q => q.slice().sort((x, y) => x - y)[1], f = m3(L.slice(0, 3)), z = m3(L.slice(-3)); if (z > f * 1.5 && z - f > .15 && z > Math.max(...L.slice(0, 3))) { w.grew = true; g0.grew = true; } } const best = b > 0 && d.size > b * 1.3 && d.size - b > .12 && w.tries > 3; g0.best[key] = Math.max(b, d.size);
-    if (d.state === 6) { w.clean++; g0.clean++; w.row++; w.miss = 0; if (w.row >= 3) { API.ease = Math.min(O.hardMax, Math.max(1, API.ease) + O.hardStep); w.row = 2; } }
-    else if (a.part !== 'hold' && a.part !== 'body') { w.miss++; if (w.miss > 1) w.row = 0; if (w.miss > 1) API.ease = Math.max(O.easeMin, Math.min(1, API.ease) - O.easeStep); if (w.miss >= 3 && d.state === 5 && !w.helped) { w.helped = true; pend = { k: 'close', t: c() }; } else if (best) pend = { k: 'best', t: c() }; }
-    const l = { t: +c().toFixed(2), part: a.part, side: a.side ?? '', state: d.name, conf: d.conf, size: d.size, dur: d.dur, delay: d.delay, n: w.tries, ease: +API.ease.toFixed(2) }; S.log.push(l); if (S.log.length > 600) S.log.shift(); fire('tried', l); S.open = { l, t: c() }; }
+    if (d.state === 6) { w.clean++; g0.clean++; w.row++; w.miss = 0; if (w.row >= 3) { API.tryEase = Math.min(O.hardMax, Math.max(1, API.tryEase) + O.hardStep); w.row = 2; } }
+    else if (a.part !== 'hold' && a.part !== 'body') { w.miss++; if (w.miss > 1) w.row = 0; if (w.miss > 1) API.tryEase = Math.max(O.easeMin, Math.min(1, API.tryEase) - O.easeStep); if (w.miss >= 3 && d.state === 5 && !w.helped) { w.helped = true; pend = { k: 'close', t: c() }; } else if (best) pend = { k: 'best', t: c() }; }
+    const l = { t: +c().toFixed(2), part: a.part, side: a.side ?? '', state: d.name, conf: d.conf, size: d.size, dur: d.dur, delay: d.delay, n: w.tries, ease: +API.tryEase.toFixed(2) }; S.log.push(l); if (S.log.length > 600) S.log.shift(); fire('tried', l); S.open = { l, t: c() }; }
   /* one line a try in the log, with what she did about it (written a moment later, when the words are known) */
   function logTry() { const o = S.open; if (!o || c() - o.t < 1.1 && !(S.words.length && S.words[S.words.length - 1][0] > o.t)) return; S.open = null; const w = S.words[S.words.length - 1], did = ['light', S.R.row >= 2 ? '' : 'sound', 'nod', w && w[0] > o.t - 1.6 ? 'says "' + w[2] + '"' : ''].filter(Boolean).join(', '); o.l.did = did; fire('log', { k: 'try', ...o.l }); }
 
@@ -91,9 +91,9 @@ export async function make(API) {
   on('near', () => { if (!S.ask || API.trying.idle) return; J.near(); seenByGame('close'); });
   /* the game's own judge listens to the whole beat, so it hears a very small pulse that this file can not tell from shake: what it saw is a try too (no words about it, he is not standing still) */
   function seenByGame(state) { stillFrom = 0; S.still = false; if (J.cur || ends.length || S.open && c() - S.open.t < .9 || c() - (S.gameT || -9) < .5) return; S.gameT = c(); const w = S.R; w.tries++; S.G.tries++; if (state === 'clean') { w.clean++; S.G.clean++; } fire('log', { k: 'try', part: S.ask.part, state, conf: .5, by: 'the game' }); }
-  on('step', d => { weigh(true); S.R = round((d && d.id) || ''); tickN = 0; API.ease = 1 + (API.ease - 1) * .4; S.still = false; stillFrom = 0; pend = null; });
+  on('step', d => { weigh(true); S.R = round((d && d.id) || ''); tickN = 0; API.tryEase = 1 + (API.tryEase - 1) * .4; S.still = false; stillFrom = 0; pend = null; });
   on('found', () => { cameBack = c(); });
-  on('start', () => { J.reset(); ends = []; newGame(); API.ease = 1; API.closer = 0; S.log.length = S.words.length = S.first.length = 0; S.states = {}; want = pend = null; FX = []; warm = {}; stillFrom = otherFrom = away = cameBack = 0; load(); });
+  on('start', () => { J.reset(); ends = []; newGame(); API.tryEase = 1; API.closer = 0; S.log.length = S.words.length = S.first.length = 0; S.states = {}; want = pend = null; FX = []; warm = {}; stillFrom = otherFrom = away = cameBack = 0; load(); });
   let fz0 = null, fzK = 1; on('start', () => { fz0 = null; fzK = 1; });
   on('held', d => { const F = window.FZ, th = F && F.judge && F.judge.st.thr; if (!d || d.good === null) return; if (d.good === false && !d.almost && S.holdTried) pend = { k: 'stop', t: c() + .8 };
     /* the freeze: after a miss of a child who really stopped the bar gets a little wider (at most 1.2), after stars it comes back and a bit under */

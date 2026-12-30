@@ -116,7 +116,7 @@ fmp=np.array(tri)[s.idx[s.m]]; r=s.r; x,y,z=r.T; ax=np.abs(x); EY=M['eyes']['Lef
 print('mats',{k:(int((fmp==k).sum()),np.round(r[fmp==k].mean(0),3)) for k in set(fmp)}, 'eye z',EZ)
 SK=rgb(184,124,88); ref=np.median(base[front&(z>EZ-.06)&(z<EZ+.05)],0); c=np.clip((base/ref),0,2.2); lumv=c.mean(1,keepdims=True); lipm=np.clip((base[:,0]-base[:,2])/(base.mean(1)+1e-6)-.52,0,.2)/.2*0
 LZ=.0; mouthz=EZ-.081; lips_=(np.abs(z-mouthz)<.020)&(ax<.036)&(y<-.105)
-redd=base[:,0]/(base[:,1]+1e-6); lm=((fmp==2)|(fmp==3))*1.; lm_im=np.zeros(s.m.shape); lm_im[s.m]=lm; lm=gf(lm_im,5.0)[s.m]; base=mix(base,ref,ss(-.05,0,y)*(~((ax>.080)&(y<.055)&(np.abs(z-EZ)<.06)))*.9); lb=(ax<.045)&(np.abs(z-mouthz)<.026)&(y<-.10); base=np.where(lb[:,None],ref*np.array([1.,.97,.96]),base); c=np.clip(base/ref,0,2.2); lumv=c.mean(1,keepdims=True); lin=np.exp(-(np.abs(z-mouthz)/.0016)**2)*lm
+redd=base[:,0]/(base[:,1]+1e-6); lm=((fmp==2)|(fmp==3))*1.; lm_im=np.zeros(s.m.shape); lm_im[s.m]=lm; lm=gf(lm_im,5.0)[s.m]; base=mix(base,ref,ss(-.05,0,y)*(~((ax>.080)&(y<.055)&(np.abs(z-EZ)<.06)))*.9); ld_=np.linalg.norm((np.c_[ax,y,z]-(M['eyes']['Left']-[0,.006,0]))/((P['eyeL']['v'].max(0)-P['eyeL']['v'].min(0))/2*[1,1.35,1]),axis=1); base=mix(base,ref*np.array([1.,.96,.93]),(1-ss(1.15,1.45,ld_))*front*.92); lb=(ax<.045)&(np.abs(z-mouthz)<.026)&(y<-.10); base=np.where(lb[:,None],ref*np.array([1.,.97,.96]),base); c=np.clip(base/ref,0,2.2); lumv=c.mean(1,keepdims=True); lin=np.exp(-(np.abs(z-mouthz)/.0016)**2)*lm
 c=c**.85*SK; c=mix(c,gf(lm_im*0,1)[s.m][:,None]*0+rgb(186,96,80),lm*.50); c=c*(1-.45*lin)[:,None]
 bag=(fmp==1)|((z<EZ+0)&(y>-.09)&(base[:,0]/(base[:,1]+1e-6)>1.55)&(ax<.05)&(oldv<.22))
 c=np.where(((oldv<.21)&((U_<.36)|(U_>.64)))[:,None],np.tile(rgb(150,58,56),(len(x),1)),c)

@@ -133,7 +133,7 @@ export function makeWaveScript(K) {
   function* finale() { P('ask'); R.sign('', 0, 0); R.map(null, -1); st.cur = null; ui.hidden = true; if (X.song()) yield* beatWait(); X.halt(); tick(0, 8); st.bounceT = 0; st.slopeT = [0, 0]; st.outT = [0, 0]; const won = S.waves > 0 || S.seen.has('row');
     if (won || S.full > 1) { /* a stray count of arms that only fly about is not a win */ X.fire('win', {}); X.gold = 1; burst(80, 0, 1.0, .2, 1.7); snd('win', .9); snd('fin', .8); go(X.mover('cheer'), .3); X.smile = 1; yield 1.2; } else { snd('fin', .7); X.smile = .95; yield .4; } go(X.mover('talk'), .35);
     if (won) makeCard()(MEDAL(), S.waves > 1 ? S.waves + ' WAVES WITH NOVA' : 'THE ARM WAVE', 'You made a wave!');   /* [n23] one true thing, the same card in all four games */
-    yield* R.tell(won ? 'v_end' : 'v_end0', { cut: () => false }); if (won) yield .7; makeCard()(); go(X.mover('wave'), .35); if (X.trying) yield* X.trying.bye(); yield* R.tell('s_again', { cut: () => false }); go(X.mover('idle'), .5); P('done'); }
+    yield* R.tell(won ? 'v_end' : 'v_end0', { cut: () => false }); if (won) yield .7; makeCard()(); go(X.mover('wave'), .35); if (X.trying) yield* X.trying.bye(won); yield* R.tell('s_again', { cut: () => false }); go(X.mover('idle'), .5); P('done'); }
 
   const STEPS = [
     { id: 'pick a side', run: () => pickR({ ask: G ? ['v_which'] : null, say: 's_me', then: 'v_which', again: ['r_pick2', 'v_which'] }), after: () => G ? tryOne() : null },

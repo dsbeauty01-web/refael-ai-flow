@@ -133,7 +133,7 @@ export async function make(API) {
     /* a part that ends without the full count: his trying gets its own sentence */
     *end() { weigh(true); const w = S.R; pend = null; if (pl.src !== 'cam' || !w.clear) return; yield* tell(w.grew ? 'endGrew' : w.clear + w.clean > 2 ? 'endMany' : 'endOnce'); },
     /* the end of the game */
-    *bye() { weigh(true); const g0 = S.G; pend = null; if (pl.src !== 'cam' || (g0.clear || 0) + g0.clean < 2) return; note(`Camera, the whole game: the child tried ${g0.tries} times${g0.grew ? ' and the moves got bigger' : ''}.`); yield* tell(g0.grew && g0.clear > 4 ? 'byeGrew' : g0.clear + g0.clean > 7 ? 'byeMany' : 'byeFew'); } };
+    *bye(won) { weigh(true); const g0 = S.G; pend = null; if (pl.src !== 'cam' || (g0.clear || 0) + g0.clean < 2 || won && !(g0.grew && g0.clear > 4) /* [n23] he won: "you tried so many times" would sound like a consolation */) return; note(`Camera, the whole game: the child tried ${g0.tries} times${g0.grew ? ' and the moves got bigger' : ''}.`); yield* tell(g0.grew && g0.clear > 4 ? 'byeGrew' : g0.clear + g0.clean > 7 ? 'byeMany' : 'byeFew'); } };
 
   /* ---- pictures ---- */
   function draw(dt) { const s = src(); let any = FX.length > 0; for (const j in warm) { if (!(J.cur && J.now.joints.includes(+j))) warm[j] -= dt * 2.4; if (warm[j] <= 0) delete warm[j]; else any = true; } if (!any || !s || S.ask && S.ask.part === 'hold') { if (!clean) { g.clearRect(0, 0, cv.width, cv.height); clean = true; } FX.length = 0; return; }

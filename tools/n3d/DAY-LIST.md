@@ -40,4 +40,5 @@ How bad: 3 = a buyer walks away, 2 = he notices, 1 = small. All seen with preten
 | 31 | Energy | she stood like a post while he filled the light | 2 | fixed: his energy runs through her, "Halfway!" when it is true |
 | 32 | Freeze | FREEZE! lay on her legs in the low shape | 1 | shorter now |
 | 33 | all | the card hid "Again, or a new game?" | 1 | fixed |
-| 34 | Up Groove, Wave | long captions get small | 1 | open |
+| 34 | Up Groove, Wave | long captions get small | 1 | fixed: two readable lines (16 to 17 px on a phone), her face stays free |
+| 35 | Wave, Up Groove | after a won game "You tried so many times today" sounded like a consolation | 2 | fixed: only after a game without the win |

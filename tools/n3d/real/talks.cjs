@@ -31,3 +31,10 @@ exports.SC.QU = { c: 't-up', name: 'Rafi', session: { 'nova.live.v1': { live: tr
 exports.SC.QM = { c: 't-wave', name: 'Rafi', session: carry, say: [[34, 'hard'], [45, 'playgame']], max: 80 };   /* he asks for the game and the song early */
 /* the film of 30 Dec evening, phone size: his door talk in short, "Let's play Wave", the lesson, "Okay, next." twice, "Want the music now?" "Yes please!", the music, "A new game.", the door */
 exports.SC.FP = { c: 'home-talk', name: 'Rafi', tap2: 1, say: [[3.5, 'hihear'], [8, 'hearwell'], [12, 'playwave'], [33, 'okaynext', 1], [45, 'okaynext', 1], [50.6, 'yesplease', 1]], max: 230 };
+/* [n23] Freeze and Energy by voice only; a rude one, a sad one */
+const at = (g, p) => ({ 'nova.live.v1': { live: true, name: 'Rafi', game: g, page: p } });
+exports.SC.ZF = { c: 't-freeze', name: 'Rafi', session: at('Freeze', 't-freeze'), say: [[9, 'readyhear'], [40, 'hard'], [75, 'whatdo']], max: 170 };
+exports.SC.ZE = { c: 't-energy', name: 'Rafi', session: at('Energy', 't-energy'), say: [[9, 'readyhear'], [40, 'hard'], [75, 'whatdo']], max: 170 };
+exports.SC.ZR = { c: 't-freeze', name: 'Rafi', session: at('Freeze', 't-freeze'), say: [[9, 'stupid'], [40, 'boring'], [60, 'stopgame']], max: 100 };
+exports.SC.ZS = { c: 't-energy', name: 'Rafi', session: at('Energy', 't-energy'), say: [[9, 'sad'], [40, 'cantdo'], [70, 'readyhear']], max: 120 };
+exports.SC.ZX = { c: 't-freeze', name: 'Rafi', session: at('Freeze', 't-freeze'), say: [[4, 'hearme'], [40, 'hearme']], cut: [[20, 'drop']], max: 60 };

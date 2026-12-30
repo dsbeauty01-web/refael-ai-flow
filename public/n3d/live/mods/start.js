@@ -91,7 +91,7 @@ export async function make(API) {
     if (S.step === 'name') { if (NO.test(t.trim())) return { skip: true, label: 'No name' }; const n = nameIn(t); if (n) return { name: n, label: n }; const r = r0(t, by); if (r.intent === 'tired' || r.intent === 'back') return r; S.odd = API.clock; return { pick: 'name?', label: '?' }; }
     return r0(t, by); }; };
   on('pick', d => { if (d && d.game === 'stay' && S.offer) { S.stay = true; note('stay', 'words'); } });
-  on('heard', d => { if (!d) return; S.act = API.clock; if (d.final && S.live && S.offer && /\b(stay|here|close)\b/i.test(d.text || '')) { S.stay = true; note('stay', 'words'); } });
+  on('heard', d => { if (!d) return; S.act = API.clock; if (d.final && S.step === 'place' && /\p{L}/u.test(d.text || '')) S.asked = API.clock; if (d.final && S.live && S.offer && /\b(stay|here|close)\b/i.test(d.text || '')) { S.stay = true; note('stay', 'words'); } });
   on('heard', d => { if (d && d.final && S.live && S.step === 'name' && !S.got && NO.test(String(d.text || '').trim())) S.got = { name: '', by: 'skip' }; });   /* live: he said no. She answers that herself, the page goes on */
   on('voice', d => { S.live = !!(d && d.on); });
   const told = []; on('told', d => { if (d && d.text) told.push([API.clock, d.text]); if (told.length > 12) told.shift(); });
@@ -133,10 +133,10 @@ export async function make(API) {
   /* ---------- 2. his place. o: see() -> 'ok' | 'desk' | 'along' | 'dark' | anything else = she cannot see enough; stay() = the game may play with the top half; line, clear, skip() ---------- */
   const TX = { down: 'Put the phone down. Step back until I see your knees.', dark: 'It is too dark to see you. Can you turn on a light?', wide: 'Move back a little, so I see your head and shoulders.' };   // wide = a laptop: there is no phone to put down
   function* place(o) {
-    const line = o.line || plain, clear = o.clear || (() => { }), c = () => API.clock, t0 = c(); let shown = 0, good = 0, bad = 0, n = 0, dark = false, seenT = c(), res = ''; S.offer = S.stay = false;
+    const line = o.line || plain, clear = o.clear || (() => { }), c = () => API.clock, t0 = c(); let shown = 0, good = 0, bad = 0, n = 0, dark = false, seenT = c(), res = ''; S.offer = S.stay = false; S.asked = -99;
     const say = function* (k) { if (!k) return; clear(); yield* line(k, () => { const w = o.see(); return S.stay || w === 'ok' || w === 'desk' || w === 'along'; }); };
     for (; ;) {
-      const w = o.see(); if (o.skip && o.skip()) { res = 'skip'; break; } if (w === 'along') { res = 'along'; break; }
+      const w = o.see(); S.see = w; /* brain.js tells her voice what the camera shows, so her words and the page's agree */ if (o.skip && o.skip()) { res = 'skip'; break; } if (w === 'along') { res = 'along'; break; }
       if (C.self && !S.stay && shown && w !== 'nobody' && w !== 'dark' && c() - shown > C.self && !API.talking && innerWidth < innerHeight) { S.stay = true; note('stay', 'by herself'); clear(); yield* line(API.LINES[C.here] ? C.here : C.stay); }
       if (S.stay) { o.stay(); res = 'desk'; break; }
       if (w === 'ok' || w === 'desk') { good = good || c(); if (c() - good > .3) bad = 0; /* he comes and goes at the edge of the picture: that is not "seen" */ if (c() - good > (shown ? .5 : bad ? .4 : .15)) { res = w; break; } yield .04; continue; }
@@ -147,10 +147,10 @@ export async function make(API) {
       if (n === 1 && t > C.offer) { n = 2; S.offer = true; cB.hidden = false; note('offer'); yield* say(C.stay); continue; }
       if (n === 2 && t > C.offer + C.again) { n = 3; yield* say(wd && API.LINES[C.wide] ? C.wide : C.down); continue; }
       if (n === 3 && t > C.offer + C.again + 28 && c() - seenT < 3) { n = 4; yield* say(C.stay); continue; }
-      if (c() - seenT > C.nobody || t > C.close) { if (o.blind) o.blind(); res = 'along'; break; }
+      if (c() - seenT > C.nobody || t > C.close && c() - S.asked > 9) { /* [n20c] he asked "can you see me?" and she said "step back a little": he gets nine seconds to do it before she says "you're close" */ if (o.blind) o.blind(); res = 'along'; break; }
       yield .05;
     }
-    card.hidden = cB.hidden = true; S.offer = false; S.step = ''; if (shown) note('placed', res + ' after ' + (c() - shown).toFixed(1)); clear();
+    S.see = res; card.hidden = cB.hidden = true; S.offer = false; S.step = ''; if (shown) note('placed', res + ' after ' + (c() - shown).toFixed(1)); clear();
     if (shown && res === 'ok') { API.snd('win', .3); API.smile = 1; if (API.talking) API.shh(); yield* say2(line, C.there); } else if (shown && API.talking && !S.live && res === 'desk') while (API.talking) yield .04;
     return res;
   }

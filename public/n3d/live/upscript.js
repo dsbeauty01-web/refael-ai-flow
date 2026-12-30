@@ -55,6 +55,7 @@ body.uscript #ucin{display:none!important}#uword{position:fixed;left:calc(var(--
     if (part() === 'done' || part() === 'ask') { if (/\b(new|other|another|different|games)\b/i.test(t)) S.want = '.dgo'; else if (/\b(again|yes|yeah|one more|once more)\b/i.test(t)) S.want = '#cam'; return; }   /* "Again, or a new game?": his word is the button */
     if (!live) { if (st.asking !== 'pick' && S.turn && S.turn !== 'both' && (/\?/.test(t) || /^(what|who|whose|how|why|when|where|which|is|are|am|can|do|does|should)\b/i.test(t.trim()))) ask(); return; }   /* a spoken question: the free hearing layer answers it, then this turn begins again */
     const D = decide(t); X.fire('decided', { text: t, act: D.act, ask: D.ask });       // live voice: the two real buttons are heard here, and only when they are the whole meaning of what he said ([n20] decide.js)
+    if (D.act === 'play') { S.toMusic = true; S.skipAt = X.clock; if (!(G && G.S.step === 'place')) st.skip = true; return; }   /* [n20c] he asks for the game or the song: the dance with the music comes now */
     if (D.act === 'skip') { if (X.clock - (S.began || -9) < 3 || X.clock - (S.skipAt || -9) < 3) return; S.skipAt = X.clock; st.skip = true; return; } if (D.act === 'again') { st.again = true; return; } if (D.ask) ask(); };
   X.on('told', () => { S.toldAt = X.clock; });
   X.on('live.sit', () => { S.stay = S.sit = true; st.desk = true; note('sits'); });   /* [n19] he cannot stand: chest, shoulders, head, no word about knees */
@@ -255,19 +256,20 @@ body.uscript #ucin{display:none!important}#uword{position:fixed;left:calc(var(--
     wrap(); told0 = false; S.stay = false; S.marks = []; S.first = 0; ui.hidden = true; st.click = false; X.shot = 'ask'; [X.nX, X.nZ] = X.HALF ? W.novaHalf || [0, 0] : [0, -.9]; $('you').classList.add('ubig'); turn(''); P('ask'); go(X.mover('wave'), .35); X.smile = 1;
     yield* G.hello({ ...T3(), line: (n, until) => line(n, { until, on: (t, k) => { if (n === X.CFG.start.today && !S.g && t > (k.watch || 9) - .55) { S.g = 1; X.shot = shotOf('teach'); go(novaPose, .5); } } }) }); S.g = 0; S.chat = 0; st.skip = st.again = false; X.shot = shotOf('teach'); go(novaPose, .4); P('show'); turn('me');
     X.play(); snd('win', .22); restartBeat(); st.calib = true; const b0 = Math.ceil(beatNow() + .3); demo('all'); while (beatNow() < b0 + 7.55 && !st.skip && !S.chat) yield .03; st.calib = false; calibrate(); X.halt(); restartBeat(); demoOff(); st.click = true; if (S.chat) yield* answer(); st.skip = st.again = false; S.chat = 0;
-    const brief = () => !!(window.LIVE && window.LIVE.brief); /* he said "less talking" or "I know it": straight to the try */ if (!brief()) yield* beatLine('g_most', 'up', { parts: LEGS, move: DROP, hold: 0, marks: [['drop', 'down'], ['up', 'up']], arrows: [['drop', 'down'], ['up', 'up']] }); st.skip = st.again = false;
+    const brief = () => S.toMusic || !!(window.LIVE && window.LIVE.brief); /* he said "less talking" or "I know it": straight to the try */ if (!brief()) yield* beatLine('g_most', 'up', { parts: LEGS, move: DROP, hold: 0, marks: [['drop', 'down'], ['up', 'up']], arrows: [['drop', 'down'], ['up', 'up']] }); st.skip = st.again = false;
     demoOff(); const r = yield* placed(false); S.placed = true; if (r === 'desk') { if (!S.stay) { yield* line('u_sTop'); st.env = null; demo(['ribs', 'shoulders']); const k = Math.ceil(beatNow()) + 4; while (beatNow() < k - .5 && !st.skip) yield .03; demoOff(); /* four counts to look at, no words */ } return; }
     if (r === 'along') { yield .4; while (X.talking) yield .05; }
     turn('me'); P('show'); if (r !== 'along' && !brief()) yield* beatLine('g_bend', 'up', { parts: LEGS, move: BEND, hold: 0, marks: [['bend', 'bend'], ['up', 'up']], arrows: [['up', 'up']] }); if (st.skip) { st.skip = false; demoOff(); return; }
-    yield* tryOne(); demoOff(); S.chat = 0; st.skip = st.again = false;
+    if (!S.toMusic) yield* tryOne(); demoOff(); S.chat = 0; st.skip = st.again = false;
   }
 
   const STEPS = [
     { id: 'knees', parts: ['knees'], open: 'g_k', say: 's_you', praise: 'g_kP' }, { id: 'hips', parts: ['hips'], open: 'g_h', say: 's_you2', praise: 'g_hP' }, { id: 'ribs', parts: ['ribs'], open: 'g_c', say: 's_you3', praise: 'g_cP' },
     { id: 'shoulders', parts: ['shoulders'], open: 'g_s', say: 's_go', enough: 1 }, { id: 'head', parts: ['head'], open: 'g_d', say: 's_you2', enough: 1 }, { id: 'two', do: two }, { id: 'all', do: all }, { id: 'dance', do: dance, counts: 32 }];
   function* run() {
-    S.up = S.clicks = S.hails = 0; S.said = []; cnt = 0; st.noDots = false; G = X.CFG.start && X.starter || null; if (X.CFG.start && !G) red('(the start add-on is not in "mods")'); S.placed = !G; if (G) yield* begin_(); else yield* intro();
+    S.toMusic = false; S.up = S.clicks = S.hails = 0; S.said = []; cnt = 0; st.noDots = false; G = X.CFG.start && X.starter || null; if (X.CFG.start && !G) red('(the start add-on is not in "mods")'); S.placed = !G; if (G) yield* begin_(); else yield* intro();
     for (let i = 0; i < STEPS.length; i++) { const o = { ...STEPS[i], i, told: !i && told0 };
+      if (S.toMusic && o.id !== 'dance') { log(o.id, 'skip', 'to the music', 0, 0, ''); continue; }
       if (st.movedRow >= 3 && o.id !== 'dance') { log(o.id, 'skip', 'moved', 0, 0, ''); continue; }
       if (st.desk && (o.id === 'all' || o.parts && o.parts.every(p => p === 'knees' || p === 'hips'))) { log(o.id, 'skip', 'desk', 0, 0, ''); continue; }
       X.fire('step', { id: o.id, i, of: STEPS.length }); if (o.do) yield* o.do(o); else yield* lesson({ ...o, line: opening(o.parts[0], o.open) }); }

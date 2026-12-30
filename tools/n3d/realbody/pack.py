@@ -26,7 +26,13 @@ def lag(A,rate):
     return o
 def loopfeet(L,nf):return L
 def seam(L,pre,nf):                                    # the end melts into what comes before the start
-    w=np.linspace(0,1,nf+2)[1:-1];w=w**3*(10-15*w+6*w*w);L[-nf:]=mixr(L[-nf:],pre,w);return L
+    w=np.linspace(0,1,nf+2)[1:-1];w=w**3*(10-15*w+6*w*w);T=L[-nf:].copy();L[-nf:]=mixr(T,pre,w)
+    for f in (0,1):                                    # a standing foot does not slide into the new place: it makes a small step, one after the other
+        c=slice(83+3*f,86+3*f);d=np.linalg.norm((T[:,c]-pre[:,c])[:,[0,2]],axis=1).mean()
+        if d<.006:continue
+        m=nf//2;a,b=(0,m+1) if f==0 else (m-1,nf);u=np.clip((np.arange(nf)-a+.5)/(b-a),0,1);k=(u**3*(10-15*u+6*u*u))[:,None];L[-nf:,c]=T[:,c]*(1-k)+pre[:,c]*k;L[-nf:,84+3*f]+=np.sin(np.pi*u)*min(.030,.012+.3*d);L[-nf:,107+f]=np.where((u>.02)&(u<.98),0,L[-nf:,107+f])
+        for j in (16+3*f,):q0=T[:,j*4:j*4+4];q1=pre[:,j*4:j*4+4].copy();q1[(q0*q1).sum(1)<0]*=-1;L[-nf:,j*4:j*4+4]=q0*(1-k)+q1*k
+    return nrm(L)
 OUT={};BUF=[];off=0
 def add(name,A,rate,**k):
     global off
@@ -43,7 +49,7 @@ def timemove(name,src,a,b,speed=1.,mir=False,**k):
     if mir:add(name+'M',mirror(L),30,**k)
 if __name__=='__main__':
     import os
-    beatmove('hype','hype',[1.42,2.04,2.65,3.20,3.71,4.25,4.79,5.37,5.96,6.5,7.08,7.67,8.25,8.83,9.38],1,12)
+    beatmove('hype','hype',[1.42,2.04,2.65,3.20,3.71,4.25,4.79,5.37,5.96,6.5,7.08,7.67,8.25,8.83,9.38,9.95],1,13,loop=False)
     if os.path.exists('mo/active.her.npz'):beatmove('base','active',[.25,.79,1.42,1.92,2.38,2.88,3.38,3.88,4.35,4.85],2,6)
     if os.path.exists('mo/D1.her.npz'):beatmove('step','D1',[.32,.92,1.54,2.12,2.67,3.21,3.83,4.54,5.17,5.83,6.35,6.92,7.54,8.1],1,8)
     if os.path.exists('mo/E2.her.npz'):timemove('turn','E2',.7,9.4,1.0)

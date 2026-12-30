@@ -6,6 +6,6 @@ const s=new T.Scene();s.background=new T.Color('#a892d8');s.environment=new T.PM
 const l_=new GLTFLoader();l_.setMeshoptDecoder(MeshoptDecoder);const g=(await l_.loadAsync('/site/puppet/nova-real.glb')).scene;s.add(g);g.traverse(o=>{o.frustumCulled=false});const B=makeBody(T,g);window.B=B;
 const c=new T.PerspectiveCamera(26,W/2/H,.1,50);
 window.load=async n=>{window.D=await (await fetch(n)).json();return D.length};
-window.show=i=>{const d=D[i],p=B.pose();p.q.set(d.q);p.r.set(...d.r);p.f[0].set(...d.f[0]);p.f[1].set(...d.f[1]);if(d.t)p.t=d.t;if(d.c)p.c.set(d.c);if(d.s)p.s.set(d.s);B.apply(p);r.clear();r.setScissorTest(true);[[0,0],[1,1]].forEach(([k,side])=>{r.setViewport(k*W/2,0,W/2,H);r.setScissor(k*W/2,0,W/2,H);const a=side?window.ANG??1.25:0;c.position.set(Math.sin(a)*3.4,.8,Math.cos(a)*3.4);c.lookAt(0,.66,0);r.render(s,c)})};
+window.show=i=>{const d=D[i],p=B.pose();p.q.set(d.q);p.r.set(...d.r);p.f[0].set(...d.f[0]);p.f[1].set(...d.f[1]);if(d.t)p.t=d.t;if(d.c)p.c.set(d.c);if(d.s)p.s.set(d.s);B.apply(p);r.clear();r.setScissorTest(true);[[0,0],[1,1]].forEach(([k,side])=>{r.setViewport(k*W/2,0,W/2,H);r.setScissor(k*W/2,0,W/2,H);const a=side?window.ANG??1.25:0;c.position.set(Math.sin(a)*3.4,.8,Math.cos(a)*3.4);c.lookAt(0,.66,0);if(window.Z){const h=B.B.LeftHand.getWorldPosition(new T.Vector3()),a=window.Z[side];c.position.set(h.x+Math.sin(a)*.8,h.y+.1,h.z+Math.cos(a)*.8);c.lookAt(h.x,h.y+.04,h.z)}r.render(s,c)})};
 window.ready=true;
 </script>

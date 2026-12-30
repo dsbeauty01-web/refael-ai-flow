@@ -23,7 +23,7 @@ def material(k):
     if k in CUT: ro_=t.nodes.new('ShaderNodeMath'); ro_.operation='GREATER_THAN'; ro_.inputs[1].default_value=.45; L(c.outputs[1],ro_.inputs[0]); L(ro_.outputs[0],b.inputs['Alpha'])
     m.use_backface_culling=k in('eye','fur')
     if k=='skin': b.inputs['Subsurface Weight'].default_value=.10; b.inputs['Subsurface Radius'].default_value=(1,.35,.2); b.inputs['Subsurface Scale'].default_value=.007; b.inputs['Specular IOR Level'].default_value=.42
-    if k=='eye': b.inputs['Coat Weight'].default_value=1; b.inputs['Coat Roughness'].default_value=.03
+    if k=='eye': b.inputs['Coat Weight'].default_value=1 if WHO=='rio' else .25; b.inputs['Coat Roughness'].default_value=.03
     if k=='hair': b.inputs['Specular IOR Level'].default_value=.55
     if k in('fur','card'): b.inputs['Specular IOR Level'].default_value=.18; b.inputs['Sheen Weight'].default_value=.0
     MATS[k]=m
@@ -74,6 +74,6 @@ tot=0
 for g,L in GR.items():
     if len(L)>1: bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in L]; bpy.context.view_layer.objects.active=L[0]; bpy.ops.object.join()
     o=L[0]; o.name=o.data.name=g; o.parent=AR; md=o.modifiers.new('Armature','ARMATURE'); md.object=AR; t=sum(len(p.vertices)-2 for p in o.data.polygons); tot+=t; print(f'{g:10s} {t} triangles, {len(o.data.vertices)} points'); sel(o); bpy.ops.object.vertex_group_limit_total(limit=4); bpy.ops.object.vertex_group_normalize_all(lock_active=False); o.data.polygons.foreach_set('use_smooth',[True]*len(o.data.polygons))
-print('ALL',tot,'triangles,',len(ar.bones),'bones'); bpy.ops.wm.save_as_mainfile(filepath=f'{W}/build/{WHO}.blend')
+print('ALL',tot,'triangles,',len(ar.bones),'bones'); [setattr(o,'visible_shadow',False) for o in bpy.data.objects if o.name in('Fur','FaceFur')]; bpy.ops.wm.save_as_mainfile(filepath=f'{W}/build/{WHO}.blend')
 if '--glb' in sys.argv:
     bpy.ops.object.select_all(action='SELECT'); bpy.ops.export_scene.gltf(filepath=f'{W}/build/{WHO}_raw.glb',export_format='GLB',export_yup=True,export_skins=True,export_morph=True,export_morph_normal=True,export_animations=False,export_def_bones=False,export_influence_nb=4,use_selection=True,export_vertex_color='ACTIVE',export_image_format='WEBP',export_image_quality=88); print('GLB MB',os.path.getsize(f'{W}/build/{WHO}_raw.glb')/1e6)

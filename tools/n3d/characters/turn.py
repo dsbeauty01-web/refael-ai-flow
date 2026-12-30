@@ -33,7 +33,7 @@ def at(f):
     j=max(k for k in range(len(FK)-1) if FK[k][0]<=f); u=(f-FK[j][0])/(FK[j+1][0]-FK[j][0]); v={}
     for d,m in((FK[j][1],1-u),(FK[j+1][1],u)):
         for n,x in d.items(): v[n]=v.get(n,0)+x*m
-    bl=max(0,1-abs(f%62-24)/3.); v['eyeBlinkLeft']=v['eyeBlinkRight']=max(bl,v.get('eyeBlinkLeft',0)); face(v); ground(A)
+    bl=max(0,1-abs(f%62-24)/3.); v['eyeBlinkLeft']=v['eyeBlinkRight']=max(bl,v.get('eyeBlinkLeft',0)); face(v); flatfeet(A); ground(A)
 cam((0,-6.8,LEN*.56),(0,0,LEN*.53),98 if WHO=='rio' else 108)
 for f in range(f0,f1):
     p=f'{out}/{f:04d}.png'

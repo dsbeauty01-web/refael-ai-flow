@@ -25,7 +25,7 @@ legp=np.array([J['LeftUpLeg'],J['LeftLeg'],J['LeftFoot']]); armp=np.array([V(.05
 def torso(P,g=0): return table(P,BODY,g)
 def bodyf(P):
     Q=sym(P); d=smin(torso(P),chain(Q,legp,LEG),.035); d=smin(d,chain(Q,armp,ARM),.030); h=ell((Q-J['LeftHand']-fd*.034)@np.stack([fd,fy,up_],1),0,V(.046,.044,.032))
-    for F in('Index','Middle','Ring','Thumb'): a,b=FJ[f'LeftHand{F}1'][0],FJ[f'LeftHand{F}3'][1]; h=smin(h,capsule(Q,a-(b-a)*.2,b-(b-a)*.18,.0195,.0225),.012)
+    for F in('Index','Middle','Ring','Thumb'): a,b=FJ[f'LeftHand{F}1'][0],FJ[f'LeftHand{F}3'][1]; h=smin(h,capsule(Q,a-(b-a)*.2,b-(b-a)*.18,.0190,.0235),.007)
     return smin(d,h,.020)
 def mesh(f,lo,hi,h):
     ax=[np.arange(l,u+h,h) for l,u in zip(lo,hi)]; G=np.stack(np.meshgrid(*ax,indexing='ij'),-1); s=G.shape[:3]; P=G.reshape(-1,3); v=np.concatenate([f(P[i:i+300000]) for i in range(0,len(P),300000)]).reshape(s); p,fc,_,_=marching_cubes(v,0,spacing=(h,)*3); p=p+np.array(lo); return p,fc
@@ -37,7 +37,7 @@ def remesh(v,f,faces=None,ratio=None,smooth=3,quad=True):
 def smartuv(v,f,ang=60,margin=.012):
     o=bm_obj(v,f); sel(o); o.data.uv_layers.new(name='UVMap'); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(ang),island_margin=margin); bpy.ops.object.mode_set(mode='OBJECT'); u=np.empty(len(o.data.loops)*2); o.data.uv_layers[0].data.foreach_get('uv',u); bpy.data.objects.remove(o); return u.reshape(-1,2)
 # ================= body with weights from Blender's heat map
-bv,bf=mesh(bodyf,(-.48,-.19,.03),(.48,.19,.92),.0075); bv,bf=remesh(bv,bf,faces=3300,smooth=3); print('body',len(bv),len(bf))
+bv,bf=mesh(bodyf,(-.48,-.19,.03),(.48,.19,.92),.0075); bv,bf=remesh(bv,bf,faces=4300,smooth=3); print('body',len(bv),len(bf))
 ar=bpy.data.armatures.new('w'); AR=bpy.data.objects.new('w',ar); bpy.context.scene.collection.objects.link(AR); sel(AR); bpy.ops.object.mode_set(mode='EDIT')
 def bone(n,h,t,par=None):
     b=ar.edit_bones.new(n); b.head=h; b.tail=t
@@ -74,7 +74,7 @@ def lipcurve(w,cu,c0,o,wl=None,wr=None,cl=None,cr=None):
     """w half width, cu corner height, c0 height of the middle of the upper lip, o opening; l/r = his left (+x) / right side"""
     x=np.cos(th); up=np.sin(th)>=0; wd=np.where(x>0,wl or w,wr or w); c=np.where(x>0,cu if cl is None else cl,cu if cr is None else cr); t=np.abs(x); y=c*t**2+c0*(1-t**2)-.004*np.exp(-(t/.16)**2)*(o>.02); y=np.where(up,y,y-o*(1-t**2.4)**.9); return np.stack([x*wd/RR,y/RR],1)
 REST=(.058,.014,-.006,.0012)
-SHAPE=dict(jawOpen=(.056,.008,.003,.072),smileOpen=(.088,.032,-.002,.084),mouthPucker=(.024,.002,-.002,.007),viseme_PP=(.054,.010,-.007,.0004),viseme_FF=(.056,.012,-.001,.010),viseme_TH=(.056,.012,-.002,.019),viseme_DD=(.058,.013,-.002,.020),viseme_kk=(.056,.011,-.001,.025),viseme_CH=(.038,.006,.001,.024),viseme_SS=(.066,.016,-.002,.014),viseme_nn=(.057,.013,-.002,.016),viseme_RR=(.042,.007,.000,.021),viseme_aa=(.062,.012,.003,.064),viseme_E=(.070,.017,0,.040),viseme_I=(.075,.019,-.001,.025),viseme_O=(.036,.003,.006,.052),viseme_U=(.024,.001,.004,.026))
+SHAPE=dict(jawOpen=(.056,.008,.003,.072),smileOpen=(.093,.036,-.003,.080),mouthPucker=(.024,.002,-.002,.007),viseme_PP=(.054,.010,-.007,.0004),viseme_FF=(.056,.012,-.001,.010),viseme_TH=(.056,.012,-.002,.019),viseme_DD=(.058,.013,-.002,.020),viseme_kk=(.056,.011,-.001,.025),viseme_CH=(.038,.006,.001,.024),viseme_SS=(.066,.016,-.002,.014),viseme_nn=(.057,.013,-.002,.016),viseme_RR=(.042,.007,.000,.021),viseme_aa=(.062,.012,.003,.064),viseme_E=(.070,.017,0,.040),viseme_I=(.075,.019,-.001,.025),viseme_O=(.036,.003,.006,.052),viseme_U=(.024,.001,.004,.026))
 NAMES=['jawOpen','mouthSmileLeft','mouthSmileRight','smileOpen','eyeBlinkLeft','eyeBlinkRight','eyeWideLeft','eyeWideRight','eyeSquintLeft','eyeSquintRight','browInnerUp','browOuterUpLeft','browOuterUpRight','browDownLeft','browDownRight','mouthPucker','viseme_PP','viseme_FF','viseme_TH','viseme_DD','viseme_kk','viseme_CH','viseme_SS','viseme_nn','viseme_RR','viseme_aa','viseme_E','viseme_I','viseme_O','viseme_U']
 rho=np.r_[0,.045,.10,.17,.25,.34,.44,.55,.67,.80,.95,1.12,1.30,1.50,1.72,1.96,2.22,2.50,2.80,3.02]; L0=lipcurve(*REST); circle=np.stack([np.cos(th),np.sin(th)],1)
 def rings(lip,o):
@@ -110,8 +110,8 @@ def boxy(c,r,p=.55,n=14,m=9):
     a=np.linspace(0,2*np.pi,n,endpoint=False); e=np.linspace(-np.pi/2,np.pi/2,m); f_=lambda x:np.sign(x)*np.abs(x)**p; rows=[np.stack([c[0]+r[0]*f_(np.cos(t))*f_(np.cos(a)),c[1]+r[1]*f_(np.cos(t))*f_(np.sin(a)),np.full(n,c[2]+r[2]*f_(np.sin(t)))],1) for t in e]; v,f,u=strip(rows,True); return v,f,u
 lipm=lambda n,up:SHH[n][4*NC+(NC//4 if up else 3*NC//4)]          # move of the middle of the upper / lower lip
 U0=H0[4*NC+NC//4]; D0=H0[4*NC+3*NC//4]
-T=join([boxy(U0+V(sg*.0172,.013,-.0125),V(.0166,.0075,.0190),.62) for sg in(1,-1)]); add('teeth',*T[:3],'teeth',one(len(T[0]),'Head'),sh={n:np.tile(lipm(n,1)*V(1,.6,1),(len(T[0]),1)) for n in NAMES})
-v,f,u=boxy(D0+V(0,.050,-.006),V(.036,.040,.013),.9,18,9); v[:,2]+=-.004*np.exp(-((v[:,0])/.006)**2)*(v[:,2]>D0[2]-.004)+.12*(v[:,1]-v[:,1].min())*0; add('tongue',v,f,u,'tongue',one(len(v),'Head'),sh={n:np.tile(lipm(n,0)*V(1,.5,.90)+V(0,0,.004)*(abs(lipm(n,0)[2])>.01),(len(v),1)) for n in NAMES})
+T=join([boxy(U0+V(sg*.0166,.012,-.0030),V(.0160,.0080,.0185),.62) for sg in(1,-1)]); add('teeth',*T[:3],'teeth',one(len(T[0]),'Head'),sh={n:np.tile(lipm(n,1)*V(1,.6,1),(len(T[0]),1)) for n in NAMES})
+v,f,u=boxy(D0+V(0,.058,-.012),V(.060,.046,.026),.9,18,9); v[:,2]+=-.004*np.exp(-((v[:,0])/.006)**2)*(v[:,2]>D0[2]-.004)+.12*(v[:,1]-v[:,1].min())*0; add('tongue',v,f,u,'tongue',one(len(v),'Head'),sh={n:np.tile(lipm(n,0)*V(1,.5,.80)+V(0,0,.004)*(abs(lipm(n,0)[2])>.01),(len(v),1)) for n in NAMES})
 # eyes and lids
 EYE={}
 for s,sg in(('Left',1),('Right',-1)):
@@ -145,7 +145,7 @@ v,f,u=boxy(surf(unit(V(0,-.19,.996-HC[2]))[None])[0]+V(0,-.004,0),V(.0235,.0150,
 # ================= ears: long soft bags on three bones each
 EC=catmull(EAR,24)
 for s,sg in(('Left',1),('Right',-1)):
-    P=EC*V(sg,1,1); t=np.linspace(0,1,24); wd=np.interp(t,[0,.12,.35,.7,.88,.96,1],[.034,.042,.048,.058,.056,.040,.010]); dp=np.interp(t,[0,.12,.35,.7,.88,.96,1],[.026,.026,.025,.029,.028,.020,.005]); T_=unit(np.gradient(P,axis=0)); N=unit(np.cross(np.tile([0,1.,0],(24,1)),T_)); v,f,u=tube(P,dp,wd*1.0,14,N=N); 
+    P=EC*V(sg,1,1); t=np.linspace(0,1,24); wd=np.interp(t,[0,.12,.35,.7,.88,.96,1],[.046,.056,.062,.074,.074,.056,.016]); dp=np.interp(t,[0,.12,.35,.7,.88,.96,1],[.030,.032,.032,.038,.037,.027,.008]); T_=unit(np.gradient(P,axis=0)); N=unit(np.cross(np.tile([0,1.,0],(24,1)),T_)); v,f,u=tube(P,dp,wd*1.0,14,N=N); 
     if np.sum(norms(v,f)[:24*14]*(v[:24*14]-np.repeat(P,14,0)))<0: f,u=flip(f,u)
     tt=np.r_[np.repeat(t,14),0,1]; b=[0,.30,.62]; w={'Head':1-ss(.02,.16,tt),s+'Ear1':ss(.02,.16,tt)*(1-ss(.24,.42,tt)),s+'Ear2':ss(.24,.42,tt)*(1-ss(.54,.74,tt)),s+'Ear3':ss(.54,.74,tt)}; add('ear'+s[0],v,f,u,'fur',w,tt=tt,inn=np.r_[np.tile(-np.cos(np.linspace(0,2*np.pi,15)[:14]),24),0,0]); EARV=OUT['ear'+s[0]]
 EARJ=[EC[0],EC[7],EC[15],EC[23]]
@@ -153,10 +153,10 @@ add('body',bv,bf,np.zeros((sum(map(len,bf)),2)),'fur',BW)
 # ================= vest
 edge=lambda z:np.interp(z,[.50,.56,.64,.72,.80],[.098,.094,.082,.070,.062])
 def vestf(P):
-    Q=sym(P); t=smin(torso(P),chain(Q,armp[:2],[(0,.050),(1,.052)]),.03); d=np.abs(t-.0195)-.0058; d=np.maximum(d,np.maximum(.512-P[:,2],P[:,2]-.822)); front=np.where(P[:,1]<.0,edge(P[:,2])-Q[:,0],-9.); d=np.maximum(d,front); hole=np.linalg.norm((Q-V(.150,.012,.745))*V(0,1,.92),axis=1)-.064; d=np.maximum(d,np.where(Q[:,0]>.085,-hole,-9)); d=np.maximum(d,Q[:,0]-.200)
+    Q=sym(P); t=smin(torso(P),chain(Q,armp[:2],[(0,.050),(1,.052)]),.03); d=np.abs(t-.0195-.013*(1-ss(.52,.70,P[:,2])))-.0058; d=np.maximum(d,np.maximum(.512-P[:,2],P[:,2]-.822)); front=np.where(P[:,1]<.0,edge(P[:,2])-Q[:,0],-9.); d=np.maximum(d,front); hole=np.linalg.norm((Q-V(.150,.012,.745))*V(0,1,.92),axis=1)-.064; d=np.maximum(d,np.where(Q[:,0]>.085,-hole,-9)); d=np.maximum(d,Q[:,0]-.200)
     d=np.maximum(d,-(capsule(P,V(0,.0,.84),V(0,-.05,.90),.088,.10))); return d
 nz=lambda P:.0022*np.sin(P[:,2]*70+3*np.sin(P[:,0]*22))*np.exp(-((P[:,2]-.60)/.05)**2)
-v,f=mesh(lambda P:vestf(P)+nz(P),(-.23,-.20,.49),(.23,.20,.84),.0052); v,f=remesh(v,f,faces=2300,smooth=2,quad=False); u=smartuv(v,f,66); print('vest',len(f)); add('vest',v,f,u,'cloth',follow(v,10),rp=v.copy()); VV,VF=v,f; vt=BVHTree.FromPolygons([tuple(x) for x in v],f)
+v,f=mesh(lambda P:vestf(P)+nz(P),(-.23,-.20,.49),(.23,.20,.84),.0052); v,f=remesh(v,f,faces=2900,smooth=2,quad=False); u=smartuv(v,f,66); print('vest',len(f)); add('vest',v,f,u,'cloth',follow(v,10),rp=v.copy()); VV,VF=v,f; vt=BVHTree.FromPolygons([tuple(x) for x in v],f)
 def onvest(x,z):
     h=vt.ray_cast(Vc((x,-.5,z)),Vc((0,1,0))); return (np.array(h[0]),np.array(h[1])) if h[0] is not None else None
 def bandv(P,N,wd,th_,name,mat,sg=1,rows=5):
@@ -166,9 +166,9 @@ def bandv(P,N,wd,th_,name,mat,sg=1,rows=5):
 for s,sg in(('L',1),('R',-1)):                      # zip on both front edges
     P=[];N=[]
     for z in np.linspace(.516,.800,22):
-        h=onvest(sg*(edge(z)+.007),z); 
+        h=next((q for q in(onvest(sg*(edge(z)+e_),z) for e_ in(.007,.010,.014,.019,.025)) if q is not None),None); 
         if h is not None: P.append(h[0]*V(0,1,1)+V(sg*(edge(z)+.0015),-.001,0)); N.append(unit(h[1]*V(1,1,0)))
-    v,f,u=bandv(np.array(P),np.array(N),.0056,.0034,'zip','cloth'); add('zip'+s,v,f,u,'cloth',follow(v,10),rp=v.copy())
+    v,f,u=bandv(np.array(P),np.array(N),.0044,.0030,'zip','cloth'); add('zip'+s,v,f,u,'cloth',follow(v,10),rp=v.copy())
     h=onvest(sg*.128,.598); 
     # pocket flap
     R=[]
@@ -181,7 +181,7 @@ for s,sg in(('L',1),('R',-1)):                      # zip on both front edges
     add('flap'+s,v,f,u,'cloth',follow(v,10),rp=v.copy())
 v,f,u=join([OUT['zipL'] and tube(np.array([onvest(.1035,.520)[0]+V(-.004,-.004,.006),onvest(.1035,.520)[0]+V(-.004,-.005,-.014)]),.0044,.0018,8,power=.6)]); add('pull',v,f,u,'gold',follow(v,10))
 h=onvest(.108,.728); X=unit(np.cross([0,0,1],h[1]*-1*np.sign(h[1][1]))); N=unit(h[1]*-np.sign(h[1][1])); X=unit(np.cross([0,0,1.],N)); Y=np.cross(N,X); a=np.linspace(0,2*np.pi,28,endpoint=False)
-rows=[h[0]+N*hh+r*(np.cos(a)[:,None]*X+np.sin(a)[:,None]*Y) for r,hh in((.0235,-.002),(.0245,.003),(.0232,.0058),(.0205,.0062),(.0195,.0050),(.010,.0056))]; v,f,u=strip(rows,True); c=len(v); v=np.vstack([v,h[0]+N*.0058]); f+=[(c,5*28+j,5*28+(j+1)%28) for j in range(28)]; q=(v-h[0]); uvp=np.stack([.5+q@X/.05,.5+q@Y/.05],1)
+rows=[h[0]+N*hh+r*(np.cos(a)[:,None]*X+np.sin(a)[:,None]*Y) for r,hh in((.0265,-.002),(.0275,.003),(.0262,.0062),(.0235,.0066),(.0225,.0054),(.012,.0060))]; v,f,u=strip(rows,True); c=len(v); v=np.vstack([v,h[0]+N*.0058]); f+=[(c,5*28+j,5*28+(j+1)%28) for j in range(28)]; q=(v-h[0]); uvp=np.stack([.5+q@X/.056,.5+q@Y/.056],1)
 if np.sum(norms(v,f)[28*3:]@N)<0: f=[q_[::-1] for q_ in f]
 add('button',v,f,np.vstack([uvp[list(q_)] for q_ in f]),'cloth',{k:np.full(len(v),x[0]) for k,x in follow(h[0][None],10).items()})
 # ================= headphones round the neck
@@ -200,14 +200,14 @@ a=np.linspace(0,2*np.pi,40,endpoint=False)
 for s in('Left','Right'):
     rows=[]; zz=np.linspace(.292,.088,31)
     for k_,z in enumerate(zz):
-        t=(.292-z)/.204; cx=np.interp(z,[.085,.245,.40],[.112,.100,.082]); cy=np.interp(z,[.085,.245,.40],[.012,.0,.01]); r=np.interp(t,[0,.05,.3,.6,.9,1],[.088,.092,.092,.095,.102,.098]); fold=.0075*np.sin(t*2*np.pi*4.6+1.0*np.sin(a+.6)+.6*np.sin(2*a+1)); rr_=r+fold*np.clip(t*6,0,1)*np.clip((1-t)*8,0,1); rows.append(np.stack([cx+rr_*np.sin(a),cy-rr_*np.cos(a),np.full(40,z)+.006*np.sin(a*1+.4)*np.sin(np.pi*t)],1))
+        t=(.292-z)/.204; cx=np.interp(z,[.085,.245,.40],[.118,.106,.090]); cy=np.interp(z,[.085,.245,.40],[.012,.0,.01]); r=np.interp(t,[0,.05,.3,.6,.9,1],[.076,.080,.081,.085,.092,.089]); fold=.0052*np.sin(t*2*np.pi*3.9+1.5*np.sin(a+.6)+1.0*np.sin(2*a+1))+.0022*np.sin(t*2*np.pi*7.3+2*np.sin(a-1)); rr_=r+fold*np.clip(t*6,0,1)*np.clip((1-t)*8,0,1); rows.append(np.stack([cx+rr_*np.sin(a),cy-rr_*np.cos(a),np.full(40,z)+.006*np.sin(a*1+.4)*np.sin(np.pi*t)],1))
     rows=[rows[0]*V(1,1,1)+(np.array([rows[0][:,0].mean(),rows[0][:,1].mean(),zz[0]-.02])-rows[0])*V(.10,.10,1)]+rows+[rows[-1]+(rows[-1].mean(0)-rows[-1])*.14+V(0,0,.008)]; v,f,u=strip(rows,True)
     if s=='Right': v=mx(v)
     if np.sum(norms(v,f)[40*3:40*28]*(v[40*3:40*28]-V(.105 if s=='Left' else -.105,.005,0))*V(1,1,0))<0: f,u=flip(f,u)
     zk=v[:,2]; k=1-ss(.215,.300,zk); add('warm'+s[0],v,f,u,'cloth',{s+'UpLeg':1-k,s+'Leg':k},rp=v.copy())
-sh=open(HERE+'/r5_shoe.py').read(); i=sh.index("def putshoe"); sh=sh[:i]; wleg=None; exec(sh)
+sh=open(HERE+'/r5_shoe.py').read(); i=sh.index("def putshoe"); sh=sh[:i].replace("kt,no=onramp(0,.99)","kt,no=onramp(0,.99); LAC=LAC[:-2]"); wleg=None; exec(sh[:sh.index('for sg in(1,-1):\n    b=kt')]+'\n'+sh[sh.index('v,f,u=strip(np.array(TON))'):])
 def putshoe(v,s):
-    a=np.radians(10); c,q=np.cos(a),np.sin(a); w=v*V(1.42,1.02,.92); w[:,2]=np.where(w[:,2]>.075,.075+(w[:,2]-.075)*.62,w[:,2]); w[:,2]*=1.10; p=w.copy(); p[:,0],p[:,1]=w[:,0]*c-w[:,1]*q,w[:,0]*q+w[:,1]*c; p+=[.1135,.000,0]; return p if s=='Left' else mx(p)
+    a=np.radians(10); c,q=np.cos(a),np.sin(a); w=v*V(1.66,1.22,1.06); w[:,2]=np.where(w[:,2]>.075,.075+(w[:,2]-.075)*.62,w[:,2]); w[:,2]*=1.10; p=w.copy(); p[:,0],p[:,1]=w[:,0]*c-w[:,1]*q,w[:,0]*q+w[:,1]*c; p+=[.120,-.006,0]; return p if s=='Left' else mx(p)
 for s in('Left','Right'):
     for n_,(v,f,u),mat in(('sole',SOLE,'cloth'),('upper',UPPER,'cloth'),('tongue',TONGUE,'cloth'),('laces',join(LAC),'lace')):
         p=putshoe(v,s); fl,uu=(f,u) if s=='Left' else flip(f,u); tb=1-ss(-.105,-.055,p[:,1]); add(n_+s[0],p,fl,uu,mat,{s+'Foot':1-tb,s+'ToeBase':tb},rp=v.copy())

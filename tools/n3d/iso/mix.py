@@ -31,8 +31,8 @@ for id_, a, z, off, base, stems in runs:
     if id_ == 'u-jam': L = R['song2']['len']; f = F[id_]
     elif id_ in LEN: L = LEN[id_]; f = F[id_]
     else: c = R['song2'] if id_ == 'song2' else R['song']; L = c['len']; f = os.path.join(live, c['file'])
-    x = loop(f, L, a, off) * curve([(T0, 0)] + base) * .72
-    for n, pts in stems.items(): x += loop(F[n], L, a, off) * curve([(T0, 0)] + pts) * .72
+    x = loop(f, L, a, off) * curve([(T0, 0)] + base) * (1.02 if id_ == 'u-jam' else .7)
+    for n, pts in stems.items(): x += loop(F[n], L, a, off) * curve([(T0, 0)] + pts) * .68
     t = np.arange(N) / SR + T0; mus += np.where((t >= a) & (t < z), x, 0)
 for e in ev:
     t, n = e[0], e[1]; v = e[2] if len(e) > 2 and isinstance(e[2], (int, float)) else 1

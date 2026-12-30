@@ -74,4 +74,13 @@ save('u-fill', np.tanh(b * 1.2)[:int(2.05 * C * SR)] * .75, '80k')
 # ---------- the two full songs, the same music, brighter: over 400 Hz is what a phone speaker plays
 for src, dst, L in (('wave-song.mp3', 'w-song', 27.82609), ('uppulse-jam.mp3', 'u-jam', 19.2)):
     a = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', OUT + '../' + src, '-af', 'highpass=f=38,bass=g=-3:f=110,equalizer=f=900:t=q:w=1:g=9,treble=g=13:f=1900', '-ar', str(SR), '-ac', '2', '-f', 'f32le', '-'], capture_output=True).stdout, np.float32).reshape(-1, 2)[:int(round(L * SR))]
-    save(dst, np.tanh(a / np.abs(a).max() * 2.6) * .85, '112k')
+    # a bright layer of our own on top, so the big moment is fuller than the lesson: bells in the song's four chords (Wave), shaker, claps and a tambourine (Up, 100 a minute)
+    K = Track(69 if dst == 'w-song' else 100, 32, 11)
+    for c in range(32):
+        for k in (0, .25, .5, .75): K.add(c + k, hat(.05), (2.2 if k in (0, .5) else 1.5), .35 if k else -.3)
+        if c % 2 == 1: K.add(c, clap(), .5 if dst == 'w-song' else .85); K.add(c, hat(.2), 1.6, .2)
+        if dst == 'w-song':
+            ch = [(69, 72, 76, 79), (69, 72, 77, 76), (67, 72, 76, 79), (67, 71, 74, 79)][c // 4 % 4]
+            for j, k in enumerate((0, .5)): K.add(c + k, bell(m(ch[(c * 2 + j) % 4] + 12), 1, 5), .3, .5 * (-1) ** j)
+    k_ = K.loop(); a = a / np.abs(a).max() + k_ / np.abs(k_).max() * .55
+    save(dst, np.tanh(a / np.abs(a).max() * 2.4) * .85, '112k')

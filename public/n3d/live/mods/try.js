@@ -27,6 +27,7 @@ const DEF = {
 const SAY = { wrist: ['t_wrist', 't_wrist2'], elbow: ['t_elbow', 't_elbow2'], shoulder: ['t_shoulder', 't_shoulder2'], arm: ['t_arm', 't_arm2'], arms: ['t_arm2', 't_arm'], knees: ['t_knees', 't_knees2'], hips: ['t_hips', 't_hips2'], ribs: ['t_chest', 't_chest2'], shoulders: ['t_shoulders', 't_shoulders2'], head: ['t_head', 't_head2'], all: ['t_body', 't_body2'], body: ['t_dance', 't_dance2', 't_body2'],
   try: ['t_try', 't_try2'], close: ['t_bigger', 't_higher'], back: ['t_back', 't_back2'], best: ['t_best', 't_best2'], got: ['t_got', 't_got2'], other: ['t_other', 't_other2'], walk: ['t_come', 't_other2'], tiny: ['t_tiny', 't_tiny2'], show: ['t_show'] /* knees, hips, chest: a very small lift can not be told from the camera's shake. Then she asks for a big one instead of a small one: true for the still child and for the shy one */, ask: ['t_part'], stop: ['t_stop', 't_stop2'],
   endMany: ['t_endMany', 't_endMany2'], endGrew: ['t_endGrew'], endOnce: ['t_endOnce'], byeMany: ['t_byeMany'], byeGrew: ['t_byeGrew'], byeFew: ['t_byeFew'] };
+const LOW = /^(knees|hips|ribs|shoulders|head|all)/;   /* parts whose small lifts are near the shake of the camera */
 const NAME = { ribs: 'chest', arm: 'arm wave', arms: 'big wave', all: 'whole body', body: 'dancing', hold: 'freeze' }, JT = ['wrist', 'elbow', 'shoulder'];
 
 export async function make(API) {
@@ -99,15 +100,15 @@ export async function make(API) {
   on('done', () => { S.ask = null; J.stop(); API.closer = 0; });
 
   /* ---- words: one reason at a time, the best one, when there is room ---- */
-  const pick = (k, part) => { const L = SAY[k === 'part' ? part.split('+')[0] : k === 'tiny' && S.G.told.t_tiny && /^(knees|hips|ribs|shoulders|head|all)/.test(part) ? 'show' : k] || [], g0 = S.G, w = S.R; return L.filter(n => LN[n] && !w.said.has(n) && (g0.told[n] || 0) < (part === 'body' || k === 'tiny' ? 1 : 2)).sort((a, b) => (g0.told[a] || 0) - (g0.told[b] || 0))[0] || ''; };
+  const pick = (k, part) => { const L = SAY[k === 'part' ? part.split('+')[0] : k === 'tiny' && (S.G.told.t_tiny || pend && pend.late) && LOW.test(part) ? 'show' : k] || [], g0 = S.G, w = S.R; return L.filter(n => LN[n] && !w.said.has(n) && (g0.told[n] || 0) < (part === 'body' || k === 'tiny' ? 1 : 2)).sort((a, b) => (g0.told[a] || 0) - (g0.told[b] || 0))[0] || ''; };
   const room = a => { const F = window.FZ; if (a && a.cue || API.frozen) return false; if (F && F.on && (F.cutB - API.beat()) / 2 < 3.2) return false; return true; };
   function words() { const a = S.ask, t = c(); if (!pend || t < pend.t) return; const w = S.R, g0 = S.G, k = pend.k; if (t - pend.t > O.wait + (k === 'part' ? O.first : 0) + (k === 'stop' ? 2 : 0)) { pend = null; return; }
     if (k === 'part' && t - pend.t < O.first) return; if (k === 'part' && w.clean > (pend.n || 0)) { pend = null; return; } if (/^(part|back|close|best)$/.test(k) && !w.clear && !(J.cur && strong(J.cur)) && !ends.some(e => strong(e.d))) return;   /* counted meanwhile: the game has its own word for it */
-    if (k === 'tiny' && togT > pend.t - 2.4) { pend = null; return; }   /* the lesson has just said "Let's do it together!": that is the same help */
+    if (k === 'tiny' && !pend.late && togT > pend.t - 2.4) { if (LOW.test(a && a.part || '')) pend = { k, t: togT + 6.5, late: 1 }; else pend = null; return; } if (k === 'tiny' && pend.late && !S.still) { pend = null; return; }   /* the lesson has just said "Let's do it together!": that is the same help */
     const help = k === 'tiny' || k === 'other' || k === 'walk' || k === 'ask'; if (w.words >= O.perRound && !help || g0.words >= O.perGame || t - lastMine < (a && a.music ? O.gapMusic : O.gap) && k !== 'stop' || t - sayEnd < (help ? .5 : O.apart) && k !== 'stop' || API.talking || k !== 'stop' && !room(a)) return;
     if (J.cur && !(a && a.part === 'body')) return;                                                                      /* not on top of his move */
     const n = pick(k, pend.part || (a && a.part) || '') || (k === 'part' && a && a.part !== 'body' ? pick('try') : ''); if (!n || !LN[n]) { pend = null; return; }
-    if (!utter(n)) return; w.said.add(n); w.said.add(k); g0.told[n] = (g0.told[n] || 0) + 1; if (k === 'part') w.toldPart = true; w.words++; g0.words++; pend = null; }
+    if (!utter(n)) return; w.said.add(n); w.said.add(k); g0.told[n] = (g0.told[n] || 0) + 1; if (k === 'part') w.toldPart = true; if (k === 'ask') g0.askedPart = true; w.words++; g0.words++; pend = null; }
 
   /* ---- still, something else, not there ---- */
   function watch(dt) { const a = S.ask, r = J.now, t = c(), w = S.R; if (!a || !a.mine || a.part === 'hold') { if (!a && !API.held) { stillFrom = otherFrom = 0; S.still = false; } return; }
@@ -116,7 +117,7 @@ export async function make(API) {
     if (r.state === 2) { if (!stillFrom) stillFrom = t; if (t - stillFrom > .8) otherFrom = 0; } else if (r.state >= 4 && r.sure) { stillFrom = otherFrom = 0; S.still = false; } else if (r.state === 3) { if (r.sure && !otherFrom) otherFrom = t; if (stillFrom) stillFrom += dt; if (r.sure) stillFrom = 0; } 
     const q = stillFrom ? t - stillFrom : 0; if (API.talking) { if (stillFrom) stillFrom += dt * .6; return; }        /* while she talks he listens: that is no standing about */
     if (!S.still && q > O.still && !a.music) { S.still = true; if (!w.stillN++ && c() - lastMine > 4) { pend = { k: 'tiny', t: t + 1.4 }; } fire('log', { k: 'try.still', part: a.part, s: +q.toFixed(1) }); fact(`Camera: the child stands still. The page shows the ${NAME[a.part] || a.part} smaller and slower, together. No praise for a move now; a kind invitation is fine.`); }
-    if (S.still && q > O.ask && !S.G.askedPart && !a.music) { S.G.askedPart = true; pend = { k: 'ask', t }; }
+    if (S.still && q > O.ask && !S.G.askedPart && !a.music && !pend) { pend = { k: 'ask', t }; }
     if (otherFrom && t - otherFrom > O.other && w.otherN < 1 && (S.G.told.t_other || 0) + (S.G.told.t_other2 || 0) + (S.G.told.t_come || 0) < 3) { w.otherN++; pend = { k: r.why === 'walks' ? 'walk' : 'other', t }; otherFrom = 0; } }
   /* facts for her live brain: at most one in 5 s, in plain words, only what the camera is sure of */
   function fact(t) { if (!brain() || c() - noteT < 5) return; noteT = c(); note(t); }

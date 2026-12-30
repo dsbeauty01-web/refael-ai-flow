@@ -4,4 +4,7 @@
 | 1 | New Nova, dancer / mother | 6 / 7 | 5 / 7 | 5 / 5 | 7 / 7 | 6 / 7 | 4 / 5 | 6 / 7 |
 | 1 | Today's Nova | 4 / 5 | 4 / 5 | 4 / 5 | 3 / 5 | 4 / 5 | 4 / 5 | 5 / 6 |
 
+| 2 | New Nova, dancer / mother | 7 / 7 | 6 / 7 | 5 / 5 | 7 / 7 | 7 / 7 | 6 / 6 | 6 / 7 |
 Round 1, NOT a pass: hands go into the face, blank face while dancing, floats in the turn, isolations too small, half open fists, ponytail wild in the turn, stiff arm wave, shirt strip at the waist.
+
+Round 2, NOT a pass: a hand still crosses the face, half fists, shirt strip and dark oval under the arm from three-quarter, blink without lash line, freeze face worried.

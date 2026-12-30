@@ -9,6 +9,7 @@ SOLE=.086;HEEL=np.array([0,-SOLE,-.055]);BALL=np.array([0,-SOLE,.092])
 LEG=lambda ls:np.linalg.norm(P0['LeftUpLeg']-P0['LeftLeg'])*ls[6]+np.linalg.norm(P0['LeftLeg']-P0['LeftFoot'])*ls[7]
 AMP=dict(active=1.3,D1=1.45,D2=1.45,hype=1.14,calm=1.,A1=1.3)      # her drop and side shift, 1 = as the film (the hoodie hides part of it, her thin legs show less)
 ONE=np.ones(len(SG),np.float32)
+DBG=[]
 def fingers(name,N,fps):
     h=np.load(f'mo/{name}.hand.npz')['hand'][:N];k=np.load(f'mo/{name}.w.npz')['k'][:N];c=np.zeros((N,10),np.float32);sp=np.zeros((N,2),np.float32);n=lambda v:v/(np.linalg.norm(v,axis=-1,keepdims=True)+1e-9)
     for s in (0,1):
@@ -22,7 +23,10 @@ def fingers(name,N,fps):
         if ok.mean()>.2:
             a=np.stack([np.interp(t,t[ok],a[ok,f]) for f in range(5)],1)
         else:a=b
-        a=median_filter(a,(5,1));x=np.clip((a-np.array([14,26,26,26,26]))/np.array([42,72,72,72,72]),0,1);x=x*x*(3-2*x);m=x[:,1:].mean(1);x[:,0]=np.maximum(x[:,0],np.clip((m-.45)*2.2,0,1));c[:,s*5:s*5+5]=gf(x,1.3*fps/24,axis=0)
+        a=median_filter(a,(5,1));x=np.clip((a-np.array([14,26,26,26,26]))/np.array([42,72,72,72,72]),0,1);m=median_filter(gf(np.sort(x[:,1:],1)[:,1:].mean(1),1),5);DBG.append(m);k_=np.clip((m-.34)/.22,0,1);k_=k_*k_*(3-2*k_);x=np.where(m[:,None]>.34,x+(1.0-x)*k_[:,None],x*.55);x[:,0]=np.where(m>.34,np.maximum(x[:,0]*.5,k_),x[:,0]*.4)
+        # (a hand is a fist or it is open: half closed fingers are only blur)
+        if name in('E1','E2'):x[:,1]*=.18;x[:,2]*=.75                  # in take E she points
+        c[:,s*5:s*5+5]=gf(x,1.3*fps/24,axis=0)
         if ok.mean()>.2:
             q=np.linalg.norm(A[:,8]-A[:,20],axis=1)/(np.linalg.norm(A[:,5]-A[:,17],axis=1)+1e-6);q=np.interp(t,t[ok],q[ok]);sp[:,s]=gf(np.clip((q-1.1)/1.2,-.2,1)*(1-x[:,1:].mean(1)),2*fps/24)
     return c,sp
@@ -77,7 +81,7 @@ def run(name):
             if kn[i,f]:i+=1;continue
             j=i
             while j<N and not kn[j,f]:j+=1
-            a,b=max(i-1,0),min(j,N-1);ds=np.linalg.norm((A[b,f]-A[a,f])[[0,2]]);tr=np.linalg.norm(np.diff(A[a:b+1,f][:,[0,2]],axis=0),axis=1).sum();h=min(.042,.010+.24*max(ds,tr*.6)) if tr>.012 else 0;u=(np.arange(a,b+1)-a)/max(1,b-a);bp=h*np.sin(np.pi*np.clip(u,0,1))**.7
+            a,b=max(i-1,0),min(j,N-1);ds=np.linalg.norm((A[b,f]-A[a,f])[[0,2]]);tr=np.linalg.norm(np.diff(A[a:b+1,f][:,[0,2]],axis=0),axis=1).sum();h=min(.042,.010+.24*max(ds,tr*.6)) if tr>.012 else 0;u=(np.arange(a,b+1)-a)/max(1,b-a);bp=h*np.minimum(1,np.minimum(u,1-u)*3.4)**.8
             if (i==0 or j==N) and tr<.03:bp*=0
             sole=np.minimum((A[a:b+1,f]+RF[a:b+1,f]@HEEL)[:,1],(A[a:b+1,f]+RF[a:b+1,f]@BALL)[:,1]);A[a:b+1,f,1]+=np.maximum(0,bp-np.maximum(sole,0));i=j
     # only a jump leaves the floor: in all other pictures the lower foot stands

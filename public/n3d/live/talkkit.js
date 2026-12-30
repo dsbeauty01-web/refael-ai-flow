@@ -2,6 +2,7 @@
    Script: tools/n3d/SCRIPT-freeze-energy.md. What is in here: one sign whose turn it is, her lines with the moves inside, AGAIN and NEXT (finger, typed, spoken = the same thing), the start (mods/start.js), the end ("Again, or a new game?" by voice too).
    Lines: n_ s_ = shared, z_ = Freeze, e_ = Energy; with live voice on the same line comes from its file in her live voice: l_<name> (l_z_today, l_you, l_there). A missing line = red banner. */
 import { decide } from './decide.js';
+import { makeCard } from './wincard.js';
 const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ss = x => { x = cl(x); return x * x * (3 - 2 * x); }, GOLD = '#ffd23f';
 export const curve = pts => t => { if (t <= pts[0][0]) return pts[0][1]; for (let i = 1; i < pts.length; i++) if (t < pts[i][0]) { const [a, u] = pts[i - 1], [b, v] = pts[i]; return u + (v - u) * ss((t - a) / (b - a)); } return pts[pts.length - 1][1]; };
 export const banner = msg => { let b = document.getElementById('xerr'); if (!b) { b = document.createElement('div'); b.id = 'xerr'; b.setAttribute('role', 'alert'); b.style.cssText = 'position:fixed;left:8px;right:8px;top:8px;z-index:99;background:#c81e3a;color:#fff;font:700 14px/1.3 system-ui,sans-serif;padding:10px 14px;border-radius:12px;text-align:center'; document.body.append(b); } b.textContent = msg; };
@@ -11,16 +12,12 @@ export function makeTalk(X) {
   const css = document.createElement('style'); css.textContent = `
 #uturn{position:fixed;left:calc(var(--hx,0px) + var(--hw,100vw)/2);transform:translateX(-50%);top:calc(var(--hy,50vh) + 5px);z-index:5;display:flex;align-items:center;gap:8px;padding:5px 16px 6px;border-radius:999px;font:800 clamp(16px,min(5vw,3.4vh),30px)/1.1 "Baloo 2","Nunito",system-ui,sans-serif;white-space:nowrap;pointer-events:none;background:${GOLD};color:#34205f;box-shadow:0 3px 0 #34205f66}
 body.st1.split.fe #big#big{font-size:min(var(--bf,60px),9vh,84px)!important}
-body.kc #nlog,body.kc #say#say,body.kc #big#big,body.kc #bcap#bcap{visibility:hidden}
 #uturn[hidden],#uui[hidden],#uher[hidden]{display:none}#uturn[data-w=me]{background:#34205fe6;color:#fff}#uturn[data-w=ice]{background:#bfeaff}#uturn svg{width:.95em;height:.95em}#uturn.pop{transform:translateX(-50%) scale(1.14)}
 body.split.uyou #you#you::after{border:6px solid ${GOLD}}body.split.ume #you#you::after{background:#1b123859}
 #uher{position:fixed;left:0;top:0;width:var(--nw,100vw);height:var(--nh,50vh);box-sizing:border-box;border:6px solid ${GOLD};pointer-events:none;z-index:2}
 #uui{position:fixed;left:0;right:0;bottom:max(70px,calc(env(safe-area-inset-bottom) + 64px));display:flex;justify-content:space-between;padding:0 12px;pointer-events:none;z-index:3}
 #uui button{pointer-events:auto;width:clamp(66px,18.5vw,92px);aspect-ratio:1;border:0;border-radius:50%;font-family:inherit;font-weight:800;font-size:clamp(13px,3.7vw,17px);line-height:1.1;background:#ffffffe8;color:#34205f;box-shadow:0 4px 0 #34205f55;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
 #uui button.n{background:${GOLD}}#uui svg{width:42%;height:auto}#uui button:focus-visible{outline:4px solid #34205f}
-#kcard{position:fixed;z-index:6;left:calc(var(--nw,100vw)/2);bottom:var(--slot,18px);transform:translateX(-50%) scale(.6);display:flex;align-items:center;gap:12px;background:#fff;color:#34205f;border:4px solid #ffd23f;border-radius:22px;padding:8px 18px 8px 10px;opacity:0;pointer-events:none;transition:opacity .25s,transform .45s cubic-bezier(.34,1.56,.64,1);max-width:min(calc(var(--nw,100vw) - 16px),430px);width:max-content;box-sizing:border-box;font-family:"Baloo 2","Nunito",system-ui,sans-serif}
-#kcard.on{opacity:1;transform:translateX(-50%) scale(1)}#kcard svg{width:clamp(48px,min(15vw,8vh),76px);height:auto;flex:none}#kcard b{display:block;font-weight:800;font-size:clamp(19px,min(5.6vw,3.4vh),28px);line-height:1.05}#kcard span{display:block;font-weight:700;font-size:clamp(15px,min(4.2vw,2.6vh),20px);line-height:1.15;margin-top:2px;color:#5b4a8a}
-@media (prefers-reduced-motion:reduce){#kcard{transition:none}}
 @media (min-aspect-ratio:1/1){#uturn{top:12px}#uturn[data-w=me]{left:calc(var(--nw,50vw)/2);top:auto;bottom:16px}}`; document.head.append(css); document.body.classList.add('fe');
   /* the big word always fits in her half, also at the top of its little jump */
   X.on('big', d => { const w = X.HALF && X.HALF.on ? parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nw')) || innerWidth : innerWidth; document.body.style.setProperty('--bf', Math.floor((w - 20) / (Math.max(5, (d.t || '').length) * .62 * 1.28)) + 'px'); });
@@ -30,8 +27,7 @@ body.split.uyou #you#you::after{border:6px solid ${GOLD}}body.split.ume #you#you
 
   /* ---------- whose turn: one sign. who: me | you | both | ice | '' ---------- */
   function turn(who, words) { S.turn = who; S.was = ''; sign.classList.remove('pop'); document.body.classList.toggle('uyou', who === 'you' || who === 'both'); document.body.classList.toggle('ume', who === 'me'); her.hidden = who !== 'me'; sign.hidden = !who; sign.dataset.w = who; const t = words || { me: 'WATCH NOVA', you: 'YOUR TURN', both: 'TOGETHER', ice: 'HOLD IT' }[who] || ''; sign.innerHTML = who === 'me' ? UPA : ''; sign.append(t); if (who) X.fire('turn', { who: who === 'ice' ? 'you' : who }); }
-  /* what he won, in the place of every other card: the bottom of her half. card() = away. It stands over the caption of her line: the same words are on it */
-  const cardE = el('kcard'); cardE.hidden = false; cardE.setAttribute('role', 'img'); function card(svg, head, text, label) { document.body.classList.toggle('kc', !!svg); if (!svg) { cardE.classList.remove('on'); return; } cardE.innerHTML = `${svg}<div><b>${head}</b><span></span></div>`; cardE.querySelector('span').textContent = text; cardE.setAttribute('aria-label', label || head + ' ' + text); cardE.classList.add('on'); }
+  const card = makeCard();
   /* nobody moves: the friends wave, two words on the same sign. An invitation, never a verdict */
   function join() { if (X.cheer) X.cheer('wave'); if (sign.hidden || !sign.lastChild || S.was) return; S.was = sign.lastChild.textContent; S.pop = X.clock; sign.lastChild.textContent = 'JOIN IN!'; sign.classList.add('pop'); X.fire('turn', { who: S.turn, invite: true }); }
 

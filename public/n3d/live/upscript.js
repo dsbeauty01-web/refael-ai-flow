@@ -11,6 +11,7 @@
    page, because a note is answered about one second late and never on a click. They are played only when she is silent. */
 import * as T from 'three';
 import { decide } from './decide.js';
+import { makeCard, MEDAL } from './wincard.js';
 const XA = new T.Vector3(1, 0, 0), cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ss = x => { x = cl(x); return x * x * (3 - 2 * x); };
 const WORD = { knees: /\bknees?\b/i, hips: /\bhips?\b/i, ribs: /\b(chest|ribs?)\b/i, shoulders: /\bshoulders?\b/i, head: /\bhead\b/i };
 const NAME = { knees: 'KNEES', hips: 'HIPS', ribs: 'CHEST', shoulders: 'SHOULDERS', head: 'HEAD' }, CH = { knees: 'k', hips: 'h', ribs: 'c', shoulders: 's', head: 'd' };
@@ -212,7 +213,7 @@ body.uscript #ucin{display:none!important}#uword{position:fixed;left:calc(var(--
   function* finish() {
     P('ask'); st.click = false; demoOff(); ui.hidden = true; pick.hidden = true; turn(''); const j = window.JAM, kept = !!j && j.counts > 8 && (j.hits / j.counts >= .5 || j.best >= 8), earned = PARTS.some(p => st.done[p]) || !!(j && j.best >= 4);
     if (earned) { X.fire('win', {}); X.gold = 1; burst(80, 0, 1.0, .2, 1.7); snd('win', .9); snd('fin', .8); go(X.mover('cheer'), .3); X.smile = 1; yield .9; } else { snd('fin', .6); X.smile = .9; yield .3; }
-    go(X.mover('talk'), .35); yield* line(kept ? 'g_end' : 'g_end0'); $('you').classList.remove('ubig'); go(X.mover('wave'), .35); if (X.trying) yield* X.trying.bye(); yield* line('s_again'); go(X.mover('idle'), .5); P('done');
+    const card = makeCard(), g = LN()[kept ? 'g_end' : 'g_end0']; if (kept && g) card(MEDAL(), j.best >= 4 ? j.best + ' BEATS IN A ROW' : 'THE UP GROOVE', g.t);   /* [n23] one true thing, the same card in all four games */ go(X.mover('talk'), .35); yield* line(kept ? 'g_end' : 'g_end0'); $('you').classList.remove('ubig'); go(X.mover('wave'), .35); if (X.trying) yield* X.trying.bye(); yield* line('s_again'); card(); go(X.mover('idle'), .5); P('done');
     window.UP = { lifts: st.total, downs: st.downs, parts: PARTS.filter(p => st.done[p]).length, away: +st.away.toFixed(1), jam: j };
   }
   /* ---------- [n18, 29 Dec 2026] THE START AS A CONVERSATION (page json "start", live/mods/start.js) ----------

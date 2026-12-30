@@ -9,6 +9,7 @@ const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ss = x => { x = cl(
 const bell = (t, top, up, stay, down) => t < top - up ? 0 : t < top ? ss((t - top + up) / up) : t < top + stay ? 1 : 1 - ss((t - top - stay) / down);
 const ASKING = { help: 1, whose: 1, see: 1, ask: 1, talk: 1 };
 
+import { makeCard, MEDAL } from './wincard.js';
 export function makeWaveScript(K) {
   const { X, W, st, sg, ck, R, ui, uiR, btn, novaPose, bump, only, WAY, idx, LV, JOINT, LOGW, judge, start, flow, follow, relax, still, metro, countedNow, looks, tick, go, big, gone, here, SHOT1, pickR, deskTurn, DESK, FAIR, dk, pl, P, send, receive, fly, at6, tipN, wa, wb, beatWait, steady, armOut } = K, { snd, burst, $ } = X;
   const O = Object.assign({ stop: 4, idle: 8, try: 20, waveStop: 6, waveIdle: 11, waveTry: 26 }, W.script), S = window.WVS = { said: [], seen: new Set(), t0: 0, waves: 0, tops: [] };
@@ -123,7 +124,8 @@ export function makeWaveScript(K) {
     if (S.waves) st.earned = true; }
   function* finale() { P('ask'); R.sign('', 0, 0); R.map(null, -1); st.cur = null; ui.hidden = true; if (X.song()) yield* beatWait(); X.halt(); tick(0, 8); st.bounceT = 0; st.slopeT = [0, 0]; st.outT = [0, 0]; const won = S.waves > 0 || S.seen.has('row');
     if (won || S.full > 1) { /* a stray count of arms that only fly about is not a win */ X.fire('win', {}); X.gold = 1; burst(80, 0, 1.0, .2, 1.7); snd('win', .9); snd('fin', .8); go(X.mover('cheer'), .3); X.smile = 1; yield 1.2; } else { snd('fin', .7); X.smile = .95; yield .4; } go(X.mover('talk'), .35);
-    yield* R.tell(won ? 'v_end' : 'v_end0', { cut: () => false }); go(X.mover('wave'), .35); if (X.trying) yield* X.trying.bye(); yield* R.tell('s_again', { cut: () => false }); go(X.mover('idle'), .5); P('done'); }
+    if (won) makeCard()(MEDAL(), S.waves > 1 ? S.waves + ' WAVES WITH NOVA' : 'THE ARM WAVE', 'You made a wave!');   /* [n23] one true thing, the same card in all four games */
+    yield* R.tell(won ? 'v_end' : 'v_end0', { cut: () => false }); go(X.mover('wave'), .35); if (X.trying) yield* X.trying.bye(); yield* R.tell('s_again', { cut: () => false }); makeCard()(); go(X.mover('idle'), .5); P('done'); }
 
   const STEPS = [
     { id: 'pick a side', run: () => pickR({ ask: G ? ['v_which'] : null, say: 's_me', then: 'v_which', again: ['r_pick2', 'v_which'] }), after: () => G ? tryOne() : null },

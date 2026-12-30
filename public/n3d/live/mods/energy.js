@@ -138,8 +138,8 @@ export async function make(API) {
       if (S.idle > (slow ? 13 : O.moveon) || t > (slow ? 24 : O.max)) how = 'moved'; }
     S.on = false; S.parts = null; if (how !== 'star') S.charge = 0; paint(); return how; }
   function* begin_() {
-    const back = K.known('nova.energy.seen'), brief = () => !!(window.LIVE && window.LIVE.brief); S.herOn = true; S.her = S.herT = 0;
-    yield* K.begin({ today: () => { API.shot = 'game'; API.go(API.mover('idle'), .5); } }); K.turn('me'); API.P('show'); API.shot = 'dance'; API.play(); K.music(.9, .1); API.go(beatMv(small), .4); let swap = false; yield* beats(10, b => { S.herT = b < 4 ? .22 : clamp(.22 + .78 * (b - 4) / 4.6); if (b > 3.6 && !swap) { swap = true; API.go(big3(0), .5); } });
+    const back = K.known('nova.energy.seen'), brief = () => !!(window.LIVE && window.LIVE.brief); S.her = S.herT = 0;
+    yield* K.begin({ today: () => { API.shot = 'game'; API.go(API.mover('idle'), .5); } }); S.herOn = true; K.turn('me'); API.P('show'); API.shot = 'dance'; API.play(); K.music(.9, .1); API.go(beatMv(small), .4); let swap = false; yield* beats(10, b => { S.herT = b < 4 ? .22 : clamp(.22 + .78 * (b - 4) / 4.6); if (b > 3.6 && !swap) { swap = true; API.go(big3(0), .5); } });
     if (S.herT > .9) { API.gold = 1; API.burst(50, 0, 1.0, .35, 1.4); API.snd('win', .5); API.smile = 1; } yield .5; API.halt(); KS.skip = KS.again = false; K.ui.hidden = false; S.herT = 0; API.go(API.mover('idle'), .4); yield .5;
     if (!back && !brief()) for (; ;) {
       yield* K.line('e_small', { pad: .1, hold: 2.1, move: () => { API.go(beatMv(b => API.blend(API.pose(), MV.idle(API.clock), MV.groove(b), .55)), .3); }, marks: [['light', () => { S.herT = .2; API.snd('win', .1); }]] }); if (!K.stop()) yield* K.line('e_big', { pad: .1, hold: 2.6, move: () => { API.go(beatMv(armsUp), .22); }, marks: [['light', () => { S.herT = 1; API.gold = .9; API.burst(34, 0, 1.0, .35, 1.2); API.snd('win', .4); }]] });

@@ -146,7 +146,7 @@ export async function make(API) {
       if (!mine) { W.dropped++; note('own voice', text); return show('…', false, '', 1.2); } text = mine; }
     const w = words(text), mine = words(lastLine);                       /* her own line, heard back through the speaker a moment late */
     const same = w.filter(x => mine.includes(x)).length, ago = API.clock - talkEnd;
-    if (!over && !(window.LIVE && LIVE.on && LIVE.expects(text)) && mine.length && w.length && (w.length >= 3 ? ago < L.echo && same >= w.length * .8 : ago < L.echoShort && same === w.length)) { W.dropped++; note('echo', text); return show('…', false, '', 1.2); }
+    if (!over && !(window.LIVE && LIVE.on && LIVE.expects(text)) && mine.length && w.length && (w.length >= 3 ? (ago < L.echo && same >= w.length * .8 || ago < L.echo * 2 && same === w.length && w.length >= mine.length * .8 /* [n23] her whole line, word for word, up to 5 s later: a slow recognizer, not him */) : ago < L.echoShort && same === w.length)) { W.dropped++; note('echo', text); return show('…', false, '', 1.2); }
     hearUntil = API.clock + .8; fire('heard', { text, final: true, by: 'listen' });
     if (window.LIVE && LIVE.on) { const a = LIVE.final(text, { over, weak: conf > 0 && conf < L.minConf, by: 'voice' }); if (a) { W.acts.push([+API.clock.toFixed(2), 'live ' + a.key, text, a.text || '']); note('final', 'live ' + a.key + ': ' + text); return show(text, true, '', 0, a.text || ''); } }   /* [n19] the talk itself (mods/live.js): she stops, answers, goes on. Gives nothing back = a command or a name, the old road */
     const r = CH.read(text, 'voice'), isAct = !!(r.pick || r.name || r.skip || r.intent), round = !isDoor && (API.song() || L.round.includes(API.part.n)), weak = conf > 0 && conf < L.minConf;

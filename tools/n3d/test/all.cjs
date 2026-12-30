@@ -9,6 +9,7 @@
    What every case checks is written in README.md next to this file. */
 const L = require('./lib.cjs'), { one } = require('./one.cjs'), { spawn } = require('child_process'), path = require('path'), fs = require('fs');
 const argv = process.argv.slice(2), flag = n => { const i = argv.indexOf('--' + n); if (i < 0) return null; const v = argv[i + 1]; argv.splice(i, 2); return v; };
+const PART = (flag('part') || '').split('/').map(Number);   /* [n23] --part 1/2 = every second case: two terminals, half the time */
 const MD = flag('md'), JS = flag('json'), has = n => { const i = argv.indexOf('--' + n); if (i < 0) return false; argv.splice(i, 1); return true; }, QUICK = has('quick'), LIST = has('list'), WORDS = argv;
 const SIZES = QUICK ? ['390x844'] : ['390x844', '1280x720'], T = path.join(__dirname, '..');
 
@@ -110,7 +111,7 @@ function cases(port) {
 }
 
 (async () => {
-  const t0 = Date.now(), srv = await L.serve(+process.env.PORT_ALL || 0), C = cases(srv.port), rows = []; fs.mkdirSync('/dev/shm/out/qa/all', { recursive: true });
+  const t0 = Date.now(), srv = await L.serve(+process.env.PORT_ALL || 0), C = cases(srv.port).filter((c, i) => !PART[1] || i % PART[1] === PART[0] - 1), rows = []; fs.mkdirSync('/dev/shm/out/qa/all', { recursive: true });
   if (LIST) { for (const c of C) console.log(c.name); await srv.close(); return; }
   console.log(`Nova, one test command: ${C.length} cases, own server on port ${srv.port}, one browser at a time`);
   for (const c of C) { const t = Date.now(); let bad, info = '';

@@ -60,7 +60,7 @@ def run(name,x0,rest,F,pin,grow,kb,g,arm,rounds,seed=3,growdir=None,gap=.004):
     ln=lambda C:np.linalg.norm(rest[C[:,0]]-rest[C[:,1]],axis=1)
     gs=lambda C:1+grow(.5*(rest[C[:,0]]+rest[C[:,1]]),rest[C[:,0]]-rest[C[:,1]])
     E=np.vstack([e,dg]).astype(np.int64); x=x0.copy(); v=np.zeros_like(x); w=np.where(pin>0,0.,1.)
-    lp=np.array([J['LeftUpLeg'],J['LeftLeg'],J['LeftFoot']]); ap=np.array([J['LeftArm'],J['LeftForeArm'],J['LeftHand']]); t=time.time()
+    lp=np.array([J['LeftUpLeg'],J['LeftLeg'],J['LeftFoot']]); ap=np.array([V(.05,.014,1.296),J['LeftArm'],J['LeftForeArm'],J['LeftHand']]); t=time.time()
     LE,LB=ln(E),ln(bd)*1.0
     ge,gb=gs(E)-1,gs(bd)-1
     for k in range(rounds):                # let the extra cloth in slowly
@@ -70,17 +70,22 @@ def run(name,x0,rest,F,pin,grow,kb,g,arm,rounds,seed=3,growdir=None,gap=.004):
 P=D['P']; j=D['jog']; k=D['jack']
 def gj(p,d):                               # joggers: more length near the ankle and the knee, little at the seat
     z=p[:,2]; u=np.abs(d[:,2])/(np.linalg.norm(d,axis=1)+1e-9)
-    lng=np.interp(z,[.20,.26,.36,.46,.55,.75,.9,.985],[.16,.26,.17,.12,.075,.045,.03,.02]); wid=np.interp(z,[.20,.28,.45,.8,.95,.985],[.07,.07,.03,.02,.03,.05]); return u*lng+(1-u)*wid
+    lng=np.interp(z,[.20,.26,.36,.46,.55,.75,.9,.985],[.20,.34,.26,.15,.085,.045,.03,.02]); wid=np.interp(z,[.20,.28,.45,.8,.95,.985],[.07,.07,.03,.02,.03,.05]); return u*lng+(1-u)*wid
 def gk(p,d):
     a=np.abs(p[:,0]); q=np.stack([a,p[:,1],p[:,2]],1); s=(q-J['LeftArm'])@ad/.262; dn=np.stack([np.abs(d[:,0])*np.sign(d[:,0]*p[:,0]+1e-12),d[:,1],d[:,2]],1)/(np.linalg.norm(d,axis=1)[:,None]+1e-9)
     u=np.abs(dn@ad); arm=np.clip((s-.05)/.2,0,1)
     sl=u*np.interp(s,[0,.4,.7,.95,1.2],[.03,.07,.17,.30,.30])+(1-u)*.04
     v=np.abs(d[:,2])/(np.linalg.norm(d,axis=1)+1e-9); tr=v*np.interp(p[:,2],[.94,.99,1.08,1.25],[.13,.09,.045,.0])+(1-v)*np.interp(p[:,2],[.94,.99,1.08,1.3],[.05,.03,.01,0]); return arm*sl+(1-arm)*tr
-j['sim']=run('joggers',j['rest'],j['rest'],j['f'],j['pin'],gj,float(os.environ.get('KBJ','.25')),.5,False,int(os.environ.get('RJ','40')))
-k['sim']=run('jacket',k['start'],k['rest'],k['f'],k['pin'],gk,float(os.environ.get('KBK','.25')),.3,True,int(os.environ.get('RK','40')),gap=.006)
 k3=D['tee']
 def gt(p,d):
     z=p[:,2]; u=np.abs(d[:,2])/(np.linalg.norm(d,axis=1)+1e-9); return u*np.interp(z,[.88,1.0,1.15,1.26],[.02,.05,.045,.0])+(1-u)*np.interp(z,[.88,1.0,1.15,1.26],[.05,.05,.04,.0])
-B0=BODY; BODY=[(.80,.150,.108,.010),(.93,.142,.104,.010),(.985,.128,.092,.009)]+[(z,a+.002,b+.002,c) for z,a,b,c in B0 if z>1.0]       # the shirt hangs outside the trousers
-k3['sim']=run('tee',k3['start'],k3['rest'],k3['f'],k3['pin'],gt,.12,.8,False,int(os.environ.get('RT','40')),gap=.004); BODY=B0
-pickle.dump(D,open(W+'/build/cloth.pkl','wb'))
+ONE=sys.argv[1] if len(sys.argv)>1 else None          # joggers | jacket | tee: one at a time, so they can run side by side; no word = put together
+if ONE=='joggers': x=run('joggers',j['start'],j['rest'],j['f'],j['pin'],gj,.10,.12,False,46)
+if ONE=='jacket': x=run('jacket',k['start'],k['rest'],k['f'],k['pin'],gk,.22,.25,True,40,gap=.006)
+if ONE=='tee':
+    BODY=[(.80,.160,.118,.010),(.93,.153,.113,.010),(.985,.140,.102,.009)]+[(z,a+.002,b+.002,c) for z,a,b,c in BODY if z>1.0]       # the shirt hangs outside the trousers
+    x=run('tee',k3['start'],k3['rest'],k3['f'],k3['pin'],gt,.10,.7,False,34,gap=.004)
+if ONE: np.save(W+f'/build/sim_{ONE}.npy',x)
+else:
+    for q,n in((j,'joggers'),(k,'jacket'),(k3,'tee')): q['sim']=np.load(W+f'/build/sim_{n}.npy')
+    pickle.dump(D,open(W+'/build/cloth.pkl','wb'))

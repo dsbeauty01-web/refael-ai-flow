@@ -24,7 +24,7 @@ M,K,RU,RL=48,18,18,72
 ZW,ZC,ZB=.985,.822,.200                       # waistband lower edge, crotch
 def leg_c(t): # centre line hip->ankle
     p=np.array(legp); z=p[0,2]+(p[2,2]-p[0,2])*t; return np.array([np.interp(-z,-p[:,2],p[:,0]),np.interp(-z,-p[:,2],p[:,1]),z])
-def legr(z): return np.interp(z,[.200,.225,.27,.36,.50,.62,.75,.84],[.050,.074,.089,.090,.089,.094,.100,.107])
+def legr(z): return np.interp(z,[.200,.225,.27,.36,.50,.62,.75,.84],[.050,.072,.082,.082,.083,.090,.098,.107])
 V0=[];uv0=[]
 th=np.linspace(0,np.pi,M+1)            # front centre -> outer -> back centre
 hip=[(.822,.166,.118,.012),(.86,.164,.118,.013),(.90,.156,.112,.012),(.94,.144,.101,.010),(.97,.132,.094,.010),(.985,.128,.091,.009)]
@@ -111,12 +111,14 @@ P=jk0+np.stack([noise(jk0,50,11),noise(jk0,50,12),noise(jk0,50,13)],1)*.0022;
 a=np.abs(jk0[:,0]); q=np.stack([a,jk0[:,1],jk0[:,2]],1)
 bandpin=np.zeros(len(q)); bandpin[(q[:,2]<HEM+.004)&(a<.2)]=1; bandpin[(a>.33)&(np.abs((q-cp)@cd)<.004)]=1; bandpin[q[:,2]>NECK-.004]=1
 edge=(q[:,1]<-.02)&(np.abs(a-(E0+E1*(q[:,2]-HEM)))<.003)&(a<.15); bandpin[edge]=1
-z=jv[:,2]; jpin=((z>ZW-.004)|(z<ZB+.005)).astype(float)
-TB=[(.880,.146,.112,.008),(.90,.146,.112,.008),(.94,.143,.109,.008),(1.0,.133,.098,.008),(1.08,.130,.094,.007),(1.16,.139,.098,.006),(1.22,.144,.097,.008),(1.265,.134,.088,.011),(1.295,.108,.072,.013),(1.318,.078,.060,.013),(1.338,.060,.054,.011)]
+z=jv[:,2]; lw=np.clip((.60-z)/.15,0,1)*np.clip((z-.20)/.03,0,1); sd_=np.sign(jv[:,0]); an=np.arctan2(np.abs(jv[:,0])-.110,-(jv[:,1]-.01))
+wr=np.sin(z*2*np.pi/.052+1.5*np.sin(an*1.0+sd_*1.1)+1.1*np.sin(an*2+sd_*2.0)); rad=np.stack([jv[:,0]-sd_*.110,jv[:,1]-.01,jv[:,2]*0],1); rad/=np.linalg.norm(rad,axis=1,keepdims=True)+1e-9; js0=jv+rad*(wr*lw*.010)[:,None]       # first idea of the folds that stack above the ankle
+jpin=((z>ZW-.004)|(z<ZB+.005)).astype(float)
+TB=[(.880,.164,.124,.008),(.90,.163,.123,.008),(.94,.158,.119,.008),(1.0,.143,.106,.008),(1.08,.130,.094,.007),(1.16,.139,.098,.006),(1.22,.144,.097,.008),(1.265,.134,.088,.011),(1.295,.108,.072,.013),(1.318,.078,.060,.013),(1.338,.060,.054,.011)]
 m=96; zz=np.r_[np.linspace(.885,1.26,46),1.272,1.284,1.296,1.308,1.320,1.330,1.338]; tv=[];tf=[]
 for z in zz:
     a_,b_,cy=lerp(TB,z); q=np.linspace(0,2*np.pi,m,endpoint=False)+np.pi; tv.append(np.stack([a_*np.sign(np.sin(q))*np.abs(np.sin(q))**.92,cy-b_*np.sign(np.cos(q))*np.abs(np.cos(q))**.92,np.full(m,z)-(.012*np.clip(np.cos(q),0,1)*sm(1.28,1.338,z))],1))
 tv=np.vstack(tv); nz=len(zz); tf=[(i*m+j,i*m+(j+1)%m,(i+1)*m+(j+1)%m,(i+1)*m+j) for i in range(nz-1) for j in range(m)]
 TS=dict(rest=tv,start=tv+np.stack([noise(tv,38,21),noise(tv,38,22),noise(tv,38,23)],1)*.003,f=tf,pin=(tv[:,2]>1.255).astype(float),m=m,n=nz)
-pickle.dump(dict(tee=TS,body=(co(BODYO),bf),jog=dict(rest=jv,f=jf,grid=grid,pin=jpin),jack=dict(rest=jk0,start=P,f=[tuple(p.vertices) for p in JA.data.polygons],pin=bandpin,edge=edge),
+pickle.dump(dict(tee=TS,body=(co(BODYO),bf),jog=dict(rest=jv,start=js0,f=jf,grid=grid,pin=jpin),jack=dict(rest=jk0,start=P,f=[tuple(p.vertices) for p in JA.data.polygons],pin=bandpin,edge=edge),
   P=dict(HEM=HEM,E0=E0,E1=E1,cp=cp,cd=cd,NECK=NECK,ZW=ZW,ZC=ZC,ZB=ZB,JK=JK,SL=SL,hip=hip)),open(W+'/build/forms.pkl','wb'))

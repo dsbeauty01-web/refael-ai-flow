@@ -1,6 +1,6 @@
 # Bobo's fur: colour of every point + thousands of small soft hair cards that lie like short plush, run inside b1_model.py
 C255=lambda *c:np.array(c)/255.
-VIO,BLU,LBL,MIN,PLUM=C255(116,104,196),C255(96,118,212),C255(132,188,216),C255(156,222,196),C255(146,84,136)
+VIO,BLU,LBL,MIN,PLUM=C255(103,88,186),C255(82,102,206),C255(118,178,212),C255(150,222,192),C255(138,66,122)
 lp=lambda a,b,t:a*(1-t[:,None])+b*t[:,None]
 def furcol(p,kind,tt=None,inn=None):
     n=len(p); q=sym(p); c=np.tile(VIO,(n,1))
@@ -11,8 +11,8 @@ def furcol(p,kind,tt=None,inn=None):
         be=np.exp(-((q[:,0]/.085)**2+((p[:,2]-.52)/.13)**2))*(1-ss(-.06,.0,p[:,1])); c=lp(c,BLU,np.clip(be,0,1)); s=(q-J['LeftForeArm'])@fd; arm=(q[:,0]>.18)&(q[:,2]>.45); c=lp(c,MIN,ss(.050,.135,s)*arm); lg=(1-ss(.30,.40,p[:,2]))*(~arm); c=lp(c,LBL*.96,lg*.85)
     return np.clip(c,0,1)
 aoc=lambda n:OUT[n]['ao'][:,None]**V(1.1,1.05,.85)
-OUT['head']['col']=furcol(OUT['head']['v'],'head')*aoc('head'); k=OUT['head']['bag']>0; OUT['head']['col'][k]=C255(66,18,30); OUT['head']['col'][:NC*2]=C255(40,8,16)
-lipk=np.arange(len(H0c)); rr0=(lipk>=NC*3)&(lipk<NC*5); OUT['head']['col'][rr0]=C255(74,38,84)
+OUT['head']['col']=furcol(OUT['head']['v'],'head')*aoc('head'); HCOL=OUT['head']['col'].copy(); k=OUT['head']['bag']>0; OUT['head']['col'][k]=C255(66,18,30); OUT['head']['col'][:NC*2]=C255(40,8,16)
+lipk=np.arange(len(H0c)); rr0=(lipk>=NC*3)&(lipk<NC*5); OUT['head']['col'][rr0]=C255(62,26,54)
 for s in 'LR': OUT['ear'+s]['col']=furcol(OUT['ear'+s]['v'],'ear',OUT['ear'+s]['tt'],OUT['ear'+s]['inn'])*aoc('ear'+s)
 OUT['body']['col']=furcol(bv,'body')*aoc('body')
 for s,sg in(('Left',1),('Right',-1)):
@@ -49,7 +49,7 @@ def clump(p,f):          # soft patches of lighter and darker fur
     for k in range(9): d=unit(bign.normal(size=3)); a+=np.sin(p@d*f*bign.uniform(.7,1.4)+bign.uniform(0,6))
     return a/4.5
 def scatter(v,f,col,num,kind,skip,name,ln,wd,W_=None,sh=None,tt=None,lean=.36,dirs=None,sink=.0025,short=None,out=None):
-    T=np.array([(q[0],q[i],q[i+1]) for q in f for i in range(1,len(q)-1)]); a,b,c=v[T[:,0]],v[T[:,1]],v[T[:,2]]; cr=np.cross(b-a,c-a); ar=np.linalg.norm(cr,axis=1)/2; cen=(a+b+c)/3; ar=np.where(skip(cen),0,ar); t=fr.choice(len(T),num,p=ar/ar.sum()); u_=fr.random((num,2)); k=u_.sum(1)>1; u_[k]=1-u_[k]; bc=np.c_[1-u_.sum(1),u_]; I=T[t]; at=lambda A:(A[I]*bc[...,None]).sum(1); p=at(v); nv=norms(v,f); n=unit(at(nv)); n=n if out is None else unit(p-out); fl=dirs(at) if dirs else flow(p,kind); fl=unit(fl-(np.sum(fl*n,1))[:,None]*n+fr.normal(0,.17,(num,3))); hk0=0; d=unit(fl*(1-lean*.45)+n*lean*fr.uniform(.7,1.35,(num,1))); sd=unit(np.cross(d,n)); tw=fr.normal(0,.22,(num,1)); sd=unit(sd*np.cos(tw)+np.cross(d,sd)*np.sin(tw)); L_=ln*fr.uniform(.75,1.3,(num,1)); w=wd*fr.uniform(.8,1.2,(num,1)); hk_=(ss(.085,.125,(sym(p)-J['LeftForeArm'])@fd)*((np.abs(p[:,0])>.2)&(p[:,2]>.40)))[:,None]*(kind=='body'); L_=L_*(1-.45*hk_); w=w*(1-.42*hk_); L_=L_*(short(p)[:,None] if short else 1); r0=p-n*sink*(1-hk_)-d*L_*.10; bend=-n*L_*.10
+    T=np.array([(q[0],q[i],q[i+1]) for q in f for i in range(1,len(q)-1)]); a,b,c=v[T[:,0]],v[T[:,1]],v[T[:,2]]; cr=np.cross(b-a,c-a); ar=np.linalg.norm(cr,axis=1)/2; cen=(a+b+c)/3; ar=np.where(skip(cen),0,ar); t=fr.choice(len(T),num,p=ar/ar.sum()); u_=fr.random((num,2)); k=u_.sum(1)>1; u_[k]=1-u_[k]; bc=np.c_[1-u_.sum(1),u_]; I=T[t]; at=lambda A:(A[I]*bc[...,None]).sum(1); p=at(v); nv=norms(v,f); n=unit(at(nv)); n=n if out is None else unit(p-out); fl=dirs(at) if dirs else flow(p,kind); fl=unit(fl-(np.sum(fl*n,1))[:,None]*n+fr.normal(0,.17,(num,3))); hk0=0; d=unit(fl*(1-lean*.45)+n*lean*fr.uniform(.7,1.35,(num,1))); sd=unit(np.cross(d,n)); tw=fr.normal(0,.22,(num,1)); sd=unit(sd*np.cos(tw)+np.cross(d,sd)*np.sin(tw)); L_=ln*fr.uniform(.75,1.3,(num,1)); w=wd*fr.uniform(.8,1.2,(num,1)); hk_=(ss(.085,.125,(sym(p)-J['LeftForeArm'])@fd)*((np.abs(p[:,0])>.2)&(p[:,2]>.40)))[:,None]*(kind=='body'); L_=L_*(1-.45*hk_); w=w*(1-.42*hk_); L_=L_*(short(p)[:,None] if short else 1); r0=p-n*sink*(1-hk_)*(short(p)[:,None]**2 if short else 1)-d*L_*.10; bend=-n*L_*.10
     Q=np.stack([r0-sd*w,r0+sd*w,r0+d*L_+sd*w*.85+bend,r0+d*L_-sd*w*.85+bend],1); g=np.cross(Q[:,1]-Q[:,0],Q[:,3]-Q[:,0]); fp=np.sum(g*n,1)<0; F_=np.arange(num*4).reshape(-1,4); F_[fp]=F_[fp][:,::-1]; var=fr.integers(0,8,num)*.125; uv=np.stack([np.stack([var+.002,np.zeros(num)+.01],1),np.stack([var+.123,np.zeros(num)+.01],1),np.stack([var+.123,np.ones(num)],1),np.stack([var+.002,np.ones(num)],1)],1); uv[fp]=uv[fp][:,::-1]; c_=at(col)*(fr.uniform(.92,1.08,(num,1))+.10*clump(p,230)[:,None]*(kind!='lid')); C_=np.repeat(c_,4,0); tip=np.tile([0,0,1,1],num)[:,None]; C_=C_*(.97+.06*tip)
     part=dict(v=Q.reshape(-1,3),f=[tuple(x) for x in F_],uv=uv.reshape(-1,2),mat='card',col=np.clip(C_,0,1),nrm=np.repeat(unit(n+d*.12+V(0,0,.10)),4,0)); part['w']={k_:np.repeat(at(x[:,None])[:,0],4) for k_,x in W_.items()}
     if sh is not None: part['sh']={k_:np.repeat(at(x),4,0) for k_,x in sh.items()}
@@ -59,11 +59,11 @@ def skiphead(c):
     k=np.zeros(len(c),bool)
     for e in eyes_: k|=np.linalg.norm(c-e,axis=1)<EYER+.0065
     k|=cKDTree(np.vstack([OUT['browL']['v'],OUT['browR']['v']])).query(c+V(0,0,-.006))[0]<.0125
-    d=np.arccos(np.clip(unit(c-HC)@dM,-1,1)); g=np.min([np.linalg.norm(c-x,axis=1) for x in H0[4*NC:5*NC]],0); return k|(g<.0055)|(np.linalg.norm(c-dM*.05-H0[4*NC:5*NC].mean(0),axis=1)<.0)|(headf(c)<-.012)|(np.linalg.norm((c-V(0,-.19,.996))/V(.026,.06,.017),axis=1)<1)
+    d=np.arccos(np.clip(unit(c-HC)@dM,-1,1)); g=np.min([np.linalg.norm(c-x,axis=1) for x in H0[4*NC:5*NC]],0); ni=cKDTree(H0c).query(c)[1]; k|=(ni<NC*7)|(ni>=c0)&(ni<c0+1); return k|(g<.0055)|(np.linalg.norm(c-dM*.05-H0[4*NC:5*NC].mean(0),axis=1)<.0)|(headf(c)<-.012)|(np.linalg.norm((c-V(0,-.19,.996))/V(.026,.06,.017),axis=1)<1)
 hv=OUT['head']; mv=np.max([np.linalg.norm(x,axis=1) for x in SHH.values()],0)
 near=lambda c:np.array([mv[i].mean() for i in cKDTree(H0c).query(c,k=3)[1]])
-scatter(H0c,hv['f'],hv['col'],2700,'head',lambda c:skiphead(c)|(near(c)<.0012),'furFace',.021,.0086,hv['w'],SHH,short=lambda p:.30+.70*ss(.004,.034,np.min([np.linalg.norm(p-x,axis=1) for x in H0[4*NC:5*NC]],0)))
-scatter(H0c,hv['f'],hv['col'],3900,'head',lambda c:skiphead(c)|(near(c)>=.0012),'furHead',.029,.0112,hv['w'])
+scatter(H0c,hv['f'],HCOL,2700,'head',lambda c:skiphead(c)|(near(c)<.0012),'furFace',.021,.0086,hv['w'],SHH,short=lambda p:.42+.58*ss(.004,.034,np.min([np.linalg.norm(p-x,axis=1) for x in H0[4*NC:5*NC]],0)))
+scatter(H0c,hv['f'],HCOL,3900,'head',lambda c:skiphead(c)|(near(c)>=.0012),'furHead',.029,.0112,hv['w'])
 vb=cKDTree(np.vstack([VV,OUT['warmL']['v'],OUT['warmR']['v']]))
 scatter(bv,bf,OUT['body']['col'],4600,'body',lambda c:(vb.query(c)[0]<.030)&(c[:,2]>.30)&((np.abs(c[:,0])>edge(c[:,2])+.012)|(c[:,1]>0))|(c[:,2]<.262)|(c[:,2]>.845)|((np.linalg.norm((sym(c)-J['LeftHand'])@np.stack([fd,fy,up_],1)*V(1,1,1),axis=1)<0)),'furBody',.028,.0112,BW)
 for s in('Left','Right'):
@@ -71,7 +71,7 @@ for s in('Left','Right'):
 for s,sg in(('L',1),('R',-1)):               # the upper lids are furry too, seen when he blinks
     p=OUT['lidU'+s]; sc_='eyeBlink'+('Left' if s=='L' else 'Right'); vc=p['v']+p['sh'][sc_]; scatter(vc,p['f'],p['col'],260,'lid',lambda c:np.zeros(len(c),bool),'furFaceLid'+s,.013,.0075,p['w'],{k:x-p['sh'][sc_] for k,x in p['sh'].items()},dirs=lambda at:np.tile(V(0,-.2,-1.),(260,1)),lean=.50,sink=.0004,out=EYE['Left' if s=='L' else 'Right']); print('lid normals out:',np.mean(np.sum(norms(vc,p['f'])*(vc-EYE['Left' if s=='L' else 'Right']),1)>0)); p['nrm']=unit(vc-EYE['Left' if s=='L' else 'Right']); q=OUT['furFaceLid'+s]
     base_=-np.asarray(q['sh']['jawOpen'])*0+q['sh']['jawOpen']; q['v']=q['v']+base_; q['sh']={k:x-base_ for k,x in q['sh'].items()}
-    p=OUT['lidD'+s]; scatter(p['v'],p['f'],p['col'],90,'lid',lambda c:np.zeros(len(c),bool),'furFaceLow'+s,.011,.0070,p['w'],p['sh'],dirs=lambda at:np.tile(V(0,-.1,-1.),(90,1)),out=EYE['Left' if s=='L' else 'Right'],sink=.0008); p['nrm']=unit(p['v']-EYE['Left' if s=='L' else 'Right'])
+    p=OUT['lidD'+s]; scatter(p['v'],p['f'],p['col'],190,'lid',lambda c:np.zeros(len(c),bool),'furFaceLow'+s,.017,.0074,p['w'],p['sh'],dirs=lambda at:np.tile(V(0,-.1,-1.),(190,1)),out=EYE['Left' if s=='L' else 'Right'],sink=.0008); p['nrm']=unit(p['v']-EYE['Left' if s=='L' else 'Right'])
     p=OUT['brow'+s]; p['col']=np.tile(C255(66,54,80),(len(p['v']),1)); scatter(p['v'],p['f'],p['col'],110,'lid',lambda c:np.zeros(len(c),bool),'furFaceBrow'+s,.015,.0052,p['w'],p['sh'],lean=.30,dirs=lambda at:np.tile(V(sg*1.,0,.12),(110,1)))
 # tuft on the top of the head: long curved blades
 L=[];CC=[];NN=[]

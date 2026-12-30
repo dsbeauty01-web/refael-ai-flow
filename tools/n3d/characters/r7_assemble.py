@@ -8,7 +8,7 @@ from scipy.spatial import cKDTree
 D=pickle.load(open(W+('/build/model_uv.pkl' if WHO=='rio' else '/build/bobo_model_uv.pkl'),'rb')); P=D['parts']; TEX=W+'/build/tex/'; FULL='--full' in sys.argv
 bpy.ops.wm.read_factory_settings(use_empty=True); s=bpy.context.scene
 RATIO=dict(jacket=.78,laces=.36,sole=.55,upper=.62,tee=.62,crew=.5,teethT=.40,teethB=.14,gumsT=.16,gumsB=.10,tongue=.5,metal=.6,hem=.62,collar=.7,scuff=.75,cuff=.7,arm=.80,zip=.8,wrist=.7,glovecuff=.7,joggers=.92,mass=1,curls=1,brows=1)
-if WHO=='bobo': RATIO=dict(vest=.80,laces=.34,sole=.5,upper=.5,warm=.70,body=.80,cups=.7,cush=.7,disc=.6,hband=.7,button=.7)
+if WHO=='bobo': RATIO=dict(vest=.80,laces=.34,sole=.5,upper=.5,warm=.70,body=.80,cups=1,cush=.9,disc=1,hband=.7,button=.7)
 COLS=('hair','fur','card'); CUT=('hair','card')
 def ratio(n): return RATIO.get(n) or RATIO.get(n[:-1],1.)
 def image(n,nc): i=bpy.data.images.load(f'{TEX}{WHO}_{n}.png'); i.colorspace_settings.name='Non-Color' if nc else 'sRGB'; return i

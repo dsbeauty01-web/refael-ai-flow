@@ -188,7 +188,7 @@ rows=[h[0]+N*hh+r*(np.cos(a)[:,None]*X+np.sin(a)[:,None]*Y) for r,hh in((.0265,-
 if np.sum(norms(v,f)[28*3:]@N)<0: f=[q_[::-1] for q_ in f]
 add('button',v,f,np.vstack([uvp[list(q_)] for q_ in f]),'cloth',{k:np.full(len(v),x[0]) for k,x in follow(h[0][None],10).items()})
 # ================= headphones round the neck
-def lathe(prof,c,ax,n=26):
+def lathe(prof,c,ax,n=32):
     ax=unit(ax); e1=unit(np.cross(ax,[0,0,1.])); e2=np.cross(ax,e1); a=np.linspace(0,2*np.pi,n,endpoint=False); rows=[c+ax*h_+r*(np.cos(a)[:,None]*e1+np.sin(a)[:,None]*e2) for r,h_ in prof]; v,f,u=strip(rows,True); 
     if np.sum(norms(v,f)*(v-(c+((v-c)@ax)[:,None]*ax)))<0: f,u=flip(f,u)
     return v,f,u

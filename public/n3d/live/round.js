@@ -28,6 +28,10 @@ body.rnd #wcin,body.rnd #wct,body.rnd #cseam,body.rnd #cr{display:none!important
 body.rnd #ui button.lit,body.rnd #wb button.lit{background:#5dff9a!important;transform:scale(1.14);box-shadow:0 0 0 5px #fff}
 @media (min-aspect-ratio:1/1){#rt[data-w=me]{width:min(calc(var(--nw) - 90px),460px);left:calc(var(--nw)/2);transform:translateX(-50%)}#rt[data-w=you]{width:min(calc(var(--hw) - 16px),520px);left:calc(var(--hx) + var(--hw)/2);transform:translateX(-50%)}}
 @media (max-aspect-ratio:1/1) and (max-height:680px){#rt[data-w=you]{height:44px;font-size:21px}#rt[data-w=you] i{width:30px;height:30px;line-height:25px;font-size:17px}#rt[data-w=me]{height:40px;top:calc(var(--nh,50vh) - 46px);font-size:18px}#rt[data-w=me] i{width:27px;height:27px;line-height:22px;font-size:16px}}
+/* [n23, 30 Dec 2026] the same sign as in the other three games: one pill, one lettering, one place */
+#rt#rt{width:max-content;height:auto;min-height:0;max-width:calc(var(--nw,100vw) - 16px);border:0;padding:5px 16px 6px;font:800 clamp(16px,min(5vw,3.4vh),30px)/1.1 "Baloo 2","Nunito",system-ui,sans-serif;box-shadow:0 3px 0 #34205f66;transform:translateX(-50%)}#rt#rt i{width:clamp(26px,min(8vw,4.6vh),40px);height:clamp(26px,min(8vw,4.6vh),40px);line-height:calc(clamp(26px,min(8vw,4.6vh),40px) - 6px);font-size:clamp(14px,min(4.6vw,2.6vh),22px)}
+#rt#rt[data-w=me]{left:calc(var(--nw,100vw)/2);top:auto;bottom:calc(100% - var(--nh,50vh) + 18px);background:#34205fe6}#rt#rt[data-w=you]{left:calc(var(--hx,0px) + var(--hw,100vw)/2);top:calc(var(--hy,50vh) + 5px)}
+@media (min-aspect-ratio:1/1){#rt#rt[data-w=me]{bottom:16px}#rt#rt[data-w=you]{top:12px}}
 @media (prefers-reduced-motion:no-preference){#rt.pop{animation:rtpop .5s cubic-bezier(.2,1.6,.4,1)}@keyframes rtpop{0%{scale:.6}60%{scale:1.08}100%{scale:1}}#rt i.new{animation:rtdot .4s cubic-bezier(.2,1.8,.4,1)}@keyframes rtdot{0%{scale:.4}60%{scale:1.45}100%{scale:1}}}`;
 
 export const LABEL = { left: 'LEFT', right: 'RIGHT', again: 'AGAIN', slow: 'SLOWER', skip: 'NEXT', ready: "I'M READY", help: 'WHAT DO I DO?', whose: 'WHOSE TURN?', see: 'WHERE IS NOVA?', tired: 'STOP', ask: '' };

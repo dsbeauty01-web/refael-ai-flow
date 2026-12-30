@@ -80,7 +80,7 @@ export function makeSplit(turnOn) {
   const msg = off.querySelector('span'), btn = off.querySelector('button'); btn.onclick = async () => { if (busy) return; busy = true; btn.textContent = 'Opening the camera…'; msg.textContent = 'Your camera is off'; try { await turnOn(); } catch (e) { msg.textContent = e && e.name === 'NotAllowedError' ? 'The camera is blocked. Tap the lock next to the web address and allow it.' : e && e.name === 'NotFoundError' ? 'I found no camera here.' : e && e.name === 'NotReadableError' ? 'Another app is using the camera.' : 'The camera did not open.'; } btn.textContent = 'Turn my camera on'; busy = false; };
   you.append(off);
   return {
-    get on() { return on; }, start() { on = true; document.body.classList.add('split'); },
+    get on() { return on; }, start() { on = true; document.body.classList.add('split'); }, full(v) { if (!document.body.classList.contains('split') && !v && !this.was) return; if (v) { this.was = this.was || on; on = false; } else if (this.was) { on = true; this.was = false; } }, /* [n25 magic] her picture over the whole screen for a moment */
     /* the size of her half in pixels; his half is what is left */
     size() { const W = innerWidth, H = innerHeight; if (!on) return [W, H]; const wide = W > H, w = wide ? Math.round(W / 2) : W, h = wide ? H : Math.round(H / 2), s = document.documentElement.style;
       for (const [k, v] of [['nw', w], ['nh', h], ['hx', wide ? w : 0], ['hy', wide ? 0 : h], ['hw', wide ? W - w : W], ['hh', wide ? H : H - h]]) s.setProperty('--' + k, v + 'px'); S.w = wide ? W - w : W; S.h = wide ? H : H - h; return [w, h]; },

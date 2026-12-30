@@ -206,8 +206,9 @@ export function makeUpPulse(X) {
      before it rise together on the beat (added up as arrows, shake points every way and cancels; a real pulse adds up). A clearly big lift counts alone.
      Size is forgiving (the player's own shake sets it), timing is not. P0, P1 = the one and two counts before. */
   const cs = f => [f.amp * Math.cos(f.ph * PI / 180), f.amp * Math.sin(f.ph * PI / 180)], deg = (s, c) => Math.atan2(s, c) * 180 / PI;
+  const easeUp = () => { const Y = X.trying, T_ = Y && Y.S.J.tries, l = T_ && T_[T_.length - 1]; return (X.ease || 1) < 1 && Y && (Y.now.state >= 4 || l && Y.S.J.asked && X.clock - l.t - l.dur < 1.2) ? X.ease : 1; };   /* [n22] easier after tries that did not count, only when the try judge has just seen this part move */
   function pulse(i, F, P0, P1, turn = 0) {                              // 0 = nothing, 1 = a small rise on the count (not yet a pulse), 2 = counts. turn 180 = the same test for "down on the count"
-    const f = F[i], t = thr[i] * (st.help ? .8 : 1), o = st.off + turn;
+    const f = F[i], t = thr[i] * Math.min(st.help ? .8 : 1, easeUp()) * Math.max(1, X.ease || 1), o = st.off + turn;
     if (f.pur < PUR || f.amp < RULE.a0 * t || Math.abs(dph(f.ph, o)) > WIN) return 0;
     for (const Q of [P0, P1]) if (Q && Q[i].amp >= t && Q[i].pur >= PUR && Math.abs(dph(f.ph, Q[i].ph)) > COH) return 1;   // a clear lift just before sat somewhere else in the count: another tempo, or luck
     if (f.amp >= RULE.a1 * t) return 2;

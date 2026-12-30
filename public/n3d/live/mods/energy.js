@@ -101,8 +101,8 @@ export async function make(API) {
     API.halt(); API.P('end'); API.shot = 'game'; const L = S.level, sec = Math.round(S.moved); S.result = { level: L, of: N, moved: sec, win, seconds: +S.t.toFixed(1) };
     res.innerHTML = `<div class="s">${Array.from({ length: N }, (_, i) => i < L ? '<u>★</u>' : '★').join('')}</div><div class="h">${win ? 'FULL POWER!' : L ? `ENERGY LEVEL ${L} of ${N}` : 'The light is waiting'}</div><div class="p">${L || sec >= 3 ? `You moved for ${sec} seconds.` : 'Next time: move, and it fills up!'}</div>`;
     res.style.opacity = 1; S.shown = API.clock; note.style.opacity = 0; noteT = 0;
-    if (L) { API.gold = win ? 1 : .5; API.go(API.mover(win ? 'cheer' : 'talk'), .3); API.smile = 1; if (win) { API.burst(60, 0, 1.03, .38, 1.3); yield 1.9; API.go(API.mover('talk'), .3); } API.snd('fin', .9); yield .3; yield line(LN.end) + .4; }
-    else { API.go(API.mover('talk'), .4); API.smile = .7; API.snd('fin', .6); yield .4; yield line(LN.end0) + .6; }   // no win, no gold: a kind goodbye
+    if (L) { API.gold = win ? 1 : .5; API.go(API.mover(win ? 'cheer' : 'talk'), .3); API.smile = 1; if (win) { API.burst(60, 0, 1.03, .38, 1.3); yield 1.9; API.go(API.mover('talk'), .3); } API.snd('fin', .9); yield .3; yield line(LN.end) + .4; if (API.trying) yield* API.trying.bye(); }
+    else { API.go(API.mover('talk'), .4); API.smile = .7; API.snd('fin', .6); yield .4; yield line(LN.end0) + .6; if (API.trying) yield* API.trying.bye(); }   // no win, no gold: a kind goodbye
     yield 1.2; res.style.opacity = 0;
   }
 
@@ -114,7 +114,8 @@ export async function make(API) {
       if (pl.src === 'cam') seeCam(); else seeSimple(dt);
       S.e = ez(S.e, pl.seen ? S.raw || 0 : 0, 2.5, dt); const gain = S.desk ? C.deskGain : 1, e0 = C.e0 + .05 * (S.far || 0);
       S.rate = S.on && pl.seen ? Math.pow(clamp((S.e * gain - e0) / (C.e1 - e0)), 1.5) : 0;
-      if (S.on) { S.t += dt; const mv = S.rate > .15; if (mv) { S.moved += dt; S.idle = Math.max(0, S.idle - 2 * dt); /* a short twitch does not count as an answer to her invitation */ S.charge += S.rate * dt / C.fill; API.gold = Math.max(API.gold, .25 * S.charge); } else { S.idle += dt; S.charge = Math.max(0, S.charge - dt / C.drain); }
+      if (S.on && pl.seen && API.trying && API.trying.now.state >= 4 && API.trying.now.sure) S.rate = Math.max(S.rate, C.shy ?? .55);   /* [n22] a child who dances small fills the light too, slower: the try judge knows a small bounce from standing and swaying */
+      if (S.on) { S.t += dt; const mv = S.rate > .15; if (mv) { S.moved += dt; S.idle = Math.max(0, S.idle - 2 * dt); /* a short twitch does not count as an answer to her invitation */ S.charge += S.rate * dt / C.fill; API.gold = Math.max(API.gold, .25 * S.charge); } else { S.idle += dt; if (!(API.trying && API.trying.recent)) S.charge = Math.max(0, S.charge - dt / C.drain); }
         seenUp = Math.max(seenUp, (sm.arms[0][0][1] + sm.arms[0][1][1]) / 2, (sm.arms[1][0][1] + sm.arms[1][1][1]) / 2); seenDuck = Math.max(seenDuck, sm.duck); lean0 = Math.min(lean0, sm.lean); lean1 = Math.max(lean1, sm.lean);
         if (!CUE) { if (S.charge >= 1 && S.level < N) levelUp(); }
         else if ((S.charge >= 1 || S.due) && S.level < N) { S.charge = 1; if (!S.due) S.due = API.clock; const b = API.beat(); if (Math.floor(b) !== Math.floor(lastB) || API.clock - S.due > 1.2) { S.due = 0; levelUp(); } }

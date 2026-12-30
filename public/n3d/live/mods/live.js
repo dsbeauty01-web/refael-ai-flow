@@ -59,7 +59,7 @@ export async function make(API) {
   const ears = () => S.live || !!(window.LISTEN && LISTEN.on);   /* nobody can answer a question when the microphone is off */
   /* rests in a line, from its mouth shapes: [start, end] of every closed stretch of .12 s or more */
   const rests = l => { const m = l.m || [], o = []; for (let i = 0; i < m.length; i++) if (m[i][1] === 'X') { const e = i + 1 < m.length ? m[i + 1][0] : l.d; if (e - m[i][0] >= .12) o.push([m[i][0], e]); } return o; };
-  const isOwn = L => L && L.x && /^(live|chat|sign)$/.test(L.x.by || '');
+  const isOwn = L => L && L.x && /^(live|chat|sign|try)$/.test(L.x.by || '');
 
   /* ---------- 2 yield, 3 hold ---------- */
   function hear(over, urgent, words, must) { lastHeard = run.him = c(); if (!urgent && c() < deaf) return false;

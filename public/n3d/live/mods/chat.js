@@ -129,7 +129,7 @@ export async function make(API) {
   for (const k of ORDER) if (WORDS[k].test(t) && !(k === 'tired' && !leaving(t))) return k; return ''; };   /* [n19] "I'm not tired", "when does it stop" closed the game: only a clear short wish ends a visit (meaning.js) */
 
   /* [n16] a game with clear rounds (round.js) does the wish itself; button, typed word and spoken word all end here */
-  const GA = () => API.game && API.game.act ? API.game : null, G_TEXT = { again: 't_again', skip: 't_skip', slow: 'Okay, slower.', help: 'Watch me, then you.', whose: 'Look at the sign!', see: "I'm in the top half!", ready: 'Your turn!', left: 'Left side!', right: 'Right side!', tired: 'k_stop' };
+  const GA = () => API.game && API.game.act ? API.game : null, G_TEXT = { again: 't_again', skip: 't_skip', slow: 'Okay, slower.', help: 'Watch me, then you.', whose: 'Look at the sign!', see: "I'm in the top half!", ready: 'Your turn!', play: 'Music!', left: 'Left side!', right: 'Right side!', tired: 'k_stop' };
   function act(intent, by = 'voice') { W.did.push(intent); const g = GA(), done = g && intent !== 'hi' && intent !== 'back' && g.act(intent, by); if (done) return done === 'twice' ? 0 : answer(G_TEXT[intent] || 't_again');
     switch (intent) {
       case 'again': { const b = gameBtn(false); if (b) { b.click(); return answer('t_again'); } return answer('k_none', { voice: true }); }

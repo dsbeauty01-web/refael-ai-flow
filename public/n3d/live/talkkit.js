@@ -52,7 +52,7 @@ body.split.uyou #you#you::after{border:6px solid ${GOLD}}body.split.ume #you#you
   const done = () => X.part.n === 'done' || X.part.n === 'ask' && S.ending;
   const wishOf = t => /\b(new|other|another|different|games?|else)\b/i.test(t) ? '.dgo' : /\b(again|yes|yeah|one more|once more|play)\b/i.test(t) ? '#cam' : '';
   X.on('heard', d => { if (!d || !d.final || !X.started) return; const t = String(d.text || ''); if (done()) { const w = wishOf(t); if (w) S.want = w; return; } if (!S.live) return;
-    const D = decide(t); X.fire('decided', { text: t, act: D.act, ask: D.ask }); if (D.act === 'skip' || D.act === 'ready') { if (X.clock - (S.skipAt || -9) < 3 || X.frozen) return; S.skipAt = X.clock; S.skip = true; } if (D.act === 'again') S.again = true; });
+    const D = decide(t); X.fire('decided', { text: t, act: D.act, ask: D.ask }); if (D.act === 'skip' || D.act === 'ready' || D.act === 'play') { if (X.clock - (S.skipAt || -9) < 3 || X.frozen) return; S.skipAt = X.clock; S.skip = true; } if (D.act === 'again') S.again = true; });
   X.on('chat', d => { if (d && d.by === 'typed' && done()) { const w = wishOf(String(d.text || '')); if (w) S.want = w; } });
   let wrapped = false; const wrap = () => { const C = window.CHAT; if (wrapped || !C || !C.read) return; wrapped = true; const r0 = C.read; C.read = (t, by) => done() && wishOf(t) ? { pick: 'end', label: 'OK' } : r0(t, by); };
   const pressEnd = () => { if (!S.want || X.part.n !== 'done' || $('go').hidden) return; const e = document.querySelector('#go ' + S.want); S.want = ''; if (e && !e.disabled) e.click(); };

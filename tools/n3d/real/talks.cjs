@@ -22,3 +22,12 @@ exports.SC.RU = { c: 't-up', name: 'Rafi', session: { 'nova.live.v1': { live: tr
 /* the two films: door -> the whole game -> the end, by voice only */
 exports.SC.FW = { c: 'home-talk', name: 'Rafi', tap2: 1, say: [[5, 'wave'], [5, 'readyhear', 1], [22.5, 'right', 1], [70, 'hard', 1], [105, 'whatdo', 1]], max: 290 };
 exports.SC.FU = { c: 'home-talk', name: 'Rafi', tap2: 1, say: [[5, 'upgroove'], [6, 'readyhear', 1], [50, 'hard', 1], [83, 'both', 1], [118, 'whatdo', 1]], max: 280 };
+/* his two talks on the PHONE, 30 Dec 16:38 Bangkok (door 56 s, Wave 185 s), word for word */
+exports.SC.P = { c: 'home-talk', name: 'Rafi', tap2: 1, say: [[3, 'hihear'], [7.5, 'hearwell'], [11, 'canweplay'], [15.5, 'whatsay'], [23.5, 'playwave'], [36, 'imready'], [45, 'okay'], [49, 'supposed']], max: 75 };
+exports.SC.Q = { c: 't-wave', name: 'Rafi', session: carry, say: [[7, 'looksgood'], [28, 'seemenow'], [44, 'okaynow'], [52, 'right'], [79, 'rightarm'], [90, 'okaynext'], [107, 'okaynext'], [126, 'okaynext'], [150, 'okaynext'], [169, 'playgame']], max: 215 };
+exports.SC.QP = { c: 't-wave', name: 'Rafi', session: carry, say: [[28, 'seemenow'], [46, 'seemenow']], max: 66 };   /* with cam=<wave-desk2> on a phone: he is too close; "Can you see me now?" */
+exports.SC.QN = { c: 't-wave', name: 'Rafi', session: carry, say: [[36, 'okaynext'], [48, 'okaynext'], [54.5, 'yesplease']], max: 85 };   /* two parts passed over: "Want the music now?" "Yes please!" */
+exports.SC.QU = { c: 't-up', name: 'Rafi', session: { 'nova.live.v1': { live: true, name: 'Rafi', game: 'Up Groove', page: 't-up' } }, say: [[50, 'playgame']], max: 95 };
+exports.SC.QM = { c: 't-wave', name: 'Rafi', session: carry, say: [[34, 'hard'], [45, 'playgame']], max: 80 };   /* he asks for the game and the song early */
+/* the film of 30 Dec evening, phone size: his door talk in short, "Let's play Wave", the lesson, "Okay, next." twice, "Want the music now?" "Yes please!", the music, "A new game.", the door */
+exports.SC.FP = { c: 'home-talk', name: 'Rafi', tap2: 1, say: [[3.5, 'hihear'], [8, 'hearwell'], [12, 'playwave'], [33, 'okaynext', 1], [45, 'okaynext', 1], [50.6, 'yesplease', 1]], max: 230 };

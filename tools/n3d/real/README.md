@@ -11,7 +11,7 @@ Measured where a person feels it: microphone sound where it ARRIVES (the stand-i
 The body tracker asked the graphics card for its answer on the page's own thread (`readPixels`, .7 to 2.7 s a picture on a slow or missing card). The microphone sender, the voice socket, the tool answers and the game's clock stood in the same line; a picture of 900 ms also counted as only 100 ms of game time, so every wait took up to nine times as long.
 - 1006 = the page was closed or reloaded while it stood still: nobody could say goodbye on the line.
 - "No user message received" = the line is open, but the page (or the computer) sends nothing for a minute.
-- Not a slow internet line alone: the page of that day hung up by itself after 6 to 9 s without an answer; it lived through 55 s of silence, so its own clock was not running.
+- A full, slow internet line gives nearly the same picture (another session measured it for the same talk C on his phone: silence alone was about 340 kbit/s). Which of the two it was in his three talks can not be told from the service's record; the Log's `speed` line will tell next time (`longest stop` = the page, `line quiet` = the line). Both are repaired.
 
 ## What is different now
 | Part | File | Rule |

@@ -140,7 +140,7 @@ const want = n => !ONLY.length || ONLY.some(w => n.includes(w));
   /* ================= 5. layout of the bubble on every page, half-spoken and final, chat closed and open ================= */
   if (want('layout')) {
     const LONG = 'can you show me that one again please';
-    for (const [c, times] of [['home', ['askName', 'askGame']], ['t-up', [20, 108]], ['t-wave', [16, 112]], ['t-freeze', [12, 52]], ['t-energy', [9]]]) { await open(c); await run(.5); await tap(); let t = .6;
+    for (const [c, times] of [['home', ['askName', 'askGame']], ['t-up', [20, 66]], ['t-wave', [16, 60]], ['t-freeze', [12, 52]], ['t-energy', [9]]]) { await open(c); await run(.5); await tap(); let t = .6;
       for (const at of times) { if (typeof at === 'string') { await until(`DOOR.step === "${at}"`, 40); await quiet(); } else { await run(at - t); t = at; if (await p.evaluate('__n.api.talking')) { await until('!__n.api.talking', 10); await run(.6); t = -1; } }
         if (t < 0) t = await p.evaluate('QA.t');
         await interim('can you show'); await run(.1); await layout(`${c} at ${at}, half a phrase`); if (c !== 'home' || at === 'askGame') await still(`30-${c}-${at}-half`);

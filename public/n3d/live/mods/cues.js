@@ -200,7 +200,7 @@ body.c2g #enr{left:27%}body.c2g #ent{bottom:auto;top:max(64px,9vh);font-size:18p
       S.t = API.clock; see(); if (GAME === 'freeze') freezeState(); else energyState(); S.done = {}; S.hide = false;
       if (S.hit && S.t - S.hit.t < .55 && !S.parts.length) S.parts = full();   // the green answer needs its bands
       kit.update(S); sign();
-      if (dirty || API.FILM || API.youLive || !(tick++ % 2)) { dirty = false; drawBox(); }
+      if (dirty || API.FILM || API.youLive || !(tick++ % 2)) { if (API.youDue()) { dirty = false; drawBox(); } else dirty = true; }
     }
   };
 }

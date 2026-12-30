@@ -14,11 +14,13 @@ export function lipsOf(text) {
   }
   out.push([t, 'X']); return { m: out, len: t };
 }
+/* recorded lines carry exact mouth letters (Rhubarb A..H, X): each one is a mix of face shapes */
+const CUE = { A: { PP: 1 }, B: { SS: .45, I: .55 }, C: { E: 1.05 }, D: { aa: 1.1 }, E: { O: .95 }, F: { U: 1 }, G: { FF: 1 }, H: { nn: .55, E: .4 }, X: {} };
 const OPEN = { aa: .95, E: .85, I: .8, O: .9, U: .85, PP: 1, FF: .95, TH: .8, DD: .7, kk: .7, CH: .8, SS: .75, nn: .65, RR: .75 };
 /* moves: t = seconds, returns turns in degrees [x, y, z] round the world axes of the T-pose. L/R arm: z minus/plus = down */
 const both = (l, r) => ({ LeftArm: l, RightArm: r });
 export const MOVES = {
-  hello: { d: 2.2, f: t => ({ RightArm: [0, 0, -38], RightForeArm: [0, 0, -52 + 24 * Math.sin(t * 11)], Head: [0, 0, -7], Spine1: [0, 0, -3] }), arms: 'R' },
+  hello: { d: 2.2, f: (t, o) => ({ RightArm: [0, 0, o.palm ? 4 : -38], RightForeArm: [0, 0, (o.palm ? -40 : -52) + 24 * Math.sin(t * 11)], Head: [0, 0, -7], Spine1: [0, 0, -3] }), arms: 'R' },
   talk1: { d: 1.6, f: t => ({ LeftForeArm: [0, -70, 30], LeftHand: [-40, 0, 10 * Math.sin(t * 7)], Spine1: [0, -5, 0] }), arms: '' },
   talk2: { d: 1.6, f: t => ({ LeftForeArm: [0, -62, 34], RightForeArm: [0, 62, -34], LeftHand: [-35, 0, 8 * Math.sin(t * 6)], RightHand: [-35, 0, 0] }), arms: '' },
   point: { d: 1.5, f: t => ({ RightForeArm: [0, 74, -20 - 8 * Math.sin(t * 8)], Spine2: [0, 6, 0], Head: [4, 0, 4] }), arms: '' },
@@ -43,8 +45,12 @@ export class Friend {
     const y = n => this.B[n].b.getWorldPosition(new T.Vector3()).y; this.leg = [y('LeftUpLeg') - y('LeftLeg'), y('LeftLeg') - y('LeftFoot')]; root.position.x = o.x; root.rotation.y = o.turn;
   }
   do(name) { const m = MOVES[name]; if (m) this.play = { m, t: 0, name }; return m ? m.d : 0; }
-  say(text) { const l = lipsOf(text); this.speaking = { l, ms: 0, at: performance.now(), n: 0, run: false, gest: .5 }; }
-  heard(ms) { const s = this.speaking; if (s) { s.run = true; s.ms = ms; s.at = performance.now(); } }
+  /* cues: [[second, letter]], env: loudness 0..1, 30 a second. Without them the mouth reads the letters of the text */
+  say(text, x = {}) { this.speaking = { l: lipsOf(text), ms: 0, at: this.now(), n: 0, run: false, gest: .5, cues: x.cues, env: x.env }; }
+  now() { return this.clock ? this.clock() : performance.now(); }
+  /* the voice has begun: the mouth starts at once and runs on its own clock; every position the voice reports only corrects it */
+  go() { const s = this.speaking; if (s && !s.run) { s.run = true; s.ms = 0; s.at = this.now(); } }
+  heard(ms) { const s = this.speaking; if (!s) return; const t = this.now(), mine = s.ms + t - s.at; s.ms = !s.run || Math.abs(ms - mine) > 220 ? ms : mine + (ms - mine) * .35; s.at = t; s.run = true; }
   hush(done) { const s = this.speaking; if (s && done && s.ms > 900) this.cps = clamp(this.cps * .5 + s.l.len / (s.ms / 1000) * .5, 9, 24); this.speaking = null; }
   headPos(v) { this.B.HeadTop ||= 1; return this.B.Head.b.getWorldPosition(v); }
   m(n, v) { for (const f of this.faces) { const i = f.morphTargetDictionary[n]; if (i !== undefined) f.morphTargetInfluences[i] = v; } }
@@ -57,10 +63,10 @@ export class Friend {
     add('LeftArm', [0, 0, -o.arm - 2 * br], down('L')); add('RightArm', [0, 0, o.arm + 2 * br], down('R')); add('LeftForeArm', [0, -18, 0], am === 'T' ? 1 - k : 1); add('RightForeArm', [0, 18, 0], am === 'T' ? 1 - k : 1);
     if (o.palm) { add('LeftHand', [-o.palm, 0, 0], 1); add('RightHand', [-o.palm, 0, 0], 1); }
     add('Hips', [0, 0, 1.6 * sw]); add('Spine', [0, 0, -1.8 * sw]); add('Spine1', [1.2 * br, 0, -.8 * sw]); add('Head', [1.2 * Math.sin(t * .83), 1.6 * Math.sin(t * .47), 1.4 * Math.sin(t * .61)]);
-    if (mv) { const a = mv.m.f(mv.t); for (const n in a) add(n, a[n], k); if (mv.m.bob) drop -= mv.m.bob(mv.t) * k; if (mv.m.jump) { const u = mv.t / mv.m.d * mv.m.jump % 1; up = .16 * o.s * Math.max(0, Math.sin((u - .18) / .64 * Math.PI)) * (u > .18 && u < .82); drop += .05 * o.s * (Math.exp(-((u - .1) ** 2) / .006) + Math.exp(-((u - .9) ** 2) / .006)); } }
+    if (mv) { const a = mv.m.f(mv.t, o); for (const n in a) add(n, a[n], k); if (mv.m.bob) drop -= mv.m.bob(mv.t) * k; if (mv.m.jump) { const u = mv.t / mv.m.d * mv.m.jump % 1; up = .16 * o.s * Math.max(0, Math.sin((u - .18) / .64 * Math.PI)) * (u > .18 && u < .82); drop += .05 * o.s * (Math.exp(-((u - .1) ** 2) / .006) + Math.exp(-((u - .9) ** 2) / .006)); } }
     // speaking: small hand beats, a lively head
-    const s = this.speaking; let vis = 'X', open = 0;
-    if (s && s.run) { const now = s.ms + Math.min(420, performance.now() - s.at), beat = now / 1000 * this.cps; while (s.n < s.l.m.length - 1 && s.l.m[s.n + 1][0] <= beat) s.n++; vis = beat > s.l.len + 1 ? 'X' : s.l.m[s.n][1]; open = vis === 'X' ? 0 : 1; add('Head', [2.6 * Math.sin(now * .0052), 3 * Math.sin(now * .0019), 2.4 * Math.sin(now * .0031)]); s.gest -= dt; if (s.gest < 0 && !this.play) { this.do(Math.random() < .5 ? 'talk1' : 'talk2'); s.gest = 2.2 + Math.random() * 2.4; } }
+    const s = this.speaking; let vis = 'X', open = 0, mix = null;
+    if (s && s.run) { const now = s.ms + this.now() - s.at + 45, beat = now / 1000 * this.cps; if (s.cues) { let c = 'X'; for (const [a, v] of s.cues) if (a * 1000 <= now) c = v; const e = s.env ? s.env[Math.min(s.env.length - 1, Math.max(0, Math.round(now * .03)))] : 1; mix = {}; for (const v in CUE[c]) mix[v] = CUE[c][v] * (v === 'PP' || v === 'FF' ? 1 : .75 + .45 * e); } while (s.n < s.l.m.length - 1 && s.l.m[s.n + 1][0] <= beat) s.n++; vis = beat > s.l.len + 1 ? 'X' : s.l.m[s.n][1]; open = vis === 'X' ? 0 : 1; add('Head', [2.6 * Math.sin(now * .0052), 3 * Math.sin(now * .0019), 2.4 * Math.sin(now * .0031)]); s.gest -= dt; if (s.gest < 0 && !this.play) { this.do(Math.random() < .5 ? 'talk1' : 'talk2'); s.gest = 2.2 + Math.random() * 2.4; } }
     if (this.listening) { add('Head', [3, 0, 6 * Math.sin(t * .7 + o.x)]); add('Spine1', [3, 0, 0]); }
     // where he looks: at the viewer or at his friend
     const h = this.headPos(V1), g = this.look ? this.look.headPos(V2) : V2.copy(cam.position); let yaw = Math.atan2(g.x - h.x, g.z - h.z) - this.root.rotation.y, pit = Math.atan2(g.y - h.y, Math.hypot(g.x - h.x, g.z - h.z)); yaw = clamp(yaw, -1.15, 1.15); pit = clamp(pit, -.5, .5); const e = 1 - Math.exp(-dt * 5), e2 = 1 - Math.exp(-dt * 16); this.hd[0] += (yaw * .72 - this.hd[0]) * e; this.hd[1] += (pit * .6 - this.hd[1]) * e; this.eye[0] += (clamp((yaw - this.hd[0]) * 2.2, -1, 1) - this.eye[0]) * e2; this.eye[1] += (clamp((pit - this.hd[1]) * 2.4, -1, 1) - this.eye[1]) * e2;
@@ -73,7 +79,8 @@ export class Friend {
     for (const n in this.B) { const r = this.B[n]; if (!r.b) continue; const p = P[n]; r.b.quaternion.copy(r.q); if (p && (p[0] || p[1] || p[2])) { q.identity(); for (const i of [2, 1, 0]) if (p[i]) q.multiply(q2.setFromAxisAngle(AX[i], p[i] * R)); r.b.quaternion.multiply(q2.copy(r.wi).multiply(q).multiply(r.w)); } }
     const H = this.B.Hips; H.b.position.copy(H.p); V1.set(.012 * sw * o.s, -drop, 0).applyQuaternion(this.hq ||= H.b.parent.getWorldQuaternion(new T.Quaternion()).premultiply(new T.Quaternion().setFromAxisAngle(AX[1], -this.root.rotation.y)).invert()); H.b.position.addScaledVector(V1, 1 / this.root.scale.x);
     // face
-    const talk = s && s.run; for (const v in OPEN) { const x = open && v === vis ? OPEN[v] * o.mouth : 0; this.lv[v] = (this.lv[v] || 0) + (x - (this.lv[v] || 0)) * (1 - Math.exp(-dt * 22)); this.m('viseme_' + v, this.lv[v]); }
+    const talk = s && s.run; for (const v in OPEN) { const x = (mix ? mix[v] || 0 : open && v === vis ? OPEN[v] : 0) * o.mouth; this.lv[v] = (this.lv[v] || 0) + (x - (this.lv[v] || 0)) * (1 - Math.exp(-dt * 26)); this.m('viseme_' + v, this.lv[v]); }
+    this.m('jawOpen', (.42 * (this.lv.aa || 0) + .28 * (this.lv.E || 0) + .20 * (this.lv.O || 0)) * (o.jaw || .5));
     const M = { happy: [.55, .15, 0], excited: [.9, .45, 0], curious: [.3, .6, .25], surprised: [.2, .9, 0], sad: [0, .6, 0], silly: [.8, .2, .3], proud: [.7, .1, 0], calm: [.35, .1, 0] }[this.mood] || [.5, .1, 0]; this.sm = (this.sm || 0) + (M[0] * (talk ? .4 : 1) - (this.sm || 0)) * e; this.br = (this.br || 0) + (M[1] - (this.br || 0)) * e; const big = clamp((this.sm - .62) * 2.6);
     this.m('smileSoft', clamp(this.sm * 1.25, 0, 1)); this.m('mouthOpen', big * .8 * (talk ? 0 : 1)); this.m('browInnerUp', this.br * .7); this.m('browOuterUpLeft', this.br * .5 + M[2]); this.m('browOuterUpRight', this.br * .5);
     this.next -= dt; if (this.next < 0) { this.blink = 0; this.next = Math.random() < .2 ? .3 : 1.6 + Math.random() * 3.2; } this.blink = Math.min(1, this.blink + dt / .17); const bl = Math.sin(this.blink * Math.PI); this.m('eyeBlinkLeft', bl); this.m('eyeBlinkRight', bl);

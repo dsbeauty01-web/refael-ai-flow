@@ -73,5 +73,5 @@ for i, at in enumerate((0, .5, .75, 1, 1.25, 1.5, 1.625, 1.75, 1.875)): x = snar
 save('u-fill', np.tanh(b * 1.2)[:int(2.05 * C * SR)] * .75, '80k')
 # ---------- the two full songs, the same music, brighter: over 400 Hz is what a phone speaker plays
 for src, dst, L in (('wave-song.mp3', 'w-song', 27.82609), ('uppulse-jam.mp3', 'u-jam', 19.2)):
-    a = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', OUT + '../' + src, '-af', 'highpass=f=38,equalizer=f=900:t=q:w=1:g=5,treble=g=8:f=2200', '-ar', str(SR), '-ac', '2', '-f', 'f32le', '-'], capture_output=True).stdout, np.float32).reshape(-1, 2)[:int(round(L * SR))]
-    save(dst, np.tanh(a / np.abs(a).max() * 2.1) * .82, '112k')
+    a = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', OUT + '../' + src, '-af', 'highpass=f=38,bass=g=-3:f=110,equalizer=f=900:t=q:w=1:g=9,treble=g=13:f=1900', '-ar', str(SR), '-ac', '2', '-f', 'f32le', '-'], capture_output=True).stdout, np.float32).reshape(-1, 2)[:int(round(L * SR))]
+    save(dst, np.tanh(a / np.abs(a).max() * 2.6) * .85, '112k')

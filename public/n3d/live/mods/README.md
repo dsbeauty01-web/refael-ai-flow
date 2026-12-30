@@ -229,3 +229,8 @@ His Wave with live voice (conv_5701mb2eetz3ebzv645cgtr1wmmz): answers up to 20 s
 - **Microphone.** Quiet or street noise gives no message. A dead microphone is opened again by itself; one small line after three failed tries. One yes (`consentBoth`) counts for every game; all four games ask it themselves (`direct`, `noAsk` = the game does not ask the name). No live voice = recorded voice and the free hearing starts by itself.
 - **live.js** (Up Groove): only a voice the service confirms (`__brain.voice`: vad_score or words) can hold the game, not loudness; short commands act at once.
 - **Wave on an upright phone:** `starter.place` before the first part ("Put the phone down..."); the small bent-arm wave only after "Stay here" or 40 s. "Right" said too early is kept (`ROUND.early`).
+
+## magic.js (magic moments, lane n25, 30 Dec 2026)
+OFF unless the address has `?magic=1` (engine.js then adds it as the last add-on of the four games) or the page is `t-magic`. It puts one step `{"mod": "magic"}` before the last step of the show. Notes, switches, tests: tools/n3d/magic/README.md.
+Fires `magic {k, ...}`: `begin, stage {n: mirror|room|''}, pick {what}, go {his, after}, power {why, k}, jump, end, notearned`. Debug: `window.MAGIC`.
+While a moment is on, `body.mgc` hides every other add-on's boxes; the canvas covers the screen; `API.tracker` is a wrapper with the same `ask / take`.

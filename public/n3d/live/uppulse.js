@@ -285,7 +285,7 @@ export function makeUpPulse(X) {
     if (v.good) { const pm = marks[marks.length - 2]; if (SCR && !st.jam && pm && pm.b === k - 1 && pm.near && !pm.good && !pm.cr && k - 1 >= st.from && st.n < st.need - 1) { pm.cr = true; credit({ ...v, grade: 'ok' }, part); }   /* [n17] the count before was a small rise, and this one proves it was the start of the pulse: he sees both dots (four lifts, four dots) */
       if (!did) credit(v, part); }
     else {
-      if (st.row) X.fire('streak', { n: 0 }); st.row = 0; if (v.near) { st.near = X.clock; if (!v.down) { st.nearP = { t: X.clock, part }; X.fire('near', { part }); } }
+      if (st.row) X.fire('streak', { n: 0 }); st.row = 0; if (v.near && !(X.trying && X.trying.idle) /* [n22] tracker shake of a child who stands still is no "almost" */) { st.near = X.clock; if (!v.down) { st.nearP = { t: X.clock, part }; X.fire('near', { part }); } }
       if (v.down) { st.downRun++; st.downs++; X.fire('miss', { part, why: 'down' }); } else st.downRun = Math.max(0, st.downRun - 1);
       if (++st.empty % 3 === 0 && !SCR && st.n > 0 && st.n < st.need) st.n--;   // only a living pulse fills the row: after three counts with no lift one light goes out again (nothing is said)
       if (st.empty === 3 && !st.jam) X.fire('still', { part });           // the player stopped (three counts with no lift): add-ons may show her attention

@@ -25,7 +25,8 @@ def pack(n, a, t, marks, loud):
     O[n] = dict(t=t, d=round(len(a) / SR, 2), m=[[round(x['start'], 2), x['value']] for x in json.loads(c)['mouthCues']]); O[n].update(k=k) if k else None
     subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', 'p.wav', '-ac', '1', '-b:a', '72k', f'{D}/{n}.mp3']); json.dump(O, open(f, 'w')); return k
 if EL:
-    for n, t in L.items():
+    MARK['freeze'] = []
+    for n, t in {**L, 'freeze': 'Freeze!'}.items():   # the recorded "Freeze!" is an older file of the same voice (live/voice)
         p = f'{EL}/l_{n}.mp3'
         if not os.path.exists(p) or only and n not in only: continue
         a, _ = librosa.load(p, sr=SR); k = pack('l_' + n, a, t, MARK[n], True); print('l_' + n, O['l_' + n]['d'], k, '|', hear(librosa.load(f'{D}/l_{n}.mp3', sr=SR)[0]), flush=True)

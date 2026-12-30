@@ -49,7 +49,7 @@ export async function make(API) {
   let tk = null, tkN = 0; const idOf = t => { if (t !== tk) { tk = t; tkN++; } return tkN; };
   function asked() { if (!API.started || API.held || API.away || pl.src !== 'cam') return null; const st = G_(), F = window.FZ, E = window.ENERGY;
     if (F && F.on) { if (F.phase === 'dance' || F.phase === 'cue') return { id: 'dance' + F.round, part: 'body', mine: true, music: true, cue: F.phase === 'cue' }; if (F.phase === 'hold') return { id: 'hold' + F.round, part: 'hold', mine: true, music: true, cue: true }; return null; }
-    if (E && E.on) return { id: 'energy', part: 'body', mine: true, music: true };
+    if (E && E.on) return { id: 'energy' + (E.lv ?? ''), part: E.lv === 0 ? 'arms' : 'body', mine: true, music: true };
     if (!st) return null; const t = st.task;
     if (st.picks !== undefined || st.amtT) { /* Up Groove */ if (t) { if (st.jam || t.mode === 'jam') return { id: 'jam' + idOf(t), part: 'body', mine: true, music: true }; const p = t.parts === 'all' ? 'all' : t.parts.join('+'); return { id: idOf(t), part: p, mine: true }; } const lp = st.leadParts; return st.lead && lp ? { id: 'lead', part: lp === 'all' ? 'all' : lp.join('+'), mine: false } : null; }
     if (t) { const k = t.kind; if (k === 'joint') return { id: idOf(t), part: JT[t.i < 3 ? t.i : 5 - t.i], side: t.side, mine: true }; if (k === 'row') return { id: idOf(t), part: 'arm', side: t.side, mine: true }; return { id: idOf(t), part: 'arms', mine: true, music: !!API.song() }; }
@@ -85,7 +85,10 @@ export async function make(API) {
   on('step', d => { weigh(true); S.R = round((d && d.id) || ''); tickN = 0; API.ease = 1 + (API.ease - 1) * .4; S.still = false; stillFrom = 0; pend = null; });
   on('found', () => { cameBack = c(); });
   on('start', () => { J.reset(); ends = []; newGame(); API.ease = 1; API.closer = 0; S.log.length = S.words.length = S.first.length = 0; S.states = {}; want = pend = null; FX = []; warm = {}; stillFrom = otherFrom = away = cameBack = 0; load(); });
-  on('held', d => { if (!d || d.good !== false || d.almost || !S.holdTried) return; pend = { k: 'stop', t: c() + .8 }; });
+  let fz0 = null, fzK = 1; on('start', () => { fz0 = null; fzK = 1; });
+  on('held', d => { const F = window.FZ, th = F && F.judge && F.judge.st.thr; if (!d || d.good === null) return; if (d.good === false && !d.almost && S.holdTried) pend = { k: 'stop', t: c() + .8 };
+    /* the freeze: after a miss of a child who really stopped the bar gets a little wider (at most 1.2), after stars it comes back and a bit under */
+    if (th) { if (!fz0 || Math.abs(fz0.set - th.move) > 1e-6) { fz0 = { move: th.move, tight: th.tight, set: th.move }; fzK = 1; } fzK = d.good ? Math.max(.94, fzK - .03) : S.holdTried ? Math.min(1.2, fzK + .08) : fzK; th.move = fz0.set = fz0.move * fzK; th.tight = fz0.tight * fzK; } });
   on('done', () => { S.ask = null; J.stop(); API.closer = 0; });
 
   /* ---- words: one reason at a time, the best one, when there is room ---- */

@@ -16,6 +16,7 @@ const SKEY = 'nova.log.v1', CKEY = 'nova.rec.v1', DBN = 'nova-log', KEEP_VISITS 
 const CSS = `
 #nlog{position:fixed;z-index:7;left:8px;top:42%;display:flex;align-items:center;gap:5px;border:1px solid #ffffff70;border-radius:999px;padding:6px 11px;background:#2a1b52d9;color:#fff;font:700 13px/1 system-ui,sans-serif;cursor:pointer}
 #nlog i{display:none;width:9px;height:9px;border-radius:50%;background:#ff2d2d;box-shadow:0 0 0 2px #ffffff55}#nlog.rec i{display:block;animation:nlb 1.2s steps(2) infinite}#nlog.rec{border-color:#ff6b6b}@keyframes nlb{50%{opacity:.25}}
+body.split.nplay #nlog:not(.rec){display:none}body.split.nplay #cr#cr{display:none}   /* [n23] while a game runs only the game is on the screen; the Log button and the credits stand on the start and the end screen (a running recording keeps its red sign) */
 body.split #nlog{left:auto;right:calc(100vw - var(--nw) + 6px);top:calc(var(--nh) - 48px)}
 #nlog:focus-visible,#nsheet button:focus-visible,#nrq button:focus-visible,#nend button:focus-visible{outline:3px solid #ffd23f}
 #nrq{position:fixed;z-index:8;left:50%;transform:translateX(-50%);top:max(10px,env(safe-area-inset-top));width:min(92vw,400px);background:#fffffff5;color:#34205f;border-radius:16px;padding:10px 12px;font:700 14px/1.25 system-ui,sans-serif;text-align:center;box-shadow:0 4px 14px #0005}
@@ -58,6 +59,7 @@ const ls = { get(k) { try { return localStorage.getItem(k); } catch (e) { return
 const ss = { get(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { sessionStorage.setItem(k, v); return true; } catch (e) { return false; } }, del(k) { try { sessionStorage.removeItem(k); } catch (e) { } } };
 
 export async function make(API) {
+  API.on('start', () => { if (API.CFG.split && !(API.CFG.door && API.CFG.door.home)) document.body.classList.add('nplay'); }); API.on('done', () => document.body.classList.remove('nplay'));
   const CF = API.CFG.log || {}; if (CF.off || API.Q.get('log') === 'off') return {};
   const $ = API.$, PAGE = API.Q.get('c') || 'nova', now = () => Date.now();
   try { const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); } catch (e) { }

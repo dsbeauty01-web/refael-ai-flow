@@ -10,7 +10,7 @@
    The phone's screen stays on while the game runs (he stands two metres away and touches nothing).
    Kept: the first name only, only on this phone (the same place the live voice keeps it, "Forget me on this device" takes it away). Nothing is sent. Debug: window.START. */
 const DOORK = 'nova.door.v1', MEM = 'nova.brain.v1', GOLD = '#ffd23f';
-const DEF = { hi: 'n_hi', hi2: 'n_hi2', meet: 'n_meet', known: 'n_back', none: 'n_ok', today: '', down: 'n_down', there: 'n_there', stay: 'n_stay', dark: 'u_sDark', wide: 'u_sClose',
+const DEF = { hi: 'n_hi', hi2: 'n_hi2', meet: 'n_meet', known: 'n_back', none: 'n_ok', today: '', down: 'n_down', there: 'n_there', stay: 'n_stay', here: 'n_here', dark: 'u_sDark', wide: 'u_sClose',
   wait: 8,            /* s of silence at the name question before she goes on without a name (owner) */
   nudge: 4.5,         /* [CLI-FILL] s of silence after which the name box moves once, with a soft sound: she is waiting for him, nothing is broken */
   type: 25,           /* [CLI-FILL] s after the last letter before a half typed name is given up */
@@ -18,7 +18,7 @@ const DEF = { hi: 'n_hi', hi2: 'n_hi2', meet: 'n_meet', known: 'n_back', none: '
   grace: .9,          /* [CLI-FILL] s his body may be missing before she says anything: a blink of the tracker is not a sign */
   offer: 15,          /* s before "Stay here" is offered (owner) */
   again: 13,          /* [CLI-FILL] s after the offer she says "Put the phone down" once more; the offer once more after that, then she waits quietly */
-  nobody: 60, close: 120 };   /* [CLI-FILL] s with nobody in the picture / with somebody who neither steps back nor chooses: she goes on as a dance-along, nothing judged, nothing praised */
+  nobody: 60, close: 120, self: 40 };   /* self: s after the card in which somebody is seen all the time but stays close: she plays with the top half without being asked (92 s of silence before) [n23; 40 s as in the Wave] */   /* [CLI-FILL] s with nobody in the picture / with somebody who neither steps back nor chooses: she goes on as a dance-along, nothing judged, nothing praised */
 const NO = /^(?:no|nope|no name|no thanks|no thank you|skip|i don'?t want to|not telling|secret)\b|^לא\b/i;
 const NOT_NAME = new Set('nova yes yeah yep no nope hi hello hey ok okay um uh hmm what who why how where when me my name is im i the it you a an and so well ready go start play stop wait again next can hear this that here please thanks good fine nothing today dance up let lets'.split(' '));
 export const cleanName = s => { const w = (String(s || '').trim().split(/\s+/)[0] || '').replace(/[^\p{L}'-]/gu, '').slice(0, 16); return w.length < 2 || NOT_NAME.has(w.toLowerCase().replace(/'/g, '')) ? '' : w[0].toUpperCase() + w.slice(1).toLowerCase(); };
@@ -137,6 +137,7 @@ export async function make(API) {
     const say = function* (k) { if (!k) return; clear(); yield* line(k, () => { const w = o.see(); return S.stay || w === 'ok' || w === 'desk' || w === 'along'; }); };
     for (; ;) {
       const w = o.see(); if (o.skip && o.skip()) { res = 'skip'; break; } if (w === 'along') { res = 'along'; break; }
+      if (!S.stay && shown && w !== 'nobody' && w !== 'dark' && c() - shown > C.self && !API.talking && innerWidth < innerHeight) { S.stay = true; note('stay', 'by herself'); clear(); yield* line(API.LINES[C.here] ? C.here : C.stay); }
       if (S.stay) { o.stay(); res = 'desk'; break; }
       if (w === 'ok' || w === 'desk') { good = good || c(); if (c() - good > .3) bad = 0; /* he comes and goes at the edge of the picture: that is not "seen" */ if (c() - good > (shown ? .5 : bad ? .4 : .15)) { res = w; break; } yield .04; continue; }
       good = 0; bad = bad || c(); if (w !== 'nobody' && w !== 'dark') seenT = c();

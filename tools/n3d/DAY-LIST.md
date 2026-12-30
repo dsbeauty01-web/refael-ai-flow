@@ -20,3 +20,25 @@ How bad: 3 = a buyer walks away, 2 = he notices, 1 = small. All seen with preten
 | 15 | Freeze, Energy | "YOU HELD IT!" cut at the edges of a phone | 2 | fixed: the big word always fits |
 | 16 | Energy | an empty light stood beside her at the name question | 1 | fixed |
 | 17 | all | her own whole line heard back 3 to 5 s late was taken for his words | 2 | fixed |
+| 18 | all | while the page loads there was an empty room and a grey button | 2 | fixed: Nova grooves in her room from the first half second (a small moving picture of the real page), then the real one takes over in the same place |
+
+## Second look: an independent helper agent, hard buyer, films of the state published at 09:00 UTC (part 1)
+| # | Where | What it saw | How bad | State |
+|---|---|---|---|---|
+| 19 | Energy | "Big move, big light!" and her light stayed small: the recorded line had no mark for "light" | 3 | fixed, and a test that every mark exists in both voices |
+| 20 | Wave | 73 s without a word in the catch game with the recorded voice | 3 | fixed: eight short true words, both voices; the round is faster when he catches it |
+| 21 | Freeze, Energy | a player who stays close to an upright phone waited up to 92 s in silence | 3 | fixed: she asks again at 15 s, at 40 s "Okay, we play right here!" and the game goes on with the top half; the test fails over 32 s |
+| 22 | Freeze | "Your low one was the stillest" to somebody who never went low | 3 | fixed: a rough look at the shape; seen = "Just like me!" and the shape is named, else "Your fifth freeze was the stillest one." |
+| 23 | Wave | she sent the wave with one hand on her hip | 2 | fixed: both arms out, hand to hand |
+| 24 | all | the Log button and the credit line lay on the picture | 2 | fixed: only on the start and end screen |
+| 25 | Up Groove | chest and shoulders looked alike and small | 2 | fixed: about 1.5 times bigger |
+| 26 | Up Groove | "Up, up, up, up!" seven times in the same form | 2 | not changed: it is the owner's script |
+| 27 | Wave | the same praise three times in 30 s | 2 | fixed: five in turn |
+| 28 | Freeze | she looked worried in the ice and glum at the medal | 2 | fixed: she smiles |
+| 29 | all | "Your browser's speech service writes your words. Grown-ups only for now." stands at the name question | 2 | not changed: it is the honest note before the microphone opens. Goes away with a parent page before outside children play |
+| 30 | Wave | a player who can not do it was kept 305 s | 2 | fixed: after 170 s straight to the last game |
+| 31 | Energy | she stood like a post while he filled the light | 2 | fixed: his energy runs through her, "Halfway!" when it is true |
+| 32 | Freeze | FREEZE! lay on her legs in the low shape | 1 | shorter now |
+| 33 | all | the card hid "Again, or a new game?" | 1 | fixed |
+| 34 | Up Groove, Wave | long captions get small | 1 | fixed: two readable lines (16 to 17 px on a phone), her face stays free |
+| 35 | Wave, Up Groove | after a won game "You tried so many times today" sounded like a consolation | 2 | fixed: only after a game without the win |

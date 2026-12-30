@@ -118,7 +118,7 @@ export function makeUpPulse(X) {
     if (whole > .01) blend(p, p, real, whole * .85);                      // the whole body: the recording leads, the lesson's lift goes on top
     /* the lift climbs through her: every part a little after the one below it, like a person */
     const at = d => LF(b - d), L = at(0), sink = (1 - L) * SIZE * (1 - .35 * whole);
-        const GN = SCR ? { knees: 1.25, hips: 2, ribs: 2, shoulders: 1.5, head: 2.3 } : { knees: 1, hips: 1, ribs: 1, shoulders: 1, head: 1 };   /* [n17] bigger: every move must be clear on a phone at 2 m */
+        const GN = SCR ? { knees: 1.25, hips: 2, ribs: 2.9, shoulders: 2.2, head: 2.6 } : { knees: 1, hips: 1, ribs: 1, shoulders: 1, head: 1 };   /* [n17] bigger: every move must be clear on a phone at 2 m */
         hip(p, 0, -(.105 * a.knees * GN.knees + .045 * a.hips * GN.hips) * sink);                 // soft between counts, tall on the count
     turn(p, 0, XA, -.22 * a.hips * L * SIZE * (SCR ? 1.3 : 1)); turn(p, 1, XA, .14 * a.hips * L * SIZE);   // pelvis lifts, belly answers
     const Lr = at(.04), Ls = at(.06), Lh = at(.09);

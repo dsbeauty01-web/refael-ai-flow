@@ -22,3 +22,7 @@ exports.SC.RU = { c: 't-up', name: 'Rafi', session: { 'nova.live.v1': { live: tr
 /* the two films: door -> the whole game -> the end, by voice only */
 exports.SC.FW = { c: 'home-talk', name: 'Rafi', tap2: 1, say: [[5, 'wave'], [5, 'readyhear', 1], [22.5, 'right', 1], [70, 'hard', 1], [105, 'whatdo', 1]], max: 290 };
 exports.SC.FU = { c: 'home-talk', name: 'Rafi', tap2: 1, say: [[5, 'upgroove'], [6, 'readyhear', 1], [50, 'hard', 1], [83, 'both', 1], [118, 'whatdo', 1]], max: 280 };
+/* his two talks on the PHONE, 30 Dec 16:38 Bangkok (door 56 s, Wave 185 s), word for word */
+exports.SC.P = { c: 'home-talk', name: 'Rafi', tap2: 1, say: [[3, 'hihear'], [7.5, 'hearwell'], [11, 'canweplay'], [15.5, 'whatsay'], [23.5, 'playwave'], [36, 'imready'], [45, 'okay'], [49, 'supposed']], max: 75 };
+exports.SC.Q = { c: 't-wave', name: 'Rafi', session: carry, say: [[7, 'looksgood'], [28, 'seemenow'], [44, 'okaynow'], [52, 'right'], [79, 'rightarm'], [90, 'okaynext'], [107, 'okaynext'], [126, 'okaynext'], [150, 'okaynext'], [169, 'playgame']], max: 215 };
+exports.SC.QM = { c: 't-wave', name: 'Rafi', session: carry, say: [[30, 'right'], [45, 'playgame']], max: 100 };   /* he asks for the game and the song early */

@@ -117,7 +117,7 @@ body.split #fzcard{left:7px;top:52px;padding:5px 9px 6px}#fzcard svg{width:clamp
   }
   function frame(t, k, d) {
     if (S.hold) S.hold.frame(t, k);
-    if ((S.phase === 'dance' || S.phase === 'cue') && k && J.st.energy > J.st.thr.move * C.danceK) S.dancedS += Math.min(.2, d);
+    if ((S.phase === 'dance' || S.phase === 'cue') && k && (J.st.energy > J.st.thr.move * C.danceK || API.trying && API.trying.now.state >= 4 && API.trying.now.sure /* [n22] a small, shy dance is a dance: she never says "dance first" to a child who does */)) S.dancedS += Math.min(.2, d);
     if (S.on) { if (k) { S.lostT = t; if (S.lost) { S.lost = false; } } else if (t - S.lostT > C.lostS && !S.lost) { S.lost = true; ev('lost'); } }
   }
 

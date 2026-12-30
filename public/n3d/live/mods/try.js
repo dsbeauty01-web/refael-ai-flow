@@ -12,6 +12,7 @@
    Events: `trying {part, side, state, conf, n, delay}` at the start of a try, `tried {...}` at its end; log line `try`. Nothing is kept, nothing leaves the device. Debug: window.TRY. */
 import { makeTryJudge } from '../try-judge.js';
 const DEF = {
+  clear: 1.3,      /* a try gets words only when it was this many times his own noise line: a light may flicker, a word must be true */
   gap: 5,          /* s between two of her words of this file; with music `gapMusic` */
   gapMusic: 11, perRound: 3, perGame: 14,
   apart: 2.2,      /* s after any line of the game before a word of this file */
@@ -24,7 +25,7 @@ const DEF = {
   light: 1, sound: 1, voice: './voice-try/' };
 /* what she can say, by the reason. {part} lines first. The words are in voice-try/lines.json (made by tools/n3d/cues/voice.py) */
 const SAY = { wrist: ['t_wrist', 't_wrist2'], elbow: ['t_elbow', 't_elbow2'], shoulder: ['t_shoulder', 't_shoulder2'], arm: ['t_arm', 't_arm2'], arms: ['t_arm2', 't_arm'], knees: ['t_knees', 't_knees2'], hips: ['t_hips', 't_hips2'], ribs: ['t_chest', 't_chest2'], shoulders: ['t_shoulders', 't_shoulders2'], head: ['t_head', 't_head2'], all: ['t_body', 't_body2'], body: ['t_dance', 't_dance2', 't_body2'],
-  try: ['t_try', 't_try2'], close: ['t_bigger', 't_higher'], back: ['t_back', 't_back2'], best: ['t_best', 't_best2'], got: ['t_got', 't_got2'], other: ['t_other', 't_other2'], walk: ['t_come'], tiny: ['t_tiny', 't_tiny2'], ask: ['t_part'], stop: ['t_stop', 't_stop2'],
+  try: ['t_try', 't_try2'], close: ['t_bigger', 't_higher'], back: ['t_back', 't_back2'], best: ['t_best', 't_best2'], got: ['t_got', 't_got2'], other: ['t_other', 't_other2'], walk: ['t_come', 't_other2'], tiny: ['t_tiny', 't_tiny2'], ask: ['t_part'], stop: ['t_stop', 't_stop2'],
   endMany: ['t_endMany', 't_endMany2'], endGrew: ['t_endGrew'], endOnce: ['t_endOnce'], byeMany: ['t_byeMany'], byeGrew: ['t_byeGrew'], byeFew: ['t_byeFew'] };
 const NAME = { ribs: 'chest', arm: 'arm wave', arms: 'big wave', all: 'whole body', body: 'dancing', hold: 'freeze' }, JT = ['wrist', 'elbow', 'shoulder'];
 
@@ -71,7 +72,7 @@ export async function make(API) {
     if (k === 'end') { if (!a.mine) return; ends.push({ d, a, t: c() }); } };
   /* a try is weighed .9 s after it ended: the games count on the click, a little later than he moves */
   let ends = []; const weigh = all => { while (ends.length && (all || ends[0].d.state === 6 || c() - ends[0].t > .9)) { const e = ends.shift(); e.d.name = ['', 'gone', 'still', 'other', 'trying', 'close', 'clean'][e.d.state]; ended(e.d, e.a); } };
-  function ended(d, a) { const w = S.R, g0 = S.G; if (d.cut && d.dur < .3) return; w.tries++; g0.tries++; g0.parts.add(a.part); w.sizes.push(d.size); const key = a.part, b = g0.best[key] || 0, L = g0.first[key] = g0.first[key] || []; L.push(d.size);
+  function ended(d, a) { const w = S.R, g0 = S.G; if (d.cut && d.dur < .3) return; w.tries++; g0.tries++; if (d.k > O.clear || d.state === 6) { w.clear = (w.clear || 0) + 1; g0.clear = (g0.clear || 0) + 1; } g0.parts.add(a.part); w.sizes.push(d.size); const key = a.part, b = g0.best[key] || 0, L = g0.first[key] = g0.first[key] || []; L.push(d.size);
     /* grew = the middle of his last three is half as big again as the middle of his first three in the same part */
     if (L.length > 5 && a.part !== 'body') { const m3 = q => q.slice().sort((x, y) => x - y)[1], f = m3(L.slice(0, 3)), z = m3(L.slice(-3)); if (z > f * 1.5 && z - f > .15) { w.grew = true; g0.grew = true; } } const best = b > 0 && d.size > b * 1.3 && d.size - b > .12 && w.tries > 3; g0.best[key] = Math.max(b, d.size);
     if (d.state === 6) { w.clean++; g0.clean++; w.row++; w.miss = 0; if (w.row >= 3) { API.ease = Math.min(O.hardMax, Math.max(1, API.ease) + O.hardStep); w.row = 2; } }
@@ -80,8 +81,10 @@ export async function make(API) {
   /* one line a try in the log, with what she did about it (written a moment later, when the words are known) */
   function logTry() { const o = S.open; if (!o || c() - o.t < 1.1 && !(S.words.length && S.words[S.words.length - 1][0] > o.t)) return; S.open = null; const w = S.words[S.words.length - 1], did = ['light', S.R.row >= 2 ? '' : 'sound', 'nod', w && w[0] > o.t - 1.6 ? 'says "' + w[2] + '"' : ''].filter(Boolean).join(', '); o.l.did = did; fire('log', { k: 'try', ...o.l }); }
 
-  on('lift', d => { if (!S.ask) return; J.counted(d && d.grade); const w = S.R; if (S.ask.part !== 'body' && S.ask.part !== 'hold') { if (w.miss >= 3 && !w.said.has('got') && J.tries.length) pend = { k: 'got', t: c() }; else if (pend && pend.k !== 'back') pend = null; if (ends.length) { ends[ends.length - 1].d.state = 6; ends[ends.length - 1].d.conf = Math.max(.9, ends[ends.length - 1].d.conf); } else if (!J.cur && J.now.state < 4 && !(S.open && c() - S.open.t < 1)) { /* the game counted what this file did not see: it is a try all the same */ w.tries++; S.G.tries++; w.clean++; S.G.clean++; w.unseen = (w.unseen || 0) + 1; fire('log', { k: 'try', part: S.ask.part, state: 'clean', conf: .5, by: 'the game' }); } } });
-  on('near', () => { if (S.ask) J.near(); });
+  on('lift', d => { if (!S.ask) return; J.counted(d && d.grade); const w = S.R; if (S.ask.part !== 'body' && S.ask.part !== 'hold') { if (w.miss >= 3 && !w.said.has('got') && J.tries.length) pend = { k: 'got', t: c() }; else if (pend && pend.k !== 'back') pend = null; if (ends.length) { ends[ends.length - 1].d.state = 6; ends[ends.length - 1].d.conf = Math.max(.9, ends[ends.length - 1].d.conf); } else seenByGame('clean'); stillFrom = 0; S.still = false; } });
+  on('near', () => { if (!S.ask) return; J.near(); seenByGame('close'); });
+  /* the game's own judge listens to the whole beat, so it hears a very small pulse that this file can not tell from shake: what it saw is a try too (no words about it, he is not standing still) */
+  function seenByGame(state) { stillFrom = 0; S.still = false; if (J.cur || ends.length || S.open && c() - S.open.t < .9 || c() - (S.gameT || -9) < .5) return; S.gameT = c(); const w = S.R; w.tries++; S.G.tries++; if (state === 'clean') { w.clean++; S.G.clean++; } fire('log', { k: 'try', part: S.ask.part, state, conf: .5, by: 'the game' }); }
   on('step', d => { weigh(true); S.R = round((d && d.id) || ''); tickN = 0; API.ease = 1 + (API.ease - 1) * .4; S.still = false; stillFrom = 0; pend = null; });
   on('found', () => { cameBack = c(); });
   on('start', () => { J.reset(); ends = []; newGame(); API.ease = 1; API.closer = 0; S.log.length = S.words.length = S.first.length = 0; S.states = {}; want = pend = null; FX = []; warm = {}; stillFrom = otherFrom = away = cameBack = 0; load(); });
@@ -95,7 +98,7 @@ export async function make(API) {
   const pick = (k, part) => { const L = SAY[k === 'part' ? part.split('+')[0] : k] || [], g0 = S.G, w = S.R; return L.filter(n => LN[n] && !w.said.has(n) && (g0.told[n] || 0) < (part === 'body' || k === 'tiny' ? 1 : 2)).sort((a, b) => (g0.told[a] || 0) - (g0.told[b] || 0))[0] || ''; };
   const room = a => { const F = window.FZ; if (a && a.cue || API.frozen) return false; if (F && F.on && (F.cutB - API.beat()) / 2 < 3.2) return false; return true; };
   function words() { const a = S.ask, t = c(); if (!pend || t < pend.t) return; const w = S.R, g0 = S.G, k = pend.k; if (t - pend.t > O.wait + (k === 'part' ? O.first : 0) + (k === 'stop' ? 2 : 0)) { pend = null; return; }
-    if (k === 'part' && t - pend.t < O.first) return; if (k === 'part' && w.clean > (pend.n || 0)) { pend = null; return; }   /* counted meanwhile: the game has its own word for it */
+    if (k === 'part' && t - pend.t < O.first) return; if (k === 'part' && w.clean > (pend.n || 0)) { pend = null; return; } if (/^(part|back|close|best)$/.test(k) && !w.clear && !(J.cur && J.cur.k > O.clear) && !ends.some(e => e.d.k > O.clear)) return;   /* counted meanwhile: the game has its own word for it */
     const help = k === 'tiny' || k === 'other' || k === 'walk' || k === 'ask'; if (w.words >= O.perRound && !help || g0.words >= O.perGame || t - lastMine < (a && a.music ? O.gapMusic : O.gap) && k !== 'stop' || t - sayEnd < (help ? .5 : O.apart) && k !== 'stop' || API.talking || k !== 'stop' && !room(a)) return;
     if (J.cur && !(a && a.part === 'body')) return;                                                                      /* not on top of his move */
     const n = pick(k, pend.part || (a && a.part) || '') || (k === 'part' && a && a.part !== 'body' ? pick('try') : ''); if (!n || !LN[n]) { pend = null; return; }
@@ -119,9 +122,9 @@ export async function make(API) {
   API.trying = { get still() { return S.still; }, get now() { return J.now; }, S,
     /* he tried a moment ago (a small dance has holes in it) */ get recent() { const l = J.tries[J.tries.length - 1]; return !!S.ask && (!!J.cur || !!l && c() - l.t - l.dur < 2.2); },
     /* a part that ends without the full count: his trying gets its own sentence */
-    *end() { weigh(true); const w = S.R; pend = null; if (pl.src !== 'cam' || w.tries < 1) return; yield* tell(w.grew ? 'endGrew' : w.tries >= 3 ? 'endMany' : 'endOnce'); },
+    *end() { weigh(true); const w = S.R; pend = null; if (pl.src !== 'cam' || !w.clear) return; yield* tell(w.grew ? 'endGrew' : w.tries >= 3 ? 'endMany' : 'endOnce'); },
     /* the end of the game */
-    *bye() { weigh(true); const g0 = S.G; pend = null; if (pl.src !== 'cam' || g0.tries < 1) return; note(`Camera, the whole game: the child tried ${g0.tries} times${g0.grew ? ' and the moves got bigger' : ''}.`); yield* tell(g0.grew && g0.tries > 5 ? 'byeGrew' : g0.tries > 7 ? 'byeMany' : 'byeFew'); } };
+    *bye() { weigh(true); const g0 = S.G; pend = null; if (pl.src !== 'cam' || !g0.clear) return; note(`Camera, the whole game: the child tried ${g0.tries} times${g0.grew ? ' and the moves got bigger' : ''}.`); yield* tell(g0.grew && g0.tries > 5 ? 'byeGrew' : g0.tries > 7 ? 'byeMany' : 'byeFew'); } };
 
   /* ---- pictures ---- */
   function draw(dt) { const s = src(); let any = FX.length > 0; for (const j in warm) { if (!(J.cur && J.now.joints.includes(+j))) warm[j] -= dt * 2.4; if (warm[j] <= 0) delete warm[j]; else any = true; } if (!any || !s || S.ask && S.ask.part === 'hold') { if (!clean) { g.clearRect(0, 0, cv.width, cv.height); clean = true; } FX.length = 0; return; }

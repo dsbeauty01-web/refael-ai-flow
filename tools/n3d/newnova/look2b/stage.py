@@ -34,7 +34,7 @@ def face(v):
     for o in bpy.data.objects:
         if o.type=='MESH' and o.data.shape_keys:
             for k in o.data.shape_keys.key_blocks[1:]: k.value=v.get(k.name,0)
-FACES={'hero':dict(smileOpen=.95,eyeBlinkLeft=.05,eyeBlinkRight=.05,browInnerUp=.05,browOuterUpLeft=.34,browOuterUpRight=.34,eyeWideLeft=.05,eyeWideRight=.05),'smile':dict(mouthSmileLeft=.9,mouthSmileRight=.9,browOuterUpLeft=.15,browOuterUpRight=.15),'neutral':{},
+FACES={'hero':dict(smileOpen=.95,browOuterUpLeft=.22,browOuterUpRight=.22,eyeWideLeft=.05,eyeWideRight=.05),'smile':dict(mouthSmileLeft=.9,mouthSmileRight=.9,browOuterUpLeft=.15,browOuterUpRight=.15),'neutral':{},
  'talk_a':dict(viseme_aa=.85,mouthSmileLeft=.35,mouthSmileRight=.35,browOuterUpLeft=.3,browOuterUpRight=.3),'talk_o':dict(viseme_O=.95,browOuterUpLeft=.4,browOuterUpRight=.4),'talk_e':dict(viseme_E=.9,mouthSmileLeft=.4,mouthSmileRight=.4),'blink':dict(eyeBlinkLeft=1,eyeBlinkRight=1,mouthSmileLeft=.8,mouthSmileRight=.8)}
 def studio(floor=True,k=1.):
     s=bpy.context.scene; s.world=bpy.data.worlds.new('sky'); b=s.world.node_tree.nodes['Background']; b.inputs[0].default_value=(*srgb(214,204,244),1); b.inputs[1].default_value=.34*k

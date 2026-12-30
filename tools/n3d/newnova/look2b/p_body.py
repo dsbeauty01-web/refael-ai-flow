@@ -14,6 +14,8 @@ def shapes(n,used,extra=(0,0,0),warp=True):
         if np.abs(e).max()>2e-5: out[k]=e
     return b,out
 used,f,uv,mt=dropf('head',lambda i,q:(lambda c:not((c[2]<1.388 and c[1]>-.042) or (D['head']['mat'][i]==1 and ((c[2]<1.424 and c[1]>-.03) or c[2]<1.409))))(head_xf(neutral[list(q)]).mean(0))); v,sh=shapes('head',used)
+# ears a little smaller and closer to the head
+rp_=head_xf(neutral[used],False); ek=ss(.091,.101,np.abs(rp_[:,0]))*ss(1.425,1.436,rp_[:,2])*(1-ss(1.525,1.538,rp_[:,2]))*(rp_[:,1]>-.035); ev=ek>.5; ec=np.array([.093,v[ev,1].min()+.35*np.ptp(v[ev,1]),(v[ev,2].min()+v[ev,2].max())/2]); q_=np.c_[np.abs(v[:,0]),v[:,1:]]; q_=q_+ek[:,None]*((q_-ec)*([.70,.84,.84])+ec-q_); v=np.c_[np.sign(v[:,0])*q_[:,0],q_[:,1:]]
 hw=wcloth(v,'head'); t=ss(1.385,1.425,v[:,2]+.35*np.clip(-.02-v[:,1],0,.06)); hw={'Neck':1-t,'Head':t}
 add('head',v,f,uv,'skin',hw,sh=sh,fm=mt,rp=head_xf(neutral[used],False))
 def soft(v,f,sh):
@@ -48,7 +50,7 @@ for n,m in(('lashes','dark'),):
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'p_brows.py')).read())
 for n in('teethT','teethB'):                  # the gums poked through the cheeks and are never seen: left out
    
-    vn=D[n]['shapes']['neutral']; used,f,uv,mt=dropf(n,lambda i,q:np.mean(vn[list(q),1])<-.045); v,sh=shapes(n,used,TOOTH[n]); wd_=1.13 if n[-1]=='T' else .97; v[:,0]*=wd_
+    vn=D[n]['shapes']['neutral']; used,f,uv,mt=dropf(n,lambda i,q:np.mean(vn[list(q),1])<-.072); v,sh=shapes(n,used,TOOTH[n]); wd_=.95 if n[-1]=='T' else .90; v[:,0]*=wd_
     for k_ in sh: sh[k_][:,0]*=wd_
     # the upper row follows the smiling lip, the lower row hides behind the lower lip
     if n=='teethT':
@@ -57,8 +59,24 @@ for n in('teethT','teethB'):                  # the gums poked through the cheek
         for x in xs: k_=np.abs(V1[:,0]-x)<.005; edge.append(V1[k_,2].min() if k_.any() else np.nan)
         edge=np.array(edge); want=gp[:,0]-np.minimum(.0092,gp[:,1]*.64); ok&=~np.isnan(edge); c_=np.polyfit(xs[ok]**2,(want-edge)[ok],2); lim_=np.abs(xs[ok]).max(); dz=np.polyval(c_,np.minimum(np.abs(v[:,0]),lim_)**2); print('teeth shift mm',np.round((want-edge)[ok]*1000,1)); e=sh.get('smileOpen',np.zeros_like(v)); e[:,2]+=dz; sh['smileOpen']=e
         for k_ in('viseme_O','viseme_U','mouthPucker','viseme_CH'): e=sh.get(k_,np.zeros_like(v)).copy(); e[:,2]+=.0055 if k_!='viseme_CH' else 0; sh[k_]=e
-    else: sh['smileOpen'][:,2]-=.0035
+    else: v[:,1]+=.003; v[:,2]-=.0022; sh['smileOpen'][:,2]-=.0065
     add(n,v,f,np.tile([.5,.5],(sum(map(len,f)),1)),'teeth' if n[0]=='t' else 'gum',one(len(v),'Head'),sh=sh)
+# a dark curtain behind the teeth closes the mouth from every side; its lower part goes down with the jaw
+xs=np.linspace(-.041,.041,13); G_=[]
+for z_ in np.linspace(1.447,1.407,7): G_.append(np.stack([xs,-.090+.0235*(xs/.030)**2*.9,np.full(13,z_)],1))
+v,f,u=strip(G_); c=np.cross(v[f[0][1]]-v[f[0][0]],v[f[0][2]]-v[f[0][0]]); f=f if c[1]<0 else [q[::-1] for q in f]
+hv0,hs0=OUT['head']['v'],OUT['head']['sh']; chin=[int(np.argmin(np.linalg.norm(hv0-np.array([x_*.8,-.112,1.408]),axis=1)*1.0+(np.abs(hv0[:,1])<.095)*9)) for x_ in xs]; row=np.repeat(np.linspace(0,1,7)**1.0,13); col=np.tile(np.arange(13),7); sh={}
+for k_,e in hs0.items():
+    if k_[:3] in('jaw','smi','vis'): d_=np.zeros_like(v); d_[:,2]=np.minimum(e[np.array(chin)[6],2],0)*1.05*np.clip(row*1.6,0,1)*(1-.35*(np.abs(xs[col])/.041)**2); sh[k_]=d_
+skinf=[q for q,m_ in zip(OUT['head']['f'],OUT['head']['fm']) if m_==0]
+def inside(p,V_):               # never lower than the skin under the jaw
+    T=BVHTree.FromPolygons([tuple(x) for x in V_],skinf); q=p.copy()
+    for i,a_ in enumerate(p):
+        h=T.ray_cast((a_[0],a_[1],1.30),(0,0,1)); lim=h[0][2]+.0055 if h[0] is not None else 1.425; q[i,2]=min(max(a_[2],lim),1.447)
+    return q
+v1=inside(v,hv0)
+for k_ in sh: sh[k_]=inside(v+sh[k_],hv0+hs0[k_])-v1
+v=v1; add('mouthbag',v,f,np.tile([.5,.5],(sum(map(len,f)),1)),'gum',one(len(v),'Head'),sh=sh)
 EYE={}
 for n,s in(('eyeL','Left'),('eyeR','Right')):
     vn=D[n]['shapes']['neutral']; cy=vn[:,1].mean(); used,f,uv,mt=dropf(n,lambda i,q:np.mean(vn[list(q),1])<cy+.004); v,sh=shapes(n,used,(0,0,0),False)

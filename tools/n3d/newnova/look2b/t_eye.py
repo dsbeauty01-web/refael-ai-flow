@@ -5,8 +5,8 @@ EC=mix(EC,np.broadcast_to(rgb(120,104,110),E.shape),np.exp(-((rw-.050)/.012)**2)
 ic=np.array([.857,.143]); ir=.136; q=np.hypot(u-ic[0],v-ic[1]); a=np.arctan2(v-ic[1],u-ic[0]); reg=(u>.68)&(v<.31); f=np.clip(q/ir,0,1); rs=np.random.default_rng(3)
 def ring(n,sig,wob=0,sd=0): w=gf(np.random.default_rng(sd).normal(size=n),sig,mode='wrap'); w/=w.std(); return np.interp(((a+np.pi+wob*np.sin(f*9+sd))/(2*np.pi)*n)%n,np.arange(n+1),np.r_[w,w[0]])
 fib=.55*ring(420,1.0,.03,1)+.6*ring(180,.9,.05,2)+.5*ring(64,1.0,.06,3); fib/=fib[reg].std(); low_=np.clip((v-ic[1])/ir,-1,1)
-g=mix(np.broadcast_to(rgb(52,98,46),E.shape),np.broadcast_to(rgb(142,186,92),E.shape),np.clip(.46+.17*fib+.30*low_,0,1)); g=mix(g,np.broadcast_to(rgb(198,190,98),E.shape),np.clip(1-np.abs(f-.545+.018*fib)/.10,0,1)*.62); g=mix(g,np.broadcast_to(rgb(206,226,150),E.shape),np.clip(fib-1.0,0,1)*ss(.5,.62,f)*(1-ss(.8,.9,f))*.45)
-g=mix(g,np.broadcast_to(rgb(20,42,30),E.shape),ss(.79,.985,f+.012*fib)*.93); g=mix(g,np.broadcast_to(rgb(7,8,10),E.shape),1-ss(.485,.515,f+.004*fib)); g=g*(1-.50*ss(.15,-.95,low_)*np.ones_like(f))[...,None]      # upper lid throws a shadow
+g=mix(np.broadcast_to(rgb(52,98,46),E.shape),np.broadcast_to(rgb(142,186,92),E.shape),np.clip(.46+.17*fib+.30*low_,0,1)); g=mix(g,np.broadcast_to(rgb(198,190,98),E.shape),np.clip(1-np.abs(f-.60+.018*fib)/.10,0,1)*.62); g=mix(g,np.broadcast_to(rgb(206,226,150),E.shape),np.clip(fib-1.0,0,1)*ss(.5,.62,f)*(1-ss(.8,.9,f))*.45)
+g=mix(g,np.broadcast_to(rgb(20,42,30),E.shape),ss(.79,.985,f+.012*fib)*.93); g=mix(g,np.broadcast_to(rgb(7,8,10),E.shape),1-ss(.530,.562,f+.004*fib)); g=g*(1-.50*ss(.15,-.95,low_)*np.ones_like(f))[...,None]      # upper lid throws a shadow
 sun=np.exp(-(((u-ic[0])/ir+.02)**2/.30+(low_-.66)**2/.030))*(f<.93)*(f>.5); g=g+sun[...,None]*rgb(120,140,60)*.42                      # light that falls through the clear front
 EC=np.where(reg[...,None],g,EC); EC=np.where(((u>.79)&(u<.89)&(v>.36)&(v<.45))[...,None],rgb(6,7,9),EC); EC=np.where((rw<.046)[...,None],rgb(18,38,26),EC)
 atlas('eye',SE_); AT['eye']['c']=EC; AT['eye']['o'][:]=[1,.10,0]

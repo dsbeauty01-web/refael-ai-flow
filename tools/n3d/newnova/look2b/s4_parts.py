@@ -146,7 +146,7 @@ def hair_depth():
     for n in hp+['head']: v.append(OUT[n]['v']); f+=[tuple(np.array(q)+o) for q in OUT[n]['f']]; o+=len(v[-1])
     T=BVHTree.FromPolygons(np.vstack(v).tolist(),f); g=np.random.default_rng(2).normal(size=(26,3)); g/=np.linalg.norm(g,axis=1)[:,None]; R=.075
     for n in hp:
-        if n[:3]=='fly': continue
+        if n[:3]=='fly' or n=='ribh': continue
         V_=OUT[n]['v']; N=np.zeros_like(V_)
         for q in OUT[n]['f']:
             c=np.cross(V_[q[1]]-V_[q[0]],V_[q[2]]-V_[q[0]]); 
@@ -156,6 +156,8 @@ def hair_depth():
             s=0.;w=0.
             for d in g:
                 c=d@m; d=d if c>0 else -d; c=abs(c); h=T.ray_cast(Vector(p+m*.0012),Vector(d),R); w+=c; s+=c*(1. if h[0] is None else (h[3]/R)**.8*.6)
+            a[i]=max(s/w,.55 if n=='ribp' else 0) if w>0 else 1.
+            continue
             a[i]=s/w if w>0 else 1.
         OUT[n]['shade']=np.asarray(OUT[n].get('shade',np.ones(len(V_))))**.5*(.26+.74*ss(.05,.85,a))*(.80+.26*N[:,2]*(1 if n!='braid' else .7))*1.08; print('depth',n,np.round(np.percentile(a,[5,50,95]),2))
 hair_depth()

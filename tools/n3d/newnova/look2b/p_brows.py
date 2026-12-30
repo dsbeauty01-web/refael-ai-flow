@@ -19,8 +19,8 @@ def onskin(p,off):
 bv,bsh=shapes('brows',np.arange(len(D['brows']['w']))); L=[]
 for sg in(1,-1):
     q=bv[bv[:,0]*sg>0]; ax=np.abs(q[:,0]); xs=np.linspace(ax.min()+.001,ax.max()-.0008,14); lo=[];hi=[]
-    for x_ in xs: k=np.abs(ax-x_)<.0052; lo.append(q[k,2].min()); hi.append(q[k,2].max())
-    lo=np.convolve(np.pad(lo,1,'edge'),[.25,.5,.25],'valid'); hi=np.convolve(np.pad(hi,1,'edge'),[.25,.5,.25],'valid'); tt_=np.linspace(0,1,14); mid=(lo+hi)/2+np.interp(tt_,[0,.2,.55,.8,1],[.0016,.0018,.0026,.0018,.0002]); mid=np.polyval(np.polyfit(tt_,mid,3),tt_); hw_=np.interp(tt_,[0,.10,.40,.75,1],[.0036,.0045,.0041,.0026,.0006])
+    for x_ in xs: k=np.abs(ax-x_)<max(.0052,np.sort(np.abs(ax-x_))[3]+1e-6); lo.append(q[k,2].min()); hi.append(q[k,2].max())
+    lo=np.convolve(np.pad(lo,1,'edge'),[.25,.5,.25],'valid'); hi=np.convolve(np.pad(hi,1,'edge'),[.25,.5,.25],'valid'); tt_=np.linspace(0,1,14); mid=(lo+hi)/2+np.interp(tt_,[0,.2,.55,.8,1],[.0012,.0022,.0036,.0024,.0002]); mid=np.polyval(np.polyfit(tt_,mid,3),tt_); hw_=np.interp(tt_,[0,.10,.40,.75,1],[.0025,.0033,.0031,.0019,.0005])
     BROWC=(xs.copy(),mid.copy(),hw_.copy())
     N_=130
     for i in range(N_):

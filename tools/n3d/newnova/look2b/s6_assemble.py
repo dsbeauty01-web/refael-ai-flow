@@ -4,7 +4,7 @@ import pickle; from layout import *; from sdf import mx
 D=pickle.load(open(W+'/build/model_uv.pkl','rb')); P=D['parts']; TEX=W+'/build/tex/'; FULL='--full' in sys.argv
 bpy.ops.wm.read_factory_settings(use_empty=True); s=bpy.context.scene
 # how much each part is lightened (1 = as it is)
-RATIO=dict(scarf=.86,jacket=.70,joggers=.56,lashes=.62,pony=.80,locks=.48,cap=.30,braid=.66,strands=.8,armL=.52,armR=.52,laces=.40,sole=.5,upper=.62,head=.80,top=.4,teethT=.40,teethB=.28,gumsT=.18,gumsB=.15,bracelet=.55,string=.6,metal=.7,scrunchie=.75,waist=.75,hem=.7,collar=.8,scuff=.8,cuff=.8,zip=.8,eyeL=.45,eyeR=.45)
+RATIO=dict(scarf=.86,jacket=.70,joggers=.56,lashes=.62,pony=.68,locks=.48,cap=.30,braid=.66,strands=.8,armL=.52,armR=.52,laces=.40,sole=.5,upper=.62,head=.80,top=.4,teethT=.62,teethB=.28,gumsT=.18,gumsB=.15,bracelet=.55,string=.6,metal=.7,scrunchie=.75,waist=.75,hem=.7,collar=.8,scuff=.8,cuff=.8,zip=.8,eyeL=.45,eyeR=.45)
 def ratio(n): return RATIO.get(n) or RATIO.get(n[:-1],1.)
 # ---------- materials
 def image(n,nc): i=bpy.data.images.load(TEX+n+'.png'); i.colorspace_settings.name='Non-Color' if nc else 'sRGB'; return i
@@ -20,7 +20,7 @@ def material(k):
     m.use_backface_culling=k in('skin','hand','eye','hair')
     if k in('skin','hand'): b.inputs['Subsurface Weight'].default_value=.22; b.inputs['Subsurface Radius'].default_value=(1,.35,.2); b.inputs['Subsurface Scale'].default_value=.008; b.inputs['Specular IOR Level'].default_value=.42
     if k=='eye': b.inputs['Coat Weight'].default_value=1; b.inputs['Coat Roughness'].default_value=.03
-    if k=='hair': b.inputs['Specular IOR Level'].default_value=.32
+    if k=='hair': m.use_backface_culling=False; b.inputs['Specular IOR Level'].default_value=.32
     MATS[k]=m; return m
 for k in('A','B','skin','hand','eye','hair'): material(k)
 # ---------- skeleton
@@ -49,6 +49,7 @@ def hair_colour(n,p):
     v=p['v']; c=np.ones((len(v),3))
     if n=='pony':
         C=np.array(pn); d=np.linalg.norm(v-C[0],axis=1); t=np.clip(d/.42,0,1); g=np.interp(t,[0,.10,.3,.7,1],[.55,.75,.95,1.04,1.12]); c=g[:,None]*np.array([1,1,1.])
+    elif n=='ribh': c*=.92
     elif n=='cap': d=np.linalg.norm(v-C0,axis=1); g=np.interp(d,[.02,.05,.13],[.55,.74,.84]); c=c*g[:,None]
     elif n=='locks': c*=.93
     elif n[:3]=='fly': c*=1.1
@@ -134,6 +135,9 @@ hid=[bpy.data.objects[q] for q in('Hair','Face','FaceParts','Neck')]
 for q in hid: q.hide_render=True
 if 1: ao('Jacket','A'); ao('Trousers','B')
 for q in hid: q.hide_render=False
+for o in bpy.data.objects:                 # every face shape starts at 0, or the face melts in the browser
+    if o.type=='MESH' and o.data.shape_keys:
+        for k_ in o.data.shape_keys.key_blocks: k_.value=0
 bpy.ops.wm.save_as_mainfile(filepath=W+'/build/nova2.blend')
 bpy.ops.object.select_all(action='SELECT')
 bpy.ops.export_scene.gltf(filepath=W+'/build/nova2_raw.glb',export_format='GLB',export_yup=True,export_skins=True,export_morph=True,export_morph_normal=True,export_animations=False,export_def_bones=False,export_influence_nb=4,use_selection=True,export_vertex_color='ACTIVE' ,export_image_format='WEBP',export_image_quality=88)

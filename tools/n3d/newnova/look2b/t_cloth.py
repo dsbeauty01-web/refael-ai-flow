@@ -93,7 +93,7 @@ s=Patch('tongueL',200,260); s.col=np.tile(CREAM*.99,(len(s.r),1))*(1+.05*fbm(s.r
 # ---- small flat things share plain swatches and two little weaves
 B_=AT['B']; sw={}
 def swatch(k,c,rough,metal,x,y,sz=60): B_['c'][y:y+sz,x:x+sz]=c; B_['o'][y:y+sz,x:x+sz]=[1,rough,metal]; sw[k]=((x+sz/2)/2048,1-(y+sz/2)/2048)
-cols=dict(string=(rgb(38,40,74),.85,0),metal=(rgb(214,208,204),.28,.95),pinpink=(rgb(238,120,160),.35,0),gold=(rgb(246,186,60),.32,.25),dark=(rgb(26,14,16),.6,0),brow=(rgb(104,46,50),.8,0),teeth=(rgb(250,247,240),.18,0),gum=(rgb(196,84,88),.35,0),lace=(rgb(192,70,118),.8,0))
+cols=dict(string=(rgb(38,40,74),.85,0),metal=(rgb(214,208,204),.28,.95),pinpink=(rgb(238,120,160),.35,0),gold=(rgb(246,186,60),.32,.25),dark=(rgb(26,14,16),.6,0),brow=(rgb(104,46,50),.8,0),teeth=(rgb(250,247,240),.18,0),gum=(rgb(74,20,28),.85,0),lace=(rgb(192,70,118),.8,0))
 for i,(k,(c,ro,me)) in enumerate(cols.items()): swatch(k,c,ro,me,1620+(i%6)*66,1322+(i//6)*66)
 yy,xx=np.mgrid[0:120,0:400]; 
 def tile(x,y,h,w,c,hh,ro):

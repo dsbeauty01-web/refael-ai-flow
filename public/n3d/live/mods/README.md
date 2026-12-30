@@ -246,3 +246,7 @@ New short words after a counted move: `f_1`..`f_5` in turn; in "catch my wave" `
 OFF unless the address has `?magic=1` (engine.js then adds it as the last add-on of the four games) or the page is `t-magic`. It puts one step `{"mod": "magic"}` before the last step of the show. Notes, switches, tests: tools/n3d/magic/README.md.
 Fires `magic {k, ...}`: `begin, stage {n: mirror|room|''}, pick {what}, go {his, after}, power {why, k}, jump, end, notearned`. Debug: `window.MAGIC`.
 While a moment is on, `body.mgc` hides every other add-on's boxes; the canvas covers the screen; `API.tracker` is a wrapper with the same `ask / take`.
+
+## The short lesson, iso (30 Dec 2026, lane n27)
+Page key `"iso": {}` (t-wave, t-up). `live/isokit.js` + `isowave.js` / `isoup.js`; notes `tools/n3d/iso/README.md`. `window.ISO`: `on` (the lesson runs), `part`, `turn` ('me' | 'you' | 'both'), `game` (the Wave's catch game), `wish(k)`, `log`. Event `iso {k: part | light | hit | no try | ear | wish | end}`.
+While `ISO.on` try.js says and sounds nothing (the lesson's own note answers), and typed or spoken "play the song" goes straight to the game. `API.putBuf(name, buffer)` = a sound of an add-on that `API.snd(name)` can play. `?lesson=1` = the older lesson.

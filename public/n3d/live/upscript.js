@@ -11,6 +11,7 @@
    page, because a note is answered about one second late and never on a click. They are played only when she is silent. */
 import * as T from 'three';
 import { decide } from './decide.js';
+import { makeIsoUp } from './isoup.js';   /* [n27 iso] the short lesson; ?lesson=1 = this file's own */
 import { makeCard, MEDAL } from './wincard.js';
 const XA = new T.Vector3(1, 0, 0), cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ss = x => { x = cl(x); return x * x * (3 - 2 * x); };
 const WORD = { knees: /\bknees?\b/i, hips: /\bhips?\b/i, ribs: /\b(chest|ribs?)\b/i, shoulders: /\bshoulders?\b/i, head: /\bhead\b/i };
@@ -221,7 +222,7 @@ body.uscript #ucin{display:none!important}#uword{position:fixed;left:calc(var(--
      name -> "Today, the up groove. Watch!" + 8 counts, nobody talks -> "Most people drop down on the beat. We go UP!" one drop, one rise, each on its word and on a click -> can she see his knees? if not she waits ->
      "Bend your knees, and stand tall on the beat. Up!" once -> "Try one with me. Bend... and up!" he does one, seen by the camera -> "That's the up! Now, just the knees." -> the lesson. The five parts are not listed: each one is named when it comes. */
   let G = null;   /* the add-ons load after the game: looked up when the game begins */ const wide = () => innerWidth > innerHeight; let told0 = false;
-  const T3 = () => ({ line: (n, until) => line(n, { until }), clear() { S.chat = 0; st.skip = st.again = false; } });
+  const T3 = () => ({ line: function* (n, until) { if (n) yield* line(n, { until }); }, clear() { S.chat = 0; st.skip = st.again = false; } });
   /* before anything that needs his body. Mid-lesson: the sign of his turn goes away while the card stands, and comes back */
   function* placed(mid) { const w = S.turn, t = sign.textContent; let off = false; const r = yield* G.place({ ...T3(), see: () => { if (S.sit) return 'desk'; const x = seeing(), y = mid && x === 'knees' && here() ? 'ok' : x; if (!off && G.S.step === 'place') { off = true; turn(''); } return y; }, stay() { S.stay = true; st.desk = true; note('stay'); }, blind() { st.blind = true; note('blind'); }, skip: () => mid && st.skip }); if (mid && off && w && r !== 'skip') turn(w, t); if (off) S.chat = 0; return r; }
   /* a line whose word `mark` lies on a click, with the move drawn from its words. A question of his does not break it (three seconds): the line ends, then she answers */
@@ -266,7 +267,10 @@ body.uscript #ucin{display:none!important}#uword{position:fixed;left:calc(var(--
   const STEPS = [
     { id: 'knees', parts: ['knees'], open: 'g_k', say: 's_you', praise: 'g_kP' }, { id: 'hips', parts: ['hips'], open: 'g_h', say: 's_you2', praise: 'g_hP' }, { id: 'ribs', parts: ['ribs'], open: 'g_c', say: 's_you3', praise: 'g_cP' },
     { id: 'shoulders', parts: ['shoulders'], open: 'g_s', say: 's_go', enough: 1 }, { id: 'head', parts: ['head'], open: 'g_d', say: 's_you2', enough: 1 }, { id: 'two', do: two }, { id: 'all', do: all }, { id: 'dance', do: dance, counts: 32 }];
+  /* [n27, 30 Dec 2026] the short lesson with music from the first part (page key "iso", tools/n3d/SCRIPT-isolation-v2.md) */
+  const SHOT = { knees: 'isoKnees', hips: 'isoHips', ribs: 'isoChest', shoulders: 'isoTop', head: 'isoHead', all: 'teach' }, iso = X.CFG.iso && new URLSearchParams(location.search).get('lesson') !== '1' ? makeIsoUp(K, { S, line, say, turn, join, finish: () => finish(), placed: m => placed(m), T3, shotOf, starter: () => (G = X.CFG.start && X.starter || null), shot: p => { const n = SHOT[p.id], L = X.CFG[X.HALF && X.HALF.on ? innerWidth > innerHeight ? 'shotsWide' : 'shotsSplit' : 'shots'] || {}; return L[n] ? n : shotOf('teach'); } }) : null;
   function* run() {
+    if (iso) { wrap(); S.up = S.clicks = S.hails = 0; S.said = []; cnt = 0; yield* iso.lesson(); return; }
     S.toMusic = false; S.up = S.clicks = S.hails = 0; S.said = []; cnt = 0; st.noDots = false; G = X.CFG.start && X.starter || null; if (X.CFG.start && !G) red('(the start add-on is not in "mods")'); S.placed = !G; if (G) yield* begin_(); else yield* intro();
     for (let i = 0; i < STEPS.length; i++) { const o = { ...STEPS[i], i, told: !i && told0 };
       if (S.toMusic && o.id !== 'dance') { log(o.id, 'skip', 'to the music', 0, 0, ''); continue; }
@@ -275,5 +279,5 @@ body.uscript #ucin{display:none!important}#uword{position:fixed;left:calc(var(--
       X.fire('step', { id: o.id, i, of: STEPS.length }); if (o.do) yield* o.do(o); else yield* lesson({ ...o, line: opening(o.parts[0], o.open) }); }
     yield* finish();
   }
-  return { run, tick: dotsNow, sits: () => !!S.sit, deskOk: () => !X.CFG.start || S.stay || wide(), own: w => !!X.CFG.start && (!S.placed || !st.jam && (w === 'close' || w === 'nobody' || w === 'desk')), reset() { S.sit = false; S.want = ''; S.stay = false; S.placed = !G; turn(''); S.wordsAt = null; cnt_.hidden = true; dk = ''; dots.hidden = true; Object.assign(st, { env: null, calm: false, fast: false, asking: '', noDots: false, point: -9 }); S.chat = 0; } };
+  return { run, tick: iso ? () => { dotsNow(); iso.tick(); } : dotsNow, iso, sits: () => !!S.sit, deskOk: () => !X.CFG.start || S.stay || wide(), own: w => !!X.CFG.start && (!S.placed || !st.jam && (w === 'close' || w === 'nobody' || w === 'desk')), reset() { if (iso) iso.reset(); S.sit = false; S.want = ''; S.stay = false; S.placed = !G; turn(''); S.wordsAt = null; cnt_.hidden = true; dk = ''; dots.hidden = true; Object.assign(st, { env: null, calm: false, fast: false, asking: '', noDots: false, point: -9 }); S.chat = 0; } };
 }

@@ -10,6 +10,7 @@ const bell = (t, top, up, stay, down) => t < top - up ? 0 : t < top ? ss((t - to
 const ASKING = { help: 1, whose: 1, see: 1, ask: 1, talk: 1 };
 
 import { makeCard, MEDAL } from './wincard.js';
+import { makeIsoWave } from './isowave.js';   /* [n27 iso] the short lesson; ?lesson=1 = this file's own */
 export function makeWaveScript(K) {
   const { X, W, st, sg, ck, R, ui, uiR, btn, novaPose, bump, only, WAY, idx, LV, JOINT, LOGW, judge, start, flow, follow, relax, still, metro, countedNow, looks, tick, go, big, gone, here, SHOT1, pickR, deskTurn, DESK, FAIR, dk, pl, P, send, receive, fly, at6, tipN, wa, wb, beatWait, steady, armOut } = K, { snd, burst, $ } = X;
   const O = Object.assign({ stop: 4, idle: 8, try: 20, waveStop: 6, waveIdle: 11, waveTry: 26 }, W.script), S = window.WVS = { said: [], seen: new Set(), t0: 0, waves: 0, tops: [] };
@@ -144,8 +145,10 @@ export function makeWaveScript(K) {
     { id: 'other arm', map: 'Other arm', run: o => row({ ...o, n: 1, side: 'other', say: 'v_other', you: 's_you3' }) },
     { id: 'hand to hand', map: 'Big wave', run: o => full({ ...o, say: 'v_5', you: 's_you2' }) },
     { id: 'catch', map: 'Catch it', run: o => catchIt({ ...o, told: true, say: 'v_6', again: ['r_youB'], againBack: ['w_send2'] }) }];
-  function* run_() { Object.assign(S, { skips: 0, askedM: false, meFirst: false, said: [], tops: [], waves: 0, full: 0, tog: 0, s_next: 0, s_try: 0 }); S.seen.clear(); const M = STEPS.filter(x => x.map); G = null; if (X.CFG.start && X.starter) yield* begin_(); else { yield* deskTurn(null); yield* intro(); }
+  /* [n27, 30 Dec 2026] the short lesson with music from the first part (page key "iso", tools/n3d/SCRIPT-isolation-v2.md) */
+  const iso = X.CFG.iso && new URLSearchParams(location.search).get('lesson') !== '1' ? makeIsoWave(K, { S, run, waveN, word, nice, finale, bigWave, setG: g => { G = g; } }) : null;
+  function* run_() { Object.assign(S, { skips: 0, askedM: false, meFirst: false, said: [], tops: [], waves: 0, full: 0, tog: 0, s_next: 0, s_try: 0 }); S.seen.clear(); const M = STEPS.filter(x => x.map); G = null; if (iso) { yield* iso.lesson(); return; } if (X.CFG.start && X.starter) yield* begin_(); else { yield* deskTurn(null); yield* intro(); }
     const T0 = X.clock; for (let i = 0; i < STEPS.length; i++) { const o = STEPS[i]; if (st.quit || st.fails >= FAIR.quit) continue; if (o.map && o.id !== 'catch' && X.clock - T0 > 170) continue;   /* [n23] a long day: straight to the last game, nobody is kept for five minutes */ if (R.toMusic && o.id !== 'catch') { (window.STEPS = window.STEPS || []).push([o.id, 'to the music', 0, 0, 0]); continue; } /* [n20c] he asked for the game or the song: the lesson is over, the music part comes now */ if (i) yield* deskTurn(o.id === 'other arm' ? 1 - st.first : st.first); X.fire('step', { id: o.id, i, of: STEPS.length }); if (o.map) R.map(M.map(x => x.map), M.indexOf(o)); st.skip = st.again = false; yield* o.run(o); if (o.after && !st.quit) { const a = o.after(); if (a) yield* a; } }
     yield* finale(); }
-  return { run: run_, S, tick: tickW };
+  return { run: run_, S, tick: () => { tickW(); if (iso) iso.tick(); }, reset: () => { if (iso) iso.reset(); } };
 }

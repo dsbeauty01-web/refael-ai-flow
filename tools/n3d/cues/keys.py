@@ -2,4 +2,4 @@
 import json, os; L = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../public/n3d/live/')
 for c in ('t-up', 't-wave', 't-freeze', 't-energy'):
     t = open(L + c + '.json').read()
-    if '"try"' not in t: assert t.count('"live", "log"') == 1, c; t = t.replace('"live", "log"', '"try", "live", "log"'); json.loads(t); open(L + c + '.json', 'w').write(t); print('set', c)
+    if 'try' not in json.loads(t)['mods']: assert t.count('"live", "log"') == 1, c; t = t.replace('"live", "log"', '"try", "live", "log"'); json.loads(t); open(L + c + '.json', 'w').write(t); print('set', c)

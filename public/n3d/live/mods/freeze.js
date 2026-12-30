@@ -20,6 +20,7 @@
    Events: step, freeze, held, lift, streak, miss, stepdone, win (the engine's contract; the try together has i: 0 and try: true) and fz {k, ...} with the judge's evidence. Debug: window.FZ. */
 import { NAMES, TUNE, body, makeJudge, Hold, medal } from '../freeze-judge.js';
 import { makeTalk, banner } from '../talkkit.js';
+import { MEDAL } from '../wincard.js';
 export async function make(API) {
   const { CFG, pl, part, $, clamp } = API, Q = API.Q, T3 = API.T, K = makeTalk(API), KS = K.S;
   const C = Object.assign({
@@ -325,7 +326,7 @@ body.split #fzcard{left:7px;top:52px;padding:5px 9px 6px}#fzcard svg{width:clamp
     if (S.stars > 0) fire('win', {}); if (!gone) { API.play(); K.music(.35, .3); } yield .6; API.youLive = false;
     const won = S.holds.filter(h => h && h.out === 'star'), real = won.filter(h => h.shape !== 'statue').sort((a, b) => a.mean - b.mean)[0], word = real ? { star: 'z_bstar', strong: 'z_bstrong', leg: 'z_bleg', low: 'z_blow' }[real.shape] : won.length ? 'z_bstat' : S.holds.length === R.length && S.holds.every(h => h && h.danced) ? 'z_bdance' : 'z_b0'; S.best = word;
     const head = m === 'gold' ? 'GOLD!' : m === 'silver' ? 'SILVER!' : m === 'bronze' ? 'BRONZE!' : '', MC = { gold: ['#ffd23f', '#e8a400'], silver: ['#dfe6f2', '#9aa7c0'], bronze: ['#f0a868', '#b86c2c'] }[m];
-    if (m) K.card(`<svg viewBox="0 0 60 72" aria-hidden="true"><path d="M16 0h12l6 22H22zM44 0H32l-6 22h12z" fill="#ff5c8a"/><circle cx="30" cy="46" r="24" fill="${MC[0]}" stroke="${MC[1]}" stroke-width="4"/><path d="M30 32l4.4 9 9.9 1.4-7.2 7 1.7 9.8L30 54.6l-8.8 4.6 1.7-9.8-7.2-7 9.9-1.4z" fill="#fff"/></svg>`, head, (API.LINES[word] || {}).t || '', head + ' Gold stars: ' + S.stars);
+    if (m) K.card(MEDAL(MC[0], MC[1]), head, (API.LINES[word] || {}).t || '', head + ' Gold stars: ' + S.stars);
     if (m) { API.gold = m === 'gold' ? 1 : .6; API.go(API.mover('cheer'), .25); API.smile = 1; API.burst(m === 'gold' ? 70 : 40, 0, 1.03, .38, 1.4); API.snd('win', .8); } else { API.go(API.mover('talk'), .35); API.smile = .8; }
     { let k = 0; for (let i = 0; i < R.length; i++) if (S.holds[i] && S.holds[i].out === 'star') { yield .16; const d = dots[i]; d.classList.remove('star'); void d.offsetWidth; d.classList.add('star'); sfx('ding' + Math.min(k++, 7), .35); } }   // the stars he really won, counted once more, each with its ding
     yield .5; API.halt(); API.snd('fin', m ? .7 : .5); yield .25; yield* K.finish(word); S.on = false; S.phase = '';

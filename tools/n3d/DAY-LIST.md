@@ -50,5 +50,5 @@ How bad: 3 = a buyer walks away, 2 = he notices, 1 = small. All seen with preten
 | 37 | Up Groove, Freeze, Energy with live voice | "I want to stop." was understood and the game went on | 3 | fixed: the game stands still, she says goodbye, the games come |
 | 38 | Freeze | "You stopped! I saw that." came after her next sentence | 1 | fixed |
 | 39 | all | very slow line (1.6 Mbit/s): 24 s to the button and up to 40 s more; the button said "Opening the camera" all the time | 2 | the button now tells the truth ("Slow internet. Nova is coming..."); the waiting itself is not shorter |
-| 40 | all pages of the site | since today a black "Edit with Lovable" badge lies in the corner (the Lovable account is on the free plan) | 2 | not mine to change: the owner decides (paid plan) |
+| 40 | all pages of the site | a black "Edit with Lovable" badge lies in the corner (put there by the host: free plan) | 2 | not mine to change: the owner decides (paid plan) |
 | 41 | all | the start screen asks "Record this game so we can fix it?" and shows a Log button | 2 | kept: the owner tests with it. To be switched off before outside customers |

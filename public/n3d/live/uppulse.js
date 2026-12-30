@@ -476,7 +476,7 @@ export function makeUpPulse(X) {
     P('ask'); st.click = false; st.cnt = 0; demo(null); ui.hidden = true; X.shot = X.HALF && X.HALF.on ? shotOf('jam') : 'alive';   /* [n14] half screen: the goodbye keeps the dance's framing. The closer one put her face up under her words */
     const earned = PARTS.some(p => st.done[p]) || !!(window.JAM && window.JAM.best >= 4);   // a finished step, or a real row in the dance (a stray count is not a win)
     if (earned) {                                                       // earned: gold light and the number of clean lifts
-      X.fire('win', {}); X.gold = 1; burst(80, 0, 1.0, .2, 1.7); snd('win', .9); snd('fin', .8); big(st.total + ' LIFTS!', GOLD, 2);
+      X.fire('win', {}); X.gold = 1; burst(80, 0, 1.0, .2, 1.7); snd('win', window.ISO ? .6 : .9); snd('fin', window.ISO ? .55 : .8); big(st.total + ' LIFTS!', GOLD, 2);
       go(X.mover('cheer'), .3); X.smile = 1; yield 1.94; go(X.mover('talk'), .35); yield say('u_end') + .3;
     } else { snd('fin', .6); go(X.mover('talk'), .4); X.smile = .9; yield .4; yield say('u_end0') + .4; }
     $('you').classList.remove('ubig'); later.hidden = false; go(X.mover('wave'), .35); yield 2; go(X.mover('idle'), .5); P('done');
@@ -688,7 +688,7 @@ export function makeUpPulse(X) {
   const sgE = C2 ? el('div', 'usign') : null; if (sgE) sgE.setAttribute('aria-live', 'polite');
   let luma = 128, lumaT = -9, lumaC = null, whyT = 0, whyC = '', shown = '', kneeT = 0;
   function whyNow() {
-    if (pl.src === 'finger') return 'finger'; if (pl.src !== 'cam') return '';
+    if (pl.src === 'finger') return window.ISO && ISO.on ? '' /* [n27 iso] his half of the screen says it already, with the button */ : 'finger'; if (pl.src !== 'cam') return '';
     const v = X.vid; if (v && X.clock - lumaT > 1.5) { lumaT = X.clock; try { lumaC = lumaC || Object.assign(document.createElement('canvas'), { width: 8, height: 6 }).getContext('2d', { willReadFrequently: true }); lumaC.drawImage(v, 0, 0, 8, 6); const d = lumaC.getImageData(0, 0, 8, 6).data; let a = 0; for (let i = 0; i < d.length; i += 4) a += d[i] * .3 + d[i + 1] * .6 + d[i + 2] * .1; luma = a / 48; } catch (e) { luma = 128; } }
     if (st.blind) return 'blind';
     if (!pl.seen || !pl.pts) return luma < (W.darkBelow || 42) ? 'dark' : 'nobody';

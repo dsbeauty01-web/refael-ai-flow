@@ -18,8 +18,8 @@ seam(s,r[:,2]-HEM,r[:,0]*1.25+r[:,1],body*1.,(.0055,)); seam(s,sl-.3107,dp*ang,a
 seam(s,(ang+1.75)*dp,sl,arm*1.,(.0042,-.0042)); seam(s,(ang-1.75)*dp,sl,arm*(sl>.03)*1.,(),depth=.0009)
 seam(s,(ang-np.pi)*dp*(ang>0)+(ang+np.pi)*dp*(ang<=0),sl,((sl<.03)&(r[:,2]>1.2)&(dp<.09))*1.,(.0045,))
 # slanted welt pocket
-wt_=np.arctan2(a,-(r[:,1]-.006))*.135; pd,pt=seg(np.stack([wt_,r[:,2]],1),(.112,1.078),(.142,1.128)); pk=f_*(pd<.02); rim=np.abs(pd-.0062); s.hgt+=.0011*(1-ss(.0045,.0065,pd))*f_; s.hgt-=.0016*np.exp(-(pd/.0012)**2)*f_; s.col=s.col*(1-.55*np.exp(-(pd/.0011)**2)*f_)[:,None]
-st=dashes(pd-.0046,pt+(r[:,2]*0))*pk; s.col=mix(s.col,rgb(226,214,238),st); s.hgt+=.0004*st
+wt_=np.arctan2(a,-(r[:,1]-.006))*.135; pd,pt=seg(np.stack([wt_,r[:,2]],1),(.106,1.072),(.140,1.132)); pk=f_*(pd<.02); rim=np.abs(pd-.0062); s.hgt+=.0014*(1-ss(.0070,.0090,pd))*f_; s.hgt-=.0016*np.exp(-(pd/.0012)**2)*f_; s.col=s.col*(1-.55*np.exp(-(pd/.0011)**2)*f_)[:,None]
+st=dashes(pd-.0072,pt+(r[:,2]*0))*pk; s.col=mix(s.col,rgb(226,214,238),st); s.hgt+=.0004*st
 # star patch, her left shoulder
 x_,y_=(ang+2.02)*dp,-(sl-.090); c_,s_=np.cos(.25),np.sin(.25); x_,y_=x_*c_-y_*s_,x_*s_+y_*c_; on=(r[:,0]>0)&arm&(sl<.16)&(np.abs(ang+2.02)<1.1); sd=np.where(on,stard(x_,y_,.0335),1.)
 edge=1-ss(-.0004,.0004,sd-.0042); fill=1-ss(-.0004,.0004,sd+.0004); s.col=mix(s.col,rgb(248,240,228),edge); facet=np.sign(np.sin((np.arctan2(x_,y_))*5))*.07; s.col=mix(s.col,rgb(244,186,58)*(1+facet[:,None]+.12*fbm(np.c_[x_,y_,x_*0],700,2,3)[:,None]),fill)
@@ -55,7 +55,7 @@ ink*=ss(.017,.019,b)
 for k,w in((.0060,.0006),(.0088,.0004),(.0165,.0005)): ink=np.maximum(ink,L(b-k,w))
 wv=.0127+.0018*np.sin((U[:,0]+U[:,1])*2*np.pi/.007); ink=np.maximum(ink,L(b-wv,.0005)); s.col=mix(s.col,rgb(250,226,150),ink*.62); s.hgt+=.00010*np.sin(U[:,0]*2*np.pi/.0014)*np.sin(U[:,1]*2*np.pi/.0014)-.0005*np.exp(-((b-.003)/.001)**2); s.rough[:]=.78; put('A',s,1508,860,['scarf']); print('scarf',round(time.time()-t0))
 # ================= second sheet
-atlas('B',2048)
+import gc; del s,JPATCH; gc.collect(); atlas("B",2048)
 s=Patch('joggers',1400,2040); r=s.r; a=np.abs(r[:,0]); uu=((s.uv[:,0]-np.where(s.uv[:,0]>.5,.505,.005))/.49); K_=66.; n1=fbm(r,70,3,1); n2=fbm(r,1300,2,2); s.col=np.tile(NAV,(len(r),1))*(1+.16*n1+.42*n2)[:,None]; s.hgt+=.00022*n2; s.rough[:]=.93
 zb=np.round(r[:,2],2); circ=np.empty(len(r)); lut={z:np.median(s.lu[zb==z]) for z in np.unique(zb)}; zk=np.array(sorted(lut)); circ=np.interp(r[:,2],zk,gf(np.array([lut[z] for z in zk]),3))*.49; ds=(uu-19./K_)*circ; al=-r[:,2]
 strp=1-ss(.0126,.0134,np.abs(ds)); s.col=mix(s.col,rgb(156,112,204)*(1+.10*n1+.25*n2)[:,None],strp); s.hgt+=.0009*strp; s.col=s.col*(1-.35*np.exp(-((np.abs(ds)-.0137)/.0009)**2))[:,None]
@@ -65,7 +65,7 @@ fr=r[:,1]<.012; up=r[:,2]>.80
 pts=[(.050,1.012),(.062,.985),(.082,.952),(.108,.925),(.148,.905)]; D_=np.full(len(r),1.);T_=np.zeros(len(r)); L0=0
 for p0,p1 in zip(pts[:-1],pts[1:]):
     d,t=seg(np.stack([a,r[:,2]],1),p0,p1); k=d<D_; sg=np.sign((p1[0]-p0[0])*(r[:,2]-p0[1])-(p1[1]-p0[1])*(a-p0[0])); D_=np.where(k,d,D_); T_=np.where(k,L0+t,T_)*1.; S_=np.where(k,sg,S_) if L0 else sg; L0+=np.hypot(p1[0]-p0[0],p1[1]-p0[1])
-sd=D_*S_; msk=(fr&up&(np.abs(ds)>.0137)&(uu<19./K_))*1.; seam(s,sd,T_,msk,(),depth=.0018,puck=False); s.hgt+=.0012*(1-ss(-.0005,.0005,sd))*msk
+sd=D_*S_; msk=(fr&up&(np.abs(ds)>.0137)&(uu<19./K_))*1.; seam(s,sd,T_,msk,(),depth=.0018,puck=False); s.hgt+=.0012*(1-ss(-.0005,.0005,sd))*msk*ss(.84,.90,r[:,2])
 for o in(-.0045,-.0080): q_=dashes(sd-o,T_)*msk; s.col=mix(s.col,rgb(196,192,214),q_*.9); s.hgt+=.0004*q_
 seam(s,r[:,0],r[:,2],(up)*1.,(.0042,) ,stc=rgb(70,72,112),depth=.0014); seam(s,(uu-57/K_)*circ,al,(r[:,2]<.83)*1.,(),depth=.0012)
 put('B',s,0,0,['joggers']); print('joggers',round(time.time()-t0))

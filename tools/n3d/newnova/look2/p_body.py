@@ -13,7 +13,7 @@ def shapes(n,used,extra=(0,0,0)):
         e=head_xf(c[used]+np.array(extra))-b
         if np.abs(e).max()>2e-5: out[k]=e
     return b,out
-used,f,uv,mt=dropf('head',lambda i,q:True); v,sh=shapes('head',used)
+used,f,uv,mt=dropf('head',lambda i,q:(lambda c:not((c[2]<1.378 and c[1]>-.042) or (D['head']['mat'][i]==1 and c[2]<1.41 and c[1]>-.02)))(head_xf(neutral[list(q)]).mean(0))); v,sh=shapes('head',used)
 hw=wcloth(v,'head'); t=ss(1.385,1.425,v[:,2]+.35*np.clip(-.02-v[:,1],0,.06)); hw={'Neck':1-t,'Head':t}
 add('head',v,f,uv,'skin',hw,sh=sh,fm=mt)
 for n,m in(('lashes','dark'),('brows','brow')):
@@ -27,8 +27,11 @@ for n,s in(('eyeL','Left'),('eyeR','Right')):
     vn=D[n]['shapes']['neutral']; cy=vn[:,1].mean(); used,f,uv,mt=dropf(n,lambda i,q:np.mean(vn[list(q),1])<cy+.004); v,sh=shapes(n,used)
     EYE[s]=head_xf(vn).mean(0); add(n,v,f,uv,'eye',one(len(v),s+'Eye'),fm=mt)
 # neck under the scarf
-a=np.linspace(0,2*np.pi,20,endpoint=False); rows=[]
-for z,r,cy in((1.425,.030,.016),(1.40,.034,.014),(1.37,.036,.014),(1.34,.039,.015),(1.31,.047,.016)): rows.append(np.stack([r*np.sin(a),cy-r*np.cos(a),np.full(20,z)],1))
+a=np.linspace(0,2*np.pi,20,endpoint=False); rows=[]; hv_=OUT['head']['v']; ec_={}
+for g_ in OUT['head']['f']:
+    for i in range(len(g_)): e_=(min(g_[i],g_[(i+1)%len(g_)]),max(g_[i],g_[(i+1)%len(g_)])); ec_[e_]=ec_.get(e_,0)+1
+bn_=np.unique([i for e_,k_ in ec_.items() if k_==1 for i in e_]); q=hv_[bn_]; q=q[(np.abs(q[:,0])<.06)&(q[:,2]<1.40)&(q[:,1]>-.045)]; cy0=(q[:,1].max()+q[:,1].min())/2; rx=np.abs(q[:,0]).max(); ry=(q[:,1].max()-q[:,1].min())/2; print('neck ring',rx,ry,cy0,q[:,2].min())
+for z,k,cy in((1.408,.90,cy0),(1.392,.965,cy0),(1.376,1.0,cy0),(1.355,1.03,cy0+.001),(1.335,1.08,.015),(1.31,1.3,.016)): rows.append(np.stack([rx*k*np.sin(a),cy-ry*k*np.cos(a),np.full(20,z)],1))
 v,f,u=strip(rows,True); add('neck',v,f,np.tile([.5,.5],(len(u),1)),'skinflat',{'Neck':1-ss(1.395,1.43,v[:,2])*.8,'Head':ss(1.395,1.43,v[:,2])*.8})
 # arms
 dv=D['arms']['shapes']['neutral']; FJ=finger_joints(D['bones'])

@@ -54,7 +54,7 @@ for s in('Left','Right'):
 jk=C['jack']; o=bm_obj(jk['sim'],jk['f']); sel(o); md=o.modifiers.new('t','TRIANGULATE'); md=o.modifiers.new('d','DECIMATE'); md.ratio=.50; md.use_symmetry=False
 g_=o.vertex_groups.new(name='k'); 
 me=bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o)
-lv=vco(me); lf=[tuple(p.vertices) for p in me.polygons]; rp,_,_=bary(jk['sim'],jk['f'],np.asarray(jk['rest']),lv)
+lv=vco(me); s_c=np.where(lv[:,0]>0,(lv-PP['cp'])@PP['cd'],(mx(lv)-PP['cp'])@PP['cd']); k_=(np.abs(lv[:,0])>.3)&(s_c>.002); lv=lv-np.where(k_,s_c-.002,0)[:,None]*np.where(lv[:,:1]>0,PP['cd'][None],mx(PP['cd'])[None]); lf=[tuple(p.vertices) for p in me.polygons]; rp,_,_=bary(jk['sim'],jk['f'],np.asarray(jk['rest']),lv)
 def jcoords(p):
     q=np.stack([np.abs(p[:,0]),p[:,1],p[:,2]],1); r=q-J['LeftArm']; s=r@ad; d=r-s[:,None]*ad; low=np.cross(ad,[0,1,0]); low=low if low[2]<0 else -low
     q2=q-J['LeftForeArm']; s2=q2@fd; s=np.where(s2>0,.255+s2,np.minimum(s,.255)); ang=np.arctan2(d[:,1],d@low); return s,ang,np.linalg.norm(d,axis=1)
@@ -101,7 +101,7 @@ for s,sg in(('L',1),('R',-1)):
     fn=np.cross(v[f[40][1]]-v[f[40][0]],v[f[40][2]]-v[f[40][0]]); 
     if fn@nrm[20]<0: f=[q[::-1] for q in f]; u=u.reshape(-1,4,2)[:,::-1].reshape(-1,2)
     w,_,_=follow(v); add('zip'+s,v,f,u,'cloth',w,rp=v.copy(),rect='zip')
-nk=(np.abs(rest[:,2]-PP['NECK'])<.0015); np_=sim[nk]; na=np.arctan2(np_[:,0],-(np_[:,1]-.013)); a0=np.abs(na).min(); tn=np.linspace(a0-.03,2*np.pi-a0+.03,44); na2=np.where(na<0,na+2*np.pi,na); k_=np.argsort(na2); Rn=gaussian_filter1d(np.interp(tn,na2[k_],np.linalg.norm(np_[k_][:,:2]-[0,.013],axis=1)),3,mode='nearest')
+nk=(np.abs(rest[:,2]-PP['NECK'])<.0015); np_=sim[nk]; na=np.arctan2(np_[:,0],-(np_[:,1]-.013)); a0=np.abs(na).min(); tn=np.linspace(a0+.02,2*np.pi-a0-.02,44); na2=np.where(na<0,na+2*np.pi,na); k_=np.argsort(na2); Rn=gaussian_filter1d(np.interp(tn,na2[k_],np.linalg.norm(np_[k_][:,:2]-[0,.013],axis=1)),3,mode='nearest')
 back=.5-.5*np.cos(tn)     # 1 at the back
 def nring(o,dz): r=Rn+o; return np.stack([r*np.sin(tn),.013-r*np.cos(tn),PP['NECK']+dz*np.ones(44)],1)
 rows=[nring(-.003,-.012),nring(.001,.002),nring(.005,.010),nring(.009,.014),nring(.014,.013),nring(.020,.005),nring(.028,-.010),nring(.036,-.0245),nring(.0372,-.027),nring(.035,-.027),nring(.025,-.012)]
@@ -111,7 +111,14 @@ for k_,(o,th_) in {5:(.016,.0085),6:(.026,.0080),7:(.036,.0070),8:(.0385,.0040),
     for j in range(44):
         r=Rn[j]+o*(1+.18*back[j]*0+.22*(1-back[j])); h=jt0.ray_cast(Vc((r*np.sin(tn[j]),.013-r*np.cos(tn[j]),1.5)),Vc((0,0,-1)))
         if h[0] is not None: rows[k_,j]=np.array(h[0])+np.array(h[1])*np.sign(h[1].z+1e-9)*th_
-rows[5:]=gaussian_filter1d(rows[5:],3.5,axis=1,mode='nearest')
+for it in range(4):                       # smooth, then lift it clear of the cloth again
+    rows[5:]=gaussian_filter1d(rows[5:],2.2,axis=1,mode='nearest')
+    for k_,th_ in {5:.0085,6:.0080,7:.0070,8:.0040,9:.0014,10:.0014}.items():
+        for j in range(44):
+            h=jt0.ray_cast(Vc((*rows[k_,j,:2],1.5)),Vc((0,0,-1)))
+            if h[0] is not None: rows[k_,j,2]=max(rows[k_,j,2],h[0].z+th_/max(.45,abs(h[1].z)))
+for k_,l_ in {5:.004,6:.004,7:.0045,8:.0045,9:.0045,10:.0045}.items(): rows[k_]=gaussian_filter1d(rows[k_],3.0,axis=0,mode='nearest'); rows[k_,:,2]+=l_*np.sin(np.pi*np.linspace(0,1,44))**.5
+rm_=ss(0,.35,np.minimum(tn-tn[0],tn[-1]-tn)); rows[1:5,:,2]=PP['NECK']-.012+(rows[1:5,:,2]-PP['NECK']+.012)*(.25+.75*rm_)
 v,f,u=strip(rows); w,_,_=follow(np.minimum(v,[9,9,PP['NECK']-.004])); add('collar',v,f,u,'cloth',w,rp=v.copy(),rect='collar')
 # --- scarf: Spring's own, moved and shaped to the longer neck
 sv=D['scarf']['shapes']['neutral']; used,f,uv,_=dropf('scarf',lambda i,q:True); z0=1.102

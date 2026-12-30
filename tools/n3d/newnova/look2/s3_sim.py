@@ -75,7 +75,7 @@ def gk(p,d):
     a=np.abs(p[:,0]); q=np.stack([a,p[:,1],p[:,2]],1); s=(q-J['LeftArm'])@ad/.255; dn=np.stack([np.abs(d[:,0])*np.sign(d[:,0]*p[:,0]+1e-12),d[:,1],d[:,2]],1)/(np.linalg.norm(d,axis=1)[:,None]+1e-9)
     u=np.abs(dn@ad); arm=np.clip((s-.05)/.2,0,1)
     sl=u*np.interp(s,[0,.4,.8,1.1,1.4],[.04,.11,.20,.21,.16])+(1-u)*.04
-    v=np.abs(d[:,2])/(np.linalg.norm(d,axis=1)+1e-9); tr=v*np.interp(p[:,2],[1.04,1.08,1.15,1.25],[.15,.12,.06,.01])+(1-v)*np.interp(p[:,2],[1.04,1.08,1.15,1.3],[.04,.03,.01,0]); return arm*sl+(1-arm)*tr
+    v=np.abs(d[:,2])/(np.linalg.norm(d,axis=1)+1e-9); tr=v*np.interp(p[:,2],[1.04,1.08,1.15,1.25],[.09,.08,.05,.01])+(1-v)*np.interp(p[:,2],[1.04,1.08,1.15,1.3],[.04,.03,.01,0]); return arm*sl+(1-arm)*tr
 j['sim']=run('joggers',j['rest'],j['rest'],j['f'],j['pin'],gj,float(os.environ.get('KBJ','.25')),.5,False,int(os.environ.get('RJ','40')))
 k['sim']=run('jacket',k['start'],k['rest'],k['f'],k['pin'],gk,float(os.environ.get('KBK','.25')),.3,True,int(os.environ.get('RK','40')),gap=.006)
 pickle.dump(D,open(W+'/build/cloth.pkl','wb'))

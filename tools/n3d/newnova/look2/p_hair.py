@@ -18,7 +18,15 @@ for f_ in cf:
     u=cu[list(f_)].copy(); 
     if u.max()-u.min()>.5: u[u<0]+=1
     uv+= [(a*4,b*3.2) for a,b in zip(u,cd_[list(f_)])]
-add('cap',cv2,cf,uv,'hair',one(len(cv2),'Head'),hue=np.zeros(len(cv2)))
+kp=[]; st=0; un=[]
+for f_ in cf:                       # the underside of the scalp piece only makes a dark hole at the nape
+    c=cv[list(f_)]; n_=np.cross(c[2]-c[0],c[3]-c[1]); n_=n_/np.linalg.norm(n_); m_=c.mean(0); n_=n_ if n_@(m_-CEN)>0 else -n_
+    if not(n_[2]<-.40 and m_[2]<1.47): kp.append(f_); un+=uv[st:st+len(f_)]
+    st+=len(f_)
+print('cap faces',len(cf),'->',len(kp)); add('cap',cv2,kp,un,'hair',one(len(cv2),'Head'),hue=np.zeros(len(cv2)))
+TH_=BVHTree.FromPolygons([tuple(x) for x in hv],[tuple(q) for q in hf])
+def skin_(d,off=0.):
+    d=np.asarray(d,float); d=d/np.linalg.norm(d); p=CEN+d*.35; h=TH_.ray_cast(Vc(p),Vc(-d)); return (np.array(h[0]) if h[0] is not None else surf(d))+d*off
 LOCK=[]; SHD={}
 def lock(P,r,flat=.5,seg=8,n=20,N=None,prof=None,uo=None,taper=(.25,.0),us=1.):
     P=catmull(P,n) if len(P)<n else np.asarray(P); t=np.linspace(0,1,n); pr=prof(t) if prof else np.minimum(1,(taper[0]+(1-taper[0])*ss(0,.22,t)))*(1-ss(.55,1.02,t)*.97)
@@ -50,11 +58,11 @@ for a0,pts in((0,[(-8,44,.006),(-15,34,.0105),(-24,25,.0115),(-33,17,.0095),(-38
     P=catmull([onhead(*p) for p in pts],14); lock(P,.0056,.5,6,14,N=unit(P-CEN),taper=(.5,0))
 # back and sides under the braid: soft locks pulled up to the scrunchie
 for i,a in enumerate(np.linspace(60,300,19)):
-    st=-29+7*np.cos(np.radians(a-180))**8*0+2*np.sin(i*2.1)+9*(1-np.sin(np.radians((a-60)*.75))); az=180-(180-a) ; pts=[]
-    tgt=bd; s0=sph(a,max(st,-33)); 
+    st=-29-11*np.exp(-((a-180)/62)**4)+7*np.cos(np.radians(a-180))**8*0+2*np.sin(i*2.1)+9*(1-np.sin(np.radians((a-60)*.75))); az=180-(180-a) ; pts=[]
+    tgt=bd; s0=sph(a,max(st,-42)); 
     for k in np.linspace(0,1,7):
-        d=unit(s0*(1-k)+tgt*k*1.02); pts.append(surf(d,.0035+.003*np.sin(np.pi*k)))
-    P=catmull(pts,14); lock(P,.0150,.36,7,14,N=unit(P-CEN),prof=lambda t:.55+.45*np.sin(np.pi*np.clip(t*1.05,0,1))**.7)
+        d=unit(s0*(1-k)+tgt*k*1.02); pts.append(skin_(d,.0012) if k<.01 else .55*skin_(d,.003)+.45*surf(d,.003) if k<.2 else surf(d,.0035+.003*np.sin(np.pi*k)))
+    P=catmull(pts,14); lock(P,.0150,.36,7,14,N=unit(P-CEN),prof=lambda t:np.interp(t,[0,.10,.3,.7,1],[.28,.80,1.,.95,.55]))
 flush('locks',headw)
 # loose wavy strands in front of the ears
 def curl(p0,L_,amp_,turns,dirx,n=26,out=.0):

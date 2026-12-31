@@ -86,5 +86,5 @@ def coarse(seg,side):
         for a,b in zip(o,(v,nn,t,np.stack([np.tile(np.arange(side+1)/side,seg+1)+np.floor(id_*64),np.repeat(al,side+1)*60],1),np.stack([0*r+1,g,0*r+id_,np.clip(loose*ss(0,1,r),0,1)],1))): a.append(b)
         F_.append(ix+n); n+=len(v)
     a,b,c,d,e=[np.vstack(q) for q in o]; return dict(V=a,N=b,T=c,U=d,C=e,I=np.vstack(F_))
-mid,far=coarse(10,5),coarse(5,3); print('middle',len(mid['I']),'far',len(far['I']))
+mid,far=coarse(12,6),coarse(5,3); print('middle',len(mid['I']),'far',len(far['I']))
 print('locks',len(L),'triangles',len(I),'cap',len(cf),'loose hairs',m,len(F),'box',V.min(0).round(3),V.max(0).round(3)); pickle.dump(dict(V=V,N=N,U=U,T=T,C=C,I=I,cap=cap,mid=mid,far=far,wisp=wisp,nl=len(L),SEG=SEG,SIDE=SIDE,CUR=CUR),open(sys.argv[1],'wb'))

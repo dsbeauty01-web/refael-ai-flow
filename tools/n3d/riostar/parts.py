@@ -89,6 +89,7 @@ def brow(s):
     Td={k:(TT[k][i]*w[...,None]).sum(1)*(1.15 if 'brow' in k else 1) for k in KEYS}; Td['smirk']=Td['smirk']+(tgt-Q)*(.96*(ss(.0,.60,t) if s>0 else 1+0*t))[:,None]
     # the brows smile too: the worried inner ends come down, the bow goes up a little
     inn_=ss(.45,1.,t)[:,None]
+    for k in('browInnerUp','browOuterUpLeft','browOuterUpRight'): Td[k]=Td[k]+no*np.minimum(1,np.linalg.norm(Td[k],axis=1)/.004)[:,None]*.0022      # they ride on the skin, they do not sink into it
     for k,am in(('smileOpen',1.),('smile',.6)): Td[k]=Td[k]+am*np.stack([0*t,.0030*(1-inn_[:,0])-.0030*inn_[:,0],0*t],1)
     f=[]
     for j in range(nv-1):

@@ -7,7 +7,7 @@ export function makeFigures(API) {
   const feet = (p, w, a = .25) => { p[FL] = w; p[FR] = -w; toe(p, 1, a); toe(p, 0, a); };
   const F = {
     star() { const p = pose(); both(p, [1, .20, .06], [1, .30, .06], -.25); feet(p, .245, .35); hip(p, 0, -.055); body(p, 0, -.05, 0, .1); p[CL] = p[CR] = -.05; return p; },
-    bear() { const p = pose(); both(p, [.78, .66, .16], [.16, 1, .26], -.35); feet(p, .125, .3); hip(p, 0, -.03); body(p, 0, -.10, 0, .1); turn(p, 5, X, -.10); turn(p, 8, X, .75); turn(p, 11, X, .75); p[CL] = p[CR] = .42; return p; },
+    bear() { const p = pose(); both(p, [.78, .66, .16], [.16, 1, .26], 1.2); feet(p, .125, .3); hip(p, 0, -.03); body(p, 0, -.10, 0, .1); turn(p, 5, X, -.10); turn(p, 8, X, -.4); turn(p, 11, X, -.4); p[CL] = p[CR] = .48; return p; },
     /* one foot at the other knee, that knee opens to the side, arms crossed before the chest with both hands spread like small wings */
     flamingo() { const p = pose(); feet(p, .10, .2); p[FR] = -.022; toe(p, 0, .12); p[FL] = .035; p[FL + 1] = .25; p[FL + 2] = .035; toe(p, 1, 1.35); turn(p, 12, X, .75); hip(p, -.030, -.006); arm(p, 1, [.42, -.42, .80], [-.86, .40, .32], .2); arm(p, 0, [.42, -.30, .86], [-.86, .52, .36], .2); body(p, -.05, .0, .10, 0); p[CL] = p[CR] = -.1; return p; },
     /* deep down, knees wide, hands hang between them, the chin is up */
@@ -33,11 +33,11 @@ export function makeFigures(API) {
   function live(name, t) { const br = sin(t * 2.6) * .012, g = clamp(t / .5), w = (sin(t * 7.1) * .6 + sin(t * 11.3) * .4) * g; add('Spine1', X, br); add('Spine2', X, br * .7); add('Head', Z, .012 * w);
     const k = { star: .008, bear: .012, flamingo: .020, frog: .008 }[name] || .006; add('Spine', Z, k * w * .7); add('LeftArm', X, k * w); add('RightArm', X, -k * w); if (name === 'flamingo') { add('LeftForeArm', Y, .02 * w); add('RightForeArm', Y, .02 * w); } }
   /* his copy, only looked at roughly, only for a small extra sparkle. k = the judge's named body, base = how he stood before, both in shoulder widths. Never a minus */
-  function like(name, k, base) { if (!k || !k.lShoulder.ok || !k.rShoulder.ok) return false; const s = { x: (k.lShoulder.x + k.rShoulder.x) / 2, y: (k.lShoulder.y + k.rShoulder.y) / 2 }, w = base ? base.w : Math.max(.02, Math.hypot(k.lShoulder.x - k.rShoulder.x, k.lShoulder.y - k.rShoulder.y)), ok = (...n) => n.every(i => k[i].ok), up = i => (s.y - k[i].y) / w, out = i => Math.abs(k[i].x - s.x) / w;
+  function like(name, k, base) { if (!k || !k.lShoulder.ok || !k.rShoulder.ok) return false; const s = { x: (k.lShoulder.x + k.rShoulder.x) / 2, y: (k.lShoulder.y + k.rShoulder.y) / 2 }, w = base ? base.w : Math.max(.02, Math.hypot(k.lShoulder.x - k.rShoulder.x, k.lShoulder.y - k.rShoulder.y)), ok = (...n) => n.every(i => k[i] && k[i].ok), up = i => (s.y - k[i].y) / w, out = i => Math.abs(k[i].x - s.x) / w;
     if (name === 'star') return ok('lWrist', 'rWrist') && out('lWrist') > 1 && out('rWrist') > 1 && up('lWrist') > -.35 && up('rWrist') > -.35 && Math.sign(k.lWrist.x - s.x) !== Math.sign(k.rWrist.x - s.x);
     if (name === 'bear') return ok('lWrist', 'rWrist') && up('lWrist') > .45 && up('rWrist') > .45 && out('lWrist') < 1.35 && out('rWrist') < 1.35;
     if (name === 'flamingo') return ok('lKnee', 'rKnee') && Math.abs(k.lKnee.y - k.rKnee.y) / w > .38 || ok('lAnkle', 'rAnkle') && Math.abs(k.lAnkle.y - k.rAnkle.y) / w > .5;
-    if (name === 'frog') return !!base && (s.y - base.y) / w > .4 || ['l', 'r'].every(i => ok(i + 'Hip', i + 'Knee') && (k[i + 'Knee'].y - k[i + 'Hip'].y) / w < .55); return false; }
+    if (name === 'frog') return !!base && (s.y - base.y) / w > .28 || ['l', 'r'].every(i => ok(i + 'Hip', i + 'Knee') && (k[i + 'Knee'].y - k[i + 'Hip'].y) / w < .75); return false; }
   return { F, IN, OUT, live, like };
 }
 /* the dances that were filmed for the old games (Refael through Kling) and moved onto her body with tools/n3d/mocap/motion.py: 69 numbers a row, 16 rows a beat, the lift is on the beat */

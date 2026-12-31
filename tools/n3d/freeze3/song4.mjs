@@ -1,0 +1,16 @@
+// THE OWNER'S SONG in Freeze 3. Makes live/freeze3/song.mp3 + plan.json from his file, and the finished sound of the page (same code: live/freeze3/song.js) for films and measurements.
+//   node song4.mjs make <his animal-freeze-song.mp3>      -> song.mp3 (end left out, 160k), plan.json
+//   node song4.mjs lay <out.f32> [rate]                    -> what the page plays, stereo float
+import { spawnSync } from 'child_process'; import fs from 'fs'; import path from 'path'; import crypto from 'crypto'; import { lay } from '../../../public/n3d/live/freeze3/song.js';
+const D = path.join(path.dirname(new URL(import.meta.url).pathname), '../../../public/n3d/live/freeze3'), [cmd, arg, r2] = process.argv.slice(2), ff = (...a) => { const r = spawnSync('ffmpeg', ['-v', 'error', '-y', ...a], { maxBuffer: 1 << 30 }); if (r.status) throw new Error(String(r.stderr)); return r.stdout; };
+const pcm = (f, sr) => { const b = ff('-i', f, '-f', 'f32le', '-ac', '2', '-ar', String(sr), '-'), x = new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), n = x.length / 2, L = new Float32Array(n), R = new Float32Array(n); for (let i = 0; i < n; i++) { L[i] = x[2 * i]; R[i] = x[2 * i + 1]; } return [L, R]; };
+if (cmd === 'make') {
+  const md5 = crypto.createHash('md5').update(fs.readFileSync(arg)).digest('hex'); if (md5 !== 'c3de6c7ce5435290bee2c47b2c52b881') throw new Error('this is not his file: ' + md5);
+  ff('-i', arg, '-t', '103', '-map_metadata', '-1', '-c:a', 'libmp3lame', '-b:a', '160k', '-compression_level', '0', D + '/song.mp3');
+  /* beats of the page: the file starts 2 beats later here, so every bar begins at 4, 8, 12 ... His old stops (s of the file): */
+  const BPM = 128, FIRST = .156, OLD = [11.761, 23.835, 35.445, 48.448, 60.987, 64.702, 77.705, 89.779], page = s => (s - FIRST) / (60 / BPM) + 2, cuts = OLD.map(s => Math.round(page(s) / 4) * 4), H = 6, LAST = 12;
+  const rounds = cuts.map((c, i) => ({ start: i ? cuts[i - 1] + H : 4, cut: c, end: c + (i === 7 ? LAST : H) })), out = 212, L = 220;
+  const plan = { song: 'animal-freeze-song.mp3', bpm: BPM, bps: BPM / 60, game: 4, rounds, out, parts: [{ at: L, from: 68, n: 28 }, { at: L + 28, from: 84, n: 36 }], show: { start: L, cut: L + 12, end: L + 18, quiet: L + 28 }, tryy: { start: L + 28, cut: L + 40, end: L + 46 }, len: L + 64 };
+  const [a] = pcm(D + '/song.mp3', 48000); let i = 0; while (Math.abs(a[i]) < .02) i++; plan.first_s = +(i / 48000 - FIRST + 2 * 60 / BPM).toFixed(5); fs.writeFileSync(D + '/plan.json', JSON.stringify(plan));
+  cuts.forEach((c, k) => { const s = (c - 2) * 60 / BPM + FIRST; console.log(k + 1, 'old', OLD[k], '= beat', page(OLD[k]).toFixed(2), '-> beat', c, '=', s.toFixed(3), 's, moved', (s - OLD[k]).toFixed(3)); }); console.log('end', ((out - 2) * 60 / BPM + FIRST).toFixed(2), 'size', fs.statSync(D + '/song.mp3').size);
+} else if (cmd === 'lay') { const sr = +(r2 || 48000), p = JSON.parse(fs.readFileSync(D + '/plan.json')), r = lay(pcm(D + '/song.mp3', sr), sr, p, n => [new Float32Array(n), new Float32Array(n)]), x = new Float32Array(r.n * 2); for (let i = 0; i < r.n; i++) { x[2 * i] = r.out[0][i]; x[2 * i + 1] = r.out[1][i]; } fs.writeFileSync(arg, Buffer.from(x.buffer)); console.log('moved', r.off.toFixed(4), 's, length', (r.n / sr).toFixed(1), 's'); }

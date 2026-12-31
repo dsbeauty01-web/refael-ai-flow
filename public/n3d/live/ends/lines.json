@@ -1,0 +1,938 @@
+{
+ "_": "Every line of the game endings (lane n47, mods/ends.js). lines: id -> who -> words ({part}, {layer}, {beast} are filled in). rec: who -> id -> { t, d, m } = a recording in ends/voice/<who>/<id>.mp3 made for exactly these words. use: who -> id -> an older recording that fits. A line without either is a bubble and a moving mouth.",
+ "lines": {
+  "e_played": {
+   "nova": "Thanks for playing with me!",
+   "rio": "Thanks for hanging out."
+  },
+  "e_more": {
+   "nova": "More than last time!",
+   "rio": "More than last time. Nice."
+  },
+  "e_same": {
+   "nova": "Just like last time. You've got it!",
+   "rio": "Same as last time. Solid."
+  },
+  "e_best": {
+   "nova": "That is your best ever!",
+   "rio": "New best. Respect."
+  },
+  "e_kept": {
+   "nova": "I promised. Here it is!",
+   "rio": "Told you. Here it is."
+  },
+  "e_bye": {
+   "nova": "Whoa, I loved that. Come back and dance with me!",
+   "rio": "Bye! See you next time!"
+  },
+  "e_cap": {
+   "nova": "That was a lot of dancing. Time for a rest. Bye!",
+   "rio": "That was a lot of dancing. Time for a rest. Bye!"
+  },
+  "m_yes": {
+   "nova": "Yes! I saw that!",
+   "rio": "Saw that."
+  },
+  "m_wave": {
+   "nova": "Big wave! Hand up high!"
+  },
+  "m_freeze": {
+   "nova": "One last freeze. Ready? Freeze!"
+  },
+  "m_up": {
+   "nova": "One more lift with me. Up!",
+   "rio": "One more. With me. Up!"
+  },
+  "m_energy": {
+   "nova": "Power pose! Arms up!"
+  },
+  "m_magic": {
+   "nova": "Claws up! Roar!"
+  },
+  "t_wave_part": {
+   "nova": "I saw your {part} wave!"
+  },
+  "t_wave_all": {
+   "nova": "Your whole arm made the wave!"
+  },
+  "t_wave_sent": {
+   "nova": "You sent the wave back to me!"
+  },
+  "t_freeze": {
+   "nova": "Look at your freeze! That's you in ice!"
+  },
+  "t_up": {
+   "nova": "You built this song. Listen!",
+   "rio": "You built this beat. Listen."
+  },
+  "t_energy": {
+   "nova": "Look at your energy go!"
+  },
+  "t_energy_all": {
+   "nova": "You lit the whole room!"
+  },
+  "t_magic": {
+   "nova": "You were {beast} with me!"
+  },
+  "p_wave_part": {
+   "nova": "Next time: the {part}!"
+  },
+  "p_wave_sent": {
+   "nova": "Next time: send the wave back to me!"
+  },
+  "p_wave_more": {
+   "nova": "Next time: even more waves!"
+  },
+  "p_freeze": {
+   "nova": "Next time: beat your own freezes!"
+  },
+  "p_freeze_first": {
+   "nova": "Next time: your first freeze!"
+  },
+  "p_up_layer": {
+   "nova": "Next time: the {layer}!",
+   "rio": "Next time: the {layer}."
+  },
+  "p_up_more": {
+   "nova": "Next time: beat your own lifts!",
+   "rio": "Next time: beat your own lifts."
+  },
+  "p_energy": {
+   "nova": "Next time: beat your own number!"
+  },
+  "p_energy_first": {
+   "nova": "Next time: your first bolt!"
+  },
+  "p_magic": {
+   "nova": "Next time: will you be {beast}?"
+  },
+  "p_magic_any": {
+   "nova": "Next time: pick any animal you like!"
+  }
+ },
+ "each": {
+  "t_wave_part": [
+   "wrist",
+   "elbow",
+   "shoulder"
+  ],
+  "p_wave_part": [
+   "elbow",
+   "shoulder"
+  ],
+  "p_up_layer": [
+   "drums",
+   "bass",
+   "chords",
+   "claps",
+   "melody"
+  ],
+  "t_magic": [
+   "tiger",
+   "monkey",
+   "frog",
+   "dragon",
+   "crew"
+  ],
+  "p_magic": [
+   "monkey",
+   "frog",
+   "dragon",
+   "crew"
+  ]
+ },
+ "use": {
+  "nova": {
+   "e_bye": "voice/end"
+  },
+  "rio": {}
+ },
+ "rec": {
+  "rio": {
+   "e_played": {
+    "t": "Thanks for hanging out.",
+    "d": 1.09,
+    "m": [
+     [
+      0.0,
+      "X"
+     ],
+     [
+      0.03,
+      "B"
+     ],
+     [
+      0.08,
+      "C"
+     ],
+     [
+      0.12,
+      "B"
+     ],
+     [
+      0.19,
+      "G"
+     ],
+     [
+      0.26,
+      "C"
+     ],
+     [
+      0.4,
+      "B"
+     ],
+     [
+      0.54,
+      "C"
+     ],
+     [
+      0.68,
+      "B"
+     ],
+     [
+      0.89,
+      "X"
+     ]
+    ]
+   },
+   "e_more": {
+    "t": "More than last time. Nice.",
+    "d": 1.39,
+    "m": [
+     [
+      0.0,
+      "X"
+     ],
+     [
+      0.01,
+      "A"
+     ],
+     [
+      0.06,
+      "E"
+     ],
+     [
+      0.13,
+      "B"
+     ],
+     [
+      0.19,
+      "H"
+     ],
+     [
+      0.33,
+      "C"
+     ],
+     [
+      0.4,
+      "B"
+     ],
+     [
+      0.47,
+      "C"
+     ],
+     [
+      0.61,
+      "B"
+     ],
+     [
+      0.68,
+      "A"
+     ],
+     [
+      0.79,
+      "C"
+     ],
+     [
+      0.98,
+      "B"
+     ],
+     [
+      1.19,
+      "X"
+     ]
+    ]
+   },
+   "e_same": {
+    "t": "Same as last time. Solid.",
+    "d": 1.52,
+    "m": [
+     [
+      0.0,
+      "X"
+     ],
+     [
+      0.03,
+      "B"
+     ],
+     [
+      0.12,
+      "A"
+     ],
+     [
+      0.2,
+      "C"
+     ],
+     [
+      0.27,
+      "B"
+     ],
+     [
+      0.33,
+      "H"
+     ],
+     [
+      0.4,
+      "C"
+     ],
+     [
+      0.47,
+      "B"
+     ],
+     [
+      0.54,
+      "C"
+     ],
+     [
+      0.68,
+      "B"
+     ],
+     [
+      0.75,
+      "A"
+     ],
+     [
+      0.84,
+      "B"
+     ],
+     [
+      0.98,
+      "D"
+     ],
+     [
+      1.12,
+      "H"
+     ],
+     [
+      1.19,
+      "B"
+     ],
+     [
+      1.33,
+      "X"
+     ]
+    ]
+   },
+   "e_best": {
+    "t": "New best. Respect.",
+    "d": 1.16,
+    "m": [
+     [
+      0.0,
+      "X"
+     ],
+     [
+      0.01,
+      "F"
+     ],
+     [
+      0.06,
+      "A"
+     ],
+     [
+      0.11,
+      "C"
+     ],
+     [
+      0.32,
+      "B"
+     ],
+     [
+      0.53,
+      "A"
+     ],
+     [
+      0.61,
+      "C"
+     ],
+     [
+      0.83,
+      "B"
+     ],
+     [
+      0.97,
+      "X"
+     ]
+    ]
+   },
+   "e_kept": {
+    "t": "Told you. Here it is.",
+    "d": 1.16,
+    "m": [
+     [
+      0.0,
+      "B"
+     ],
+     [
+      0.06,
+      "E"
+     ],
+     [
+      0.11,
+      "F"
+     ],
+     [
+      0.39,
+      "B"
+     ],
+     [
+      0.95,
+      "X"
+     ]
+    ]
+   },
+   "e_bye": {
+    "t": "Bye! See you next time!",
+    "d": 1.17,
+    "m": [
+     [
+      0.0,
+      "A"
+     ],
+     [
+      0.03,
+      "C"
+     ],
+     [
+      0.13,
+      "B"
+     ],
+     [
+      0.27,
+      "F"
+     ],
+     [
+      0.41,
+      "C"
+     ],
+     [
+      0.48,
+      "B"
+     ],
+     [
+      0.55,
+      "C"
+     ],
+     [
+      0.76,
+      "B"
+     ],
+     [
+      0.83,
+      "A"
+     ],
+     [
+      0.97,
+      "X"
+     ]
+    ]
+   },
+   "e_cap": {
+    "t": "That was a lot of dancing. Time for a rest. Bye!",
+    "d": 2.37,
+    "m": [
+     [
+      0.0,
+      "X"
+     ],
+     [
+      0.03,
+      "B"
+     ],
+     [
+      0.24,
+      "E"
+     ],
+     [
+      0.38,
+      "B"
+     ],
+     [
+      0.52,
+      "C"
+     ],
+     [
+      0.66,
+      "B"
+     ],
+     [
+      1.01,
+      "C"
+     ],
+     [
+      1.15,
+      "B"
+     ],
+     [
+      1.22,
+      "A"
+     ],
+     [
+      1.31,
+      "G"
+     ],
+     [
+      1.38,
+      "E"
+     ],
+     [
+      1.51,
+      "B"
+     ],
+     [
+      1.58,
+      "C"
+     ],
+     [
+      1.65,
+      "B"
+     ],
+     [
+      1.72,
+      "A"
+     ],
+     [
+      1.8,
+      "D"
+     ],
+     [
+      2.03,
+      "B"
+     ],
+     [
+      2.17,
+      "X"
+     ]
+    ]
+   },
+   "m_yes": {
+    "t": "Saw that.",
+    "d": 0.7,
+    "m": [
+     [
+      0.0,
+      "X"
+     ],
+     [
+      0.03,
+      "B"
+     ],
+     [
+      0.09,
+      "E"
+     ],
+     [
+      0.15,
+      "B"
+     ],
+     [
+      0.22,
+      "C"
+     ],
+     [
+      0.29,
+      "B"
+     ],
+     [
+      0.5,
+      "X"
+     ]
+    ]
+   },
+   "m_up": {
+    "t": "One more. With me. Up!",
+    "d": 1.22,
+    "m": [
+     [
+      0.0,
+      "X"
+     ],
+     [
+      0.04,
+      "B"
+     ],
+     [
+      0.07,
+      "A"
+     ],
+     [
+      0.15,
+      "E"
+     ],
+     [
+      0.27,
+      "F"
+     ],
+     [
+      0.34,
+      "B"
+     ],
+     [
+      0.41,
+      "A"
+     ],
+     [
+      0.49,
+      "B"
+     ],
+     [
+      0.59,
+      "D"
+     ],
+     [
+      0.69,
+      "C"
+     ],
+     [
+      0.73,
+      "A"
+     ],
+     [
+      0.95,
+      "X"
+     ]
+    ]
+   },
+   "t_up": {
+    "t": "You built this beat. Listen.",
+    "d": 1.54,
+    "m": [
+     [
+      0.0,
+      "X"
+     ],
+     [
+      0.01,
+      "B"
+     ],
+     [
+      0.05,
+      "A"
+     ],
+     [
+      0.09,
+      "B"
+     ],
+     [
+      0.4,
+      "A"
+     ],
+     [
+      0.48,
+      "B"
+     ],
+     [
+      0.71,
+      "C"
+     ],
+     [
+      0.85,
+      "B"
+     ],
+     [
+      1.13,
+      "C"
+     ],
+     [
+      1.34,
+      "X"
+     ]
+    ]
+   },
+   "p_up_layer_drums": {
+    "t": "Next time: the drums.",
+    "d": 1.2,
+    "m": [
+     [
+      0.0,
+      "X"
+     ],
+     [
+      0.03,
+      "C"
+     ],
+     [
+      0.1,
+      "B"
+     ],
+     [
+      0.23,
+      "C"
+     ],
+     [
+      0.3,
+      "B"
+     ],
+     [
+      0.37,
+      "A"
+     ],
+     [
+      0.45,
+      "B"
+     ],
+     [
+      0.62,
+      "C"
+     ],
+     [
+      0.76,
+      "A"
+     ],
+     [
+      0.86,
+      "B"
+     ],
+     [
+      1.0,
+      "X"
+     ]
+    ]
+   },
+   "p_up_layer_bass": {
+    "t": "Next time: the bass.",
+    "d": 1.16,
+    "m": [
+     [
+      0.0,
+      "X"
+     ],
+     [
+      0.03,
+      "C"
+     ],
+     [
+      0.14,
+      "B"
+     ],
+     [
+      0.21,
+      "C"
+     ],
+     [
+      0.35,
+      "A"
+     ],
+     [
+      0.42,
+      "B"
+     ],
+     [
+      0.49,
+      "A"
+     ],
+     [
+      0.56,
+      "C"
+     ],
+     [
+      0.74,
+      "B"
+     ],
+     [
+      0.95,
+      "X"
+     ]
+    ]
+   },
+   "p_up_layer_chords": {
+    "t": "Next time: the chords.",
+    "d": 1.16,
+    "m": [
+     [
+      0.0,
+      "X"
+     ],
+     [
+      0.03,
+      "C"
+     ],
+     [
+      0.11,
+      "B"
+     ],
+     [
+      0.18,
+      "C"
+     ],
+     [
+      0.32,
+      "A"
+     ],
+     [
+      0.4,
+      "E"
+     ],
+     [
+      0.68,
+      "B"
+     ],
+     [
+      0.96,
+      "X"
+     ]
+    ]
+   },
+   "p_up_layer_claps": {
+    "t": "Next time: the claps.",
+    "d": 1.14,
+    "m": [
+     [
+      0.0,
+      "X"
+     ],
+     [
+      0.03,
+      "C"
+     ],
+     [
+      0.11,
+      "B"
+     ],
+     [
+      0.18,
+      "C"
+     ],
+     [
+      0.32,
+      "A"
+     ],
+     [
+      0.4,
+      "B"
+     ],
+     [
+      0.47,
+      "H"
+     ],
+     [
+      0.61,
+      "C"
+     ],
+     [
+      0.68,
+      "A"
+     ],
+     [
+      0.8,
+      "B"
+     ],
+     [
+      0.94,
+      "X"
+     ]
+    ]
+   },
+   "p_up_layer_melody": {
+    "t": "Next time: the melody.",
+    "d": 1.16,
+    "m": [
+     [
+      0.0,
+      "X"
+     ],
+     [
+      0.03,
+      "C"
+     ],
+     [
+      0.1,
+      "B"
+     ],
+     [
+      0.23,
+      "C"
+     ],
+     [
+      0.3,
+      "A"
+     ],
+     [
+      0.38,
+      "B"
+     ],
+     [
+      0.46,
+      "A"
+     ],
+     [
+      0.54,
+      "C"
+     ],
+     [
+      0.61,
+      "B"
+     ],
+     [
+      0.96,
+      "X"
+     ]
+    ]
+   },
+   "p_up_more": {
+    "t": "Next time: beat your own lifts.",
+    "d": 1.48,
+    "m": [
+     [
+      0.0,
+      "X"
+     ],
+     [
+      0.03,
+      "C"
+     ],
+     [
+      0.14,
+      "B"
+     ],
+     [
+      0.21,
+      "C"
+     ],
+     [
+      0.35,
+      "B"
+     ],
+     [
+      0.42,
+      "A"
+     ],
+     [
+      0.5,
+      "B"
+     ],
+     [
+      0.57,
+      "F"
+     ],
+     [
+      0.71,
+      "E"
+     ],
+     [
+      0.78,
+      "F"
+     ],
+     [
+      0.85,
+      "B"
+     ],
+     [
+      1.27,
+      "X"
+     ]
+    ]
+   }
+  }
+ }
+}

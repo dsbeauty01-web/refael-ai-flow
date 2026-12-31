@@ -17,14 +17,16 @@
      MEM.keep()                      she kept it: the promise closes and moves to MEM.get('kept')
      MEM.stickers()                  ids the child has, in the order they came
      MEM.stick(id)                   add one (true = it is new). A sticker is never taken away
+     MEM.game(name)                  what is remembered about ONE game (lane n47 ENDINGS, mods/ends.js): { n, last, best, hist, have, prom, shelf, ... } or null
+     MEM.game(name, record)          save it (the whole record of that game)
      MEM.stat(name, n = 1)           add to a counter (what is measured: plan part 10); MEM.stats() = all counters
      MEM.dump()                      everything as one plain object   <- the APP job (lane n42) syncs with these three
      MEM.load(obj)                   put such an object back (newer visits win, stickers are joined, nothing is lost)
      MEM.onChange(fn)                fn(dump) after every save
      MEM.forget()                    wipe it (the grown-up card has the button)
-   Shape, version 1: { v: 1, first: ms, sessions: [], promise: null, kept: [], stickers: [], stats: {}, kv: {} }. A newer version must still read this one. */
+   Shape, version 1: { v: 1, first: ms, sessions: [], promise: null, kept: [], stickers: [], stats: {}, kv: {}, games: {} } (games: added 31 Dec 2026, may be missing in older saves). A newer version must still read this one. */
 const KEYS = { real: 'nova.memory.v1', demo: 'nova.memory.demo' }, MAX = 30, DAY = 864e5;
-const fresh = () => ({ v: 1, first: 0, sessions: [], promise: null, kept: [], stickers: [], stats: {}, kv: {} });
+const fresh = () => ({ v: 1, first: 0, sessions: [], promise: null, kept: [], stickers: [], stats: {}, kv: {}, games: {} });
 const ok = d => d && d.v === 1 && Array.isArray(d.sessions) && Array.isArray(d.stickers);
 function make(key) {
   let D = null, cur = null, ram = false; const subs = [];
@@ -47,6 +49,7 @@ function make(key) {
     kept() { return read().kept.slice(); },
     stickers() { return read().stickers.slice(); },
     stick(id) { const d = read(); if (!id || d.stickers.includes(id)) return false; d.stickers.push(id); save(); return true; },
+    game(n, rec) { const d = read(); d.games = d.games || {}; if (rec === undefined) return d.games[n] ? JSON.parse(JSON.stringify(d.games[n])) : null; d.games[n] = JSON.parse(JSON.stringify(rec)); save(); return rec; },
     stat(n, k = 1) { const s = read().stats; s[n] = (s[n] || 0) + k; save(); return s[n]; },
     stats() { return Object.assign({}, read().stats); },
     /* minutes played on this calendar day (the session cap of the ending) */
@@ -54,7 +57,7 @@ function make(key) {
     dump() { return JSON.parse(JSON.stringify(read())); },
     load(o) { if (!ok(o)) return false; const d = read(), seen = new Set(d.sessions.map(s => s.t)); for (const s of o.sessions) if (!seen.has(s.t)) d.sessions.push(s); d.sessions.sort((a, b) => a.t - b.t); while (d.sessions.length > MAX) d.sessions.shift();
       for (const s of o.stickers) if (!d.stickers.includes(s)) d.stickers.push(s); if (o.first && (!d.first || o.first < d.first)) d.first = o.first; if (o.promise && (!d.promise || o.promise.t > d.promise.t)) d.promise = o.promise;
-      const k = new Set(d.kept.map(x => x.t)); for (const x of o.kept || []) if (!k.has(x.t)) d.kept.push(x); for (const n in o.stats || {}) d.stats[n] = Math.max(d.stats[n] || 0, o.stats[n]); Object.assign(d.kv, o.kv || {}); save(); return true; },
+      const k = new Set(d.kept.map(x => x.t)); for (const x of o.kept || []) if (!k.has(x.t)) d.kept.push(x); for (const n in o.stats || {}) d.stats[n] = Math.max(d.stats[n] || 0, o.stats[n]); Object.assign(d.kv, o.kv || {}); d.games = d.games || {}; for (const g in o.games || {}) if (!d.games[g] || (o.games[g].n || 0) > (d.games[g].n || 0)) d.games[g] = o.games[g]; save(); return true; },
     onChange(f) { subs.push(f); return () => { const i = subs.indexOf(f); if (i >= 0) subs.splice(i, 1); }; },
     forget() { D = fresh(); cur = null; try { localStorage.removeItem(key); } catch (e) { } for (const f of subs) { try { f(M.dump()); } catch (e) { } } }
   }; return M;

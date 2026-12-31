@@ -82,14 +82,14 @@ def cut(b, n, big=1):
     for i in range(int(n + .01)): BUSH.append((b + i, K, .60)); BUSH.append((b + i + .5, WB, .30))
 def slam(b, up=0, big=1, q=0):                 # half a beat of pick-up, then everything on the one
     ch = [x + up for x in CH[3][0]]; add('ch', b, brass([m(x) for x in ch] + [m(ch[0] - 12)], .4), .5 * big); add('dr', b, SN, .5 * big); add('dr', b + .25, SN, .55 * big); add('dr', b + .5, CR, .30 * big, .2)
-BUSH = []
+BUSH = []; GROW = []                                                                       # the game grows: every round a little fuller than the one before
 soft = dict(clap=.4, shake=.5, mar=.7, bass=.6, wash=.25, glass=.6); S = 2                                       # she shows it: soft
 bar(S, 0, {**soft, 'A': .55, 'kick': .35}); bar(S + 4, 1, {**soft, 'A': .55, 'kick': .35}); cut(10, 6, .45)
 bar(20, 0, {**soft, 'kick': .55, 'A': .6}); bar(24, 1, {**soft, 'kick': .55, 'A': .6}); dip(28, 3, soft=.7); cut(32, 5.5, .55); slam(37.5, big=.5)   # the try together: a little fuller
 for i, q in enumerate((0, 1)): bar(38 + 4 * i, q, dict(shake=.5, mar=.6, bass=.55, clap=.4, kick=.5, wash=.3, glass=.8))                                                  # "now the real game": light, and a climb
 add('fx', 44, riser(4), .5); [add('dr', 46 + i * .25, SN, .12 + .04 * i) for i in range(8)]
 full = dict(kick=1, clap=1, shake=1, bass=1, mar=.7, wash=.8, drive=1)
-ROUND = [({**full, 'A': 1, 'brass': .5}, 5, 0), ({**full, 'A': 1, 'conga': 1, 'brass': .8, 'W': .5}, 4, 0), ({**full, 'S': 1, 'ch': 2, 'glass': .7, 'mar': .4}, 4, 0), ({**full, 'B': 1, 'Bb': .7, 'conga': 1}, 5, 0),
+ROUND = [({**full, 'A': 1, 'brass': .5}, 5, 0), ({**full, 'A': 1, 'conga': 1, 'brass': .8, 'W': .5}, 4, 0), ({**full, 'S': 1, 'ch': 2, 'glass': .7, 'mar': .4}, 4, 0), ({**full, 'B': 1, 'Bb': .9, 'ch': 3, 'conga': 1.3, 'mar': .3, 'wash': .5}, 5, 0),
          ({**full, 'D': 1, 'ch': 3, 'conga': .8, 'drive': 1.6}, 4, 0), None, ({**full, 'S': 1.1, 'ch': 2, 'conga': 1, 'brass': .8, 'W': .0, 'glass': .9}, 5, 2), ({**full, 'A': 1, 'W': 1, 'brass': 1, 'conga': 1, 'glass': .8, 'drive': 1.5, 'Db': 0}, 4, 2)]   # every round its own tune, own chords or own band; the last one has everybody
 for i, c in enumerate(CUTS):
     c += G0; n = LAST if i == 7 else HOLD
@@ -98,7 +98,8 @@ for i, c in enumerate(CUTS):
         o, nb, up = ROUND[i]; s = c - 4 - nb * 4
         if i: slam(s - .5, up)
         else: add('dr', s, CR, .3)
-        for k in range(nb): bar(s + 4 * k, k, ({**dict(kick=1, shake=.5, bass=.9, wash=.35, glass=1, mar=.5), 'A': .7} if i == 0 and k < 2 else {**dict(kick=1, clap=.6, shake=.5, bass=.9, wash=.45, glass=1.2, W=.5)} if i == 3 and k < 2 else o), up)   # two sections begin thin, with the glass bells, and then open up
+        GROW.append((s - .5, c, (.72, .82, .84, .90, .93, 0, 1.0, 1.08)[i]))
+        for k in range(nb): bar(s + 4 * k, k, ({**dict(kick=1, shake=.5, bass=.9, wash=.35, glass=1, mar=.5), 'A': .7} if i == 0 and k < 2 else {**dict(kick=.9, clap=1.1, shake=1.2, bass=1, conga=1.8, ch=3)} if i == 3 and k < 2 else o), up)   # two sections begin thin, with the glass bells, and then open up
         add('fx', s, swell(), .55)
         if i in (0, 3): add('fx', s + 4, riser(4), .5); add('fx', s + 8, swell(), .5); add('dr', s + 8, CR, .35)
         dip(c - 4, 3, up); cut(c, n, 1.1 if i == 7 else 1)
@@ -107,12 +108,13 @@ bar(e + .5, 0, {**ROUND[7][0]}, 2); bar(e + 4.5, 3, {**ROUND[7][0]}, 2); add('ch
 t = np.arange(N) / SR / C; gate = np.ones(N)                                                # everything that belongs to the dance is cut dead in a hold (3 ms), the boom, the crack and the bare beat go on
 for a, b in MUTE:
     i, j, f = int(a * C * SR), int(b * C * SR), int(.003 * SR); gate[i:j] = 0; gate[i - f:i] = np.linspace(1, 0, f)
+for a, b, g in GROW: gate[int(a * C * SR):int(b * C * SR)] *= g
 gate = gate[:, None]; inh = 1 - gate[:, 0]; duck = 1 - .42 * np.exp(-((t % 1) * C) * 12) * (gate[:, 0] > .5)
 pump = 1 - .85 * np.exp(-((t % 1) * C) * 7.5)
 mix = (BUS['dr'] + (BUS['ba'] * .95 + BUS['ch']) * duck[:, None] + BUS['pa'] * pump[:, None] + BUS['le'] * (.6 + .4 * duck[:, None])) * gate + BUS['fx'] * .8
 BUS['dr'][:] = 0
 for b, x, g in BUSH: add('dr', b, x, g)
-mix += BUS['dr']; full_ = mix[int((G0 + 4) * C * SR):int((G0 + 20) * C * SR)]; rms = np.sqrt(np.mean(full_ ** 2)); mix = np.tanh(mix * (.25 / rms)) * .92
+mix += BUS['dr']; full_ = mix[int((G0 + 4) * C * SR):int((G0 + 20) * C * SR)]; rms = 1.12 * np.sqrt(np.mean(full_ ** 2)); mix = np.tanh(mix * (.25 / rms)) * .92
 mix[-int(SR * 1.2):] *= np.linspace(1, 0, int(SR * 1.2))[:, None]
 plan['first'] = 2                                                                         # the first sound of the file stands on this beat: the page measures it and takes the delay of the mp3 out
 plan['first_s'] = round(int(np.argmax(np.abs(mix[:, 0]) > .02)) / SR, 5)

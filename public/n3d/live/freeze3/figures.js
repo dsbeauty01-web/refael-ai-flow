@@ -7,7 +7,7 @@ export function makeFigures(API) {
   const feet = (p, w, a = .25) => { p[FL] = w; p[FR] = -w; toe(p, 1, a); toe(p, 0, a); };
   const F = {
     star() { const p = pose(); both(p, [1, .20, .06], [1, .30, .06], -.25); feet(p, .245, .35); hip(p, 0, -.055); body(p, 0, -.05, 0, .1); p[CL] = p[CR] = -.05; return p; },
-    bear() { const p = pose(); both(p, [.78, .66, .16], [.16, 1, .26], -.35); feet(p, .125, .3); hip(p, 0, -.03); body(p, 0, -.10, 0, .1); turn(p, 5, X, -.10); p[CL] = p[CR] = .5; return p; },
+    bear() { const p = pose(); both(p, [.78, .66, .16], [.16, 1, .26], -.35); feet(p, .125, .3); hip(p, 0, -.03); body(p, 0, -.10, 0, .1); turn(p, 5, X, -.10); turn(p, 8, X, .75); turn(p, 11, X, .75); p[CL] = p[CR] = .42; return p; },
     /* one foot at the other knee, that knee opens to the side, arms crossed before the chest with both hands spread like small wings */
     flamingo() { const p = pose(); feet(p, .10, .2); p[FR] = -.022; toe(p, 0, .12); p[FL] = .035; p[FL + 1] = .25; p[FL + 2] = .035; toe(p, 1, 1.35); turn(p, 12, X, .75); hip(p, -.030, -.006); arm(p, 1, [.42, -.42, .80], [-.86, .40, .32], .2); arm(p, 0, [.42, -.30, .86], [-.86, .52, .36], .2); body(p, -.05, .0, .10, 0); p[CL] = p[CR] = -.1; return p; },
     /* deep down, knees wide, hands hang between them, the chin is up */

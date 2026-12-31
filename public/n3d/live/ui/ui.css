@@ -7,8 +7,8 @@ body.ui{--lb:54px;--edge:8px;--band:58px}
 body.ui.split #dhome#dhome#dhome{left:8px;top:8px!important;width:48px;height:48px}
 body.ui.split #cbar#cbar#cbar{left:64px;top:8px;width:calc(var(--nw) - 72px);gap:8px;align-items:center}
 body.ui.split.door #cbar#cbar#cbar{left:8px;top:8px;width:calc(var(--nw) - 16px)}
-body.ui.split #cbar#cbar #cst,body.ui.split #cbar#cbar #bb{font-size:16px;line-height:1;padding:8px 12px 8px 10px;min-height:32px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto;min-width:0}
-body.ui.split #cbar#cbar #copen,body.ui.split #cbar#cbar #lmic{font-size:16px;line-height:1;min-height:48px;padding:0 14px 0 12px;flex:0 0 auto;display:inline-flex;align-items:center}
+body.ui.split #cbar#cbar #cst,body.ui.split #cbar#cbar #bb{font-size:16px;letter-spacing:-.2px;line-height:1;padding:8px 9px 8px 8px;min-height:32px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto;min-width:0}
+body.ui.split #cbar#cbar #copen,body.ui.split #cbar#cbar #lmic{font-size:16px;line-height:1;min-height:48px;padding:0 11px 0 9px;flex:0 0 auto;display:inline-flex;align-items:center}
 body.ui.split #cbar#cbar #lmic[hidden],body.ui.split #cbar#cbar #copen[hidden]{display:none}
 /* his name chip on the door: in HIS pane, so the row keeps her pane */
 body.ui.split.door #dchip#dchip#dchip{left:calc(var(--hx) + 8px);top:calc(var(--hy) + 8px)!important;font-size:16px;min-height:48px;max-width:calc(var(--hw)*.6)}
@@ -30,7 +30,7 @@ body.ui.split #lnote#lnote#lnote,body.ui.split #cmic#cmic#cmic{top:auto!importan
 
 /* [E2 E4 F1 F3] Next (yellow, right) and Again (white, left): the bottom corners of HIS pane, above the corner of the site badge, words inside */
 body.ui.split #ui#ui#ui,body.ui.split #uui#uui#uui,body.ui.split #wb#wb#wb,body.ui.split #rui#rui{bottom:var(--lb);padding:0 12px}
-body.ui.split #ui#ui#ui button,body.ui.split #uui#uui#uui button,body.ui.split #wb#wb#wb button,body.ui.split #rui#rui button{width:auto;min-width:96px;height:auto;min-height:56px;aspect-ratio:auto;border-radius:999px;padding:0 22px;font-size:19px;line-height:1;white-space:nowrap}
+body.ui.split #ui#ui#ui button,body.ui.split #uui#uui#uui button,body.ui.split #wb#wb#wb button,body.ui.split #rui#rui button{flex:0 0 auto;flex-direction:row;gap:6px;width:auto;min-width:96px;height:auto;min-height:56px;aspect-ratio:auto;border-radius:999px;padding:0 22px;font-size:19px;line-height:1;white-space:nowrap}
 body.ui.split #w3near#w3near,body.ui.split #rnear#rnear{min-height:56px;min-width:96px;font-size:18px;padding:0 20px;white-space:nowrap}
 body.ui.split #usign#usign#usign,body.ui.split #c2sign#c2sign#c2sign{width:min(calc(var(--hw) - 2*96px - 56px),440px);font-size:16px;line-height:1.15}
 body.ui.split #lsay#lsay#lsay{font-size:clamp(18px,min(5vw,3.4vh),28px)}
@@ -78,13 +78,28 @@ body.ui.split #cbar#cbar #lmic[data-s=on]{color:#34205f}body.ui.split #cbar#cbar
 
 /* ---- the door (home page): she is a close-up, so her words sit right above the line, the note of the microphone right under the top row, and the typing box in his pane ---- */
 body.ui.split.door{--band:10px}
-body.ui.split.door #lnote#lnote#lnote,body.ui.split.door #cmic#cmic#cmic{top:64px!important;bottom:auto}
+body.ui.split.door #lnote#lnote#lnote,body.ui.split.door #cmic#cmic#cmic{top:auto!important;bottom:calc(var(--H) - var(--nh) + 74px)}
 body.ui.split.door #yoff#yoff{justify-content:flex-start;padding-top:12px;gap:8px}body.ui.split.door #yoff#yoff svg{display:none}
 body.ui.split.door.copen #dpan#dpan#dpan{visibility:hidden}
 body.ui.split.door #cbox#cbox#cbox{left:calc(var(--hx) + 8px);width:calc(var(--hw) - 16px);bottom:64px}
 body.ui.split #cseam#cseam #clog{margin:0 8px}
 /* a button that cannot be tapped yet stays readable */
 body.ui.split #dok#dok:disabled,body.ui.split #dok#dok[aria-disabled="true"]{opacity:1;background:#ffffffd9;color:#5a4a8a}
-body.ui.split.door #big#big#big{left:0!important;width:var(--nw)!important;top:68px!important;bottom:auto!important}
+body.ui.split.door #big#big#big{left:0!important;width:var(--nw)!important;top:auto!important;bottom:calc(var(--H) - var(--nh) + 74px)!important}
 body.ui.split.door #yoff#yoff button{min-height:48px;padding:0 20px}body.ui.split.door #yoff#yoff{padding-top:8px;gap:6px}
 body.ui.split #cseam#cseam{left:8px;width:calc(var(--nw) - 16px);border-radius:10px 10px 0 0}
+
+/* [E2 E1] the name question of a game: every key 48 high, words 16 (it stays under her chin: in TALK she is a close-up in the upper part of her pane) */
+body.ui.split #sin#sin{min-height:48px;font-size:17px}body.ui.split #sok#sok{min-height:48px;min-width:64px;font-size:17px}body.ui.split #smic#smic,body.ui.split #sno#sno{min-height:48px;font-size:16px;padding:0 14px}body.ui.split #srow#srow small{font-size:16px;line-height:1.2}
+body.ui.split #scard button{font-size:16px;min-height:56px}
+@media (min-aspect-ratio:1/1){
+ body.ui.split #isign#isign,body.ui.split #uturn#uturn{left:calc(var(--hx) + var(--hw)/2)!important;top:calc(var(--hy) + 16px)!important;bottom:auto!important}
+ body.ui.split:not(.door) #big#big#big{left:var(--hx)!important;width:var(--hw)!important}
+}
+body.ui.split #uui#uui#uui button svg,body.ui.split #ui#ui#ui button svg,body.ui.split #wb#wb#wb button svg{width:22px;height:22px;flex:0 0 22px}
+
+/* ---- Magic moments ---- [E3] every animal button carries its word; [E1 E2 E4 F3] the three choices: 56 high, 16 points, one line, above the corner of the site badge */
+body.ui #mgu .b .uiw{position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);font:800 16px/1 "Baloo 2","Nunito",system-ui,sans-serif;color:#34205f;background:#fff;border-radius:999px;padding:3px 9px 4px;white-space:nowrap;box-shadow:0 2px 0 #34205f55;pointer-events:none}
+body.ui #mgb#mgb{bottom:var(--lb);flex-wrap:wrap;justify-content:center;gap:8px;padding:0 8px}
+body.ui #mgb#mgb button{min-height:56px;max-width:none;padding:0 16px;font-size:16px;white-space:nowrap}
+body.ui #mgmore,body.ui #mgok,body.ui #mggo button{min-height:48px;font-size:16px}

@@ -1,0 +1,175 @@
+# rules: who may read and write what   2026-12-31T10:15:50.485Z
+
+## setting up
+PASS  the .sql files ran twice in a row without an error (safe to run twice)
+PASS  the file itself reports that the account row can be deleted on this database
+PASS  sign-in before the email was confirmed is refused
+PASS  family A and family B are signed in (two different accounts)
+
+## catalog: how the database is set
+PASS  schema nova_app has exactly the tables child, family, session
+PASS  table child: row rules are on, forced, and it has rules
+PASS  table family: row rules are on, forced, and it has rules
+PASS  table session: row rules are on, forced, and it has rules
+PASS  table session has no rule for UPDATE
+PASS  all 11 rules are for role authenticated only and check the owner
+PASS  the doors in public are exactly the six nova_app_* functions
+PASS  door nova_app_consent: runs as the caller, fixed search path, signed-in only (not anon, not everybody, not service_role)
+PASS  door nova_app_delete_everything: runs as the caller, fixed search path, signed-in only (not anon, not everybody, not service_role)
+PASS  door nova_app_export: runs as the caller, fixed search path, signed-in only (not anon, not everybody, not service_role)
+PASS  door nova_app_pull: runs as the caller, fixed search path, signed-in only (not anon, not everybody, not service_role)
+PASS  door nova_app_push: runs as the caller, fixed search path, signed-in only (not anon, not everybody, not service_role)
+PASS  door nova_app_status: runs as the caller, fixed search path, signed-in only (not anon, not everybody, not service_role)
+PASS  only ONE function has higher rights: nova_app.delete_my_account, with a fixed search path, not for anon
+PASS  rights in numbers: anon none, no UPDATE right on session (table or column), no TRUNCATE
+
+## no consent = nothing is accepted
+PASS  push before the yes is refused (no_consent)
+PASS  pull before the yes gives no family and no rows
+PASS  status before the yes says consent: false
+PASS  straight insert of a child before the yes is refused by the database
+PASS  straight insert of a session before the yes is refused by the database
+PASS  nothing was stored
+PASS  a yes with a bad text version is refused
+PASS  the time of the yes is set by the database, not by the device
+PASS  consent answers with the yes and its date
+PASS  family B said yes too
+
+## family A saves its play
+PASS  push of 2 children, 3 sessions and settings is accepted
+PASS  the rows are in the database with owner = A
+PASS  A reads back its own children, sessions and settings
+PASS  the answer carries no owner id
+PASS  updated_at of a child is set by the database
+PASS  an older change of a child does not win (stale)
+PASS  a newer change wins; a device clock far in the future is cut back to one day ahead
+
+## the outsider (public key only) gets nothing
+PASS  outsider calls nova_app_status: refused
+PASS  outsider calls nova_app_consent: refused
+PASS  outsider calls nova_app_push: refused
+PASS  outsider calls nova_app_pull: refused
+PASS  outsider calls nova_app_export: refused
+PASS  outsider calls nova_app_delete_everything: refused
+PASS  outsider with the public key as a token: refused
+PASS  outsider with a home-made token that names A: refused
+PASS  outsider with an unsigned token that names A: refused
+PASS  a call without the public key: refused
+PASS  anon reads table family straight: refused
+PASS  anon (even naming A) deletes from family straight: refused
+PASS  anon reads table child straight: refused
+PASS  anon (even naming A) deletes from child straight: refused
+PASS  anon reads table session straight: refused
+PASS  anon (even naming A) deletes from session straight: refused
+PASS  anon inserts a child for A straight: refused
+PASS  anon changes settings straight: refused
+PASS  anon (even naming A) calls the account delete straight: refused
+PASS  service_role has no way into the schema either
+PASS  after all outsider tries, A is exactly as before
+
+## family B cannot read A
+PASS  B pull: no child and no session of A
+PASS  B export: nothing of A
+PASS  B status: counts are B's own (0 children, 0 sessions)
+PASS  B reads family of A straight: 0 rows
+PASS  B reads all of family straight: only its own rows
+PASS  B reads child of A straight: 0 rows
+PASS  B reads all of child straight: only its own rows
+PASS  B reads session of A straight: 0 rows
+PASS  B reads all of session straight: only its own rows
+
+## family B cannot write into A
+PASS  B pushes rows that name A as owner: the answer looks like any normal push (no hint that the ids exist elsewhere)
+PASS  a child id that A already uses becomes B's own child; A's child is untouched
+PASS  B cannot attach a session to a child of A (refused as "no such child", same words as for any unknown id)
+PASS  a session id that A already uses becomes B's own row; A's session is untouched
+PASS  B's "removed sessions" list with A's ids removed nothing of A; B's settings went to B only
+PASS  B sends a removal mark for a child of A: nothing happens to A
+PASS  B inserts a child owned by A straight: refused by the row rule
+PASS  B inserts a session owned by A straight: refused
+PASS  B inserts its own session on a child of A straight: refused
+PASS  B inserts a family row for A straight: refused
+PASS  B changes children of A straight: 0 rows
+PASS  B changes a child by A's id straight: 0 rows of A
+PASS  B changes settings of A straight: 0 rows
+PASS  B moves its child into family A straight: refused
+PASS  B changes the owner of its family row straight: refused
+PASS  B deletes session rows of A straight: 0 rows
+PASS  B deletes child rows of A straight: 0 rows
+PASS  B deletes family rows of A straight: 0 rows
+PASS  B empties a table straight: refused
+PASS  B calls delete_everything "for A": there is no such call
+PASS  after all tries of B, A is exactly as before
+
+## a session is written once
+PASS  A changes its own session straight: refused
+PASS  pushing a known session id again changes nothing (known: 1)
+PASS  even the database superuser is stopped by the trigger
+
+## limits
+PASS  a nickname of 21 letters: refused (invalid)
+PASS  a nickname with < in it: refused (invalid)
+PASS  a colour that is not on the list: refused (invalid)
+PASS  a game name with a space: refused (invalid)
+PASS  a promise of 121 letters: refused (invalid)
+PASS  a child id that is not an id: refused (invalid)
+PASS  201 sticker ids: refused (invalid)
+PASS  counts of 2 kB and more: refused (invalid)
+PASS  counts with 33 keys: refused (invalid)
+PASS  counts with a text inside: refused (invalid)
+PASS  counts with a nested object: refused (invalid)
+PASS  counts that is a list: refused (invalid)
+PASS  counts with a number over 9999: refused (invalid)
+PASS  13 practised words: refused (invalid)
+PASS  a practised word of 21 letters: refused (invalid)
+PASS  an unseen word with odd signs: refused (invalid)
+PASS  241 minutes: refused (invalid)
+PASS  minutes below zero: refused (invalid)
+PASS  4 stars: refused (invalid)
+PASS  a day that is not a day: refused (invalid)
+PASS  one bad row does not stop the good rows of the same push
+PASS  straight insert of a too long nickname: refused by the table
+PASS  straight insert of too big counts: refused by the table
+PASS  a play time cap of 500 minutes: refused, the old value stays
+PASS  more than 500 sessions in one push: refused as a whole
+PASS  a push of 700 kB: refused as a whole
+PASS  a push that is not an object: refused
+PASS  the 7th child is refused (child_limit), the first six stay
+PASS  a session of the refused child is refused too (no_child)
+PASS  straight insert of a 7th child: refused by the database
+
+## removing a child
+PASS  a removed child keeps only its id: name emptied, its sessions deleted
+PASS  a removed child stays removed, also against a newer change; its new session is refused
+PASS  straight "un-remove" of a child does not work
+PASS  after removing one, the refused child fits (6 children again)
+PASS  a removal mark for a child the database never saw stores nothing
+
+## pull in pages and by cursor
+PASS  pages of 2 give every session exactly once (7 sessions, 4 pages)
+PASS  pull "since" a database time gives only what came after it
+PASS  the cursor of a pull is a database time a little in the past (never a device time)
+
+## the 5,000 sessions limit and the limit of removed marks
+PASS  session 5,000 is accepted, session 5,001 is refused (session_limit)
+PASS  straight insert of session 5,001: refused by the database
+PASS  a family cannot fill the table with removed marks: child row 60 is accepted, row 61 refused
+PASS  export gives everything of the caller (5,000 sessions, 60 child rows) and no owner id
+
+## delete everything
+PASS  the outsider calls delete_everything: refused, all four accounts still exist
+PASS  C deletes everything: the answer counts what went (5,000 sessions, 60 child rows, 1 family, 1 account)
+PASS  no row of C is left in any table, and the account row is gone too
+PASS  the other families are untouched (D, A and B exactly as before)
+PASS  the old token of the deleted account cannot push
+PASS  the old token cannot say yes again (no_account): the account cannot come back
+PASS  the old token reads nothing
+PASS  delete_everything a second time is an error and harms nobody
+PASS  the sign-in service says the account does not exist
+PASS  the deleted account cannot get a new token
+PASS  the deleted account cannot sign in
+PASS  the account delete called straight by B deletes B only (rows go with it), A and D stay
+PASS  the account delete with an id that has no account deletes nothing
+PASS  a signed-in role with no id in the token is refused by every door
+
+RESULT: all passed   passed 146, failed 0   (1.1 s)

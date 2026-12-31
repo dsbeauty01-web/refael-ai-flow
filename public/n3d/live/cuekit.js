@@ -68,7 +68,7 @@ void main(){ float d = length(vU), a; vec3 c = vC.rgb; if (d > 1.) discard;
   const scr = w => { v.copy(w).project(cam); const vp = window.__vp; return [(v.x + 1) / 2 * (vp ? vp.w : innerWidth), (1 - v.y) / 2 * (vp ? vp.h : innerHeight)]; };
   function update(S) {
     const dt = cl(S.t - lastT, 0, .1); lastT = S.t; cam.getWorldQuaternion(cq); right.set(1, 0, 0).applyQuaternion(cq);
-    const U = c.setFromMatrixPosition(B.Head.matrixWorld).distanceTo(d.setFromMatrixPosition(B.Hips.matrixWorld)) * tune.r * (X.CFG.fit && X.CFG.fit.ring || 1);   // her own ruler: hips to head
+    const U = c.setFromMatrixPosition(B.Head.matrixWorld).distanceTo(d.setFromMatrixPosition(B.Hips.matrixWorld)) * tune.r;   // her own ruler: hips to head
     const L = tune.calm ? .5 : pulse(S.b), cK = S.cue ? closing(S.b) : -1, pK = S.cue ? popK(S.b) : -1, hitAge = S.hit ? S.t - S.hit.t : 9, hitK = hitAge < HIT ? hitAge / HIT : -1, gr = S.hit ? GRADE[S.hit.grade] || .5 : 0;
     const nearAge = S.near ? S.t - S.near.t : 9, dim = 1 - .45 * (S.dim || 0), out = window.CUE ? (window.CUE.nova = {}) : null; let li = 0;
     c.setFromMatrixPosition(B.Hips.matrixWorld); const px = 1 / Math.max(20, Math.abs(scr(v.copy(c).add(right))[0] - scr(c)[0])) * cl(innerHeight / 700, 1, 1.8);   // one screen pixel (scaled a little with the screen) in her world
@@ -78,7 +78,7 @@ void main(){ float d = length(vU), a; vec3 c = vC.rgb; if (d > 1.) discard;
       c.setFromMatrixPosition(b.matrixWorld);
       if (s.to) { d.setFromMatrixPosition(B[s.to].matrixWorld).sub(c); const len = d.length(); d.normalize(); c.addScaledVector(d, len * s.along); } else { d.set(0, 1, 0).transformDirection(b.matrixWorld); c.addScaledVector(d, headTop * s.top); }
       if (s.flip && d.y < 0) d.negate();
-      toCam.copy(cam.position).sub(c).normalize(); P[i].copy(c); R[i] = s.r * U;
+      toCam.copy(cam.position).sub(c).normalize(); P[i].copy(c); R[i] = s.r * U * (s.flip && s.to && X.CFG.fit && X.CFG.fit.ring || 1) /* [n34] a belt goes round New Nova's wide jacket, not through it */;
       const calm = !!(S.calm && S.calm[s.p]) && a <= .03 && !hitOn, rise = S.rise && a > .03 ? cl(S.rise[s.p] || 0) : 0, show = a > .03 || done || hitOn || calm, wob = !tune.calm && nearAge < NEAR && S.near.part === s.p ? Math.sin(nearAge * 38) * .1 * (1 - nearAge / NEAR) : 0;
       /* the band: tilted a little to the camera so a belt shows as an oval, squashed and stretched on a counted lift, white-hot for a moment on the click */
       const sq = hitOn ? 1 + .34 * gr * Math.sin(Math.min(1, hitK * 2.2) * Math.PI) * (1 - hitK) : 1, beat = 1 + .10 * L * a + .16 * rise, r = show ? R[i] * (a > .03 || hitOn ? beat * sq * (1 + wob) : calm ? .74 : .92) : 0;

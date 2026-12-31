@@ -8,7 +8,9 @@ const COMMON = `
 uniform vec3 uKey,uKeyC,uFill,uFillC,uSky,uGround,uRimC,uHairD,uHairL,uTealD,uTealL;uniform float uIce,uBeat,uGold,uLid,uPupil,uIr;uniform vec4 uGaze;
 vec3 vdir(vec3 w){return normalize((viewMatrix*vec4(w,0.)).xyz);}
 vec3 shoulder(vec3 c){return mix(c,1.-exp(-(c-.62)/.38)*.38,step(.62,c));}
-vec3 icy(vec3 c){float l=dot(c,vec3(.3,.59,.11));c=mix(c,mix(c,l*vec3(.78,.95,1.22),.42),uIce);return c*(1.+uGold*vec3(.10,.07,.0));}
+varying float vWy;
+vec3 icy(vec3 c){c*=mix(vec3(.70,.665,.70),vec3(1.07,1.045,1.0),smoothstep(.04,1.02,vWy));   /* the lamp hangs above him: the light falls off towards the shoes */
+ float l=dot(c,vec3(.3,.59,.11));c=mix(c,mix(c,l*vec3(.78,.95,1.22),.42),uIce);return c*(1.+uGold*vec3(.10,.07,.0));}
 float hs1(float n){return fract(sin(n*91.17)*43758.5453);}
 float ln1(float x,float y){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);float a=hs1(i),b=hs1(i+1.);return mix(a+.18*sin(y*3.+a*40.),b+.18*sin(y*3.+b*40.),f);}
 float rimOf(vec3 N,vec3 V,float p){float f=1.-clamp(dot(N,V),0.,1.);return pow(f,p)*(.25+.75*smoothstep(-.3,.75,N.y+.6*abs(N.x)))*(.75+1.1*smoothstep(-.1,.8,dot(N,vdir(normalize(vec3(.75,.35,-.55))))));}  /* a warm lamp stands behind him on his left */
@@ -96,6 +98,7 @@ export function dress(T, root, O = {}) {
  ${kind === 'wisp' ? `vec4 c2=projectionMatrix*(mvPosition+vec4(normalize(vTan)*.004,0.));vec2 dr=(c2.xy/c2.w-gl_Position.xy/gl_Position.w)*uView;dr=normalize(dr+vec2(1e-6,0.));float want=.00042*projectionMatrix[1][1]*uView.y*.5/gl_Position.w,wd=max(want,1.5);vTn=clamp(want/wd*1.25,0.,1.);gl_Position.xy+=vec2(-dr.y,dr.x)*uv.x*wd/uView*gl_Position.w;` : ''}}`); }
       if (kind === 'cloth') { pv.push('uniform vec3 uJk;'); h.uniforms.uJk = U.uJk; Vs = Vs.replace('#include <project_vertex>', '#include <project_vertex>\nif(color.b>.004){mvPosition.xyz+=(viewMatrix*vec4(uJk*color.b,0.)).xyz;gl_Position=projectionMatrix*mvPosition;}'); }   /* the jacket comes late */
       if (kind === 'brow') Vs = Vs.replace('#include <project_vertex>', '#include <project_vertex>\nif(uv.x>1.5){vec3 q=mvPosition.xyz;q*=1.-.0052/max(.05,length(q));gl_Position=projectionMatrix*vec4(q,1.);}');   /* the lash band lies in front of the fold of the lid */
+      pv.push('varying float vWy;'); Vs = Vs.replace('#include <project_vertex>', '#include <project_vertex>\nvWy=(modelMatrix*vec4(transformed,1.)).y;');
       h.vertexShader = Vs.replace('#include <common>', '#include <common>\n' + pv.join('\n'));
       h.fragmentShader = F.replace('#include <common>', '#include <common>\n' + pf.join('\n')).replace('#include <lights_lambert_fragment>', '').replace('#include <lights_fragment_begin>', '').replace('#include <lights_fragment_maps>', '').replace('#include <lights_fragment_end>', '').replace('#include <opaque_fragment>', { skin: SKIN, eye: EYE, hair: HAIR, cloth: CLOTH, mouth: MOUTH, brow: BROW, wisp: WISP }[kind] + '\n#include <opaque_fragment>'); };
     m.customProgramCacheKey = () => 'riostar-' + kind; o.material = m;

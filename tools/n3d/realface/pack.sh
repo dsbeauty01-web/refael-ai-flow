@@ -1,0 +1,3 @@
+cd /home/claude/w; D=judge/r$1; mkdir -p $D; cp out/p2.jpg $D/1_phone_screen.jpg; cp out/c2.jpg $D/2_head_at_phone_size_BEFORE_NOW_TARGET.jpg; cp out/seq.jpg $D/4_dance_talk_turn.jpg; convert out/dc.jpg out/tkc.jpg -crop 3237x700+0+0 +repage -append -resize 2000x $D/5_dance_talk_nearer.jpg
+node sh.cjs $D/3_close.jpg "a|0|0|.26|700x800|mouthSmileLeft=.85,mouthSmileRight=.8,browInnerUp=.15;b|-18|0|.26|700x800|smileOpen=.80,mouthSmileLeft=.2,mouthSmileRight=.2;c|35|0|.30|700x800|mouthSmileLeft=.8,mouthSmileRight=.8;t|0|0|.26|700x800|eyeBlinkLeft=1,eyeBlinkRight=1,mouthSmileLeft=.7,mouthSmileRight=.7"
+cp out/target_body.png $D/0_TARGET.png; cp out/target_face.png $D/0_TARGET_head.png; ls $D

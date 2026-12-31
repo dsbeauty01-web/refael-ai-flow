@@ -64,7 +64,7 @@ export async function make(API) {
   /* ---------- the hooks of log.js ---------- */
   const badMime = new Set(); let watch = 0;
   const X = window.NQA = { S, DB, BUILD, clean, pump,
-    get on() { return !S.stopped && !S.refused; }, noSound: false, badMime, rec: { w: 544, /* 16 x 34: the picture chips of phones like it */ fps: 18, kbit: 700 },
+    get on() { return !S.stopped && !S.refused; }, noSound: false, badMime, rec: { w: 544, /* 16 x 34: the picture chips of phones like it */ fps: 18, kbit: 700, ...(API.CFG.sharp && API.CFG.sharp.rec) /* [n32] a page that shows her sharp records fewer pictures */ },
     start(V, seq) { const d = new Date(V.t0), p = n => pad(n, 2); pageNo = seq + 1; pid = 'p' + p(pageNo) + [...crypto.getRandomValues(new Uint8Array(2))].map(b => (b % 36).toString(36)).join(''); visit = `${d.getUTCFullYear()}${p(d.getUTCMonth() + 1)}${p(d.getUTCDate())}-${p(d.getUTCHours())}${p(d.getUTCMinutes())}-${V.id}`; X.visit = visit; X.pid = pid; },
     line(l) { if (X.on) { lines.push(l); if (lines.length > 4000) cutLog(); } },
     ready(n) { N = n; n.add('qa', { box: BUILD, visit, page: pid }); meta(); },

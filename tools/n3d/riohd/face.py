@@ -13,12 +13,12 @@ def eyec(sg): return EC*np.array([sg,1,1])
 def warp(p):
     p=np.array(p,float); x,y,z=p.T; ax=np.abs(x); fr=ss(-.01,.05,z); x2=x.copy(); y2=y.copy(); z2=z.copy()
     # chin: round and a little wider, not a point; jaw side soft
-    c=fr*G_(y,1.398,.020); x2=x2*(1+.20*c*(1-ss(.045,.075,ax))); z2+=c*.004*(1-ss(.0,.05,ax)); y2+=fr*.006*ss(1.425,1.385,y)*(1-ss(.0,.045,ax))
-    x2=x2*(1-.035*fr*G_(y,1.445,.022)*ss(.05,.09,ax))
+    c=fr*G_(y,1.398,.020); x2=x2*(1+.05*c*(1-ss(.045,.075,ax))); z2+=c*.004*(1-ss(.0,.05,ax)); y2+=fr*.006*ss(1.425,1.385,y)*(1-ss(.0,.045,ax))
+    x2=x2*(1-.075*fr*G_(y,1.440,.028)*ss(.03,.08,ax)); x2=x2*(1-.030*fr*ss(1.55,1.50,y)*ss(.02,.07,ax))
     # cheeks: fuller, higher
     z2+=fr*.0048*G_(ax,.063,.026)*G_(y,1.487,.020); x2+=np.sign(x)*fr*.0025*G_(ax,.082,.02)*G_(y,1.490,.022)
     # nose: smaller wings, round tip, softer bridge
-    n=(z>.095)*G_(y,1.497,.016)*(1-ss(.028,.042,ax)); x2=x2*(1-.14*n); z2+=(z>.10)*(.0035*G_(ax,0,.010)*G_(y,1.500,.011)); y2+=(z>.10)*.0025*G_(ax,0,.022)*G_(y,1.492,.012)
+    n=(z>.095)*G_(y,1.497,.016)*(1-ss(.028,.042,ax)); x2=x2*(1-.31*n); z2+=(z>.10)*(.0060*G_(ax,0,.010)*G_(y,1.500,.011)); y2+=(z>.10)*.0025*G_(ax,0,.022)*G_(y,1.492,.012)
     # lips: a clear bow, fuller under lip
     z2+=(z>.095)*(.0020*G_(ax,0,.022)*G_(y,1.447,.0055)+.0010*G_(ax,.009,.006)*G_(y,1.463,.004))
     # temples: less box; forehead round
@@ -42,6 +42,12 @@ for k,t in T0.items():
     if 'Blink' in k:                                                                                                                             # closed lid lies close to the ball, under the lower lid: no second ball
         sg=1 if 'Left' in k else -1; d=q-eyec(sg); l=np.linalg.norm(d,axis=1); m=head&(t[:,1]<-.006)&(d[:,2]>.01); q[m]-=(d[m]/l[m][:,None])*(np.maximum(0,l[m]-(BR+.0026))*.80*ss(.006,.02,-t[m][:,1]))[:,None]; q[m,1]+=.0015
     q[head]=outball(q[head],BR+.0011); T[k]=q-base
+ly_=1.4558; dy_=base[:,1]-ly_; ax_=np.abs(base[:,0]); lw_=np.exp(-(dy_/.0135)**4)*ss(.050,.040,ax_)*(base[:,2]>.085)*head; base[:,1]-=dy_*.30*lw_; base[:,2]-=.0016*lw_          # round 2: thinner lips, like the picture
+# round 2: the nose is one soft form (the rig has hard creases beside the wings), then a round tip and two soft wings
+E_=np.vstack([F['I'][:,[0,1]],F['I'][:,[1,2]],F['I'][:,[2,0]]]); E_=E_[head[E_].all(1)]; key_=np.round(base,6); _,iv_=np.unique(key_,axis=0,return_inverse=True); iv_=iv_.ravel(); nw_=G_(np.abs(base[:,0]),0,.027)**.5*ss(.078,.092,base[:,2])*ss(1.470,1.482,base[:,1])*ss(1.530,1.512,base[:,1])*head; nw_=np.clip(nw_*1.3,0,1)[:,None]; q=base.copy()
+for it_ in range(45):
+    S_=np.zeros((iv_.max()+1,3)); C_=np.zeros(iv_.max()+1); np.add.at(S_,iv_[E_[:,0]],q[E_[:,1]]); np.add.at(S_,iv_[E_[:,1]],q[E_[:,0]]); np.add.at(C_,iv_[E_[:,0]],1); np.add.at(C_,iv_[E_[:,1]],1); av_=(S_/np.maximum(C_,1)[:,None])[iv_]; q=q+(av_-q)*.6*nw_
+ax_=np.abs(q[:,0]); q[:,2]+=nw_[:,0]*(.0165*np.exp(-(q[:,0]/.0125)**2-((q[:,1]-1.4970)/.0105)**2)+.0075*G_(ax_,.0165,.0060)*G_(q[:,1],1.4915,.0070)+.0050*G_(ax_,0,.0075)*G_(q[:,1],1.516,.014)); base=q
 # ---------------------------------------------------------------- teeth: whiter row with the small gap; a warm dark mouth
 mt=src.j['materials']
 # ---------------------------------------------------------------- composite shapes the page uses
@@ -49,6 +55,8 @@ S=lambda **k:sum(T[n]*v for n,v in k.items())
 T['smirk']=S(mouthSmileLeft=.62,mouthSmileRight=.02,smileOpen=.46,eyeSquintLeft=.24,eyeSquintRight=.10); q=base+T['smirk']; y=base[:,1]; x=base[:,0]
 T['smirk'][:,1]+=head*.0022*G_(y,1.461,.0055)*G_(x,.010,.024)*(base[:,2]>.09)*(y>1.4555)                                                        # the upper lip lifts: his teeth with the gap show
 T['smile']=S(mouthSmileLeft=.78,mouthSmileRight=.66,smileOpen=.30,eyeSquintLeft=.18,eyeSquintRight=.18)
+for k_,l_,r_ in(('smile',1.,1.),('smirk',1.,.25)):                                                                                                 # the cheeks go up with the mouth
+    w_=head*G_(np.abs(base[:,0]),.056,.020)*G_(base[:,1],1.488,.015)*(base[:,2]>.05)*np.where(base[:,0]>0,l_,r_); T[k_]=T[k_]+w_[:,None]*np.array([0,.0030,.0032])
 F['POSITION']=base; F['T']=T
 # ---------------------------------------------------------------- split the parts: skin, mouth, (new) brows, lashes, eyes
 def join(L): 
@@ -121,10 +129,10 @@ def lashes(sg):
 def brows(sg):
     m=isl==(23 if sg>0 else 1); q=base[m]*[sg,1,1]; tq={k:v[m]*[sg,1,1] for k,v in T.items()}; N=24; xs=np.linspace(q[:,0].min()+.0005,q[:,0].max()-.0005,N); top=[];bo=[];zz=[]
     for x in xs: w=np.abs(q[:,0]-x)<.0055; top.append(q[w,1].max()); bo.append(q[w,1].min()); zz.append(np.percentile(q[w,2],85))
-    top,bo,zz=[gf(np.array(a),1.6,mode='nearest') for a in(top,bo,zz)]; s=np.linspace(0,1,N); mid_=(top+bo)/2+.0012*np.sin(np.pi*s); hw=(top-bo)/2*1.06+.0026; hw*=(1-.52*ss(.55,1,s))*(.70+.30*ss(0,.28,s)); V=[];U=[];n=[]; sk=cKDTree(skin['POSITION'][:,:2]*[sg,1]); SP=skin['POSITION']; 
+    top,bo,zz=[gf(np.array(a),1.6,mode='nearest') for a in(top,bo,zz)]; s=np.linspace(0,1,N); mid_=(top+bo)/2+.0012*np.sin(np.pi*s); hw=(top-bo)/2*1.16+.0034; hw*=(1-.52*ss(.55,1,s))*(.70+.30*ss(0,.28,s)); V=[];U=[];n=[]; sk=cKDTree(skin['POSITION'][:,:2]*[sg,1]); SP=skin['POSITION']; 
     for i in range(N):
         for j in range(7):
-            c=(j-3)/3; y=mid_[i]+hw[i]*c; k=np.where(SP[:,2]>.03)[0]; d=np.hypot(SP[k,0]*sg-xs[i],SP[k,1]-y); o=np.argsort(d)[:4]; w=1/(d[o]+1e-4); z=(SP[k[o],2]*w).sum()/w.sum(); V.append([xs[i],y,z+.0010+.0034*(1-c*c)*(1-.5*s[i])]); U.append([s[i],j/6]); n.append(nm(np.array([.45*(s[i]-.2),c*.75,1.])))
+            c=(j-3)/3; y=mid_[i]+hw[i]*c; k=np.where(SP[:,2]>.03)[0]; d=np.hypot(SP[k,0]*sg-xs[i],SP[k,1]-y); o=np.argsort(d)[:4]; w=1/(d[o]+1e-4); z=(SP[k[o],2]*w).sum()/w.sum(); V.append([xs[i],y,z+.0021+.0032*(1-c*c)*(1-.5*s[i])]); U.append([s[i],j/6]); n.append(nm(np.array([.45*(s[i]-.2),c*.75,1.])))
     f=[]
     for i in range(N-1):
         for j in range(6): a=i*7+j; f+=[[a,a+7,a+1],[a+1,a+7,a+8]]
@@ -152,27 +160,28 @@ def vn(p,seed):
     return r
 Sz=2048; old=src.tex('rio_skin_color'); old=np.asarray(old,float)[...,:3]; old=old/255 if old.max()>1.5 else old
 uv=skin['TEXCOORD_0'].astype(float); idx,bar=raster(uv,skin['I'],Sz); ok=idx>=0; tri=skin['I'][idx[ok]]; b=bar[ok]; X=(skin['POSITION'][tri]*b[...,None]).sum(1); N0=normals(skin['POSITION'],skin['I']); NN=nm((N0[tri]*b[...,None]).sum(1)); x,y,z=X.T; ax=np.abs(x)
-BASE=rgb(182,125,82); col=np.tile(BASE,(len(X),1)); f_=z>.0
+BASE=rgb(170,112,72); col=np.tile(BASE,(len(X),1)); f_=z>.0
 n1=vn(X*55,1)*.6+vn(X*130,2)*.4; col=col*(1+.05*(n1-.5))[:,None]; front=ss(.02,.07,z)
-col=mix(col,rgb(205,138,94),front*.55*np.maximum(G_(ax,0,.034)*G_(y,1.602,.028),np.maximum(G_(ax,0,.009)*G_(y,1.515,.026),.7*G_(ax,.060,.020)*G_(y,1.497,.012)))); col=mix(col,rgb(200,131,88),front*.45*G_(ax,0,.022)*G_(y,1.405,.016))
-col=mix(col,rgb(196,98,66),front*.40*np.maximum(G_(ax,.066,.026)*G_(y,1.484,.017),.95*G_(ax,0,.017)*G_(y,1.494,.012)*(z>.11)))                    # warm cheeks and nose
+col=mix(col,rgb(190,122,80),front*.55*np.maximum(G_(ax,0,.034)*G_(y,1.602,.028),np.maximum(G_(ax,0,.009)*G_(y,1.515,.026),.7*G_(ax,.060,.020)*G_(y,1.497,.012)))); col=mix(col,rgb(186,117,76),front*.45*G_(ax,0,.022)*G_(y,1.405,.016))
+col=mix(col,rgb(182,88,58),front*.40*np.maximum(G_(ax,.066,.026)*G_(y,1.484,.017),.95*G_(ax,0,.017)*G_(y,1.494,.012)*(z>.11)))                    # warm cheeks and nose
 col=mix(col,rgb(158,92,60),front*.42*G_(np.hypot(ax-.0445,(y-1.5355)*1.05),.034,.010)*(y<1.60)); ear=ss(.1075,.1105,ax)*(y>1.455)*(y<1.60)*(z<.07); col=mix(col,rgb(196,96,68),(.40*vn(X*40,4)+.15)*ear)
 dE=np.minimum(*[np.linalg.norm(X-eyec(s),axis=1) for s in(1,-1)]); ins=(dE<.0432)&(z>.095); col=mix(col,rgb(196,96,76),.6*ins)                                       # the wet inner rim
 rd,_=cKDTree(RIM).query(X); col=mix(col,rgb(38,20,16),ss(.0024,.0011,rd)*(z>.08))                                                                                      # lash line
 col=mix(col,rgb(110,56,40),.34*(z>.088)*(y<1.533)*ss(.0436,.0428,dE)*(dE>.040))
 # lips
-lip=src.get('Face')['T']; ly=1.4558; ub=ly+.0098-.0026*G_(ax,0,.0035)-.0085*ss(.008,.044,ax)**1.4; lb=ly-.0125+.0125*ss(.006,.043,ax)**1.5; L=(z>.072)*ss(.047,.043,ax)*ss(ub+.0014,ub-.0008,y)*ss(lb-.0014,lb+.0010,y); fine=vn(X*[900,60,60],6); col=mix(col,rgb(172,86,68)*(1+.10*(fine[:,None]-.5)),.74*L); col=mix(col,rgb(196,110,88),.5*L*G_(y,1.4495,.0035)*(1-ss(.0,.03,ax))); inner=(z>.05)&(z<.118)&(np.abs(y-ly)<.02)&(NN[:,2]<.15)&(ax<.045); col=mix(col,rgb(120,44,40),.75*inner)
+lip=src.get('Face')['T']; ly=1.4558; ub=ly+.0078-.0026*G_(ax,0,.0035)-.0085*ss(.008,.044,ax)**1.4; lb=ly-.0100+.0100*ss(.006,.043,ax)**1.5; L=(z>.072)*ss(.047,.043,ax)*ss(ub+.0014,ub-.0008,y)*ss(lb-.0014,lb+.0010,y); fine=vn(X*[900,60,60],6); col=mix(col,rgb(172,86,68)*(1+.10*(fine[:,None]-.5)),.50*L); col=mix(col,rgb(196,110,88),.35*L*G_(y,1.4505,.0035)*(1-ss(.0,.03,ax))); inner=(z>.05)&(z<.118)&(np.abs(y-ly)<.02)&(NN[:,2]<.15)&(ax<.045); col=mix(col,rgb(120,44,40),.75*inner)
 col=mix(col,rgb(110,50,38),.55*np.exp(-(np.abs(y-ly)/.0011)**2)*(z>.08)*(ax<.044))
+col=mix(col,rgb(84,38,28),.60*np.exp(-((ax-.0092)/.0036)**2-((y-1.4850+.10*(ax-.0092))/.0016)**2)*(z>.09)); col=mix(col,rgb(124,68,46),.38*np.exp(-(ax/.020)**2-((y-1.4818)/.0032)**2)*(z>.09)); col=mix(col,rgb(222,150,106),.42*np.exp(-(ax/.006)**2-((y-1.501)/.005)**2)*(z>.09))          # two soft nostrils, the shade under the nose, light on its tip
 # freckles: soft, uneven, a cloud over nose and cheeks
 fq=[]; 
-while len(fq)<120:
+while len(fq)<150:
     fx=rng.uniform(-.098,.098); fy=1.4955+rng.normal(0,.0125)-.10*max(0,abs(fx)-.05); 
-    if rng.random()<np.exp(-((abs(fx)-.052)/.026)**2)+.45*np.exp(-(fx/.022)**2)-.05 and fy<1.514: fq.append((fx,fy,rng.uniform(.0008,.0016)*(1 if rng.random()<.8 else 1.35),rng.uniform(.45,.95)))
+    if rng.random()<np.exp(-((abs(fx)-.052)/.026)**2)+.45*np.exp(-(fx/.022)**2)-.05 and fy<1.514: fq.append((fx,fy,rng.uniform(.0007,.0014)*(1 if rng.random()<.8 else 1.35),rng.uniform(.45,.95)))
 Ff=np.where((z>.05)&(y>1.44)&(y<1.53))[0]; amt=np.zeros(len(X)); XY=X[Ff][:,:2]
 for fx,fy,fr_,fa in fq: d=np.hypot((XY[:,0]-fx)*(1-.25*(abs(fx)>.07)),XY[:,1]-fy); amt[Ff]=np.maximum(amt[Ff],fa*ss(1.35*fr_,.25*fr_,d))
-col=mix(col,rgb(112,54,32),.72*amt)
+col=mix(col,rgb(122,62,36),.62*amt)
 # faded sides: short hair, dark on top, melting into skin
-ZF=np.interp(y,[1.49,1.515,1.54,1.565,1.59,1.612,1.63],[.008,.024,.036,.044,.056,.074,.16]); YB=np.interp(z,[-.12,-.075,-.055,-.03,0,.03,.05],[1.437,1.440,1.455,1.490,1.520,1.510,1.515]); edge=ss(-.0025,.0025,ZF-z)*ss(-.012,.004,1.6-1.6+y-YB); dens=np.clip((y-YB)/.105,0,1)**.85; dens=np.maximum(dens,ss(1.608,1.618,y)); st=vn(X*[950,420,950],9); st2=vn(X*[420,200,420],10); h=edge*np.clip(dens*1.12+(st-.5)*.75*(1-dens*.8)+(st2-.5)*.25,0,1)*(1-ear); hc=mix(rgb(66,40,30),rgb(34,22,20),dens); col=col+(hc-col)*(h*.96)[:,None]
+ZF=np.interp(y,[1.49,1.515,1.54,1.565,1.59,1.612,1.63],[.008,.026,.044,.058,.074,.092,.16]); YB=np.interp(z,[-.12,-.075,-.055,-.03,0,.03,.05],[1.437,1.440,1.455,1.490,1.520,1.510,1.515]); edge=ss(-.0025,.0025,ZF-z)*ss(-.012,.004,1.6-1.6+y-YB); dens=np.clip((y-YB)/.105,0,1)**.85; dens=np.maximum(dens,ss(1.608,1.618,y)); st=vn(X*[950,420,950],9); st2=vn(X*[420,200,420],10); h=edge*np.clip(dens*1.12+(st-.5)*.75*(1-dens*.8)+(st2-.5)*.25,0,1)*(1-ear); hc=mix(rgb(66,40,30),rgb(34,22,20),dens); col=col+(hc-col)*(h*.96)[:,None]
 neck=ss(1.40,1.37,y)*ss(.12,.03,z); col=mix(col,col*rgb(222,205,200),.6*neck)
 im=old.copy(); im[ok]=np.clip(col,0,1); near=distance_transform_edt(~ok,return_distances=True,return_indices=True); pad=(~ok)&(near[0]<14); im[pad]=im[near[1][0][pad],near[1][1][pad]]
 # hands and arms: the same skin tone as the new face

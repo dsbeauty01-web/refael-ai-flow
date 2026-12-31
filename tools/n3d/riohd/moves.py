@@ -15,6 +15,7 @@ hv=lambda n:os.path.exists(W+'mo/'+n+'.her.npz')
 if hv('D1'): d=lows('D1',.006,8); print('D1',d.round(2))
 if hv('D1'): pulse('step','D1',[.92,1.54,2.12,2.67,3.21,3.83,4.54,5.17,5.83],1)
 if hv('E1'): pulse('arms','E1',[1.12,1.67,2.17,2.67,3.25,3.88,4.46,5.0,5.62,6.17],1)
+if hv('E1'): beats('arms2','E1',[(4.46,0),(5.0,1),(5.62,2),(6.17,3),(7.45,5),(8.12,6),(9.35,8)],0,8)      # the same take goes on, his arms open
 if hv('B1'): beats('wide','B1',[(.55+i/1.7,i) for i in range(10)],0,8)
 time('talk','pr',4.45,8.1); 
 if hv('C2'): time('calm','C2',.4,9.6)

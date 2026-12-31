@@ -15,13 +15,13 @@ for who in only:
         cfg = f'{who}-star' + ('-old' if ver == 'old' else ''); jobs = []; tiles = []
         for yaw in (0, 35):
             for i, (n, call, t) in enumerate(EXP):
-                f = f'{W}tmp/j{who}{L}{yaw}_{i}.png'; tiles.append(f); jobs.append({'out': f, 'cfg': cfg, 'fresh': i == 0, 'size': [240, 290], 'cam': {'face': 1, 'h': .21, 'yaw': yaw, 'y': -.018}, 'do': [[0, HOLD + call]], 'stills': [t], 'fps': 30, 'pre': 1 if i == 0 else 0})
+                f = f'{W}tmp/j{who}{L}{yaw}_{i}.png'; tiles.append(f); jobs.append({'out': f, 'cfg': cfg, 'fresh': i == 0, 'size': [240, 290], 'cam': {'h': .225, 'yaw': yaw, 'y': -.018}, 'do': [[0, HOLD + call]], 'stills': [t], 'fps': 30, 'pre': 1 if i == 0 else 0, 'skip': 3.3 if i > 4 else 0})   # every act starts from a quiet face, in both versions
         # speech mouths and blink kinds as plain shapes
         MO = [('M B P', {'viseme_PP': 1}), ('F V', {'viseme_FF': 1}), ('AA', {'viseme_aa': 1}), ('E', {'viseme_E': 1}), ('O', {'viseme_O': 1}), ('U', {'viseme_U': 1}), ('S', {'viseme_SS': 1}), ('closed eyes', {'eyeBlinkLeft': 1, 'eyeBlinkRight': 1})]
         mt = []
         for i, (n, fa) in enumerate(MO):
             f = f'{W}tmp/j{who}{L}m_{i}.png'; mt.append(f); jobs.append({'out': f, 'cfg': cfg, 'extra': '&life=0', 'fresh': i == 0, 'size': [240, 290], 'cam': {'face': 1, 'h': .21, 'yaw': 0, 'y': -.018}, 'stills': [0], 'face': fa, 'pre': 1 if i == 0 else 0})
-        jobs.append({'out': f'{O}{who}_{L}_film.mp4', 'cfg': cfg, 'fresh': True, 'size': [384, 460], 'cam': {'face': 1, 'h': .25, 'y': -.02, 'fix': .08}, 'do': FILM, 'film': True, 'fps': 60, 'dur': 11.6, 'pre': 2})
+        jobs.append({'out': f'{O}{who}_{L}_film.mp4', 'cfg': cfg, 'fresh': True, 'size': [384, 460], 'cam': {'h': .27, 'y': -.02, 'fix': .35}, 'do': FILM, 'film': True, 'fps': 60, 'dur': 11.6, 'pre': 2})
         jf = f'{W}tmp/judge_{who}{L}.json'; json.dump(jobs, open(jf, 'w')); subprocess.run(['node', H + '/take.cjs', jf], check=True)
         lab = ' '.join(f"-label '{n}' {f}" for (n, _, _), f in zip(EXP + EXP, tiles)); subprocess.run(f"montage -background '#241a40' -fill white -pointsize 17 {lab} -tile {len(EXP)}x -geometry +2+2 -quality 92 {O}{who}_{L}_expressions.jpg", shell=True, check=True)
         lab = ' '.join(f"-label '{n}' {f}" for (n, _), f in zip(MO, mt)); subprocess.run(f"montage -background '#241a40' -fill white -pointsize 17 {lab} -tile {len(MO)}x -geometry +2+2 -quality 92 {O}{who}_{L}_mouths.jpg", shell=True, check=True)

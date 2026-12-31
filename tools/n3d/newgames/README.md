@@ -20,11 +20,12 @@ One json file: copy `live/nn-up.json`, change `as` and `title`.
 - `sharp-film.cjs` (node --require) = two real pixels a point in the old film tools.
 
 - `pen.cjs` how deep a hand goes into hips, head, jacket over whole games. `speed.cjs` page work per picture, processor slowed 4 times.
-- Result, 31 Dec: Wave 21 of 21 (390 and 384 wide), Up Groove 18 of 18 (390 and 1366), Energy 19 of 19, Freeze 21 of 21 (all with her). Today's pages: all.cjs 186 of 186.
+- Result, 31 Dec, 11:15 UTC, with her, newest main: Wave 21 of 21 (390 and 384), Up Groove 18 of 18, Energy 19 of 19, Freeze all but one: the laptop proof run gives gold to a player of whom only head and chest are seen. Today's Nova does the same there since the Freeze change of the same afternoon (see the report). all.cjs for today's pages, on the main of 08:09 UTC: 186 of 186. `joints.cjs` = do her joints stay under the lights.
 
 ## Traps paid for
 - HOME must be the real home for a test of the live site (certificates of this machine).
-- Other add-ons turn her hips on the finished body and the feet swim along: `mods/nnfeet.js` is the last in the list.
+- Other add-ons turn her hips on the finished body and the feet swim along: `mods/nnfeet.js` is the last in the list. It also takes back what an acting file did to her arms and back: the game owns the body, life.js only face, neck and head.
+- `SITE_DIR` of as-her.py together with `c=nn-...` loads her twice: use the old page names there.
 - The room is drawn at half size and not every time: in film mode it must be drawn every time or stills have a black room.
 - The old hand guard looked for the head where today's Nova has it.
 - The head of New Nova is higher: `fit.lens` moves the frame, or her hair lies under the Mic button.

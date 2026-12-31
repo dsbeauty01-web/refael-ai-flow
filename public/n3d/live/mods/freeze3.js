@@ -31,7 +31,7 @@ export async function make(API) {
   let live = false; API.on('voice', d => { live = !!(d && d.on); if (!live) micSign(false); });
 
   /* ---------- the song. Everything stands on its beats ---------- */
-  const SG0 = { ...CFG.song, id: 'song' }, LEN = PLAN.len / BPS, bar4 = b => Math.ceil(b / 4 - .01) * 4 /* the next "one" of the song */; let fixed = null, sting = null;
+  const SG0 = { ...CFG.song, bps: BPS, id: 'song' }, LEN = PLAN.len / BPS, bar4 = b => Math.ceil(b / 4 - .01) * 4 /* the next "one" of the song */; let fixed = null, sting = null;
   /* the stops are cut into his song once, as soon as the browser has unpacked it (song.js: it also finds the first sound, because every browser unpacks an mp3 with a little silence of its own) */
   function fix() { const b = API.bufOf && API.bufOf('song'); if (!b || b === fixed || !API.AC) return; const t = performance.now(), sr = b.sampleRate, src = Array.from({ length: Math.min(2, b.numberOfChannels) }, (_, c) => b.getChannelData(c)); let nb = null; const q = lay(src, sr, PLAN, n => { nb = API.AC.createBuffer(src.length, n, sr); return src.map((_, c) => nb.getChannelData(c)); }); S.songOff = +q.off.toFixed(4); API.putBuf('song', nb); fixed = nb; ev('song', { file: PLAN.song, moved: S.songOff, ms: Math.round(performance.now() - t) }); }
   /* [n38] she talks while his song and the tracker still come: the game waits for them at the places where it needs them, and the first show waits until the pictures run (a slow first second would make a slideshow of it) */

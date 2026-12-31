@@ -91,7 +91,7 @@ def paint(o,uv0,old,S=2048):
     bx=np.array([.165,.22,.32,.48,.64,.78,.90]); bv=Pc(bx,[-.445,-.462,-.495,-.530,-.525,-.465,-.365]); bh=Pc(bx,[.040,.060,.064,.058,.046,.030,.006]); q=np.clip(ax,.165,.90); d=(v-bv(q))/bh(q); st=vn(np.c_[(ax*.75+v*.65)*95,(v-bv(q)-(ax-.16)*.10)*70*1.0],7)*.5+vn(np.c_[ax*40,(v-bv(q)+ax*.25)*210],8)*.5
     bm=(1-ss(.70,1.18,np.abs(d)+.20*st))*ss(.150,.205,ax+.018*st)*(1-ss(.86,.905,ax))*fr; c=mix(c,rgb(84,38,42)*(1+.22*st[:,None]),soft(bm,.7)*.95)
     # lash line painted soft along the lid rim (where the lash mesh sits)
-    hd=HAIRTREE.query(r,distance_upper_bound=.03)[0]; hd=np.where(np.isfinite(hd),hd,.03); c=mix(c,rgb(206,128,96),soft(1-ss(.002,.017,hd),5)*fr*(v<.1)*.50)
+    hd=HAIRTREE.query(r,distance_upper_bound=.03)[0]; hd=np.where(np.isfinite(hd),hd,.03); c=mix(c,rgb(206,128,96),soft(1-ss(.002,.017,hd),5)*fr*(v<.1)*.72)
     ny=at(o['NORMAL'].astype(float))[:,1]; c=mix(c,rgb(204,130,98),np.clip(ss(.35,.95,-ny)*ss(.80,1.2,v)*ss(-.04,.04,z)*.6+ss(1.32,1.5,v)*.5,0,1)*(v<3))
     c=mix(c,rgb(170,46,92),np.clip(scal*1.3,0,1)*.97)
     c=np.where(ins[:,None],rgb(84,20,24)*np.ones((len(r),1))*(.7+.6*sp[:,:1]),c)
@@ -141,7 +141,7 @@ def mouth(P):
     P['T']['smileOpen'][hi]+=[0,.0012,0]; P['T']['smileOpen'][hi,0]-=P['POSITION'][hi,0]*.06
     # clean upper row: one curved band with soft teeth, moves like the old row
     from scipy.spatial import cKDTree
-    q=P['POSITION'][hi]; tq={k:t[hi] for k,t in P['T'].items()}; xs=np.linspace(-.0310,.0310,51); zf=.0806-.036*(np.abs(xs)/.0289)**2.0; V=[];I=[]; ph=np.abs(((xs/.0066+.5)%1)-.5)*2
+    q=P['POSITION'][hi]; tq={k:t[hi] for k,t in P['T'].items()}; xs=np.linspace(-.0262,.0262,43); zf=.0806-.036*(np.abs(xs)/.0289)**2.0; V=[];I=[]; ph=np.abs(((xs/.0066+.5)%1)-.5)*2
     for r_,(y,dz) in enumerate(((1.1372,-.0010),(1.1330,.0002),(1.1290,.0004),(1.1268,.0001),(1.1262,-.0014))): V.append(np.stack([xs,y+(r_>2)*(.0016*(np.abs(xs)/.0272)**2+.0005*ph**6),zf+dz-.0006*ph**8*(r_<4)],1))
     V=np.vstack(V); m=len(xs)
     for a in range(4):
@@ -159,10 +159,10 @@ def mouth(P):
         for b in range(na): t=np.pi*a/nb; f=2*np.pi*b/na; V.append([.0135*np.sin(t)*np.cos(f),.0050*np.cos(t)-.0010*np.sin(t)*(np.cos(f)**2<.05),.0165*np.sin(t)*np.sin(f)])
     for a in range(nb):
         for b in range(na): p,q=a*na+b,a*na+(b+1)%na; I+=[(p,q,q+na),(p,q+na,p+na)]
-    V=np.array(V)+[0,1.1200,.0570]; n0=len(u); r={}
+    V=np.array(V)+[0,1.1222,.0615]; n0=len(u); r={}
     for a in P:
         if a=='I': r[a]=np.vstack([P[a],np.array(I)+n0])
-        elif a=='T': r[a]={k:np.vstack([t,np.repeat(t[j:j+1]*[0,.66,.5],len(V),0)]) for k,t in P[a].items()}
+        elif a=='T': r[a]={k:np.vstack([t,np.repeat(t[j:j+1]*[0,.40,.4],len(V),0)]) for k,t in P[a].items()}
         elif a=='mat': r[a]=P[a]
         elif a=='POSITION': r[a]=np.vstack([P[a],V])
         elif a=='TEXCOORD_0': r[a]=np.vstack([P[a],np.tile(TONGUE,(len(V),1))])
@@ -190,5 +190,8 @@ if __name__=='__main__':
     g=G('m/base.glb'); M,TX=make(g); M['Eyes']=eyes(g); import hair2; M['Hair']=hair2.build(g,M['Face']); Q=g.get('Trousers'); il=islands(Q['POSITION'],Q['I']); sc=[i for i in np.unique(il) if Q['POSITION'][il==i][:,1].min()>1.22]; k=np.isin(il,sc); m=Q['POSITION'][k].mean(0); print('scrunchie',k.sum(),m); Q['POSITION'][k]=m+(Q['POSITION'][k]-m)*1.20; M['Trousers']=Q
     Jk=M.get('Jacket') or g.get('Jacket'); JP=Jk['POSITION']; fz=lambda x,y:np.sort(JP[(np.hypot(JP[:,0]-x,JP[:,1]-y)<.012)&(JP[:,2]>0)][:,2])[-3:].mean()
     for grp in((26,31,32,34),(28,),(35,)):
-        k=np.isin(il,grp); m=Q['POSITION'][k].mean(0); n=m+[.017,0,0]; n[2]+=fz(n[0],n[1])-fz(m[0],m[1])+.002; d=(Q['POSITION'][k]-m)*1.22; a=-.45; ca,sa=np.cos(a),np.sin(a); d=np.stack([d[:,0]*ca-d[:,2]*sa,d[:,1],d[:,0]*sa+d[:,2]*ca],1); Q['POSITION'][k]=n+d
+        k=np.isin(il,grp); m=Q['POSITION'][k].mean(0); n=m+[.009,0,0]; n[2]+=fz(n[0],n[1])-fz(m[0],m[1])+.002; d=(Q['POSITION'][k]-m)*1.22; a=-.30; ca,sa=np.cos(a),np.sin(a); d=np.stack([d[:,0]*ca-d[:,2]*sa,d[:,1],d[:,0]*sa+d[:,2]*ca],1); Q['POSITION'][k]=n+d
+    for sd in(1,-1):
+        br=sorted([i for i in np.unique(il) if abs(Q['POSITION'][il==i][:,0].mean()*sd-.40)<.045 and .2<Q['POSITION'][il==i][:,1].mean()], key=lambda i:Q['POSITION'][il==i][:,0].mean()*sd); print('bracelets',len(br))
+        for n,i in enumerate(br): Q['TEXCOORD_0'][il==i]=[.9935,(.905,.925,.945)[n%3]]
     import cloth; TX.update(cloth.run(g)); write(g,'m/e.glb',M,TX); Image.fromarray((np.clip(TX['skin_color'],0,1)*255).astype(np.uint8)).resize((1000,1000)).save('out/skin.jpg'); print('ok')

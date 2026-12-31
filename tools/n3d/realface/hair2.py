@@ -7,7 +7,7 @@ def cat(P,n):
 def tube(P,wx,wy,N,seg=8,u0=0,us=1.,vs=4.,crest=.0):
     """wx = half width across, wy = half thickness along N; returns verts, faces, uv, tangent, shade"""
     P=np.asarray(P); n=len(P); T=un(np.gradient(P,axis=0)); N=un(N-(N*T).sum(1,keepdims=True)*T); B=np.cross(T,N); a=np.arange(seg+1)/seg*2*np.pi; L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]
-    cs,sn=np.cos(a),np.sin(a); V=P[:,None]+N[:,None]*(cs*(1+crest*(cs>0)))[None,:,None]*wy[:,None,None]+B[:,None]*sn[None,:,None]*wx[:,None,None]; uv=np.stack(np.broadcast_arrays(u0+us*a[None]/2/np.pi,L[:,None]*vs),-1); sh=np.broadcast_to(.12+.88*ss(-.62,.80,cs)[None],(n,seg+1)); m=seg+1; f=[]
+    cs,sn=np.cos(a),np.sin(a); V=P[:,None]+N[:,None]*(cs*(1+crest*(cs>0)))[None,:,None]*wy[:,None,None]+B[:,None]*sn[None,:,None]*wx[:,None,None]; uv=np.stack(np.broadcast_arrays(u0+us*a[None]/2/np.pi,L[:,None]*vs),-1); sh=np.broadcast_to(.04+.96*ss(-.50,.86,cs)[None],(n,seg+1)); m=seg+1; f=[]
     for i in range(n-1):
         for j in range(seg): q=i*m+j; f+=[(q,q+1,q+m+1),(q,q+m+1,q+m)]
     f=np.array(f); V=V.reshape(-1,3); c=np.cross(V[f[:,1]]-V[f[:,0]],V[f[:,2]]-V[f[:,0]]); out=V[f].mean(1)-np.repeat((P[:-1]+P[1:])/2,seg*2,0)
@@ -26,11 +26,11 @@ def pony():
     t=np.linspace(0,.93,32); L.append(tube(at(C,t)+at(S,t)*(np.sin(2*np.pi*1.55*t+.2)*ss(.18,.55,t)*.021)[:,None],np.interp(t,tC,R)*.86*(1-ss(.70,.95,t)*.85),np.interp(t,tC,R)*.80*(1-ss(.70,.95,t)*.85),at(F,t),8,0,3)); L[-1]=(*L[-1][:4],L[-1][4]*.0+.30)
     def curl(P,sz,turn,ax,n=11):
         d=un(P[-1]-P[-2]); s=un(np.cross(ax,d)); a=np.linspace(0,turn,n+1)[1:]; r=sz*(1-.42*a/turn); return np.vstack([P,P[-1]+d*(np.sin(a)*r)[:,None]+s*((1-np.cos(a))*r)[:,None]+np.asarray(ax)*(.004*a)[:,None]])
-    n=11
+    n=9
     for i in range(n):
         a=2*np.pi*i/n+rng.normal()*.07; big=i%2==0; end=rng.uniform(.90,1.0) if big else rng.uniform(.80,.95); t=np.linspace(.0,end,32); P,o=path(t,a,.84+.12*(i%2),.25+rng.uniform(-.6,.6)+.9*np.sin(a)); P=P+o*(ss(.62,1.,t)*rng.uniform(-.004,.036))[:,None]; m=len(P)
         if big: P=curl(P,rng.uniform(.018,.032),rng.uniform(2.6,4.4),np.array([0,0,1.]) if i%4==0 else np.array([0,0,-1.]))
-        o=np.vstack([o,np.repeat(o[-1:],len(P)-m,0)]); k=np.linspace(0,1,len(P)); pr=np.interp(k,[0,.08,.30,.58,.82,1],[.45,.72,1.,.86,.50,.03]); w=(.0225 if big else .0195)
+        o=np.vstack([o,np.repeat(o[-1:],len(P)-m,0)]); k=np.linspace(0,1,len(P)); pr=np.interp(k,[0,.08,.30,.58,.82,1],[.45,.72,1.,.86,.50,.03]); w=(.0245 if big else .0205)
         L.append(tube(P,w*pr,w*.56*pr,o,10,rng.uniform(0,9),1.0,crest=.15))
     # big free curls, as in the picture: they leave the tail and turn up
     for t0,a,dx,dy,sz,sg in((.52,1.35,.060,-.070,.024,1),(.66,1.2,.070,-.052,.022,1),(.80,.9,.060,-.020,.021,1),(.72,2.4,.045,-.078,.020,1),(.90,2.0,.030,-.045,.018,1),(.60,-1.4,-.026,-.075,.017,-1)):
@@ -40,8 +40,8 @@ def pony():
     for i in range(9):
         a=rng.uniform(-1.5,1.9); s=rng.uniform(.04,.30); e=s+rng.uniform(.38,.6); t=np.linspace(s,min(.98,e),18); P,o=path(t,a,1.05,.3+.5*np.sin(a)+rng.normal()*.2); k=np.linspace(0,1,18); P+=o*(.003*np.sin(np.pi*k))[:,None]; L.append(tube(P,.0046*np.interp(k,[0,.25,.6,1],[.1,1,.8,.08]),.0024*np.interp(k,[0,.25,.6,1],[.1,1,.8,.08]),o,5,rng.uniform(0,9),.45))
     # a few fine ends that leave the outline: never thinner than a pixel of his phone
-    for i in range(9):
-        a=rng.choice([1.3,1.7,-1.5,.9,2.1])+rng.normal()*.2; s=rng.uniform(.10,.62); t=np.linspace(s,min(.99,s+rng.uniform(.22,.36)),14); P,o=path(t,a,1.04,.3+.6*np.sin(a)); k=np.linspace(0,1,14); P+=o*(rng.uniform(.012,.026)*k**2)[:,None]; P=curl(P,rng.uniform(.010,.018),rng.uniform(1.2,3.),np.array([0,0,rng.choice([-1.,1.])]),7); o=np.vstack([o,np.repeat(o[-1:],7,0)]); k=np.linspace(0,1,21); L.append(tube(P,.0015*np.interp(k,[0,.2,.7,1],[.5,1,.9,.45]),.0012*np.interp(k,[0,.2,.7,1],[.5,1,.9,.45]),o,4,rng.uniform(0,9),.2)); L[-1]=(*L[-1][:4],L[-1][4]*0+.9)
+    for i in range(6):
+        a=rng.choice([1.3,1.7,-1.5,.9,2.1])+rng.normal()*.2; s=rng.uniform(.45,.68); t=np.linspace(s,min(.99,s+rng.uniform(.22,.36)),14); P,o=path(t,a,1.04,.3+.6*np.sin(a)); k=np.linspace(0,1,14); P+=o*(rng.uniform(.004,.010)*k**2)[:,None]; P=curl(P,rng.uniform(.010,.018),rng.uniform(1.2,3.),np.array([0,0,rng.choice([-1.,1.])]),7); o=np.vstack([o,np.repeat(o[-1:],7,0)]); k=np.linspace(0,1,21); L.append(tube(P,.0013*np.interp(k,[0,.2,.7,1],[.5,1,.8,.35]),.0012*np.interp(k,[0,.2,.7,1],[.5,1,.9,.45]),o,4,rng.uniform(0,9),.2)); L[-1]=(*L[-1][:4],L[-1][4]*0+.9)
     V,f,uv,tn,sh=join(L)
     from scipy.spatial import cKDTree; t=tC[cKDTree(C).query(V)[1]]; W=np.zeros((len(V),5)); rest=np.ones(len(V)); b=[.05,.26,.50,.72]
     for i in range(5):

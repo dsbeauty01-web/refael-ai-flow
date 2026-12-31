@@ -8,6 +8,6 @@ def run(g):
         cloth=np.clip(vio+nav,0,1); w=gf(cloth,14)+1e-3; low=gf(lum*cloth,14)/w; mean=gf(lum*cloth,90)/(gf(cloth,90)+1e-3); k=np.clip((mean/np.maximum(low,.02))**.55,.7,1.7); c=c*(1+(k[...,None]-1)*cloth[...,None])
         sh=c-np.stack([gf(c[...,i],1.6) for i in range(3)],-1); c=c+sh*.55
         for m,t in((yel,(.80,.74,.58)),(vio,(.86,.74,.90)),(nav,(.66,.74,1.02))): c=c*(1+(np.array(t)-1)*m[...,None])
-        if n[0]=='B': S=len(c); c[int(.985*S):,int(.985*S):]=np.array([206,92,98])/255; y,x=int(.692*S),int(.806*S); c[y-8:y+9,x-8:x+9]=np.array([240,230,218])/255
+        if n[0]=='B': S=len(c); c[int(.985*S):,int(.985*S):]=np.array([206,92,98])/255; c[int(.897*S):int(.913*S),int(.985*S):]=np.array([226,84,150])/255; c[int(.917*S):int(.933*S),int(.985*S):]=np.array([52,170,176])/255; c[int(.937*S):int(.953*S),int(.985*S):]=np.array([134,84,210])/255; y,x=int(.692*S),int(.806*S); c[y-8:y+9,x-8:x+9]=np.array([240,230,218])/255
         out[n]=np.clip(c,0,1)
     return out

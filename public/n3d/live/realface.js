@@ -1,7 +1,7 @@
 /* THE LOOK OF THE NEW NOVA (31 Dec 2026, lane n32). Her own light, made for a phone: no light from the scene, no reflections of the room, no shadow map on her. Every material is one small program:
    skin (warm key, soft terminator with blood colour, blush stays warm in the shade), eyes (iris worked out per pixel, so it is sharp at every size), hair (two shine bands along the strand), cloth (weave + folds).
    Lamps: a warm key from the front left, a soft lilac fill, a pink-white edge from behind. All numbers in K. Used by mods/real.js when the page json has "real": { "face": 1 }. */
-export const K = { key: [-.42, .58, .70], keyC: [1.07, .96, .85], fill: [.75, .12, .65], fillC: [.30, .26, .36], sky: [.50, .46, .54], ground: [.40, .27, .25], rimC: [1.0, .80, .92], hairD: [.090, .005, .028], hairL: [.330, .020, .088], exp: 1 };
+export const K = { key: [-.56, .52, .64], keyC: [1.07, .96, .85], fill: [.75, .12, .65], fillC: [.30, .26, .36], sky: [.50, .46, .54], ground: [.40, .27, .25], rimC: [1.0, .80, .92], hairD: [.090, .005, .028], hairL: [.310, .018, .080], exp: 1 };
 const COMMON = `
 uniform vec3 uHairD,uHairL;uniform vec3 uKey,uKeyC,uFill,uFillC,uSky,uGround,uRimC;uniform float uIce,uBeat;
 vec3 vdir(vec3 w){return normalize((viewMatrix*vec4(w,0.)).xyz);}
@@ -11,9 +11,9 @@ float hs1(float n){return fract(sin(n*91.17)*43758.5453);}float ln1(float x,floa
 float rimOf(vec3 N,vec3 V,float p){float f=1.-clamp(dot(N,V),0.,1.);return pow(f,p)*(.30+.70*smoothstep(-.2,.75,N.y+.45*abs(N.x)));}
 `;
 const SKIN = `
- {vec3 A=diffuseColor.rgb,N=normal,V=normalize(vViewPosition),L=vdir(uKey);float nl=dot(N,L),w=clamp((nl+.42)/1.42,0.,1.);w=smoothstep(0.,1.,w);
-  vec3 sh=pow(A,vec3(1.05,1.20,1.26))*vec3(.90,.76,.78);                                            /* shade of skin = more colour, not grey */
-  vec3 c=mix(sh*(uSky+.05),A*(uKeyC+uSky*.20),w);c+=A*A*uFillC*clamp(dot(N,vdir(uFill))*.6+.4,0.,1.)*.55;c+=A*vec3(.20,.035,.02)*exp(-pow((nl+.02)/.26,2.))*.8;   /* light that comes through the skin */
+ {vec3 A=diffuseColor.rgb,N=normal,V=normalize(vViewPosition),L=vdir(uKey);float nl=dot(N,L),w=clamp((nl+.26)/1.26,0.,1.);w=smoothstep(0.,1.,w);
+  vec3 sh=pow(A,vec3(1.05,1.20,1.26))*vec3(.84,.69,.70);                                            /* shade of skin = more colour, not grey */
+  vec3 c=mix(sh*(uSky+.05),A*(uKeyC+uSky*.20),w);c+=A*A*uFillC*clamp(dot(N,vdir(uFill))*.6+.4,0.,1.)*.45;c+=A*vec3(.20,.035,.02)*exp(-pow((nl+.02)/.26,2.))*.8;   /* light that comes through the skin */
   c+=A*uGround*clamp(-N.y,0.,1.)*.28;vec3 H=normalize(L+V);float nh=clamp(dot(N,H),0.,1.);c+=vec3(1.,.93,.84)*(pow(nh,22.)*.050+pow(nh,80.)*.055)*uGloss*smoothstep(.03,.14,A.g);
   float r=rimOf(N,V,3.4);c+=mix(uRimC,A*1.5,.55)*r*.62*smoothstep(.03,.14,A.g);outgoingLight=shoulder(icy(c));}`;
 const EYE = `
@@ -39,7 +39,7 @@ const CLOTH = `
   vec3 c=A*(mix(uGround,uSky,N.y*.5+.5)*1.12+uKeyC*1.22*w+uFillC*clamp(dot(N,vdir(uFill)),0.,1.));vec3 H=normalize(L+V);c+=A*pow(clamp(dot(N,H),0.,1.),9.)*.22;
   float f=1.-clamp(dot(N,V),0.,1.),lit=smoothstep(.004,.03,dot(diffuseColor.rgb,vec3(.33)));c+=(A*1.5+.05*uRimC*lit)*pow(f,2.2)*.30;c+=mix(uRimC*lit,A*3.,.55)*rimOf(N,V,4.2)*.45;outgoingLight=shoulder(icy(c));}`;
 const MOUTH = `
- {vec3 A=diffuseColor.rgb,N=normal,V=normalize(vViewPosition);float deep=smoothstep(.034,.070,vDeep),w=clamp(dot(N,vdir(uKey))*.5+.5,0.,1.);vec3 c=A*(.66+.52*w)*mix(.16,1.,deep);float nh=clamp(dot(N,normalize(vdir(uKey)+V)),0.,1.);c+=pow(nh,40.)*.16*deep*smoothstep(.2,.6,A.g);c*=1.-.16*smoothstep(.80,1.,abs(cos(3.1416*vPx/.0066)))*smoothstep(.45,.7,A.g);outgoingLight=shoulder(icy(c));}`;   /* teeth, tongue, lashes: darker the deeper they sit */
+ {vec3 A=diffuseColor.rgb,N=normal,V=normalize(vViewPosition);float deep=smoothstep(.034,.070,vDeep),w=clamp(dot(N,vdir(uKey))*.5+.5,0.,1.);vec3 c=A*(.66+.52*w)*mix(vec3(.20,.085,.075),vec3(1.),deep);float nh=clamp(dot(N,normalize(vdir(uKey)+V)),0.,1.);c+=pow(nh,40.)*.16*deep*smoothstep(.2,.6,A.g);c*=1.-.16*smoothstep(.80,1.,abs(cos(3.1416*vPx/.0066)))*smoothstep(.45,.7,A.g);outgoingLight=shoulder(icy(c));}`;   /* teeth, tongue, lashes: darker the deeper they sit */
 export function dress(T, root, SEC, O = {}) {
   const k = { ...K, ...O }, v = a => ({ value: new T.Vector3(...a) }), U = { uKey: v(k.key), uKeyC: v(k.keyC), uFill: v(k.fill), uFillC: v(k.fillC), uSky: v(k.sky), uGround: v(k.ground), uRimC: v(k.rimC), uHairD: v(k.hairD), uHairL: v(k.hairL), uIce: { value: 0 }, uBeat: { value: 0 } }; U.uKey.value.normalize(); U.uFill.value.normalize(); const mats = {};
   root.traverse(o => {

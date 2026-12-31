@@ -40,7 +40,7 @@
     var demo = /^magic-demo/.test(NAME), KEY = demo ? 'nova.memory.demo' : 'nova.memory.v1', mem = null; try { mem = JSON.parse(localStorage.getItem(KEY)); } catch (e) { }
     /* the demo can pretend a kind of visit (&visit=first|back|long); it has its own memory, real play is never touched */
     if (demo) { var vis = Q.get('visit') || 'first', dayz = vis === 'long' ? 9 : 1, t0 = Date.now() - dayz * 864e5;
-      mem = vis === 'first' ? null : { v: 1, first: t0, sessions: [{ t: t0, game: 'wave', who: who, min: 4, done: true, left: false, won: true, facts: { parts: ['wrist', 'elbow'] }, said: 'You got the elbow wave!', stars: 2, again: false }], promise: { kind: 'move', id: 'star', text: 'Next time I show you my secret move.', game: 'wave', t: t0 }, kept: [], stickers: ['hello', 'wave'], stats: {}, kv: {} };
+      mem = vis === 'first' ? null : { v: 1, first: t0, sessions: [{ t: t0, game: O.game || 'wave', who: who, min: 4, done: true, left: false, won: true, facts: O.game === 'up' ? { lifts: 14, row: 5, src: 'cam' } : { parts: ['wrist', 'elbow'], src: 'cam' }, said: '', stars: 2, again: false }], promise: { kind: 'move', id: 'star', text: 'Next time I show you my secret move.', game: O.game || 'wave', t: t0 }, kept: [], stickers: ['hello', O.game || 'wave'], stats: {}, kv: {} };
       try { if (mem) localStorage.setItem(KEY, JSON.stringify(mem)); else localStorage.removeItem(KEY); } catch (e) { } }
     var visits = mem && mem.sessions ? mem.sessions.length : 0, stickers = mem && mem.stickers || [];
     var WAYS = ['b', 'a', 'c'], way = /^[abc]$/.test(QA_) ? QA_ : /^[abc]$/.test(O.in || '') ? O.in : WAYS[visits % 3];

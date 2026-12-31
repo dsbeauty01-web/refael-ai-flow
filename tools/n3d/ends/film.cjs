@@ -31,8 +31,8 @@ const MOVER = () => { window.__mover = kind => { const v = QA.person.video, A = 
     await p.evaluate(() => QA.until(() => window.ENDS && ENDS.on && ENDS.R, 12, 1 / 30));
     const st0 = await p.evaluate(() => ({ on: !!(window.ENDS && ENDS.on), t: ENDS.t, at: P.n, game: QA.t, R: ENDS.R && { some: ENDS.R.some, v: ENDS.R.v, got: ENDS.R.got, n: ENDS.R.n, what: ENDS.R.what, pose: !!ENDS.R.pose, ribbon: ENDS.R.ribbon ? ENDS.R.ribbon.a.length : 0 }, kind: ENDS.kind })); console.log(label, how, JSON.stringify(st0)); if (!st0.on) { rep.push({ label, fail: 'the ending did not begin', log }); await p.close(); return; }
     const f0 = n, MOVE = { wave: 'hand', freeze: 'still', up: 'lift', energy: 'both', magic: 'claws' }[game]; let moved = false, endAt = 0, tapped = false;
-    for (let k = 0; k < fps * 45; k++) { const s = await p.evaluate(dt => { QA.tick(dt); QA.draw(); return { t: ENDS.t, beat: ENDS.beat, move: ENDS.move }; }, 1 / fps); await p.screenshot({ path: `${D}/${String(++n).padStart(5, '0')}.jpg`, type: 'jpeg', quality: 90 });
-      if (s.move === 'wait' && !moved && A.move !== 'none') { moved = true; await p.evaluate(([k, d]) => setTimeout(() => window.__mover(k), 0) && (window.__mvAt = QA.t + d), [MOVE, 1.1]); }
+    for (let k = 0; k < fps * 45; k++) { const s = await p.evaluate(dt => { QA.tick(dt); QA.draw(); return { t: ENDS.t, beat: ENDS.beat, move: ENDS.move, tm: (ENDS.log.find(x => x[1] === 'move') || [0])[0] }; }, 1 / fps); await p.screenshot({ path: `${D}/${String(++n).padStart(5, '0')}.jpg`, type: 'jpeg', quality: 90 });
+      if (s.move === 'wait' && !moved && A.move !== 'none' && A['move' + i] !== 'none' && s.t - s.tm > 2.3) { moved = true; await p.evaluate(([k, d]) => setTimeout(() => window.__mover(k), 0) && (window.__mvAt = QA.t + d), [MOVE, 1.1]); }
       if (s.beat === 'buttons' && !endAt) endAt = s.t + +(A.tail || 2.6);
       if (endAt && A.tap && A.tap !== 'none' && !tapped && s.t > endAt - 1.4) { tapped = true; await p.click(A.tap === 'bye' ? '#endb .b' : A.tap === 'again' ? '#endb .a' : '#endb .g').catch(() => { }); endAt += 2.2; }
       if (endAt && s.t >= endAt) break; }

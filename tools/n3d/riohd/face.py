@@ -52,7 +52,7 @@ ax_=np.abs(q[:,0]); q[:,2]+=nw_[:,0]*(.0165*np.exp(-(q[:,0]/.0125)**2-((q[:,1]-1
 mt=src.j['materials']
 # ---------------------------------------------------------------- composite shapes the page uses
 S=lambda **k:sum(T[n]*v for n,v in k.items())
-T['smirk']=S(mouthSmileLeft=.62,mouthSmileRight=.02,smileOpen=.46,eyeSquintLeft=.24,eyeSquintRight=.10); q=base+T['smirk']; y=base[:,1]; x=base[:,0]
+T['smirk']=S(mouthSmileLeft=.62,mouthSmileRight=.02,smileOpen=.46,eyeSquintLeft=.10,eyeSquintRight=.06); q=base+T['smirk']; y=base[:,1]; x=base[:,0]
 T['smirk'][:,1]+=head*.0022*G_(y,1.461,.0055)*G_(x,.010,.024)*(base[:,2]>.09)*(y>1.4555)                                                        # the upper lip lifts: his teeth with the gap show
 T['smile']=S(mouthSmileLeft=.78,mouthSmileRight=.66,smileOpen=.30,eyeSquintLeft=.18,eyeSquintRight=.18)
 for k_,l_,r_ in(('smile',1.,1.),('smirk',1.,.25)):                                                                                                 # the cheeks go up with the mouth

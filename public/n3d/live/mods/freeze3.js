@@ -15,7 +15,7 @@ import { makeFigures, loadMoves } from '../freeze3/figures.js';
 export async function make(API) {
   const { CFG, pl, part, $, clamp } = API, Q = API.Q, T3 = API.T, K = makeTalk(API), KS = K.S;
   const C = Object.assign({ cardBeats: 8, cueBeats: 4, ticks: [-4, -3, -2, -1, -.5] /* the sounds are in the song, here only the card jumps with them */, lead: 1.7 /* beats of her way into the figure (.77 s) */, lostS: 1, fireFrom: 3,
-    danceS: 1, danceK: 1, smallK: .8 /* a small, shy dance: between .8 of the bar and the bar it fills at half speed */, wait: 2.2, idle: 4.5, closeS: 45 /* a wide screen: s after the card until she plays close by herself */,
+    danceS: 1, danceK: 1, smallK: .85 /* a small, shy dance: between .85 of the bar and the bar it fills at half speed */, wait: 2.2, idle: 4.5, closeS: 45 /* a wide screen: s after the card until she plays close by herself */,
     tried: .62 /* "so close" only when the hold was calmer than this part of his own dance */, talk: [1, 2, 4, 7] /* after which freezes she may say a line [old: freeze4.html:761] */ }, CFG.fz);
   let PLAN = null, dance3 = null; try { [PLAN, dance3] = await Promise.all([fetch(new URL('../freeze3/plan.json', import.meta.url)).then(r => { if (!r.ok) throw 0; return r.json(); }), loadMoves(API)]); } catch (e) { banner('Freeze: the plan of the song or her dances are missing (live/freeze3)'); return { name: 'freeze3', *step() { yield 1; } }; }
   const BPS = PLAN.bps, FIG = makeFigures(API), ORDER = ['star', 'bear', 'flamingo', 'frog', 'star', 'statue', 'flamingo', 'star'];   /* the order of the old game [old: music-engine.js:48-51] */
@@ -58,7 +58,7 @@ export async function make(API) {
 
   /* ---------- the screen ---------- */
   const css = document.createElement('style'); css.textContent = `
-#fzs{position:fixed;z-index:4;display:flex;gap:clamp(4px,1.3vw,9px);align-items:center;left:calc(var(--nw,100vw)/2);top:max(7px,env(safe-area-inset-top));transform:translateX(-50%);opacity:0;pointer-events:none;transition:opacity .3s;--d:clamp(24px,min(7.6vw,4.4vh),40px);background:#1b123866;border-radius:999px;padding:4px 9px}
+#fzs{position:fixed;z-index:4;display:flex;gap:clamp(4px,1.3vw,9px);align-items:center;left:calc((var(--nw,100vw) + var(--fzc,112px))/2);top:calc(max(7px,env(safe-area-inset-top)) + 46px);transform:translateX(-50%);opacity:0;pointer-events:none;transition:opacity .3s;--d:clamp(20px,min(6.1vw,4.4vh),38px);background:#1b123866;border-radius:999px;padding:4px 9px}
 #fzs i{width:var(--d);height:var(--d);display:block;color:#ffffff3a}#fzs i svg{width:100%;height:100%;display:block;overflow:visible}
 #fzs i.now{color:#7df0ff;filter:drop-shadow(0 0 5px #7df0ff)}#fzs i.star{color:#ffd23f;filter:drop-shadow(0 0 6px #ffb52e);animation:fzpop .6s ease-out}#fzs i.silver{color:#dfe6f2;filter:drop-shadow(0 0 5px #fff)}#fzs i.next{color:#ffffff70}#fzs i.skip{color:#ffffff30}
 @keyframes fzpop{0%{transform:scale(.2)}60%{transform:scale(2)}100%{transform:scale(1)}}
@@ -69,6 +69,7 @@ export async function make(API) {
 #fzn{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none}body.split #fzn{width:var(--nw);height:var(--nh)}
 #fzmic{position:fixed;left:calc(var(--nw,100vw)/2);transform:translateX(-50%);bottom:var(--slot,18px);z-index:8;width:min(calc(var(--nw,100vw) - 16px),400px);box-sizing:border-box;background:#fff;color:#34205f;border:4px solid #ffd23f;border-radius:22px;padding:10px 12px;font:800 clamp(18px,5vw,23px)/1.15 "Baloo 2","Nunito",system-ui,sans-serif;text-align:center}#fzmic[hidden]{display:none}
 #fzmic div{display:flex;gap:8px;margin-top:8px}#fzmic button{flex:1;border:0;border-radius:999px;padding:12px 8px;font:inherit;font-size:16px;background:#ffd23f;color:#34205f;cursor:pointer}#fzmic button+button{background:#e9e2ff}#fzmic button:focus-visible{outline:4px solid #34205f}
+body.fzr #say#say{top:auto;bottom:var(--slot,18px);left:calc(var(--nw,100vw)/2);max-width:calc(var(--nw,100vw) - 24px);font-size:clamp(16px,4.6vw,24px)}
 body.fzm #scard#scard,body.fzm #uturn#uturn[data-w=me]{visibility:hidden}
 @media (prefers-reduced-motion: reduce){#fzs i.star,#fzcard.tick{animation:none}}`; document.head.append(css);
   const el = (id, html = '', tag = 'div') => { const e = document.createElement(tag); e.id = id; e.innerHTML = html; document.body.append(e); return e; };
@@ -79,6 +80,8 @@ body.fzm #scard#scard,body.fzm #uturn#uturn[data-w=me]{visibility:hidden}
   const paintRow = () => { dots.forEach((d, i) => { const h = S.holds[i]; d.className = h ? (h.out === 'star' ? 'star' : h.out === 'almost' ? 'silver' : h.out === 'notyet' ? 'next' : 'skip') : i === S.round - 1 && S.on ? 'now' : ''; }); rowE.setAttribute('aria-label', `Freeze ${Math.min(S.round, R.length)} of ${R.length}. Gold stars: ${S.stars}`); };
   const card = s => { cardE.classList.remove('ice'); if (!s || !PIC[s]) { cardE.classList.remove('on'); return; } cardE.querySelector('img').src = PIC[s].src; cardE.querySelector('span').textContent = NAME[s]; cardE.classList.add('on'); };
   const cardTick = () => { cardE.classList.remove('tick'); void cardE.offsetWidth; cardE.classList.add('tick'); };
+  /* NEXT and AGAIN work at once, also in a hold (the kit lets them rest while she stands frozen) */
+  K.ui.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !API.frozen) return; API.fire('tap', { k: b.className === 'n' ? 'skip' : 'again' }); KS[b.className === 'n' ? 'skip' : 'again'] = true; }, true);
   const big = (t, c = '#fff', d = 1.1) => API.big(t, c, d);
 
   /* ---------- "I can't hear you": one sign, two buttons. The game goes on under it ---------- */
@@ -296,6 +299,7 @@ body.fzm #scard#scard,body.fzm #uturn#uturn[data-w=me]{visibility:hidden}
         S.show = null; thaw(); } hush(); if (KS.again) continue; break; }
     KS.skip = KS.again = false; API.ice = 0; API.statue(false); API.go(API.mover('idle'), .3); S.phase = 'look';
     K.turn(''); API.shot = 'game'; const pt = API.clock, w = yield* K.place(seeNow); S.waited = API.clock - pt; KS.skip = false; KS.desk = w === 'desk' || !!KS.sit; S.base = look(); ev('doctor', { ok: !!B, place: w, desk: !!KS.desk, waited: +S.waited.toFixed(1) }); if (w === 'along' && pl.src === 'cam' && !B) return 'gone';
+    if (w === 'desk' && !API.talking && !KS.lines.some(l => l[1] === 'n_here')) yield* K.line('n_here');
     if (pl.src === 'finger') yield* K.line('u_sFingerF');
     const seg = { ...PLAN.tryy, s: 'star' }; for (; ;) { KS.again = false; API.P('ask'); let on = false; const go_ = () => { if (!on) { on = true; seek(seg.start, .85); K.turn('both', 'DANCE!'); API.shot = 'dance'; API.go(danceFn('hype'), .3); S.phase = 'dance'; } }; KS.skip = false; const g = K.line('z_try', { pad: 0, marks: [['dance', go_, .15]] });
       API.go(API.mover('talk'), .3); yield* g; if (KS.skip) { KS.skip = false; seek(PLAN.game - 4); return; } go_(); if ((yield* toCut(seg, 0, { vol: .85 })) === 'gone') return 'gone'; const v = yield* holdIt(seg, 0, false); if (v === 'again') continue; API.songGain(.9, .02); answer(v, seg, 0); S.first = +API.clock.toFixed(1);
@@ -305,7 +309,7 @@ body.fzm #scard#scard,body.fzm #uturn#uturn[data-w=me]{visibility:hidden}
   function* step() {
     Object.assign(S, { on: true, phase: 'look', round: 0, stars: 0, silvers: 0, skips: 0, nodance: 0, streak: 0, fire: false, holds: [], dancedS: 0, danced: false, danceE: 0, danceN: 0, hold: null, show: null, res: null, resT: -9, cutAt: -9, cueAt: -9, medal: null, end: null, lostT: API.clock, lost: false, calT: 0, base: null, nLike: 0, first: 0, shape: '', fig: '', line: '', micOff: false, micLate: false });
     card(null); paintRow(); rowE.style.opacity = 0; sounds(); J.reset(); nPraise = 0; nHelp = {}; KS.desk = false; upT = 0; for (const n in still) delete still[n];
-    let gone = (yield* begin_()) === 'gone', prev = false; if (!gone) { rowE.style.opacity = 1; K.ui.hidden = false; micSign(false);
+    let gone = (yield* begin_()) === 'gone', prev = false; if (!gone) { rowE.style.opacity = 1; document.body.classList.add('fzr'); K.ui.hidden = false; micSign(false);
       if (!API.song() || API.beat() > PLAN.game + 1) seek(PLAN.game - .02); KS.again = false; while (mt() < PLAN.game - .02 && !KS.skip) yield .01; if (KS.skip) { KS.skip = false; seek(PLAN.game - .02); } API.songGain(1, .05); S.gameAt = API.clock; }
     for (let i = 0; i < R.length && !gone; i++) {
       const r = R[i]; S.round = i + 1; paintRow(); fire('step', { id: 'freeze ' + (i + 1), i, of: R.length }); ev('round', { i: i + 1, shape: r.s, trick: r.trick });
@@ -315,7 +319,7 @@ body.fzm #scard#scard,body.fzm #uturn#uturn[data-w=me]{visibility:hidden}
       const v = yield* holdIt(r, i + 1, prev); if (v === 'again') { seek(Math.ceil(r.start)); i--; continue; } if (!r.trick) prev = v.danced; answer(v, r, i + 1); paintRow(); API.youLive = false;
     }
     /* the end: the slam back and the last run of the song are the fanfare, then the medal and one true thing [old: freeze-game.js:142-147; kp.js:47-51] */
-    S.phase = 'end'; K.turn(''); K.ui.hidden = true; card(null); API.P('end'); const judged = S.holds.filter(h => h && /star|almost|notyet/.test(h.out)).length, m = gone && !S.stars ? null : medal(S.stars, judged, TJ); S.medal = m; S.end = { stars: S.stars, silvers: S.silvers, skips: S.skips, nodance: S.nodance, judged, medal: m, gone }; ev('end', S.end);
+    S.phase = 'end'; K.turn(''); K.ui.hidden = true; card(null); API.P('end'); document.body.classList.remove('fzr'); const judged = S.holds.filter(h => h && h.out !== 'skip').length, m = gone && !S.stars ? null : medal(S.stars, judged, TJ); S.medal = m; S.end = { stars: S.stars, silvers: S.silvers, skips: S.skips, nodance: S.nodance, judged, medal: m, gone }; ev('end', S.end);
     if (S.stars > 0) fire('win', {}); if (gone) hush(); else yield 1.1; API.shot = 'game'; if (!gone) API.go(m ? API.mover('cheer') : API.mover('groove'), .3);
     const won = S.holds.filter(h => h && h.out === 'star'), real = won.filter(h => h.shape !== 'statue').sort((a, b) => a.mean - b.mean)[0], NTH = { 1: 'z_b1', 2: 'z_b2', 3: 'z_b3', 5: 'z_b5', 8: 'z_b6' }, LIKE = { 4: 'z_blow', 7: 'z_bleg' };
     const nameIt = h => NTH[h.i] || h.like && LIKE[h.i] || '', word = real ? nameIt(real) || (won.some(h => h.shape === 'statue') ? 'z_bstat' : S.holds.every(h => h && h.danced) ? 'z_bdance' : 'z_p3') : won.length ? 'z_bstat' : S.holds.length === R.length && S.holds.every(h => h && h.danced) ? 'z_bdance' : 'z_b0'; S.best = word;
@@ -324,10 +328,10 @@ body.fzm #scard#scard,body.fzm #uturn#uturn[data-w=me]{visibility:hidden}
     { let k = 0; for (let i = 0; i < R.length; i++) if (S.holds[i] && S.holds[i].out === 'star') { yield .16; const d = dots[i]; d.classList.remove('star'); void d.offsetWidth; d.classList.add('star'); sfx('ding' + Math.min(k++, 7), .35); } }
     if (!gone) while (API.song() && mt() < PLAN.out - 1) yield .02; hush(); yield .15; yield* K.finish(word); S.on = false; S.phase = '';
   }
-  const reset = () => { S.on = false; S.phase = ''; S.round = 0; S.hold = null; S.res = null; S.fire = false; S.show = null; S.fig = ''; API.youLive = false; unSting(); card(null); micSign(false); rowE.style.opacity = 0; PY.a.length = PN.a.length = 0; lastK = null; B = null; fingP = null; lastSee = API.clock; };
+  const reset = () => { S.on = false; S.phase = ''; S.round = 0; S.hold = null; S.res = null; S.fire = false; S.show = null; S.fig = ''; API.youLive = false; unSting(); card(null); micSign(false); rowE.style.opacity = 0; document.body.classList.remove('fzr'); PY.a.length = PN.a.length = 0; lastK = null; B = null; fingP = null; lastSee = API.clock; };
   API.on('start', reset); API.on('done', unSting); API.on('pause', unSting);
   { const b = document.querySelector('#scard button'); if (b && b.firstChild) b.firstChild.textContent = 'Play close'; }
-  const place3 = () => { const s = window.START; if (!s || s.step !== 'place') { S.placeT = 0; return; } S.placeT = S.placeT || API.clock; if (!wide()) return; const p = document.querySelector('#scard p'), t = s.see === 'nobody' ? 'Come into the picture!' : 'Stand up and step back, so I see your legs.'; if (p && p.textContent !== t && !/dark/.test(p.textContent)) p.textContent = t; if (S.on && !S.round && B && !s.stay && API.clock - S.placeT > C.closeS && !API.talking) s.stay = true; };   /* her words for a wide screen; after a long quiet wait she plays close by herself */
+  const place3 = () => { const s = window.START; if (!s || s.step !== 'place') { S.placeT = 0; return; } if (!S.placeT) S.placeT = S.waveT = API.clock; if (API.clock - S.waveT > 6) { S.waveT = API.clock; if (API.cheer) API.cheer('wave'); API.snd('win', .12); } /* a long wait is not a dead one: the friends wave him back */ if (!wide()) return; const p = document.querySelector('#scard p'), t = s.see === 'nobody' ? 'Come into the picture!' : 'Stand up and step back, so I see your legs.'; if (p && p.textContent !== t && !/dark/.test(p.textContent)) p.textContent = t; if (S.on && !S.round && B && !s.stay && API.clock - S.placeT > C.closeS && !API.talking) s.stay = true; };   /* her words for a wide screen; after a long quiet wait she plays close by herself */
   return {
     name: 'freeze3', step,
     before(dt) { see(dt); K.tick(); place3(); if (!micE.hidden && API.clock - micT > 15) micSign(false); },

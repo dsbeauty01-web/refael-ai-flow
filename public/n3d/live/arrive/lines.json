@@ -1,0 +1,32 @@
+{
+  "_": "Every line of the arrival and the ending (lane n40 MAGIC). 'use' = an existing recording is reused (folder/name under live/, or ../puppet). No 'use' and no 'file' = a silent stand-in: the words stand in her bubble, her mouth moves for 'd' seconds (left out = worked out from the length). To drop a recording in: put <id>.mp3 in live/arrive/voice/<who>/ and add \"file\": true, \"d\": seconds, \"m\": mouth cues to the entry. 'nn' (New Nova) says Nova's lines unless she has her own.",
+  "lines": {
+    "a_first":     { "nova": [{ "t": "Hi! I'm Nova. Come and dance with me!", "use": "voice/hello2" }], "rio": [{ "t": "Hi, I'm Rio!", "use": "rio/voice/hi" }, { "t": "Come and dance with me!" }] },
+    "a_almost":    { "nova": [{ "t": "I'm almost ready. Wait till you see this!" }] },
+    "a_back":      { "nova": [{ "t": "Hi again! So good to see you!", "use": "voice-fe/n_back" }], "rio": [{ "t": "Hey, you're back!", "use": "rio/voice/back" }] },
+    "a_long":      { "nova": [{ "t": "I kept your stickers safe." }] },
+    "a_kept_move": { "nova": [{ "t": "I promised you a secret move. Here it is!" }] },
+    "a_kept_spot": { "nova": [{ "t": "Your sticker spot is waiting. Today we fill it!" }] },
+    "b_new":       { "nova": [{ "t": "That is new since last time!" }] },
+    "b_next_move": { "nova": [{ "t": "Next time I show you my secret move." }] },
+    "b_next_spot": { "nova": [{ "t": "One sticker spot is still empty. Next time!" }] },
+    "b_next_pal":  { "nova": [{ "t": "Pom wants to dance with you again." }] },
+    "b_bye":       { "nova": [{ "t": "Bye! See you next time!" }] },
+    "b_bye_win":   { "nova": [{ "t": "Whoa, I loved that. Come back and dance with me!", "use": "voice/end" }], "rio": [{ "t": "Bye! See you next time!" }] },
+    "b_cap":       { "nova": [{ "t": "That was a lot of dancing. Time for a rest. Bye!" }] }
+  },
+  "facts": {
+    "wave_part":   { "end": "You got the {part} wave!", "last": "Last time you got the {part} wave.", "each": ["wrist", "elbow", "shoulder"] },
+    "wave_all":    { "end": "You got the whole arm wave!", "last": "Last time you got the whole arm wave." },
+    "wave_sent":   { "end": "You sent the wave back to me!", "last": "Last time you sent the wave back to me." },
+    "up_lifts":    { "end": "I counted {n} lifts on the beat!", "last": "Last time I counted {n} lifts.", "n": "2 to 99" },
+    "up_row":      { "end": "{n} lifts in a row!", "last": "Last time you did {n} lifts in a row.", "n": "4 to 99" },
+    "energy_lv":   { "end": "You filled {n} energy levels!", "last": "Last time you filled {n} energy levels.", "n": "2 to 3" },
+    "energy_one":  { "end": "You filled an energy level!", "last": "Last time you filled an energy level." },
+    "energy_all":  { "end": "You filled the whole room with energy!", "last": "Last time you filled the whole room with energy." },
+    "freeze_n":    { "end": "You held {n} freezes!", "last": "Last time you held {n} freezes.", "n": "2 to 9" },
+    "freeze_one":  { "end": "You held your freeze!", "last": "Last time you held your freeze." },
+    "played":      { "end": "Thanks for playing with me!", "last": "Last time we played together." }
+  },
+  "moves": { "star": "THE STAR", "disco": "THE DISCO", "sky": "THE SKY REACH", "cross": "THE CROSS", "rolls": "THE ROLL" }
+}

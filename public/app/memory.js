@@ -101,10 +101,10 @@
       /* the cap, like the games' own guard: capMin minutes of play in one go, then restMin minutes of rest. Returns {rest:true, until} while resting. */
       capState: function (childId) {
         load(); var st = S.settings, t = now(); if (!st.capMin) return { rest: false, played: 0, cap: 0 };
-        var list = sessList({ childId: childId, from: dayOf(t - 864e5) }).reverse(), run = 0, lastEnd = 0;
+        var list = sessList({ childId: childId || undefined, from: dayOf(t - 864e5) }).reverse(), run = 0, lastEnd = 0; /* childId null = the whole device (what the app uses) */
         list.forEach(function (s) { var end = s.startedAt + s.minutes * 60000; if (lastEnd && s.startedAt - lastEnd >= st.restMin * 60000) run = 0; run += s.minutes; lastEnd = Math.max(lastEnd, end); });
         if (lastEnd && t - lastEnd >= st.restMin * 60000) run = 0;
-        var bonus = st.bonus && st.bonus.childId === childId && st.bonus.until > t;
+        var bonus = st.bonus && (st.bonus.childId || null) === (childId || null) && st.bonus.until > t;
         var rest = run >= st.capMin && !bonus;
         return { rest: rest, until: rest ? lastEnd + st.restMin * 60000 : 0, played: Math.round(run * 10) / 10, cap: st.capMin };
       },
@@ -166,6 +166,7 @@
       deleteAll: function (o) {
         var ks = [KEY]; if (!o || o.addons !== false) ks = ks.concat(ADDON_KEYS);
         ks.forEach(function (k) { try { storage && storage.removeItem(k); } catch (e) { } try { if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem(k); } catch (e) { } });
+        if (!o || o.addons !== false) { [storage, typeof sessionStorage !== 'undefined' ? sessionStorage : null].forEach(function (st) { try { if (!st || st.length == null) return; var all = [], i; for (i = 0; i < st.length; i++) all.push(st.key(i)); all.forEach(function (k) { if (k && k.indexOf('nova.') === 0 && k !== 'nova.app.gate' && k !== 'nova.app.auth.v1' && k !== 'nova.app.sync.v1') st.removeItem(k); }); } catch (e) { } }); } /* the two account keys are cleared by NovaSync.forget() */
         if (!o || o.addons !== false) { try { if (typeof indexedDB !== 'undefined') { indexedDB.deleteDatabase('nova-log'); indexedDB.deleteDatabase('nova-qa'); } } catch (e) { } }
         mem = null; S = null; load(); subs.slice().forEach(function (f) { try { f(); } catch (e) { } });
       },

@@ -7,7 +7,7 @@ PASS A: back from the link, the app asks for the yes before anything is stored
 PASS A: no play was sent before the yes  POST /rest/v1/rpc/nova_app_status
 PASS A: a device that already has play is asked before it is added
 PASS A: still nothing sent before that answer
-PASS A: "Saved to your account" after the yes  Your accountSigned in as grownup1798715467678@example.test.Saved to your account just now.Save nowSign outSigning out ke
+PASS A: "Saved to your account" after the yes  Your accountSigned in as grownup1798718971951@example.test.Saved to your account just now.Save nowSign outSigning out ke
 PASS B: a wrong password is refused with plain words  The email or the password is not right.
 PASS B: the second device shows the same child and games  {"n":2,"kids":["Mika"]}
 PASS A and B: after both played and synced, both have all 4 games  4 / 4

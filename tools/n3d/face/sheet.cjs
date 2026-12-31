@@ -1,0 +1,6 @@
+/* node sheet.cjs CFG POSES.json OUT.jpg [views=0,35] [w=300] [extra]  : every pose (name -> {shape: weight}) as one column, one row per view angle. Looks through the real page paint. */
+const fs=require('fs'),{execSync}=require('child_process');const [,,cfg,PF,out,views='0,35',w='300',extra='']=process.argv;const P=JSON.parse(fs.readFileSync(PF)),W=process.env.W||'/dev/shm/face/',V=views.split(',').map(Number),names=Object.keys(P),jobs=[],tiles=[];const h=Math.round(w*1.2);
+V.forEach((yaw,r)=>names.forEach((n,i)=>{const f=`${W}tmp/sh_${process.pid}_${r}_${i}.jpg`;tiles.push([f,n,yaw]);jobs.push({out:f,cfg,extra:'&life=0'+extra,size:[+w,h],cam:{face:1,h:+(process.env.CH||.30),yaw,y:+(process.env.CY||-.012)},stills:[0],pre:i||r?0:1,face:P[n]})}));
+const jf=`${W}tmp/sh_${process.pid}.json`;fs.writeFileSync(jf,JSON.stringify(jobs));execSync(`node ${__dirname}/take.cjs ${jf}`,{stdio:'inherit'});
+const lab=tiles.map(([f,n,y])=>`-label '${n.replace(/'/g,'')}' ${f}`).join(' ');
+try{execSync(`montage -background '#2a1a4a' -fill white -pointsize ${Math.round(w/13)} ${lab} -tile ${names.length}x -geometry +2+2 -quality 90 ${out}`,{shell:'/bin/bash',stdio:'pipe'})}catch(e){console.log(String(e.stderr).slice(0,300))}for(const [f] of tiles)fs.unlinkSync(f);

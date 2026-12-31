@@ -9,7 +9,7 @@
    One mouth: every line goes through API.say. No sound before the first tap (no browser allows it): the words stand in her bubble and her mouth moves.
    Measured (kept on the device, MEM stats and the Log): ms to first picture, to her first word, to play; sparks tapped; the entrance shown; promise kept. Debug: window.MAGIC. */
 import { MEM } from '../memory.js';
-import { best, line as factLine } from '../arrive/facts.js';
+import { best, line as factLine, factId } from '../arrive/facts.js';
 let made = null;
 const LURL = new URL('../arrive/lines.json', import.meta.url), LIVE = new URL('../', import.meta.url);
 /* a silent stand-in: how long a voice would need for these words, and mouth shapes to go with it */
@@ -21,14 +21,15 @@ export async function makeVoice(API, who) {
   const L = await fetch(LURL).then(r => r.json()), cues = {}, bufs = {}, MUTE = API.MUTE;
   const pick = id => { const e = L.lines[id]; return e ? e[who] || (who === 'nn' && e.nova) || e.nova : null; };
   async function ready(p) { if (p.d) return p; if (p.use) { const [dir, n] = [p.use.slice(0, p.use.lastIndexOf('/')), p.use.slice(p.use.lastIndexOf('/') + 1)]; try { cues[dir] = cues[dir] || await fetch(new URL(dir + '/lines.json', LIVE)).then(r => r.json()); const c = cues[dir][n]; if (c && c.m) { p.d = c.d; p.m = c.m; p.url = new URL(dir + '/' + n + '.mp3', LIVE).href; } } catch (e) { } }
-    if (p.file && p.m) p.url = new URL('../arrive/voice/' + who + '/' + p.id + '.mp3', import.meta.url).href; if (!p.d) Object.assign(p, standIn(p.t)); return p; }
+    const rec = L.rec && (L.rec[who] || who === 'nn' && L.rec.nova); if (!p.d && rec && rec[p.id] && rec[p.id].t === p.t) { p.d = rec[p.id].d; p.m = rec[p.id].m; p.url = new URL('../arrive/voice/' + (L.rec[who] ? who : 'nova') + '/' + p.id + '.mp3', import.meta.url).href; }   /* a recording made for this line (lines.json "rec") */
+    if (!p.d) Object.assign(p, standIn(p.t)); return p; }
   async function sound(p) { if (!p.url || MUTE || !API.AC) return null; if (bufs[p.url] === undefined) bufs[p.url] = fetch(p.url).then(r => r.arrayBuffer()).then(b => API.AC.decodeAudioData(b)).catch(() => null); return bufs[p.url]; }
   const live = () => { const b = window.__brain; return !!(b && b.S && b.S.mode === 'live'); };
   /* say(id or {t}) -> seconds until the line has ended (0 = not said). Parts of a line follow each other. */
   async function say(id, o) { const parts = typeof id === 'string' ? (pick(id) || []).map((p, i) => Object.assign(p, { id: id + (i ? i + 1 : '') })) : [Object.assign({ id: id.id || 'x' }, id)]; let total = 0;
     for (const p of parts) { await ready(p); const buf = await sound(p); if (live()) { bubble(p.t, p.d); total += p.d; continue; } const w = API.say('magic_' + p.id, o && o.pr || 1, { t: p.t, m: p.m, d: p.d, buf, by: 'magic', show: true }); if (!w) continue; bubble(p.t, w, w - p.d); total += w; API.fire('log', { k: 'magic.say', id: p.id, text: p.t, voice: buf ? 'recorded' : 'stand-in' }); } return total; }
   /* the engine shows a bubble only for longer lines; hers are short, and they must be readable with the sound off */
-  let bT = 0; function bubble(t, d, wait = 0) { clearTimeout(bT); bT = setTimeout(() => { const s = API.$('say'); if (!s) return; s.textContent = t; s.style.opacity = 1; }, Math.max(0, wait * 1000 + 30)); }
+  let bT = 0, bT2 = 0; function bubble(t, d, wait = 0) { clearTimeout(bT); bT = setTimeout(() => { const s = API.$('say'); if (!s) return; s.textContent = t; s.style.opacity = 1; document.body.classList.add('arvtalk'); clearTimeout(bT2); bT2 = setTimeout(() => document.body.classList.remove('arvtalk'), (d - wait + .8) * 1000); }, Math.max(0, wait * 1000 + 30)); }   /* arvtalk: while her words stand at the top, the test builds' question about recording (log.js, #nrq) waits */
   return { say, L, pick, ready, text: id => (pick(id) || []).map(p => p.t).join(' ') };
 }
 
@@ -43,10 +44,10 @@ export async function make(API) {
   let ent = A.visual && A.state !== 'here' ? { ph: 'hide', k: 0 } : null, leaving = null;
   function place() { const e = leaving || ent; if (!e) return; const w = leaving ? leaving.way : A.way, k = e.k; let s = 1, sy = 1, y = 0, z = 0;
     if (e.ph === 'hide' || e.ph === 'ant') s = sy = .0001;
-    else if (e.ph === 'in') { if (A.simple || A.calm) { s = sy = 1; } else if (w === 'b') { s = sy = Math.max(.0001, back(k)); z = (1 - out(k)) * -.8; y = (1 - out(k)) * .32; } else if (w === 'a') { s = sy = k < .04 ? .0001 : 1; z = (1 - io(k)) * -2.3; y = Math.abs(Math.sin(k * Math.PI * 2)) * .045 * (1 - k); } else { s = .45 + .55 * out(k); sy = Math.max(.0001, back(k)); } }
+    else if (e.ph === 'in') { if (A.simple || A.calm) { s = sy = 1; } else if (w === 'b') { s = sy = Math.max(.0001, back(k)); z = (1 - out(k)) * -.8; y = (1 - Math.min(1, s)) * 1.0; /* she grows around her chest, which is where the ring's middle is: out of the ring, not up from the floor */ } else if (w === 'a') { s = sy = k < .04 ? .0001 : 1; z = (1 - io(k)) * -2.3; y = Math.abs(Math.sin(k * Math.PI * 2)) * .045 * (1 - k); } else { s = .45 + .55 * out(k); sy = Math.max(.0001, back(k)); } }
     R.scale.set(s0.x * s, s0.y * sy, s0.z * s); R.position.y += y; R.position.z += z; }
   const leave = (way, dur = .9) => new Promise(ok => { if (A.calm || A.simple) { leaving = null; return ok(); } leaving = { way, ph: 'in', k: 1, t: 0, dur, ok }; });
-  A.bodyLeave = leave; A.bodyBack = () => { leaving = null; R.scale.copy(s0); };
+  A.bodyLeave = leave; A.bodyHide = () => { leaving = { way: A.way, ph: 'hide', k: 0 }; }; A.bodyBack = () => { leaving = null; R.scale.copy(s0); };
   A.at3 = () => { const v = new T.Vector3(); (API.B.Spine2 || API.B.Spine || API.B.Hips).getWorldPosition(v); v.project(API.cam); const c = API.renderer.domElement.getBoundingClientRect(); return [c.left + (v.x * .5 + .5) * c.width, c.top + (-v.y * .5 + .5) * c.height]; };
 
   /* ---------- 2. her words ---------- */
@@ -62,7 +63,7 @@ export async function make(API) {
     API.smile = 1; A.t.word = Math.round(performance.now());
     if (kind === 'first') { await wait(await V.say('a_first')); return; }
     await wait(await V.say('a_back') + .15); if (!on()) return;
-    if (kind === 'long') await wait(await V.say('a_long') + .15); else if (last) { const b = best(last); await wait(await V.say({ id: 'a_last_' + b.id, t: factLine(V.L.facts, b, 'last') }) + .15); } if (!on()) return;
+    if (kind === 'long') await wait(await V.say('a_long') + .15); else if (last) { const b = best(last); await wait(await V.say({ id: 'a_last_' + factId(b), t: factLine(V.L.facts, b, 'last') }) + .15); } if (!on()) return;
     if (prom && prom.kind === 'move' && MOVES.includes(prom.id)) { await wait(await V.say('a_kept_move')); if (!on()) return; API.big(V.L.moves[prom.id] || 'MY SECRET MOVE', '#ffd23f', 2.4); A.chord && A.chord(true); API.go(API.mover(prom.id), .3); await wait(2.6); if (!API.started || CFG_AUTO) API.go(API.mover('idle'), .5);
       MEM.keep(); MEM.set('moves', [...new Set([...(MEM.get('moves', [])), prom.id])]); MEM.stick('move'); MEM.stat('promiseKept'); API.fire('log', { k: 'magic.kept', text: 'secret move ' + prom.id }); }
     else if (prom && prom.kind === 'spot') { await wait(await V.say('a_kept_spot')); MEM.keep(); MEM.stat('promiseKept'); }

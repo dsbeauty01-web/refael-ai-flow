@@ -55,7 +55,7 @@ const STK_OF = { wave: 'wave', up: 'up', freeze: 'freeze', energy: 'energy', mag
 export async function make(API) {
   if (made) return null; made = {};
   const A = window.ARRIVE; if (!A) return {};
-  if ((API.CFG.mods || []).includes('ends') && API.Q.get('end') !== 'old') return {};   /* [n47 ENDINGS] this page has its game's own ending (mods/ends.js); ?end=old = this one */
+  if ((API.CFG.mods || []).includes('ends') && API.Q.get('end') !== 'old' && !(API.CFG.ends && API.CFG.ends.on === false && API.Q.get('end') !== 'new')) return {};   /* [n47 ENDINGS] this page has its game's own ending (mods/ends.js); ?end=old = this one */
   const O = A.cfg || {}, who = A.who, $ = API.$, body = document.body, D = document, CFG = API.CFG, page = API.Q.get('c') || '', game = O.game || gameOf(page);
   const st = D.createElement('style'); st.textContent = CSS; D.head.append(st);
   let V = A.voice || null; const voice = async () => V = V || A.voice || await makeVoice(API, who).catch(() => null);

@@ -3,7 +3,7 @@
    (n32) Her own light, made for a phone: no light from the scene, no reflections of the room, no shadow map on her. Every material is one small program:
    skin (warm key, soft terminator with blood colour, blush stays warm in the shade), eyes (iris worked out per pixel, so it is sharp at every size), hair (two shine bands along the strand), cloth (weave + folds).
    Lamps: a warm key from the front left, a soft lilac fill, a pink-white edge from behind. All numbers in K. Used by mods/real.js when the page json has "real": { "face": 1 }. */
-export const K = { key: [-.56, .52, .64], keyC: [1.07, .96, .85], fill: [.75, .12, .65], fillC: [.30, .26, .36], sky: [.50, .46, .54], ground: [.40, .27, .25], rimC: [1.0, .80, .92], hairD: [.085, .005, .028], hairL: [.370, .024, .098], hairT: [.640, .080, .180], exp: 1 };
+export const K = { key: [-.56, .52, .64], keyC: [1.07, .96, .85], fill: [.75, .12, .65], fillC: [.30, .26, .36], sky: [.50, .46, .54], ground: [.40, .27, .25], rimC: [1.0, .80, .92], hairD: [.052, .003, .020], hairL: [.345, .020, .088], hairT: [.660, .085, .190], exp: 1 };
 const COMMON = `
 uniform vec3 uHairD,uHairL,uHairT;uniform vec3 uKey,uKeyC,uFill,uFillC,uSky,uGround,uRimC;uniform float uIce,uBeat,uPupil;
 float gRim=1.;   /* [n34] the hole under the arm and the inside of cloth get no bright edge */
@@ -23,8 +23,8 @@ const EYE = `
  {vec3 n=normalize(vNormal),A=normalize(vAx),Y=normalize(vUp-A*dot(vUp,A)),X=cross(Y,A),V=normalize(vViewPosition);vec2 q=vec2(dot(n,X),dot(n,Y))*(dot(n,A)>0.?1.:9.);
   vec2 v2=vec2(dot(V,X),dot(V,Y));float R=.462,r=length(q)/R;vec2 p=q-v2*.075*(1.-smoothstep(.6,1.02,r));float pu=.58*uPupil,f=length(p)/R,an=atan(p.y,p.x),px=fwidth(r)*1.1+.012;           /* the iris lies a little behind the clear front */
   float fib=sin(an*37.+sin(an*7.)*2.)*.5+sin(an*61.+2.)*.3+sin(an*23.+1.)*.4;float fk=clamp(1.-fwidth(an)*14.,0.,1.);fib*=fk;
-  vec3 g=mix(vec3(.022,.115,.026),vec3(.150,.370,.060),clamp(.56-.62*p.y/R+.13*fib,0.,1.));g=mix(g,vec3(.52,.62,.16),exp(-pow((f-.67)/.10,2.))*(.26+.2*fib));                    /* deep on top, light below */
-  g+=vec3(.10,.17,.03)*exp(-dot(p/R-vec2(-.15,-.62),p/R-vec2(-.15,-.62))/.10);g=mix(g,vec3(.010,.040,.022),smoothstep(.74,.97,f));g=mix(vec3(.006,.006,.009),g,smoothstep(pu-px,pu+px*1.6,f));
+  vec3 g=mix(vec3(.014,.080,.022),vec3(.120,.310,.055),clamp(.56-.62*p.y/R+.13*fib,0.,1.));g=mix(g,vec3(.52,.62,.16),exp(-pow((f-.67)/.10,2.))*(.26+.2*fib));                    /* deep on top, light below */
+  g+=vec3(.10,.17,.03)*exp(-dot(p/R-vec2(-.15,-.62),p/R-vec2(-.15,-.62))/.10);g=mix(g,vec3(.010,.040,.022),smoothstep(.68,.95,f));g=mix(vec3(.006,.006,.009),g,smoothstep(pu-px,pu+px*1.6,f));
   float side=abs(n.x);vec3 w=mix(vec3(.90,.87,.88),vec3(.66,.50,.52),smoothstep(.42,.95,length(q)));vec3 c=mix(g,w,smoothstep(1.-px*1.3,1.+px*1.3,r));
   float top=dot(n,Y);c*=mix(vec3(1.),vec3(.40,.33,.42),smoothstep(.06,.46,top+.12*side));c*=mix(vec3(1.),vec3(.86,.74,.74),smoothstep(-.26,-.42,top));c*=1.06;
   vec2 h=(q-v2*.12)/R;float d1=length(h-vec2(.34,.36)),d2=length(h-vec2(-.36,-.40));c=mix(c,vec3(1.),1.-smoothstep(.185-px,.185+px,d1));c=mix(c,vec3(.95,1.,.92),.70*(1.-smoothstep(.075-px,.075+px,d2)));
@@ -35,7 +35,7 @@ const HAIR = `
   vec3 A=mix(uHairD,uHairL,smoothstep(.06,.95,st))*mix(vec3(.16,.10,.16),vec3(1.),vShade);float tp=smoothstep(.25,1.,vTip+(n1-.5)*.30+(vFi.y-.5)*.25);A=mix(A,mix(uHairL*1.1,uHairT,smoothstep(.1,.9,st))*(.35+.65*vShade),tp*.72);
   float nl=dot(N,L),w=smoothstep(0.,1.,clamp((nl+.55)/1.55,0.,1.));vec3 c=A*(uSky*vec3(.92,.66,.92)*.80+uKeyC*1.10*w+uFillC*.8*clamp(dot(N,vdir(uFill)),0.,1.));
   vec3 T1=normalize(T+N*(st*.40-.26)),T2=normalize(T+N*(st*.46-.04)),H=normalize(L+vec3(0.,.25,0.)+V);float a=dot(T1,H),b=dot(T2,H),s1=pow(max(0.,1.-a*a),44.),s2=pow(max(0.,1.-b*b),7.),vis=smoothstep(-.2,.6,nl)*vShade*vShade;
-  c+=vec3(1.,.44,.60)*s1*vis*(.02+.34*st*st);c+=vec3(.86,.13,.30)*s2*vis*.17;                        /* the shine breaks up in the strands: a painted band, not wet clay */
+  c+=vec3(1.,.44,.60)*s1*vis*(.03+.46*st*st);c+=vec3(.86,.13,.30)*s2*vis*.20;                        /* the shine breaks up in the strands: a painted band, not wet clay */
   float r=gl_FrontFacing?rimOf(N,V,2.4):0.;c*=gl_FrontFacing?1.:.45;c+=mix(uRimC,vec3(1.,.26,.52),.72)*r*(.24+.22*uBeat)*smoothstep(.45,1.,vShade);
   if(fi){c=mix(uHairL*1.45,uHairT*1.12,.3+.7*vTip)+vec3(.05,.01,.03);diffuseColor.a=vFi.x*.85;}
   else{float e=abs(dot(N,V));diffuseColor.a=clamp(.55+smoothstep(-.02,.22,e+(n3-.5)*.30*k3+(n2-.5)*.26*k2)*1.0,0.,1.);}

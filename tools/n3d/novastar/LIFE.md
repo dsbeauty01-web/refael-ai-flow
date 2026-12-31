@@ -34,3 +34,16 @@ Bones (Mixamo names): Hips Spine Spine1 Spine2 Neck Head, Shoulder / Arm / ForeA
 | `log`, `count()` | every blink with its time and cause, and what caused how many |
 The mod listens by itself to the engine's events: `say saycut lift miss streak win freeze held start step`, and to who is in the camera picture.
 FROZEN: while the game or the page holds her still nothing here moves, not even a lid.
+
+## Where the numbers come from
+| What | Number here | Source |
+|---|---|---|
+| Lid shuts | Nova 0.078 s, Rio 0.088 s | closing phase 76 ms, closed 58 ms, back to 97 % after 299 ms: PMC4043155 (made blinks, high speed camera) |
+| Opening slower than closing, women more often (19 a minute) than men (11) | opening 0.19 and 0.24 s with a soft end; counts below | PubMed 18565090 |
+| Eye jump | 25 ms + 2.4 ms a degree | Eyes Alive, Lee, Badler, Badler 2002 |
+| Looks away while speaking about 0.9 s, while listening about 0.4 s; speaker looks away much more | 0.45 to 1.0 s; chance 20 % against 6 % a look | the same |
+| Head after the eyes | Nova 0.11 s, Rio 0.18 s, chest later | default head delay 100 ms: Pan and others, head-eye model (evansamaa.github.io) |
+| Big look takes a blink along | over 15 degrees 76 %, over 30 degrees 97 % | 97 % over 33 degrees: Evinger and others 1994; the 76 % comes from a study of peacocks (PMC5004160), taken because no human number was found |
+| Smile grows 0.5 to 0.9 s, fades slower, one corner first | warm smile 0.62 / 0.70 s, corners 0.09 s apart | real smiles: 0.93 s up, 1.1 s down, corners about 4 pictures of 50 apart: PMC5826373 |
+| Eyeball a little down and in when the lid shuts, brow dip, cheek | our choice by eye, no number found | [own choice] |
+Sizes, moods and small acts are our own choice, judged on films.

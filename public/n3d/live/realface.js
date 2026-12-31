@@ -35,7 +35,7 @@ const HAIR = `
   vec3 c=A*(uSky*vec3(.95,.7,.9)*.8+uKeyC*1.05*w+uFillC*.8*clamp(dot(N,vdir(uFill)),0.,1.));vec3 T1=normalize(T+N*(st*.34-.23)),T2=normalize(T+N*(st*.42-.02)),H=normalize(L+vec3(0.,.25,0.)+V);
   float a=dot(T1,H),b=dot(T2,H),s1=pow(max(0.,1.-a*a),64.),s2=pow(max(0.,1.-b*b),9.),vis=smoothstep(-.1,.55,dot(N,L))*vShade;c+=vec3(1.,.42,.58)*s1*vis*(.05+.62*st);c+=vec3(.90,.14,.32)*s2*vis*.20;
   float r=rimOf(N,V,2.6);c+=mix(uRimC,vec3(.95,.22,.46),.80)*r*(.26+.2*uBeat)*smoothstep(.55,1.,vShade);
-  {float e=abs(dot(normalize(N),V));diffuseColor.a=clamp(.18+smoothstep(-.02,.34,e+(n3-.5)*.34*k3+(n2-.5)*.30)*1.1,0.,1.);}   /* [n34] a soft edge made of strands (alpha to coverage: no sorting, no extra cost) */
+  {float e=abs(dot(normalize(N),V));diffuseColor.a=clamp(.12+smoothstep(.02,.30,e+(n2-.5)*.22)*1.1,0.,1.);c=mix(c,max(c,A*1.25+.02),1.-smoothstep(.0,.38,e));}   /* [n34] a soft edge made of strands (alpha to coverage: no sorting, no extra cost) */
   outgoingLight=shoulder(icy(c));}`;
 const CLOTH = `
  {vec3 A=diffuseColor.rgb,N=normal,V=normalize(vViewPosition),L=vdir(uKey);float nl=dot(N,L),w=smoothstep(0.,1.,clamp((nl+.28)/1.28,0.,1.));

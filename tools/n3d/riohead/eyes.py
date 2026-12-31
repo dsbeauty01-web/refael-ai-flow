@@ -15,13 +15,13 @@ def along(L, t):
 
 def arc(X): s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(X, axis=0), axis=1))]; return s / s[-1]
 
-def open_eye(H, c, grow=1.0, its=3):
+def open_eye(H, c, grow=1.0, its=3, wide=1.08):
     """step 4: the opening of his right eye (the near one in the picture) is moved onto the target's lid lines, in the picture plane; the left eye gets the mirror of it"""
-    E = K.EYE_R; up = np.array(E['up'], float) * SC; lo = np.array(E['lo'], float) * SC; mid = (along(up, np.linspace(0, 1, 21)) + along(lo, np.linspace(0, 1, 21))) / 2
+    E = K.EYE_R; up = np.array(E['up'], float) * SC; lo = np.array(E['lo'], float) * SC; mid = (along(up, np.linspace(0, 1, 21)) + along(lo, np.linspace(0, 1, 21))) / 2; cen = mid.mean(0)
     for it in range(its):
         P = H.m['Face']['P']; cu, cl = chains(H, 'R'); X = []; D = []
         for ch, L in ((cu, up), (cl, lo)):
-            U = project(P[ch], c); t = arc(U); tg = along(L, t); tg = tg + (tg - along(mid, t)) * (grow - 1); X += list(P[ch]); D += list(lift(tg - U, P[ch], c))
+            U = project(P[ch], c); t = arc(U); tg = along(L, t); tg = tg + (tg - along(mid, t)) * (grow - 1); tg = cen + (tg - cen) * wide; X += list(P[ch]); D += list(lift(tg - U, P[ch], c))
         X = np.array(X); D = np.array(D); r = np.linalg.norm(D, axis=1) * 1000; H.warp(field(X, D, sigma=.007, floor=.05))
     return float(r.mean()), float(r.max())
 
@@ -71,24 +71,24 @@ def polydist(Q, L):
         a, b = L[k], L[k + 1]; ab = b - a; t = np.clip(((Q - a) @ ab) / (ab @ ab), 0, 1); d = np.linalg.norm(Q - (a + t[:, None] * ab), axis=1); m = d < best; best[m] = d[m]; par[m] = (s[k] + t[m] * (s[k + 1] - s[k])) / s[-1]
     return best, par
 
-def lashes(H, thick=.0066, wing=.0095, off=.00035):
+def lashes(H, thick=.0050, wing=.0035, off=.00035):
     """upper lash line with a wing at the outer corner (uv.x 2..3, the wing tip = 2) and a thin lower line on the outer half (uv.x 4..5).
     The band is a second skin: the triangles of the lid next to its edge, lifted a hair's breadth, so it moves with every lid shape. uv.y = distance from the lid edge in band widths (the paint cuts the band at 1)."""
     F = H.m['Face']; P = F['P']; N = normals(P, H.I, H.iv); o = dict(pos=[], nor=[], uv=[], idx=[], T=[]); n0 = 0
     for sd, sg in (('L', 1), ('R', -1)):
         c = H.pts['eye' + sd]; cu, cl = chains(H, sd); near = np.where(np.linalg.norm(P - c, axis=1) < H.ball * 1.75)[0]; Q = P[near]; XU = P[cu]; XL = P[cl]; dU, tU = polydist(Q, XU); dL, tL = polydist(Q, XL)
-        Bk = F['T'][F['names'].index('eyeBlinkLeft' if sd == 'L' else 'eyeBlinkRight')]; dB, _ = polydist(Q + Bk[near], XU + Bk[cu]); dU = np.maximum(dU, dB * .62)   # the closed lid lies unfolded: the band is measured there too, or it would grow to a patch in a blink
+        Bk = F['T'][F['names'].index('eyeBlinkLeft' if sd == 'L' else 'eyeBlinkRight')]; dB, _ = polydist(Q + Bk[near], XU + Bk[cu]); dU = np.maximum(dU, dB * .95)   # the closed lid lies unfolded: the band is measured there too, or it would grow to a patch in a blink
         d0 = nm(XU[0] - XU[2]); up = nm(np.cross(nm(XU[0] - c), d0)); up *= np.sign(up[1]); W = np.array([XU[0] + (d0 * (1 - .30 * f) + up * .62 * f) * wing * f for f in np.linspace(1, 0, 7)]); dW, tW = polydist(Q, W)   # the wing: on from the outer corner, bending up
         for kind in (0, 1):
             if kind == 0:
-                wU = thick * (.28 + .72 * ss(1.02, .45, tU)) * (.85 + .15 * ss(0, .15, tU)); wW = thick * .85 * (.12 + .88 * tW ** .9); vU = dU / wU; vW = dW / wW; above = ((Q - XU[0]) @ up) > -.0004; useW = (vW < vU) & (tU < .08) & above; v = np.where(useW, vW, vU); u = np.where(useW, 2 + .14 * tW, 2.14 + .86 * tU); ok = ((dU <= dL + 1e-5) & ((tU > .015) | above)) | useW   # beyond the outer corner the band may only go up (the wing), never down round the corner
+                wU = thick * (.50 + .50 * ss(1.02, .40, tU)) * (.75 + .25 * ss(0, .12, tU)); wW = thick * .85 * (.12 + .88 * tW ** .9); vU = dU / wU; vW = dW / wW; above = ((Q - XU[0]) @ up) > -.0004; useW = (vW < vU) & (tU < .08) & above; v = np.where(useW, vW, vU); u = np.where(useW, 2 + .14 * tW, 2.14 + .86 * tU); ok = ((dU <= dL + 1e-5) & ((tU > .015) | above)) | useW   # beyond the outer corner the band may only go up (the wing), never down round the corner
             else:
                 w = .0013 * ss(.70, .20, tL) * ss(-.02, .08, tL) + 1e-5; v = dL / w; u = 4 + np.clip(tL / .7, 0, 1); ok = (dL < dU) & (tL < .72)
             sel = ok & (v < 2.6); loc = -np.ones(len(P), int); loc[near[sel]] = np.arange(sel.sum()); tri = H.I[(loc[H.I] >= 0).all(1)]; used = np.unique(tri); re = -np.ones(len(P), int); re[used] = np.arange(len(used)); vv = np.zeros(len(P)); uu = np.zeros(len(P)); vv[near] = v; uu[near] = u
             o['pos'].append(P[used] + N[used] * off); o['nor'].append(N[used]); o['uv'].append(np.c_[uu[used], np.clip(vv[used], 0, 3)]); o['T'].append(F['T'][:, used, :]); o['idx'].append(re[tri] + n0); n0 += len(used)
     return dict(pos=np.vstack(o['pos']), nor=np.vstack(o['nor']), uv=np.vstack(o['uv']), idx=np.vstack(o['idx']), T=np.concatenate(o['T'], 1))
 
-def brows(H, c, raise_left=.0028, calm=.0042, grow=1.18, n=22, m=7, off=.0012):
+def brows(H, c, raise_left=.0030, calm=.0068, grow=1.18, n=22, m=7, off=.0012):
     """both brows as bands on the skin. His right brow = the target's near brow, read through the target's camera. His left brow = its mirror with the inner end raised (the target's raised brow; the picture shows that one too flat an angle to read it).
     uv.x 0..1 from the inner end to the tail, uv.y across."""
     P = H.m['Face']['P']; N = normals(P, H.I, H.iv); o = dict(pos=[], nor=[], uv=[], idx=[]); n0 = 0; B = K.BROW_R; tr = cKDTree(P)

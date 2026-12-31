@@ -7,7 +7,7 @@ from PIL import Image, ImageDraw, ImageFont
 R = sys.argv[1]; W = os.environ.get('W', '/dev/shm/rh/'); O = f'{W}out/r{R}/'; os.makedirs(O, exist_ok=True); H = os.path.dirname(os.path.abspath(__file__))
 cam = json.load(open(W + 'm/head.json'))['cam']; cam.pop('err', None)
 CAM_NOW = {"at": [0.0337, 1.1191, 0.03], "yaw": -17.77, "pitch": -3.12, "roll": -21.48, "dist": 1.637, "fov": 14}     # the same marks fitted on the head of main (free turn)
-LOOK = {"smirk": 1, "mouthSmileRight": .45, "cheekSquintRight": .45, "cheekSquintLeft": .2, "eyeLowerUpRight": .15, "eyeLowerUpLeft": .1, "browInnerUp": .6}; GAZE = [-.08, 0]
+LOOK = {"smirk": 1, "mouthSmileRight": .45, "cheekSquintRight": .2, "browInnerUp": .5}; GAZE = [-.08, 0]
 HOLD = "LIFE.noBlink=1e9;LIFE.mAt=1e9;LIFE.noAway=1e9;"
 front = lambda y=1.135, d=1.72: dict(at=[0, y, .03], dist=d, fov=14)
 J = []
@@ -18,10 +18,10 @@ for who, cfg, c in (('now', 'rio-star', CAM_NOW), ('yours', 'rio-head', cam)):
           dict(out=f'{O}{who}_hair.png', cfg=cfg, size=[768, 520], cam=dict(c, at=[c['at'][0] + .02, c['at'][1] + .085, .03], dist=c['dist'] * .62), face=LOOK, gaze=GAZE, lod=0)]
 CUES = [[0, 'X'], [.10, 'B'], [.22, 'C'], [.36, 'A'], [.46, 'D'], [.62, 'B'], [.74, 'E'], [.90, 'F'], [1.02, 'A'], [1.12, 'C'], [1.30, 'X'], [1.62, 'G'], [1.74, 'D'], [1.92, 'H'], [2.04, 'E'], [2.20, 'A'], [2.30, 'C'], [2.48, 'B'], [2.6, 'X']]
 FILM = [[.5, "LIFE.blink('asked','full')"], [1.6, "LIFE.look('left',1.0)"], [3.4, "LIFE.act('joy',1.8)"], [6.6, f"LIFE.say({{n:'t',d:2.6}},{json.dumps(CUES)})"]]
-J.append(dict(out=f'{O}film.mp4', cfg='rio-head', fresh=True, size=[384, 460], cam=front(1.125, 1.45), free=True, lod=0, do=FILM, film=True, fps=30, dur=10, pre=2))
+J.append(dict(out=f'{O}film.mp4', cfg='rio-head', fresh=True, size=[384, 460], cam=front(1.115, 1.6), free=True, lod=0, do=FILM, film=True, fps=30, dur=10, pre=2))
 for i, (yaw, pitch) in enumerate(((-90, 0), (180, 0), (90, 0), (-140, 25), (0, 65), (35, 5))): J.append(dict(out=f'{O}turn{i}.png', cfg='rio-head', size=[384, 406], cam=dict(at=[0, 1.14, 0], dist=1.75, fov=14, yaw=yaw, pitch=pitch), face={}, lod=0))
 MO = [('blink', {'eyeBlinkLeft': 1, 'eyeBlinkRight': 1}), ('half blink', {'eyeBlinkLeft': .5, 'eyeBlinkRight': .5}), ('smile', {'smile': 1, 'eyeHappyLeft': .7, 'eyeHappyRight': .7}), ('open smile', {'smileOpen': 1, 'cheekSquintLeft': .6, 'cheekSquintRight': .6}), ('wow', {'wow': 1, 'eyeWideLeft': 1, 'eyeWideRight': 1, 'browInnerUp': .8}), ('M B P', {'viseme_PP': 1}), ('AA', {'viseme_aa': 1}), ('O', {'viseme_O': 1}), ('E', {'viseme_E': 1}), ('F V', {'viseme_FF': 1})]
-for i, (n, fa) in enumerate(MO): J.append(dict(out=f'{O}mo{i}.png', cfg='rio-head', size=[300, 330], cam=front(1.105, 1.02), face=fa, lod=0))
+for i, (n, fa) in enumerate(MO): J.append(dict(out=f'{O}mo{i}.png', cfg='rio-head', size=[300, 330], cam=front(1.10, 1.15), face=fa, lod=0))
 jf = O + 'jobs.json'; json.dump(J, open(jf, 'w')); r = subprocess.run(['node', H + '/shot.cjs', jf], capture_output=True, text=True, env=dict(os.environ, W=W)); print(r.stdout[-700:], r.stderr[-700:])
 try: F = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 22); F2 = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', 15)
 except OSError: F = F2 = ImageFont.load_default()

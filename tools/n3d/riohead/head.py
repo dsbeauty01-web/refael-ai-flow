@@ -8,8 +8,8 @@ from scipy.optimize import least_squares
 from PIL import Image, ImageDraw
 from geo import *
 import marks as K, eyes, hair
-SC = 384 / 1398.; WH = (384, 406); NIT = int(os.environ.get('NIT', 10))
-P_ = dict(iris=.405, sx=float(os.environ.get('SX', .87)), yaw=float(os.environ.get('YAW', -33.)), eye_open=1.22, ear=1.36, ear_out=22., forehead=.012, chin_back=.011, log=1)   # the few numbers chosen by eye; all else is measured
+SC = 384 / 1398.; WH = (384, 406); NIT = int(os.environ.get('NIT', 6))
+P_ = dict(iris=.455, sx=float(os.environ.get('SX', .94)), yaw=float(os.environ.get('YAW', -24.)), eye_open=1.30, ear=1.36, ear_out=22., forehead=.012, chin_back=.006, log=1)   # the few numbers chosen by eye; all else is measured
 
 class Head:
     def __init__(s, d):
@@ -87,9 +87,19 @@ def run(d):
         X = np.array(X); D = np.array(D); res = np.linalg.norm(D, axis=1) * 1000; log[f'fit{it}'] = dict(cam=c, mm_mean=float(res.mean()), mm_max=float(res.max()), n=len(X))
         if P_['log']: print(f'fit {it}: camera pitch {c["pitch"]:.1f} roll {c["roll"]:.1f} dist {c["dist"]:.2f} | marks off by {res.mean():.2f} mm on average, {res.max():.2f} mm worst ({len(X)} marks)')
         if it == NIT: break
-        H.warp(field(X, D, sigma=.020, floor=.22))
+        H.warp(field(X, D, sigma=.028, floor=.30))
     # 5b by eye: the single chin mark pulls the chin forward (in a picture a move to the side and a move forward look the same on the middle line): the chin is set back again, the fit in the picture changes by under a millimetre
     z0 = F['P'][ix['chin']].copy(); H.warp(lambda p: p - np.c_[0 * p[:, 0], 0 * p[:, 0], P_['chin_back'] * np.exp(-(((p - z0) / [.034, .026, .030]) ** 2).sum(1))]); c = H.camfit(P_['yaw'])
+    # 5c by eye: smile shapes without the deep fold from nose to mouth (a fold ages him): the moves of the cheek are smoothed, the lips keep theirs
+    Pf = F['P']; mask = ss(.016, .030, np.abs(Pf[:, 0])) * ss(1.022, 1.036, Pf[:, 1]) * ss(1.112, 1.092, Pf[:, 1]) * ss(.03, .05, Pf[:, 2]); E_ = np.vstack([H.I[:, [0, 1]], H.I[:, [1, 2]], H.I[:, [2, 0]]]); iv = H.iv; nv = iv.max() + 1
+    for nme in ('smirk', 'smile', 'smileOpen', 'mouthSmileLeft', 'mouthSmileRight', 'laugh', 'cheekSquintLeft', 'cheekSquintRight', 'grit'):
+        if nme not in F['names']: continue
+        k = F['names'].index(nme); D_ = F['T'][k].copy()
+        for _ in range(10):
+            S_ = np.zeros((nv, 3)); C_ = np.zeros(nv)
+            for a_, b_ in ((0, 1), (1, 0)): np.add.at(S_, iv[E_[:, a_]], D_[E_[:, b_]]); np.add.at(C_, iv[E_[:, a_]], 1)
+            D_ = D_ + ((S_ / np.maximum(C_, 1)[:, None])[iv] - D_) * (.6 * mask)[:, None]
+        F['T'][k] = D_
     H.cam = c
     # 4 the eye opening = the target's lid lines; the ball under it
     log['eye_mm'] = eyes.open_eye(H, c, P_['eye_open']); r = eyes.seat_ball(H); log['ball'] = r

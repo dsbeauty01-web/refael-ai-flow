@@ -193,7 +193,7 @@
       shown += (real - shown) * .35; if (real - shown < .01) shown = real; A.p = real; show_(shown);
       if (W.ready && real >= 1) { clearInterval(tick); A.t.ready = Math.round(now()); A.state = 'ready'; fire('ready'); var mk = false; mods().then(function () { mk = true; }); setTimeout(function () { if (A.state === 'ready') A.enter(); }, 1500); }
     }, 90);
-    if (stickers.length) { var sh = $('arvshelf'); sh.innerHTML = A.ORDER.filter(function (i) { return stickers.indexOf(i) >= 0; }).slice(0, 6).map(function (i) { return A.STK[i].svg; }).join(''); setTimeout(function () { sh.style.opacity = 1; }, 350); }
+    if (stickers.length && !A.introOn) { var sh = $('arvshelf');   /* [n48] with the intro the ring holds the tip and the loading stars; the stickers wait for the ending card */ sh.innerHTML = A.ORDER.filter(function (i) { return stickers.indexOf(i) >= 0; }).slice(0, 6).map(function (i) { return A.STK[i].svg; }).join(''); setTimeout(function () { sh.style.opacity = 1; }, 350); }
 
     /* ---- the entrance: anticipation .4 s, light opens from the prop and uncovers the live picture .7 s. mods/arrive.js moves her body to the same clock.
           enter(cb): cb(phase, k) is called every picture with phase 'ant' | 'in' | 'settle' and k 0..1 ---- */

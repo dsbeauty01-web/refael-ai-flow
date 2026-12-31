@@ -87,6 +87,9 @@ B=np.stack([gf(g_[...,k],(0,.9),mode='nearest') for k in range(3)],-1); B[...,1]
 def brow(s):
     Q=B*[-s,1,1] ; tgt=(NR if s<0 else NL*M); d,i=kt.query(Q,k=4); i=ix[i]; w=1/(d+1e-4)**2; w/=w.sum(1,keepdims=True); no=nm((N[i]*w[...,None]).sum(1)); pl=(P[i]*w[...,None]).sum(1); Q=Q-no*((Q-pl)*no).sum(1,keepdims=True); c=np.repeat(np.linspace(1,-1,nv),nu); t=np.tile(s_,nv); lift=.0010+.0030*(1-c*c)*(.55+.45*np.sin(np.pi*np.clip(t*.9+.05,0,1))); V=Q+no*lift[:,None]
     Td={k:(TT[k][i]*w[...,None]).sum(1)*(1.15 if 'brow' in k else 1) for k in KEYS}; Td['smirk']=Td['smirk']+(tgt-Q)*(.96*(ss(.0,.60,t) if s>0 else 1+0*t))[:,None]
+    # the brows smile too: the worried inner ends come down, the bow goes up a little
+    inn_=ss(.45,1.,t)[:,None]
+    for k,am in(('smileOpen',1.),('smile',.6)): Td[k]=Td[k]+am*np.stack([0*t,.0030*(1-inn_[:,0])-.0030*inn_[:,0],0*t],1)
     f=[]
     for j in range(nv-1):
         for a in range(nu-1): p=j*nu+a; f+=[[p,p+1,p+nu],[p+1,p+nu+1,p+nu]]

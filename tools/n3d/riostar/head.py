@@ -42,7 +42,7 @@ for _ in range(34): base=smooth(base,fs_,1,.62); base=smooth(base,fs_,1,-.645)  
  
 rimP=np.vstack([base[RIM[s][0]+RIM[s][1]] for s in(1,-1)]); dr_=cKDTree(rimP).query(base)[0]; de_=np.minimum(*[np.linalg.norm(base-np.array([s*.0477,1.534,.082]),axis=1) for s in(1,-1)]); wl=head*ss(.0022,.0050,dr_)*ss(.056,.046,de_)*(base[:,2]>.06)
 for _ in range(9): base=smooth(base,wl,1,.62); base=smooth(base,wl,1,-.60)      # one clean fold above the eye
-sl=head*ss(.040,.062,np.abs(base[:,0]))*np.exp(-((base[:,1]-1.440)/.038)**2)*ss(-.02,.03,base[:,2]); base[:,0]*=1-.074*sl; base[:,1]-=.0050*head*ss(1.432,1.400,base[:,1])*ss(1.355,1.385,base[:,1])*ss(.0,.06,base[:,2])
+sl=head*ss(.040,.062,np.abs(base[:,0]))*np.exp(-((base[:,1]-1.440)/.038)**2)*ss(-.02,.03,base[:,2]); base[:,0]*=1-.058*sl; base[:,1]-=.0050*head*ss(1.432,1.400,base[:,1])*ss(1.355,1.385,base[:,1])*ss(.0,.06,base[:,2])
 tu_c=head*np.exp(-((base[:,1]-1.388)/.016)**2)*ss(.005,.04,base[:,2])*ss(.115,.085,base[:,2])*ss(.070,.045,np.abs(base[:,0])); base[:,1]+=.0085*tu_c; base[:,2]-=.0040*tu_c     # the throat: tight under the chin
 EXs=D['ex0'][:nF]+D['Ex'][:nF]
 xb,yb,zb_=base.T; lipz=np.exp(-((xb/.040)**2+((yb-1.449)/.0125)**2)**4); EXs=smooth(EXs,head*(zb_>.04)*(1-lipz)*np.maximum(np.exp(-((np.abs(xb)-.040)/.040)**2-((yb-1.450)/.040)**2),fs_)*(np.minimum(*[np.linalg.norm(base-np.array([s*.047,1.534,.081]),axis=1) for s in(1,-1)])>.041),22)
@@ -123,8 +123,11 @@ for it in range(0):      # (now done by the new mouth in mouth.py)
 mk_=cKDTree(base[head]).query(base*M)[1]; mk_=np.where(head)[0][mk_]; Dm=T['smirk']; sym=np.where((base[:,0]<0)[:,None],Dm,Dm[mk_]*M); mid_=np.exp(-(base[:,0]/.012)**2)[:,None]; sym=sym*(1-.5*mid_)+.5*mid_*(np.where((base[:,0]<0)[:,None],Dm[mk_]*M,Dm)); sym[~head]=0; sym[brow]=0
 low_=ss(.10,.7,np.abs(T0['jawOpen']).max(1)/np.abs(T0['jawOpen']).max())[:,None]*head[:,None]
 ulp=(head*ss(.34,.18,jr)*np.exp(-((base[:,1]-1.456)/.014)**2)*(base[:,2]>.07))[:,None]; arc=ulp*np.exp(-(base[:,0:1]/.016)**2)*np.array([0,-.0062,.0004])+sum(field(s,.034,cy_,.013,.012,(.0012,.0044,0)) for s in(1,-1)); sym=sym+arc; lz_o=1-np.exp(-((base[:,0]/.043)**2+((base[:,1]-1.449)/.0145)**2)**4); sym=smooth(sym,head*(base[:,2]>.04)*lz_o*np.exp(-((np.abs(base[:,0])-.044)/.036)**2-((base[:,1]-1.445)/.036)**2),44)
-T['smile']=sym+.55*(T['cheekSquintLeft']+T['cheekSquintRight']); T['smileOpen']=sym*1.08+.26*T['jawOpen']+.90*(T['cheekSquintLeft']+T['cheekSquintRight'])+.05*(T['eyeSquintLeft']+T['eyeSquintRight'])
+T['smile']=sym+.30*(T['eyeSquintLeft']+T['eyeSquintRight'])+.55*(T['cheekSquintLeft']+T['cheekSquintRight']); T['smileOpen']=sym*1.08+.26*T['jawOpen']+.90*(T['cheekSquintLeft']+T['cheekSquintRight'])+.45*(T['eyeSquintLeft']+T['eyeSquintRight'])
 for s,n in((1,'Left'),(-1,'Right')): T['mouthSmile'+n]=T['mouthSmile'+n]*np.array([1.15,.66,1.])
+for n in('browInnerUp','browOuterUpLeft','browOuterUpRight'): T[n]=T[n]*1.75
+for n in('eyeWideLeft','eyeWideRight'): T[n]=T[n]*1.5
+for n in('Left','Right'): T['eyeBlink'+n]=T['eyeBlink'+n]+.38*T['eyeSquint'+n]*(base[:,1]<EC[1])[:,None]
 for k in list(T): q=base+T[k]; q[head]=out(q[head],BR+GAP); T[k]=q-base
 # the upper teeth stand as far in front as the lips allow in every shape: column by column behind the lip
 from scipy.interpolate import LinearNDInterpolator as LN_

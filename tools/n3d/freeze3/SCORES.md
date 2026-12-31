@@ -17,3 +17,4 @@ The judge's word for the owner: "Yes: it is clean enough to replace the present 
 | | clear | fun | music | fair | looks |
 |---|---|---|---|---|---|
 | round 1 | 6.5 | 6.5 | 7.5 | 6 | 8 |
+| round 2 | 7 | 7 | 7.5 | 6.5 | 8 |

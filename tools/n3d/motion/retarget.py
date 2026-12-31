@@ -7,7 +7,8 @@ from scipy.ndimage import gaussian_filter1d as gf,median_filter
 from scipy.spatial.transform import Rotation as R
 import fit;from fit import *
 jax.config.update('jax_enable_x64',True)   # whole numbers of 64 bits here: with 32 the solver stopped after a few steps once the hips were held hard
-CH=dict(nova=dict(sole=.086,ball=.092,rx=(.108,.122),rz=.088,leg=.078),rio=dict(sole=.0766,ball=.084,rx=(.120,.132),rz=.098,leg=.084))[CHAR];PURE=float(os.environ.get('PURE','1'));FACE=float(os.environ.get('FACE','.13'));W2D=float(os.environ.get('W2D','300'));ROOTK=float(os.environ.get('ROOTK','0'));ROOTW=float(os.environ.get('ROOTW','2000'));FYAW=float(os.environ.get('FYAW','.5'));HDIR=float(os.environ.get('HDIR','40'));BODYK=float(os.environ.get('BODYK','1'));FOOTW=float(os.environ.get('FOOTW','0'))   # the page works the legs out from hips and ankles, so the leg chain need not reach the nailed foot here   # ROOTK 1 = the hips are pushed along with the nailed feet (old), 0 = the hips keep the film's path; ROOTW: how hard the hips are held on that path (old 30: the nailed feet dragged them)
+CH=dict(nova=dict(sole=.086,ball=.092,rx=(.108,.122),rz=.088,leg=.078),rio=dict(sole=.0766,ball=.084,rx=(.120,.132),rz=.098,leg=.084))[CHAR];PURE=float(os.environ.get('PURE','1'));FACE=float(os.environ.get('FACE','.13'));W2D=float(os.environ.get('W2D','300'));ROOTK=float(os.environ.get('ROOTK','0'));ROOTW=float(os.environ.get('ROOTW','2000'));FYAW=float(os.environ.get('FYAW','1'));HDIR=float(os.environ.get('HDIR','0'));BODYK=float(os.environ.get('BODYK','0'));FMED=int(os.environ.get('FMED','5'))   # rounds 4 and 5 tried FYAW=.5 (less foot turn-out), HDIR=40 (hand direction from the picture), BODYK=1 (a bent arm's hand placed in trunk lengths), FMED=3: no gain in the score (85.6 against 85.4) and the judge then saw straight arms bend, so they are off
+FOOTW=float(os.environ.get('FOOTW','0'))   # the page works the legs out from hips and ankles, so the leg chain need not reach the nailed foot here   # ROOTK 1 = the hips are pushed along with the nailed feet (old), 0 = the hips keep the film's path; ROOTW: how hard the hips are held on that path (old 30: the nailed feet dragged them)
 SOLE=CH['sole'];HEEL=np.array([0,-SOLE,-.055]);BALL=np.array([0,-SOLE,CH['ball']])
 LEG=lambda ls:np.linalg.norm(P0['LeftUpLeg']-P0['LeftLeg'])*ls[6]+np.linalg.norm(P0['LeftLeg']-P0['LeftFoot'])*ls[7]
 GROW={}
@@ -20,7 +21,7 @@ def fingers(name,N,fps):
     for s in (0,1):
         h=91+21*s;w=k[:,h,:2];r=np.stack([np.linalg.norm(k[:,h+a,:2]-w,axis=1)/(np.linalg.norm(k[:,h+b,:2]-w,axis=1)+1e-6) for a,b in ((4,2),(8,5),(12,9),(16,13),(20,17))],1);ok=k[:,h:h+21,3].mean(1)>.4
         if ok.sum()>3:r=np.stack([np.interp(t,t[ok],r[ok,f]) for f in range(5)],1)
-        c[:,s*5:s*5+5]=np.clip((O-median_filter(r,(3,1)))/S,0,1)
+        c[:,s*5:s*5+5]=np.clip((O-median_filter(r,(FMED,1)))/S,0,1)
     return c,sp
 def run(name):
     d=np.load(f'mo/{name}.fit.npz');thf=d['th'].copy();N=len(thf);fps=float(d['fps']);Gf,Tf,ls,con=d['G'],d['T'],d['ls'],d['con'];g_=GROW.get(name,1.)
@@ -36,7 +37,8 @@ def run(name):
     for i in range(N):
         if not on[i].any() and sol[i].min()<.028:on[i,int(np.argmin(score[i])),1]=True
     # standing feet: flat on the floor, one place, one direction for the whole time they stand
-    yaw=np.unwrap(np.arctan2(rf[:,:,0,2],rf[:,:,2,2]),axis=0);yaw0=yaw.copy();yaw=gf(median_filter(yaw,(5,1)),1.6*fps/24,axis=0);yaw=thf[:,3:4]+(yaw-thf[:,3:4])*FYAW;flat=np.zeros((N,2),bool);A=fa.copy();RF=rf.copy();C=np.zeros((N,2));tc=np.zeros((N,2),bool);segs=[]
+    yaw=np.unwrap(np.arctan2(rf[:,:,0,2],rf[:,:,2,2]),axis=0);yaw0=yaw.copy();yaw=gf(median_filter(yaw,(5,1)),1.6*fps/24,axis=0);dy_=yaw-thf[:,3:4];yaw=yaw-(dy_-np.round(dy_/(2*np.pi))*2*np.pi)*(1-FYAW);   # (whole turns between foot and hips are not a turn-out)
+    flat=np.zeros((N,2),bool);A=fa.copy();RF=rf.copy();C=np.zeros((N,2));tc=np.zeros((N,2),bool);segs=[]
     for f in (0,1):
         h,t=[median_filter(on[:,f,q].astype(int),3).astype(bool) for q in (0,1)]
         # only the toe stands: the foot turns round the ball

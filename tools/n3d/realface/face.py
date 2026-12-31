@@ -5,7 +5,7 @@ from scipy.ndimage import gaussian_filter as gf, distance_transform_edt
 U=.069; Y0=1.1796; ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((np.asarray(x,float)-a)/(b-a),0,1)); G_=lambda u,m,s:np.exp(-((u-m)/s)**2); mix=lambda a,b,k:a+(b-a)*np.asarray(k)[...,None]; rgb=lambda *c:np.array(c,float)/255
 from scipy.interpolate import PchipInterpolator as Pc
 VM=Pc([-3,-1,-.2,0,.35,.51,.69,.80,.90,.98,1.10,1.4,3],[-3,-1,-.2,0,.345,.505,.70,
- .825,.965,1.09,1.21,1.49,3.13])
+ .820,.925,1.015,1.115,1.40,3.13])
 WX=Pc([-3,-.3,0,.3,.5,.72,.9,1.0,1.12,1.25,1.5,3],[1,1,.985,.96,.945,.985,1.07,1.15,1.20,1.16,1.0,1.0])
 def warp(p):
     p=np.array(p,float); x,y,z=p.T; ax=np.abs(x)/U; v=(Y0-y)/U; fr=ss(-.030,.035,z); v2=v+(VM(np.clip(v,-3,3))-v)*fr; w=1+(WX(np.clip(v2,-3,3))-1)*fr*ss(.30,.72,ax)
@@ -17,16 +17,26 @@ def warp(p):
     z2+=fr*(.0035*G_(ax,.62,.24)*G_(v2,.44,.19)+.0030*G_(ax,0,.30)*G_(v2,1.06,.13)-.0015*G_(ax,0,.3)*G_(v2,.90,.05))                     # cheeks, chin, dip under the lip
     z2+=fr*.0045*G_(ax,.35,.6)*G_(v2,-.95,.40)                                                                                           # rounder forehead
     z2+=nose*(.0016*G_(ax,0,.26)*G_(v2,.655,.045)+.0014*G_(ax,0,.24)*G_(v2,.775,.045))                                                    # fuller lips
-    return np.stack([x2,Y0-v2*U,z2],1)
+    o=np.stack([x2,Y0-v2*U,z2],1)
+    for sg in(1,-1):                                                                                                                        # bigger eyes
+        e=np.array([.0360*sg,Y0+.001]); d=o[:,:2]-e; k=BIG*np.exp(-(np.linalg.norm(d,axis=1)/.030)**4)*(z>.03); o[:,:2]+=d*k[:,None]
+    return push(o)
+BIG=.13; BALL=.0312
+def push(q,R=None):
+    '''nothing of the face goes into the eyeball'''
+    R=R or BALL+.0004; q=q.copy()
+    for sg in(1,-1):
+        c=np.array([.02886*sg,1.17963,.04507]); d=q-c; l=np.linalg.norm(d,axis=1); k=(l<R)&(d[:,2]>.004)&(np.abs(q[:,1]-1.18)<.03); q[k]+=d[k]*((R-l[k])/l[k])[:,None]
+    return q
 def clear(o):
     '''lids never touch the ball, open, half closed or closed'''
     for n in('eyeBlinkLeft','eyeBlinkRight'):
-        c=np.array([.02886*(1 if 'Left' in n else -1),1.17963,.04507]); t=o['T'][n]; mv=np.linalg.norm(t,axis=1)>.002; q=o['POSITION']+t; d=q-c; l=np.linalg.norm(d,axis=1); k=mv&(l<.0305)&(d[:,2]>.005); t[k]+=d[k]*((.0305-l[k])/l[k])[:,None]
-LID=.055; LOW=.30; SM=.0
-def reshape(o):
+        c=np.array([.02886*(1 if 'Left' in n else -1),1.17963,.04507]); t=o['T'][n]; mv=np.linalg.norm(t,axis=1)>.002; q=o['POSITION']+t; d=q-c; l=np.linalg.norm(d,axis=1); k=mv&(l<.0328)&(d[:,2]>.005); t[k]+=d[k]*((.0328-l[k])/l[k])[:,None]
+LID=.02; LOW=.16; SM=.0
+def reshape(o,face=True):
     P=o['POSITION']; T=o['T']; z0=np.zeros_like(P); g=lambda n:T.get(n,z0)
     lid=LID*(g('eyeBlinkLeft')+g('eyeBlinkRight')); up=np.minimum(lid[:,1],0)[:,None]; lid=lid+LOW*(g('eyeSquintLeft')+g('eyeSquintRight'))*(1+0*up)
-    t=T.get('smileOpen'); v=(Y0-P[:,1])/U; T['smileOpen']=t*(1-.72*(1-ss(.18,.42,v)))[:,None] if t is not None else z0   # her eyes stay open in the big smile
+    t=T.get('smileOpen') if face else None; v=(Y0-P[:,1])/U; T['smileOpen']=t*(1-.80*(1-ss(.18,.42,v)))[:,None]*np.array([.62,.94,1]) if t is not None else T['smileOpen']   # her eyes stay open in the big smile
     b=warp(P+lid); o['T']={n:warp(P+(0 if n.startswith('eyeBlink') else 1)*lid+(lid*(np.sign(P[:,:1])!=(1 if 'Left' in n else -1)) if n.startswith('eyeBlink') else 0)+t)-b for n,t in T.items()}; o['POSITION']=b; clear(o)
 # ---------- UV: the middle of the old layout is blown up
 UU=Pc([0,.30,.36,.5,.64,.70,1],[0,.05,.13,.5,.87,.95,1]); UVV=Pc([0,.36,.43,.60,.77,.84,1],[0,.07,.15,.53,.88,.94,1])
@@ -56,11 +66,11 @@ def paint(o,uv0,old,S=2048):
     ins=(ou[:,1]<.27)&(ou[:,0]>.36)&(ou[:,0]<.64)                                            # inside of the mouth
     scal=soft(((sp[:,0]<.78)&(sp[:,0]-sp[:,2]<.36)&(sp[:,0]-sp[:,1]>.30)&((v<-.75)|(z<.02))&~ins)*1.,3)
     n1,n2=vn(np.c_[x+z*.4,y+z*.3]*55,1),vn(np.c_[x+z*.4,y+z*.3]*190,2)
-    c=np.tile(rgb(244,186,145),(len(r),1)); c*=1+.020*n1[:,None]*[.5,1,1.2]+.016*n2[:,None]*[.4,1,1.1]
+    c=np.tile(rgb(244,192,158),(len(r),1)); c*=1+.020*n1[:,None]*[.5,1,1.2]+.016*n2[:,None]*[.4,1,1.1]
     c=mix(c,rgb(252,214,178),G_(ax,0,.55)*G_(v,-.85,.35)*fr*.55); c=mix(c,rgb(252,212,176),G_(ax,0,.07)*G_(v,.15,.30)*fr*.5)      # light forehead, bridge
     c=mix(c,rgb(236,168,130),fr*np.clip(ss(.75,1.0,ax)*.55+ss(1.02,1.25,v)*.5,0,1)*.6)                                                  # edge of the face warmer
     # blush: big and soft over the cheeks, a touch over the nose
-    bl=np.exp(-(((ax-.68)/.31)**2+((v-.45)/.22)**2))*fr; c=mix(c,rgb(242,136,112),np.clip(bl*(.66+.10*n1),0,1)); c=mix(c,rgb(240,140,112),G_(ax,0,.20)*G_(v,.40,.10)*fr*.55); c=mix(c,rgb(238,146,116),np.exp(-((ax/.45)**2+((v-.30)/.09)**2))*fr*.22)
+    bl=np.exp(-(((ax-.68)/.31)**2+((v-.45)/.22)**2))*fr; c=mix(c,rgb(244,142,124),np.clip(bl*(.60+.08*n1),0,1)); c=mix(c,rgb(240,140,112),G_(ax,0,.20)*G_(v,.40,.10)*fr*.55); c=mix(c,rgb(238,146,116),np.exp(-((ax/.45)**2+((v-.30)/.09)**2))*fr*.22)
     c=mix(c,rgb(240,150,124),((np.abs(x)>.074)&(z<.03)&(v>-.6)&(v<.6))*.45)
     # eyelids: warm shade over the eye, light rim line
     ex=ax-.52; c=mix(c,rgb(216,146,112),np.exp(-((ex/.34)**4+((v+.30+.10*ex*ex)/.060)**2))*fr*.38); c=mix(c,rgb(214,132,112),np.exp(-((ex/.34)**4+((v-.215)/.045)**2))*fr*.30); c=mix(c,rgb(228,160,128),np.exp(-(((ax-.17)/.10)**2+((v+.18)/.16)**2))*fr*.45)
@@ -72,7 +82,7 @@ def paint(o,uv0,old,S=2048):
     for i in range(120):
         s_=rng.choice([-1,1]); fx=s_*abs(rng.normal(.55,.20)) if rng.random()<.8 else rng.normal(0,.16); fv=.36+rng.normal(0,.075)-(.05 if abs(fx)<.25 else 0)
         if abs(fx)>.95: continue
-        rad=rng.uniform(.0060,.0110); al=rng.uniform(.22,.50); k=sel[tr.query_ball_point([fx,fv],rad*2)]
+        rad=rng.uniform(.0070,.0130); al=rng.uniform(.36,.70); k=sel[tr.query_ball_point([fx,fv],rad*2)]
         if len(k): fk[k]=np.maximum(fk[k],(1-ss(rad*.4,rad*1.6,np.hypot(x[k]/U-fx,v[k]-fv)))*al)
     c=mix(c,rgb(176,86,52),fk)
     # lips: mask found in the old picture, our own colour
@@ -82,17 +92,17 @@ def paint(o,uv0,old,S=2048):
     bm=(1-ss(.70,1.18,np.abs(d)+.20*st))*ss(.150,.205,ax+.018*st)*(1-ss(.86,.905,ax))*fr; c=mix(c,rgb(84,38,42)*(1+.22*st[:,None]),soft(bm,.7)*.95)
     # lash line painted soft along the lid rim (where the lash mesh sits)
     hd=HAIRTREE.query(r,distance_upper_bound=.03)[0]; hd=np.where(np.isfinite(hd),hd,.03); c=mix(c,rgb(206,128,96),soft(1-ss(.002,.017,hd),5)*fr*(v<.1)*.50)
-    ny=at(o['NORMAL'].astype(float))[:,1]; c=mix(c,rgb(204,130,98),np.clip(ss(.35,.95,-ny)*(v>.95)*(fr>0)*.75+ss(1.32,1.5,v)*.5,0,1)*(v<3))
+    ny=at(o['NORMAL'].astype(float))[:,1]; c=mix(c,rgb(204,130,98),np.clip(ss(.35,.95,-ny)*ss(.88,1.12,v)*ss(-.02,.03,z)*.6+ss(1.32,1.5,v)*.5,0,1)*(v<3))
     c=mix(c,rgb(170,46,92),np.clip(scal*1.3,0,1)*.97)
     c=np.where(ins[:,None],rgb(84,20,24)*np.ones((len(r),1))*(.7+.6*sp[:,:1]),c)
     im=np.zeros((S,S,3)); im[m]=c; ii=distance_transform_edt(~m,return_distances=False,return_indices=True); return im[ii[0],ii[1]],dict(m=m,r=r,lip=lip,ins=ins)
 def make(g):
     global HAIRTREE; from scipy.spatial import cKDTree; HAIRTREE=cKDTree(g.get('Hair')['POSITION']); M={}; F=g.get('Face'); uv0=F['TEXCOORD_0'].astype(float); old=g.tex('skin_color'); reshape(F); F['TEXCOORD_0']=newuv(uv0); F['NORMAL']=normals(F['POSITION'],F['I']); tex,info=paint(F,uv0,old); M['Face']=F
     N=g.get('Neck'); k=int(.985*2048); tex[k:,k:]=rgb(226,158,120); N['TEXCOORD_0'][:]=.995; M['Neck']=N
-    P=lashes(g.get('FaceParts')); isl=islands(P['POSITION'],P['I']); u=P['TEXCOORD_0'].round(3); brow=np.abs(u[:,0]-.967)<.004; keep=~brow[P['I']].any(1); used=np.unique(P['I'][keep]); re=np.full(len(brow),-1); re[used]=np.arange(len(used)); P['I']=re[P['I'][keep]]
+    P=mouth(lashes(g.get('FaceParts'))); isl=islands(P['POSITION'],P['I']); u=P['TEXCOORD_0'].round(3); brow=np.abs(u[:,0]-.967)<.004; keep=~brow[P['I']].any(1); used=np.unique(P['I'][keep]); re=np.full(len(brow),-1); re[used]=np.arange(len(used)); P['I']=re[P['I'][keep]]
     for a in list(P):
         if a not in('I','T','mat'): P[a]=P[a][used]
-    P['T']={n:t[used] for n,t in P['T'].items()}; reshape(P); M['FaceParts']=P
+    P['T']={n:t[used] for n,t in P['T'].items()}; reshape(P,False); M['FaceParts']=P
     return M,{'skin_color':tex}
 RIM=np.array([[16.3,1178.3,73.3],[17.5,1181.4,74.0],[19.6,1184.6,74.6],[23.8,1188.6,75.0],[29.5,1191.0,75.0],[36.,1192.0,74.4],[42.5,1191.4,71.8],[48.,1190.2,69.],[52.5,1187.9,66.3],[55.2,1185.7,64.0],[57.8,1183.2,61.6],[59.8,1180.8,59.8]])/1000
 def lashes(P):
@@ -101,20 +111,20 @@ def lashes(P):
     isl=islands(P['POSITION'],P['I']); u=P['TEXCOORD_0'].round(3); la=np.abs(u[:,0]-.935)<.004; src=np.where(la&np.isin(isl,[i for i in np.unique(isl[la]) if (isl==i).sum()>60]))[0]; keep=~la[P['I']].any(1); L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(RIM,axis=0),axis=1))]; L/=L[-1]; cs=CubicSpline(L,RIM); V=[];I=[]
     for sg in(1,-1):
         def frame(t): p=cs(t); d=cs(t,1); d/=np.linalg.norm(d); o=np.array([-d[1],d[0],0]); o/=np.linalg.norm(o); return p,d,o
-        n=26; ts=np.linspace(0,1,n); b=len(V); th=np.interp(ts,[0,.12,.4,.75,1],[.0004,.0014,.0024,.0032,.0022])
-        for t,h in zip(ts,th): p,d,o=frame(t); V+=[p-o*.0006+[0,0,-.0004],p+o*h*.45+[0,0,.0011],p+o*h+[0,0,.0005]]
+        n=26; ts=np.linspace(.09,1,n); b=len(V); th=np.interp(ts,[.09,.2,.45,.75,1],[.0001,.0010,.0021,.0032,.0030])
+        for t,h in zip(ts,th): p,d,o=frame(t); V+=[p-o*min(.0006,h)+[0,0,-.0004],p+o*h*.45+[0,0,.0011],p+o*h+[0,0,.0005]]
         for i in range(n-1):
             for q in(0,1): a=b+i*3+q; I+=[(a,a+3,a+4),(a,a+4,a+1)]
-        rng=np.random.default_rng(3); m=19
+        rng=np.random.default_rng(3); m=5
         for i in range(m):
-            t=.10+.90*(i/(m-1))**.92; p,d,o=frame(t); ln=np.interp(t,[0,.3,.6,.85,1],[.0020,.0030,.0046,.0072,.0066])*(1+.10*(i%2)-.05); lean=np.interp(t,[0,.35,.7,1],[-.25,.05,.50,.80]); k=o+d*lean+np.array([0,0,.55]); k/=np.linalg.norm(k); up=np.array([0,1.,.15]); w=np.interp(t,[0,.5,1],[.0010,.0015,.0017]); b=len(V)
+            t=.66+.34*i/(m-1); p,d,o=frame(t); ln=np.interp(t,[0,.3,.6,.85,1],[.002,.003,.0044,.0058,.0062]); lean=np.interp(t,[0,.35,.7,1],[-.2,.1,.60,1.05]); k=o+d*lean+np.array([0,0,.55]); k/=np.linalg.norm(k); up=np.array([0,1.,.15]); w=np.interp(t,[0,.5,1],[.0010,.0017,.0019]); b=len(V)
             for s_ in(0,.4,.75): c=p+o*th[min(n-1,int(t*(n-1)))]*.4+[0,0,.0006]+k*ln*s_+up*ln*.40*s_*s_; ww=w*(1-s_)**.8; V+=[c-d*ww,c+d*ww]
             V.append(p+k*ln+up*ln*.42+[0,0,.0004])
             for q in(0,2): I+=[(b+q,b+q+1,b+q+3),(b+q,b+q+3,b+q+2)]
             I.append((b+4,b+5,b+6))
         if sg<0: V[h0:]=[np.array(v)*[-1,1,1] for v in V[h0:]]; I[i0:]=[f[::-1] for f in I[i0:]]
         else: h0=len(V); i0=len(I)
-    V=np.array(V); d,ix=cKDTree(P['POSITION'][src]).query(V,k=4); w=1/(d+.0008)**2; w/=w.sum(1,keepdims=True); ix=src[ix]; n0=len(P['POSITION']); r={}
+    V=np.array(V); d,ix=cKDTree(P['POSITION'][src]).query(V,k=14); w=1/(d+.0025)**2; w/=w.sum(1,keepdims=True); ix=src[ix]; n0=len(P['POSITION']); r={}
     for a in P:
         if a=='I': r[a]=np.vstack([P[a][keep],np.array(I)+n0])
         elif a=='T': r[a]={k:np.vstack([t,(t[ix]*w[...,None]).sum(1)]) for k,t in P[a].items()}
@@ -122,9 +132,31 @@ def lashes(P):
         elif a=='POSITION': r[a]=np.vstack([P[a],V])
         else: r[a]=np.vstack([P[a],P[a][ix[:,0]]])
     return r
+def mouth(P):
+    """teeth: a little narrower and less high in the big smile; a tongue"""
+    u=P['TEXCOORD_0'].round(3); te=np.abs(u[:,0]-.806)<.004; up=te&(P['POSITION'][:,1]>1.1295); isl=islands(P['POSITION'],P['I']); hi=np.zeros(len(u),bool)
+    for i in np.unique(isl[te]):
+        k=isl==i
+        if P['POSITION'][k][:,1].min()>1.1235: hi|=k
+    P['T']['smileOpen'][hi]+=[0,.0012,0]; P['T']['smileOpen'][hi,0]-=P['POSITION'][hi,0]*.06
+    lo=te&~hi; j=np.argmin(np.linalg.norm(P['POSITION']-np.array([0,1.12,.070]),axis=1)+9*~lo); V=[];I=[]; na,nb=12,6
+    for a in range(nb+1):
+        for b in range(na): t=np.pi*a/nb; f=2*np.pi*b/na; V.append([.0135*np.sin(t)*np.cos(f),.0050*np.cos(t)-.0010*np.sin(t)*(np.cos(f)**2<.05),.0165*np.sin(t)*np.sin(f)])
+    for a in range(nb):
+        for b in range(na): p,q=a*na+b,a*na+(b+1)%na; I+=[(p,q,q+na),(p,q+na,p+na)]
+    V=np.array(V)+[0,1.1185,.0560]; n0=len(u); r={}
+    for a in P:
+        if a=='I': r[a]=np.vstack([P[a],np.array(I)+n0])
+        elif a=='T': r[a]={k:np.vstack([t,np.repeat(t[j:j+1]*[0,.80,.6],len(V),0)]) for k,t in P[a].items()}
+        elif a=='mat': r[a]=P[a]
+        elif a=='POSITION': r[a]=np.vstack([P[a],V])
+        elif a=='TEXCOORD_0': r[a]=np.vstack([P[a],np.tile(TONGUE,(len(V),1))])
+        else: r[a]=np.vstack([P[a],np.repeat(P[a][j:j+1],len(V),0)])
+    r['NORMAL']=normals(r['POSITION'],r['I']); return r
+TONGUE=np.array([.9995,.9995])
 def eyes(g):
     """two clean balls (front part only); the iris is painted by the page (live/realface.js), so it is sharp at every size"""
-    o=g.get('Eyes'); J=json.load(open('m/pose.json')); R=.0288; P=[];N=[];I=[];W=[];UV=[]; na,nr=28,14
+    o=g.get('Eyes'); J=json.load(open('m/pose.json')); R=BALL; P=[];N=[];I=[];W=[];UV=[]; na,nr=28,14
     for s,sg in(('LeftEye',1),('RightEye',-1)):
         c=np.array(J[s]['p']); src=o['POSITION'][:,0]*sg>0; q=(o['POSITION'][:,0]*sg).argmax(); j=np.repeat(o['JOINTS_0'][q][o['WEIGHTS_0'][q].argmax()],4); print(s,j[0]); b=len(P)*0+sum(len(p) for p in P); n=[(0,0,1.)]
         for i in range(1,nr+1):
@@ -140,4 +172,5 @@ def hair(g):
     for k in range(3): np.add.at(T,I[:,k],t)
     T/=np.linalg.norm(T,axis=1,keepdims=True)+1e-12; o['_TAN']=T; return o
 if __name__=='__main__':
-    g=G('m/base.glb'); M,TX=make(g); M['Eyes']=eyes(g); import hair2; M['Hair']=hair2.build(g,M['Face']); import cloth; TX.update(cloth.run(g)); write(g,'m/e.glb',M,TX); Image.fromarray((np.clip(TX['skin_color'],0,1)*255).astype(np.uint8)).resize((1000,1000)).save('out/skin.jpg'); print('ok')
+    g=G('m/base.glb'); M,TX=make(g); M['Eyes']=eyes(g); import hair2; M['Hair']=hair2.build(g,M['Face']); Q=g.get('Trousers'); il=islands(Q['POSITION'],Q['I']); sc=[i for i in np.unique(il) if Q['POSITION'][il==i][:,1].min()>1.22]; k=np.isin(il,sc); m=Q['POSITION'][k].mean(0); print('scrunchie',k.sum(),m); Q['POSITION'][k]=m+(Q['POSITION'][k]-m)*1.20; M['Trousers']=Q
+    import cloth; TX.update(cloth.run(g)); write(g,'m/e.glb',M,TX); Image.fromarray((np.clip(TX['skin_color'],0,1)*255).astype(np.uint8)).resize((1000,1000)).save('out/skin.jpg'); print('ok')

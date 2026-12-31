@@ -7,7 +7,7 @@ def cat(P,n):
 def tube(P,wx,wy,N,seg=8,u0=0,us=1.,vs=4.,crest=.0):
     """wx = half width across, wy = half thickness along N; returns verts, faces, uv, tangent, shade"""
     P=np.asarray(P); n=len(P); T=un(np.gradient(P,axis=0)); N=un(N-(N*T).sum(1,keepdims=True)*T); B=np.cross(T,N); a=np.arange(seg+1)/seg*2*np.pi; L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]
-    cs,sn=np.cos(a),np.sin(a); V=P[:,None]+N[:,None]*(cs*(1+crest*(cs>0)))[None,:,None]*wy[:,None,None]+B[:,None]*sn[None,:,None]*wx[:,None,None]; uv=np.stack(np.broadcast_arrays(u0+us*a[None]/2/np.pi,L[:,None]*vs),-1); sh=np.broadcast_to(.22+.78*ss(-.75,.85,cs)[None],(n,seg+1)); m=seg+1; f=[]
+    cs,sn=np.cos(a),np.sin(a); V=P[:,None]+N[:,None]*(cs*(1+crest*(cs>0)))[None,:,None]*wy[:,None,None]+B[:,None]*sn[None,:,None]*wx[:,None,None]; uv=np.stack(np.broadcast_arrays(u0+us*a[None]/2/np.pi,L[:,None]*vs),-1); sh=np.broadcast_to(.12+.88*ss(-.62,.80,cs)[None],(n,seg+1)); m=seg+1; f=[]
     for i in range(n-1):
         for j in range(seg): q=i*m+j; f+=[(q,q+1,q+m+1),(q,q+m+1,q+m)]
     f=np.array(f); V=V.reshape(-1,3); c=np.cross(V[f[:,1]]-V[f[:,0]],V[f[:,2]]-V[f[:,0]]); out=V[f].mean(1)-np.repeat((P[:-1]+P[1:])/2,seg*2,0)
@@ -22,16 +22,16 @@ def pony():
     rng=np.random.default_rng(5); nC=80; C=cat(CP,nC); tC=np.linspace(0,1,nC); T=un(np.gradient(C,axis=0)); Z=np.array([0,0,1.]); S=un(np.cross(T,Z)); F=np.cross(S,T)      # S: in the picture plane, across the tail; F: to the viewer
     R=np.interp(tC,[0,.05,.14,.28,.45,.62,.8,1],[.017,.024,.040,.052,.050,.042,.036,.026]); at=lambda A,t:np.stack([np.interp(t,tC,A[:,i]) for i in range(3)],1); L=[]
     def path(t,a,rho,ph,amp=1.,tw=.9):
-        an=a+tw*t; r=np.interp(t,tC,R)*rho; o=np.cos(an)[:,None]*at(F,t)+np.sin(an)[:,None]*at(S,t); w=np.sin(2*np.pi*1.55*t+ph)*ss(.18,.55,t)*.024*amp; return at(C,t)+o*r[:,None]*np.array([1,1,.92])+at(S,t)*w[:,None],un(o)
+        an=a+tw*t; r=np.interp(t,tC,R)*rho; o=np.cos(an)[:,None]*at(F,t)+np.sin(an)[:,None]*at(S,t); w=np.sin(2*np.pi*1.55*t+ph)*ss(.18,.55,t)*.027*amp; return at(C,t)+o*r[:,None]*np.array([1,1,.92])+at(S,t)*w[:,None],un(o)
     t=np.linspace(0,.93,32); L.append(tube(at(C,t)+at(S,t)*(np.sin(2*np.pi*1.55*t+.2)*ss(.18,.55,t)*.021)[:,None],np.interp(t,tC,R)*.86*(1-ss(.70,.95,t)*.85),np.interp(t,tC,R)*.80*(1-ss(.70,.95,t)*.85),at(F,t),8,0,3)); L[-1]=(*L[-1][:4],L[-1][4]*.0+.30)
     def curl(P,sz,turn,ax,n=11):
         d=un(P[-1]-P[-2]); s=un(np.cross(ax,d)); a=np.linspace(0,turn,n+1)[1:]; r=sz*(1-.42*a/turn); return np.vstack([P,P[-1]+d*(np.sin(a)*r)[:,None]+s*((1-np.cos(a))*r)[:,None]+np.asarray(ax)*(.004*a)[:,None]])
-    n=17
+    n=11
     for i in range(n):
-        a=2*np.pi*i/n+rng.normal()*.07; big=i%2==0; end=rng.uniform(.90,1.0) if big else rng.uniform(.80,.95); t=np.linspace(.0,end,32); P,o=path(t,a,.86+.10*(i%2),.25+rng.uniform(-.45,.45)+.8*np.sin(a)); P=P+o*(ss(.62,1.,t)*rng.uniform(-.004,.016))[:,None]; m=len(P)
-        if big: P=curl(P,rng.uniform(.017,.027),rng.uniform(2.6,4.4),np.array([0,0,1.]) if i%4==0 else np.array([0,0,-1.]))
-        o=np.vstack([o,np.repeat(o[-1:],len(P)-m,0)]); k=np.linspace(0,1,len(P)); pr=np.interp(k,[0,.08,.30,.58,.82,1],[.45,.72,1.,.86,.50,.03]); w=(.0158 if big else .0140)
-        L.append(tube(P,w*pr,w*.50*pr,o,8,rng.uniform(0,9),1.0,crest=.15))
+        a=2*np.pi*i/n+rng.normal()*.07; big=i%2==0; end=rng.uniform(.90,1.0) if big else rng.uniform(.80,.95); t=np.linspace(.0,end,32); P,o=path(t,a,.84+.12*(i%2),.25+rng.uniform(-.6,.6)+.9*np.sin(a)); P=P+o*(ss(.62,1.,t)*rng.uniform(-.004,.026))[:,None]; m=len(P)
+        if big: P=curl(P,rng.uniform(.018,.032),rng.uniform(2.6,4.4),np.array([0,0,1.]) if i%4==0 else np.array([0,0,-1.]))
+        o=np.vstack([o,np.repeat(o[-1:],len(P)-m,0)]); k=np.linspace(0,1,len(P)); pr=np.interp(k,[0,.08,.30,.58,.82,1],[.45,.72,1.,.86,.50,.03]); w=(.0225 if big else .0195)
+        L.append(tube(P,w*pr,w*.56*pr,o,10,rng.uniform(0,9),1.0,crest=.15))
     # big free curls, as in the picture: they leave the tail and turn up
     for t0,a,dx,dy,sz,sg in((.52,1.35,.060,-.070,.024,1),(.66,1.2,.070,-.052,.022,1),(.80,.9,.060,-.020,.021,1),(.72,2.4,.045,-.078,.020,1),(.90,2.0,.030,-.045,.018,1),(.60,-1.4,-.026,-.075,.017,-1)):
         t=np.linspace(t0-.36,t0,12); P,o=path(t,a,1.0,.3); d=un(P[-1]-P[-2]); e=P[-1]; Q=cat([P[-3],P[-1],e+d*.022+[dx*.25,dy*.2,.002],e+[dx*.62,dy*.75,.006],e+[dx,dy,.008]],16)[4:]; P=np.vstack([P[:-1],Q]); m=len(P); P=curl(P,sz,4.0,np.array([0,0,1.*sg]),12); o=np.vstack([o,np.repeat(o[-1:],len(P)-len(o),0)]); k=np.linspace(0,1,len(P))
@@ -58,7 +58,9 @@ def build(g,face=None):
     for i in np.unique(isl):
         k=isl==i; t=I[k[I[:,0]]]; A=.5*np.linalg.norm(np.cross(P[t[:,1]]-P[t[:,0]],P[t[:,2]]-P[t[:,0]]),axis=1).sum(); th=A/np.linalg.norm(np.ptp(P[k],axis=0))
         if pw[k].max()>.3 or k.sum()<=14 or (k.sum()<=20 and th<.0021) or (k.sum()==48 and th<.0024): drop|=k
+    # thicker braid: every point moves away from the middle line of the braid
+    big=[i for i in np.unique(isl) if (isl==i).sum()>300 and pw[isl==i].max()<.3 and P[isl==i][:,2].max()>.07 and np.ptp(P[isl==i][:,0])>.12]; k=np.isin(isl,big); print('braid parts',len(big),k.sum()); az=np.arctan2(P[k][:,0],P[k][:,2]+.0); bins=np.linspace(az.min(),az.max(),40); mid=np.array([P[k][np.abs(az-b)<.07].mean(0) if (np.abs(az-b)<.07).any() else [np.nan]*3 for b in bins]); ok=~np.isnan(mid[:,0]); m=np.stack([np.interp(az,bins[ok],mid[ok,i]) for i in range(3)],1); P[k]=m+(P[k]-m)*1.24+un(m-np.array([0,1.2,0]))*.0015
     keep=~drop[I].any(1); used=np.unique(I[keep]); re=np.full(len(P),-1); re[used]=np.arange(len(used)); uv=o['TEXCOORD_0'].astype(float); e1=P[I[:,1]]-P[I[:,0]]; e2=P[I[:,2]]-P[I[:,0]]; d1=uv[I[:,1]]-uv[I[:,0]]; d2=uv[I[:,2]]-uv[I[:,0]]; det=d1[:,0]*d2[:,1]-d2[:,0]*d1[:,1]; t=(e2*d1[:,:1]-e1*d2[:,:1])*np.sign(det)[:,None]; T=np.zeros_like(P)
     for k in range(3): np.add.at(T,I[:,k],t)
-    T=un(T); V,f,uv2,tn,sh,w5=pony(); q=fringe(face); w0=np.zeros((len(q[0]),5)); w0[:,0]=1; f=np.vstack([f,q[1]+len(V)]); V=np.vstack([V,q[0]]); uv2=np.vstack([uv2,q[2]]); tn=np.vstack([tn,q[3]]); sh=np.r_[sh,q[4]]; w5=np.vstack([w5,w0]); idx=[jn.index(n) for n in('Head','Pony1','Pony2','Pony3','Pony4')]; q=np.argsort(-w5,1)[:,:4]; w=np.take_along_axis(w5,q,1); w/=w.sum(1,keepdims=True); n0=len(used); col=o['COLOR_0'][:,:1]
+    T=un(T); V,f,uv2,tn,sh,w5=pony(); q=fringe(face); w0=np.zeros((len(q[0]),5)); w0[:,0]=1; f=np.vstack([f,q[1]+len(V)]); V=np.vstack([V,q[0]]); uv2=np.vstack([uv2,q[2]]); tn=np.vstack([tn,q[3]]); sh=np.r_[sh,q[4]]; w5=np.vstack([w5,w0]); idx=[jn.index(n) for n in('Head','Pony1','Pony2','Pony3','Pony4')]; q=np.argsort(-w5,1)[:,:4]; w=np.take_along_axis(w5,q,1); w/=w.sum(1,keepdims=True); n0=len(used); col=o['COLOR_0'][:,:1]*np.where((P[:,1]>1.22)&~k,.80,1.)[:,None]
     r=dict(POSITION=np.vstack([P[used],V]),I=np.vstack([re[I[keep]],f+n0]),TEXCOORD_0=np.vstack([uv[used],uv2]),JOINTS_0=np.vstack([o['JOINTS_0'][used],np.array(idx)[q]]),WEIGHTS_0=np.vstack([o['WEIGHTS_0'][used],w]),_TAN=np.vstack([T[used],tn]),COLOR_0=np.repeat(np.r_[col[used,0],sh][:,None],4,1),T={},mat=o['mat']); r['COLOR_0'][:,3]=1; r['NORMAL']=np.vstack([o['NORMAL'][used],normals(V,f)]); print('hair',len(I),'->',len(r['I']),'triangles'); return r

@@ -1,6 +1,6 @@
 # The new lines of WAVE 3
 
-RECORDED on 31 Dec 2026 (lane n37), 341 ElevenLabs credits: one take of all 16 lines (250.5) and a second one of three lines that were too flat (tog, last, play: 90.5). Her LIVE voice, made the same way as the l_ files (voice of her live agent, eleven_flash_v2_5, one line a paragraph), so that the game has one voice from the first word to the last. Cut and evened by `voice-pack.py`.
+RECORDED on 31 Dec 2026 (lane n37), 341 ElevenLabs credits: one take of all 16 lines (250.5) and a second one of three lines that were too flat (tog, last, play: 90.5). The counter of the account stood at 277,604 before and 278,238 after (634 more; the speech tool charged this job 341, what the rest is for is not known: other jobs use the same account). Her LIVE voice, made the same way as the l_ files (voice of her live agent, eleven_flash_v2_5, one line a paragraph), so that the game has one voice from the first word to the last. Cut and evened by `voice-pack.py`.
 
 | File name | Exact words | Characters | Where | State |
 |---|---|---|---|---|

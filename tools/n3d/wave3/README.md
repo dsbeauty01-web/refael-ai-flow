@@ -33,7 +33,7 @@ New lines: `lines.py`, `LINES.md`. Recorded in her live voice, cut by `voice-pac
 `magic/track.js` with the person mask in its own thread (body only, no face model). Under 20 pictures a second for 2 s, or a mask that takes over 130 ms: his camera picture with soft edges. `?cut=0` = always the simple one. Legs not in the picture: a small cloud.
 
 ## Tests (free)
-`robots.cjs [names] [--size WxH] [--real] [--v]` 21 players, whole games · `faults.cjs both` the eight faults of 31 Dec: right on the new page, shown on the old · `live3.cjs` the live voice (stand-in) · `bench.mjs` the judge · `speed.cjs` page work on a slowed processor · `film.cjs`, `sheets.sh`, `stills.cjs`.
+`robots.cjs [names] [--size WxH] [--real] [--v]` 21 players, whole games · `faults.cjs both` the eight faults of 31 Dec: right on the new page, shown on the old · `live3.cjs` the live voice (stand-in) · `bench.mjs` the judge · `speed.cjs` page work on a slowed processor · `hello.cjs` each joint on its word in the hello, no text bubble over a voice · `film.cjs`, `sheets.sh`, `stills.cjs`.
 
 ## To make it the real Wave page
 Copy `t-wave3.json` over `t-wave.json`, keep the present `t-wave.json` as `t-wave2.json`, and let the engine open that one for `?lesson=2` and `?lesson=1`. Not done: the owner decides.

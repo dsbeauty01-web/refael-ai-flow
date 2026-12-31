@@ -2,6 +2,7 @@
    Moves: live/real.bin + real.json (tools/n3d/realbody: film -> her body). This add-on plays them, joins them without a jump (speed kept, two small steps for the feet), adds breath, look,
    eyes, lips, hair, scarf and jacket hem, and the buttons of the test page. No engine change: every other page stays as it was. */
 import { makeBody, JN } from '../realbody.js';
+import { dress } from '../realface.js';
 const NC = 109, R0 = 80, F0 = 83, TB = 89, CU = 91, SP = 101, FA = 103;
 export async function make(API) {
   const { T, B, CFG, scene, cam, renderer, lights, Q, $ } = API, O = Object.assign({ light: 1 }, CFG.real), PI = Math.PI, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), qt = () => new T.Quaternion();
@@ -116,8 +117,9 @@ export async function make(API) {
   const eyes = ['LeftEye', 'RightEye'].map(n => ({ b: B[n], q: B[n].quaternion.clone(), i: BD.RQ[n].clone().invert(), h: BD.RQ.Head.clone() }));
   API.root.traverse(o => { if (!o.isMesh) return; const m = o.material, n = m.name; m.side = /nova_(A|B|lk)$/.test(n) ? T.DoubleSide : T.FrontSide; if (/eye/.test(n)) { o.castShadow = false; m.envMapIntensity = 1.5; } if (/fc|hand/.test(n)) { m.envMapIntensity = O.env ?? 1.35; m.color.setRGB(...(O.skin || [1.06, 1.0, .985])); if (/fc/.test(n)) o.receiveShadow = false; } if (/_B$/.test(n) && o.morphTargetDictionary) o.receiveShadow = false; if (/lk/.test(n)) { m.envMapIntensity = 1.25; m.color.setRGB(.94, .9, .98); } if (/_(A|B)$/.test(n)) m.envMapIntensity = 1.2;
     if (o.geometry.attributes._sec) m.onBeforeCompile = h => { Object.assign(h.uniforms, SEC); h.vertexShader = h.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 _sec;uniform vec3 uSc;uniform vec3 uHm;varying vec2 vMk;').replace('#include <project_vertex>', '#include <project_vertex>\nvMk=_sec.zw;{vec3 ws=uSc*_sec.x+uHm*_sec.y;mvPosition.xyz+=(viewMatrix*vec4(ws,0.)).xyz;gl_Position=projectionMatrix*mvPosition;}'); h.fragmentShader = h.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vMk;').replace('#include <map_fragment>', '#include <map_fragment>\nfloat lm=dot(diffuseColor.rgb,vec3(.3,.5,.2));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.0999,0.0437,0.1714),vMk.x);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.018,.017,.04),vMk.y);'); }; m.needsUpdate = true; });
+  const LOOK = O.face ? dress(T, API.root, SEC, O.paint) : null;   /* [n32] her own light and paint, made for a phone */
   const LG = Object.assign({ key: 2.1, fill: 1.1, rim: 2.3, rim2: 1.9, hemi: 1.35, exp: .9, env: .34 }, O.lamps); lights.hemi.groundColor.set(0xeec6ee); lights.fill.color.set(0xfff0ea); lights.fill.position.set(.5, 1.5, 3.4); renderer.toneMappingExposure = LG.exp; scene.environmentIntensity = LG.env;
-  function light(ice) { lights.key.intensity = mix(LG.key, LG.key * .8, ice); lights.key.color.setRGB(1, mix(.93, .95, ice), mix(.86, 1.1, ice)); lights.fill.intensity = LG.fill; lights.rim.intensity = LG.rim + (API.song() ? Math.exp(-(beat() % 1) * 5) * .9 : 0) + ice * 2; lights.rim2.intensity = LG.rim2; lights.hemi.intensity = LG.hemi; }
+  function light(ice) { if (LOOK) { LOOK.U.uIce.value = ice; LOOK.U.uBeat.value = API.song() ? Math.exp(-(beat() % 1) * 5) : 0; } lights.key.intensity = mix(LG.key, LG.key * .8, ice); lights.key.color.setRGB(1, mix(.93, .95, ice), mix(.86, 1.1, ice)); lights.fill.intensity = LG.fill; lights.rim.intensity = LG.rim + (API.song() ? Math.exp(-(beat() % 1) * 5) * .9 : 0) + ice * 2; lights.rim2.intensity = LG.rim2; lights.hemi.intensity = LG.hemi; }
 
   /* ---------- face ---------- */
   const dance_ = () => MODE === 'dance' || MODE === 'groove' || MODE === 'turn' || MODE === 'wave' || MODE === 'clip' || MODE === 'part';

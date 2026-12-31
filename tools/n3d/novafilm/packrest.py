@@ -32,7 +32,30 @@ def armdown(A,rep):
 def prep(A,fps,n):
     A=A.copy(); N=len(A); c=A[:,91:101].copy(); m=gf(c,fps*.4,axis=0); t=np.arange(N)[:,None]/fps
     for s in (0,1): A[:,91+5*s:96+5*s]=np.clip(REL*(1.0 if s==0 else .86)+.30*(m[:,5*s:5*s+5]-m[:,5*s:5*s+5].mean(0))+.035*np.sin(t*(.7+.13*s)+np.arange(5)*.9+s),.04,.7)
-    A[:,101:103]=[.14,.10]; A[:,80:89]=gf(A[:,80:89],.7,axis=0); x=A[:,[83,86]].mean(); z=A[:,[85,88]].mean()+.004; A[:,[80,83,86]]-=x; A[:,[82,85,88]]-=z; rep=[]; armdown(A,rep); return A,rep
+    A[:,101:103]=[.14,.10]; A[:,80:89]=gf(A[:,80:89],.7,axis=0); x=A[:,[83,86]].mean(); z=A[:,[85,88]].mean()+.004; A[:,[80,83,86]]-=x; A[:,[82,85,88]]-=z; rep=[]; armdown(A,rep); nail(A,fps,rep); return A,rep
+def nail(A,fps,rep):
+    """a foot that stands, stands: where a film foot creeps (the film figure shuffles and the tracker follows), the foot is held on its place and what is left becomes a small lifted step"""
+    N=len(A); s5=lambda u:u*u*u*(10-15*u+6*u*u)
+    for f in (0,1):
+        c=slice(83+3*f,86+3*f); p=A[:,c].copy(); sp=gf(np.linalg.norm(np.gradient(p[:,[0,2]],axis=0),axis=1)*fps,1.5); on=(sp<.05)&(p[:,1]<np.percentile(p[:,1],20)+.012)
+        def runs(m):
+            e=np.flatnonzero(np.diff(np.r_[0,m.astype(int),0])); return list(zip(e[::2],e[1::2]))
+        for a,b in runs(~on):
+            if b-a<.12*fps: on[a:b]=True
+        for a,b in runs(on):
+            if b-a<.20*fps: on[a:b]=False
+        R_=runs(on)
+        if not R_: continue
+        tgt=p[:,[0,2]].copy(); st=np.zeros(N)
+        for a,b in R_: tgt[a:b]=np.median(p[a:b][:,[0,2]],axis=0); st[a:b]=1
+        ed=[(0,R_[0][0],None,0)]+[(R_[i][1],R_[i+1][0],i,i+1) for i in range(len(R_)-1)]+[(R_[-1][1],N,len(R_)-1,None)]; n=0
+        for a,b,i,j in ed:
+            if b<=a: continue
+            p0=tgt[a-1] if i is not None else p[a,[0,2]]; p1=tgt[b] if j is not None and b<N else p[b-1,[0,2]]; u=(np.arange(a,b)-a+.5)/(b-a); k=s5(u)[:,None]; d=np.linalg.norm(p1-p0)
+            if i is None or j is None: tgt[a:b]=p[a:b][:,[0,2]]+((p1-p[b-1,[0,2]])*k if i is None else (p0-p[a,[0,2]])*(1-k))      # the ends of a film keep the film's own way
+            else: tgt[a:b]=p0*(1-k)+p1*k; A[a:b,84+3*f]+=np.maximum(0,np.sin(np.pi*u)*min(.022,.008+.5*d)-(p[a:b,1]-p[:,1].min()))*(d>.004); n+=d>.004
+        A[:,83+3*f]=tgt[:,0]; A[:,85+3*f]=tgt[:,1]; A[:,107+f]=st; rep.append(f'foot {f}: {len(R_)} stands, {n} small steps')
+    return A
 SRC=[]
 for n in ('sway','walk','C1','C2','jD','jB','wA','wB','calm','wC','jC','pA'):
     if n=='calm': A,fps=calm()

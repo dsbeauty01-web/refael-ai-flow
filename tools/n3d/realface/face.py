@@ -70,7 +70,7 @@ def paint(o,uv0,old,S=2048):
     c=mix(c,rgb(252,214,178),G_(ax,0,.55)*G_(v,-.85,.35)*fr*.55); c=mix(c,rgb(252,212,176),G_(ax,0,.07)*G_(v,.15,.30)*fr*.5)      # light forehead, bridge
     c=mix(c,rgb(236,168,130),fr*np.clip(ss(.75,1.0,ax)*.55+ss(1.02,1.25,v)*.5,0,1)*.6)                                                  # edge of the face warmer
     # blush: big and soft over the cheeks, a touch over the nose
-    bl=np.exp(-(((ax-.68)/.31)**2+((v-.45)/.22)**2))*fr; c=mix(c,rgb(244,142,124),np.clip(bl*(.60+.08*n1),0,1)); c=mix(c,rgb(240,140,112),G_(ax,0,.20)*G_(v,.40,.10)*fr*.55); c=mix(c,rgb(238,146,116),np.exp(-((ax/.45)**2+((v-.30)/.09)**2))*fr*.22)
+    bl=np.exp(-(((ax-.68)/.31)**2+((v-.45)/.22)**2))*fr; c=mix(c,rgb(244,142,124),np.clip(bl*(.52+.08*n1),0,1)); c=mix(c,rgb(240,140,112),G_(ax,0,.20)*G_(v,.40,.10)*fr*.55); c=mix(c,rgb(238,146,116),np.exp(-((ax/.45)**2+((v-.30)/.09)**2))*fr*.22)
     c=mix(c,rgb(240,150,124),((np.abs(x)>.074)&(z<.03)&(v>-.6)&(v<.6))*.45)
     # eyelids: warm shade over the eye, light rim line
     ex=ax-.52; c=mix(c,rgb(216,146,112),np.exp(-((ex/.34)**4+((v+.30+.10*ex*ex)/.060)**2))*fr*.38); c=mix(c,rgb(214,132,112),np.exp(-((ex/.34)**4+((v-.215)/.045)**2))*fr*.30); c=mix(c,rgb(228,160,128),np.exp(-(((ax-.17)/.10)**2+((v+.18)/.16)**2))*fr*.45)
@@ -190,7 +190,7 @@ if __name__=='__main__':
     g=G('m/base.glb'); M,TX=make(g); M['Eyes']=eyes(g); import hair2; M['Hair']=hair2.build(g,M['Face']); Q=g.get('Trousers'); il=islands(Q['POSITION'],Q['I']); sc=[i for i in np.unique(il) if Q['POSITION'][il==i][:,1].min()>1.22]; k=np.isin(il,sc); m=Q['POSITION'][k].mean(0); print('scrunchie',k.sum(),m); Q['POSITION'][k]=m+(Q['POSITION'][k]-m)*1.20; M['Trousers']=Q
     Jk=M.get('Jacket') or g.get('Jacket'); JP=Jk['POSITION']; fz=lambda x,y:np.sort(JP[(np.hypot(JP[:,0]-x,JP[:,1]-y)<.012)&(JP[:,2]>0)][:,2])[-3:].mean()
     for grp in((26,31,32,34),(28,),(35,)):
-        k=np.isin(il,grp); m=Q['POSITION'][k].mean(0); n=m+[.009,0,0]; n[2]+=fz(n[0],n[1])-fz(m[0],m[1])+.002; d=(Q['POSITION'][k]-m)*1.22; a=-.30; ca,sa=np.cos(a),np.sin(a); d=np.stack([d[:,0]*ca-d[:,2]*sa,d[:,1],d[:,0]*sa+d[:,2]*ca],1); Q['POSITION'][k]=n+d
+        k=np.isin(il,grp); m=Q['POSITION'][k].mean(0); n=m+[-.002,0,0]; n[2]+=fz(n[0],n[1])-fz(m[0],m[1])+.002; d=(Q['POSITION'][k]-m)*1.12; a=-.62; ca,sa=np.cos(a),np.sin(a); d=np.stack([d[:,0]*ca-d[:,2]*sa,d[:,1],d[:,0]*sa+d[:,2]*ca],1); Q['POSITION'][k]=n+d+np.array([-.0035,0,.0065])
     for sd in(1,-1):
         br=sorted([i for i in np.unique(il) if abs(Q['POSITION'][il==i][:,0].mean()*sd-.40)<.045 and .2<Q['POSITION'][il==i][:,1].mean()], key=lambda i:Q['POSITION'][il==i][:,0].mean()*sd); print('bracelets',len(br))
         for n,i in enumerate(br): Q['TEXCOORD_0'][il==i]=[.9935,(.905,.925,.945)[n%3]]

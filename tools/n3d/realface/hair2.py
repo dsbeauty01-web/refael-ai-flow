@@ -40,7 +40,7 @@ def pony():
     for i in range(9):
         a=rng.uniform(-1.5,1.9); s=rng.uniform(.04,.30); e=s+rng.uniform(.38,.6); t=np.linspace(s,min(.98,e),18); P,o=path(t,a,1.05,.3+.5*np.sin(a)+rng.normal()*.2); k=np.linspace(0,1,18); P+=o*(.003*np.sin(np.pi*k))[:,None]; L.append(tube(P,.0046*np.interp(k,[0,.25,.6,1],[.1,1,.8,.08]),.0024*np.interp(k,[0,.25,.6,1],[.1,1,.8,.08]),o,5,rng.uniform(0,9),.45))
     # a few fine ends that leave the outline: never thinner than a pixel of his phone
-    for i in range(6):
+    for i in range(9):
         a=rng.choice([1.3,1.7,-1.5,.9,2.1])+rng.normal()*.2; s=rng.uniform(.45,.68); t=np.linspace(s,min(.99,s+rng.uniform(.22,.36)),14); P,o=path(t,a,1.04,.3+.6*np.sin(a)); k=np.linspace(0,1,14); P+=o*(rng.uniform(.004,.010)*k**2)[:,None]; P=curl(P,rng.uniform(.010,.018),rng.uniform(1.2,3.),np.array([0,0,rng.choice([-1.,1.])]),7); o=np.vstack([o,np.repeat(o[-1:],7,0)]); k=np.linspace(0,1,21); L.append(tube(P,.0013*np.interp(k,[0,.2,.7,1],[.5,1,.8,.35]),.0012*np.interp(k,[0,.2,.7,1],[.5,1,.9,.45]),o,4,rng.uniform(0,9),.2)); L[-1]=(*L[-1][:4],L[-1][4]*0+.9)
     V,f,uv,tn,sh=join(L)
     from scipy.spatial import cKDTree; t=tC[cKDTree(C).query(V)[1]]; W=np.zeros((len(V),5)); rest=np.ones(len(V)); b=[.05,.26,.50,.72]

@@ -12,10 +12,10 @@ float rimOf(vec3 N,vec3 V,float p){float f=1.-clamp(dot(N,V),0.,1.);return pow(f
 `;
 const SKIN = `
  {vec3 A=diffuseColor.rgb,N=normal,V=normalize(vViewPosition),L=vdir(uKey);float nl=dot(N,L),w=clamp((nl+.26)/1.26,0.,1.);w=smoothstep(0.,1.,w);
-  vec3 sh=pow(A,vec3(1.05,1.20,1.26))*vec3(.84,.69,.70);                                            /* shade of skin = more colour, not grey */
-  vec3 c=mix(sh*(uSky+.05),A*(uKeyC+uSky*.20),w);c+=A*A*uFillC*clamp(dot(N,vdir(uFill))*.6+.4,0.,1.)*.45;c+=A*vec3(.20,.035,.02)*exp(-pow((nl+.02)/.26,2.))*.8;   /* light that comes through the skin */
+  vec3 sh=pow(A,vec3(1.05,1.20,1.26))*vec3(.76,.63,.65);                                            /* shade of skin = more colour, not grey */
+  vec3 c=mix(sh*(uSky+.05),A*(uKeyC+uSky*.20),w);c+=A*A*uFillC*clamp(dot(N,vdir(uFill))*.6+.4,0.,1.)*.45;c+=A*vec3(.20,.035,.02)*exp(-pow((nl+.02)/.26,2.))*.42;   /* light that comes through the skin */
   c+=A*uGround*clamp(-N.y,0.,1.)*.28;vec3 H=normalize(L+V);float nh=clamp(dot(N,H),0.,1.);c+=vec3(1.,.93,.84)*(pow(nh,22.)*.050+pow(nh,80.)*.055)*uGloss*smoothstep(.03,.14,A.g);
-  float r=rimOf(N,V,3.4);c+=mix(uRimC,A*1.5,.55)*r*.62*smoothstep(.03,.14,A.g);outgoingLight=shoulder(icy(c));}`;
+  float r=rimOf(N,V,3.4);c+=mix(uRimC,A*1.5,.55)*r*.95*smoothstep(.03,.14,A.g);outgoingLight=shoulder(icy(c));}`;
 const EYE = `
  {vec3 n=normalize(vNormal),A=normalize(vAx),Y=normalize(vUp-A*dot(vUp,A)),X=cross(Y,A),V=normalize(vViewPosition);vec2 q=vec2(dot(n,X),dot(n,Y))*(dot(n,A)>0.?1.:9.);
   vec2 v2=vec2(dot(V,X),dot(V,Y));float R=.450,r=length(q)/R;vec2 p=q-v2*.075*(1.-smoothstep(.6,1.02,r));float f=length(p)/R,an=atan(p.y,p.x),px=fwidth(r)*1.1+.012;           /* the iris lies a little behind the clear front */
@@ -28,7 +28,7 @@ const EYE = `
   c+=vec3(.10,.10,.13)*smoothstep(.55,.0,length(h-vec2(-.1,.62))) ;outgoingLight=icy(c);}`;
 const HAIR = `
  {vec3 N=normal,V=normalize(vViewPosition),L=vdir(uKey),T=normalize(vTan);vec2 q=vUv;float wv=.10*sin(q.y*2.1+q.x*3.)+.05*sin(q.y*5.3+q.x*9.),u=q.x+wv*.25,fw=fwidth(q.x)+1e-5;       /* fine strands along every lock: made here, so they stay sharp and never crumble */
-  float n1=ln1(u*9.,q.y*.7),n2=ln1(u*27.+7.,q.y*1.1),n3=ln1(u*74.+3.,q.y*1.7),k2=clamp(1.5-fw*27.*1.4,0.,1.),k3=clamp(1.5-fw*74.*1.4,0.,1.),st=clamp(.5+(n1-.5)*.34+(n2-.5)*.52*k2+(n3-.5)*.60*k3,0.,1.);
+  float n1=ln1(u*9.,q.y*.7),n2=ln1(u*27.+7.,q.y*1.1),n3=ln1(u*74.+3.,q.y*1.7),k2=clamp(1.5-fw*27.*1.4,0.,1.),k3=clamp(1.5-fw*74.*1.4,0.,1.),st=clamp(.5+(n1-.5)*(.34+.50*(1.-k2))+(ln1(u*17.+5.,q.y*.9)-.5)*.45*clamp(1.5-fw*17.*1.4,0.,1.)*(1.-.6*k2)+(n2-.5)*.52*k2+(n3-.5)*.60*k3,0.,1.);
   vec3 A=mix(uHairD,uHairL,smoothstep(.08,.92,st))*vShade;float w=smoothstep(0.,1.,clamp((dot(N,L)+.45)/1.45,0.,1.));
   vec3 c=A*(uSky*vec3(.95,.7,.9)*.8+uKeyC*1.05*w+uFillC*.8*clamp(dot(N,vdir(uFill)),0.,1.));vec3 T1=normalize(T+N*(st*.34-.23)),T2=normalize(T+N*(st*.42-.02)),H=normalize(L+vec3(0.,.25,0.)+V);
   float a=dot(T1,H),b=dot(T2,H),s1=pow(max(0.,1.-a*a),64.),s2=pow(max(0.,1.-b*b),9.),vis=smoothstep(-.1,.55,dot(N,L))*vShade;c+=vec3(1.,.36,.54)*s1*vis*(.04+.46*st);c+=vec3(.90,.14,.32)*s2*vis*.20;
@@ -39,7 +39,7 @@ const CLOTH = `
   vec3 c=A*(mix(uGround,uSky,N.y*.5+.5)*1.12+uKeyC*1.22*w+uFillC*clamp(dot(N,vdir(uFill)),0.,1.));vec3 H=normalize(L+V);c+=A*pow(clamp(dot(N,H),0.,1.),9.)*.22;
   float f=1.-clamp(dot(N,V),0.,1.),lit=smoothstep(.004,.03,dot(diffuseColor.rgb,vec3(.33)));c+=(A*1.5+.05*uRimC*lit)*pow(f,2.2)*.30;c+=mix(uRimC*lit,A*3.,.55)*rimOf(N,V,4.2)*.45;outgoingLight=shoulder(icy(c));}`;
 const MOUTH = `
- {vec3 A=diffuseColor.rgb,N=normal,V=normalize(vViewPosition);float deep=smoothstep(.034,.070,vDeep),w=clamp(dot(N,vdir(uKey))*.5+.5,0.,1.);vec3 c=A*(.66+.52*w)*mix(vec3(.20,.085,.075),vec3(1.),deep);float nh=clamp(dot(N,normalize(vdir(uKey)+V)),0.,1.);c+=pow(nh,40.)*.16*deep*smoothstep(.2,.6,A.g);c*=1.-.16*smoothstep(.80,1.,abs(cos(3.1416*vPx/.0066)))*smoothstep(.45,.7,A.g);outgoingLight=shoulder(icy(c));}`;   /* teeth, tongue, lashes: darker the deeper they sit */
+ {vec3 A=diffuseColor.rgb,N=normal,V=normalize(vViewPosition);float deep=smoothstep(.034,.070,vDeep),w=clamp(dot(N,vdir(uKey))*.5+.5,0.,1.);vec3 c=A*(.66+.52*w)*mix(vec3(.30,.075,.065),vec3(1.),deep);float nh=clamp(dot(N,normalize(vdir(uKey)+V)),0.,1.);c+=pow(nh,40.)*.16*deep*smoothstep(.2,.6,A.g);c*=mix(vec3(1.),mix(vec3(.66,.40,.36),vec3(1.),smoothstep(.0290,.0150,abs(vPx))),smoothstep(.3,.6,A.g));c*=1.-.12*smoothstep(.80,1.,abs(cos(3.1416*vPx/.0066)))*smoothstep(.45,.7,A.g);outgoingLight=shoulder(icy(c));}`;   /* teeth, tongue, lashes: darker the deeper they sit */
 export function dress(T, root, SEC, O = {}) {
   const k = { ...K, ...O }, v = a => ({ value: new T.Vector3(...a) }), U = { uKey: v(k.key), uKeyC: v(k.keyC), uFill: v(k.fill), uFillC: v(k.fillC), uSky: v(k.sky), uGround: v(k.ground), uRimC: v(k.rimC), uHairD: v(k.hairD), uHairL: v(k.hairL), uIce: { value: 0 }, uBeat: { value: 0 } }; U.uKey.value.normalize(); U.uFill.value.normalize(); const mats = {};
   root.traverse(o => {
@@ -50,7 +50,7 @@ export function dress(T, root, SEC, O = {}) {
       const cu = { ...U, uGloss: { value: /hand/.test(n) ? .5 : 1 }, uWeave: { value: /_A/.test(n) ? 300 : 260 } };
       m.onBeforeCompile = h => { Object.assign(h.uniforms, cu, sec ? SEC : {}); let V = h.vertexShader, F = h.fragmentShader; const pv = [], pf = [COMMON, 'uniform float uGloss,uWeave;'];
         if (kind === 'eye') { pv.push('varying vec3 vAx;varying vec3 vUp;'); pf.push('varying vec3 vAx;varying vec3 vUp;'); V = V.replace('#include <skinnormal_vertex>', `#include <skinnormal_vertex>
- {float sd=uv.x>.5?1.:-1.;vec3 ax=normalize(vec3(.070*sd,-.045,1.)),uy=vec3(0.,1.,0.);
+ {float sd=uv.x>.5?1.:-1.;vec3 ax=normalize(vec3(.135*sd,-.045,1.)),uy=vec3(0.,1.,0.);
  #ifdef USE_SKINNING
  ax=(skinMatrix*vec4(ax,0.)).xyz;uy=(skinMatrix*vec4(uy,0.)).xyz;
  #endif

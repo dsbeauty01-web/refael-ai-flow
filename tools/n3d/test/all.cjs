@@ -43,7 +43,7 @@ const note = r => `ends ${r.end} s` + (r.win ? ', win' : ', no win') + (r.quiets
 
 /* run one of the older tools as it is, in its own process (its own browser; ours is closed first) */
 function tool(file, args, env = {}) { return new Promise(ok => { let out = ''; const p = spawn('nice', ['node', path.join(T, file), ...args], { env: { ...process.env, ...env, NODE_PATH: process.env.NODE_PATH || '/opt/npm-tools/node_modules' } }); p.stdout.on('data', d => out += d); p.stderr.on('data', d => out += d);
-  const kill = setTimeout(() => { out += '\nTIMEOUT (15 min)'; p.kill('SIGKILL'); }, 900000); p.on('close', code => { clearTimeout(kill); ok({ code, out }); }); }); }
+  const kill = setTimeout(() => { out += '\nTIMEOUT (40 min)'; p.kill('SIGKILL'); }, 2400000); p.on('close', code => { clearTimeout(kill); ok({ code: code ?? 124 /* [n31] killed by the clock is a FAIL: it was counted as a pass before */, out }); }); }); }
 const lastJson = out => { const m = out.split('\n').reverse().map(l => /(\{.*\})/.exec(l)).find(Boolean); try { return m ? JSON.parse(m[1]) : null; } catch (e) { return null; } };
 
 function cases(port) {

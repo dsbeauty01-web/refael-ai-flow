@@ -10,7 +10,7 @@ mx = lambda p, s: V(p[0] * s, p[1], p[2])
 def rio(M):
     M.set_wrap(np.r_[np.zeros(M.sl['Mouth'].stop, bool), np.ones(M.sl['Brows'].stop - M.sl['Brows'].start, bool)])
     LW = {s: M.lid(mx(V(.039, 1.102, .079), s), True, .016) for s in (1, -1)}
-    lowlid = lambda P, s, up: P.grab(LW[s], V(0, up, up * .1))
+    lowlid = lambda P, s, up: P.grab(LW[s], V(0, up, up * .1)).soften(M.w_ball(M.Pw[LW[s].argmax()], .03), it=3, k=.5)
     C, EC, LL, CK, NW = V(.026, 1.044, .092), V(.034, 1.1048, .0543), V(.035, 1.0927, .0837), V(.038, 1.076, .090), V(.0136, 1.0749, .1079)
     # ---------- base: a boy's rest face. Under the eyes smooth, mouth corners without the old crease, eyes a little more open
     B = Pose(M); X = M.X0; ms = M.sl['Mouth']; col = M.raw['Mouth']['col']; mo = np.zeros(M.n, bool); mo[ms] = True
@@ -64,7 +64,7 @@ def nova(M):
     X = M.X0; fp = M.sl['FaceParts']; w = np.zeros(M.n, bool); w[fp] = X[fp, 1] > 1.16; M.set_wrap(w)   # lashes ride on the lids; teeth and tongue do not
     C, CK, LL = V(.0241, 1.130, .0771), V(.0412, 1.1497, .0812), V(.0361, 1.1608, .0734); jw = M.jw
     EC = V(.0357, 1.178, .0502); LW = {s: M.lid(mx(EC, s), True, .016) for s in (1, -1)}
-    lowlid = lambda P, s, up: P.grab(LW[s], V(0, up, up * .1))   # the lower lid rises as one arc and gets flatter
+    lowlid = lambda P, s, up: P.grab(LW[s], V(0, up, up * .1)).soften(M.w_ball(M.Pw[LW[s].argmax()], .03), it=3, k=.5)   # the lower lid rises as one arc and gets flatter
     bag = np.zeros(M.n, bool); bag[fp] = (np.abs(X[fp, 1] - 1.13) < .03) & (X[fp, 2] < .078)
     # ---------- base: the upper lid rests on the iris (no stare), the mouth has the start of a smile
     B = Pose(M)

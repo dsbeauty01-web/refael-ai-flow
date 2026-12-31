@@ -9,13 +9,13 @@
 (function (root) {
   'use strict';
   var KEY = 'nova.app.v1';
-  var ADDON_KEYS = ['nova.guard.v1', 'nova.friends.v1', 'nova.door.v1', 'nova.magic.v1', 'nova.listen.v1', 'nova.log.v1', 'nova.rec.v1', 'nova.start.v1', 'nova.mem.v1'];
+  var ADDON_KEYS = ['nova.guard.v1', 'nova.friends.v1', 'nova.door.v1', 'nova.magic.v1', 'nova.listen.v1', 'nova.log.v1', 'nova.rec.v1', 'nova.brain.v1', 'nova.voice.ok', 'nova.voice.ok2', 'nova.voice.dev', 'nova.voice.no', 'nova.live.v1', 'nova.app.gate', 'nova.app.keep'];
   var COLORS = ['sun', 'mint', 'sky', 'rose', 'plum', 'leaf'];
   var MAX_CHILDREN = 6, MAX_SESSIONS = 5000, MAX_NICK = 20;
   var WORDS = { /* a game's part name -> plain words for the grown-up */
     hips: 'the bounce', knees: 'knees', chest: 'chest', shoulders: 'shoulders', shoulder: 'shoulder', head: 'head', wrist: 'wrist', elbow: 'elbow',
     row: 'the arm in a row', wave: 'the wave', 'catch': 'catching the wave', back: 'sending the wave back', freeze: 'the freeze', energy: 'big movement',
-    body: 'the whole body', arms: 'arms', feet: 'feet'
+    body: 'the whole body', legs: 'the legs', arms: 'arms', feet: 'feet'
   };
 
   function uuid() {
@@ -28,6 +28,7 @@
     return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
   }
   function dayOf(ms) { var d = new Date(ms); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function idc(s, n) { return String(s == null ? '' : s).replace(/[^A-Za-z0-9_.\- ]/g, '').trim().slice(0, n); } /* names of games and body parts: only what the database takes too */
   function clean(s, n) { return String(s == null ? '' : s).replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n); }
   function words(list) { var out = []; (list || []).forEach(function (p) { var w = WORDS[p] || null; if (w && out.indexOf(w) < 0) out.push(w); }); return out; }
   function sum(o) { var n = 0; for (var k in (o || {})) n += +o[k] || 0; return n; }
@@ -36,7 +37,7 @@
   function make(storage, nowFn) {
     var now = nowFn || function () { return Date.now(); };
     var subs = [], S = null, mem = null;
-    function blank() { return { v: 1, active: '', children: {}, sessions: {}, settings: { capMin: 15, restMin: 10, sound: true, bonus: null, updatedAt: 0 }, open: {} }; }
+    function blank() { return { v: 1, active: '', children: {}, sessions: {}, settings: { capMin: 15, restMin: 10, sound: true, camera: 'ask', cameraAt: 0, bonus: null, updatedAt: 0 }, open: {} }; }
     function load() {
       if (S) return S;
       var raw = null; try { raw = storage ? storage.getItem(KEY) : mem; } catch (e) { raw = mem; }
@@ -77,19 +78,19 @@
         if (!live().length) { var n = newChild('', COLORS[0]); S.children[n.id] = n; }
         if (S.active === id) S.active = live()[0].id; save();
       },
-      pick: function (o) { load(); var c = S.children[S.active]; if (!c) return; if (o.friend) c.friend = clean(o.friend, 24); if (o.game) c.game = clean(o.game, 40); c.updatedAt = now(); save(); },
+      pick: function (o) { load(); var c = S.children[S.active]; if (!c) return; if (o.friend) c.friend = idc(o.friend, 24); if (o.game) c.game = idc(o.game, 40); c.updatedAt = now(); save(); },
 
-      startSession: function (o) { load(); var id = uuid(); S.open[id] = { id: id, childId: S.active, game: clean(o.game, 40), friend: clean(o.friend, 24), startedAt: now() }; save(true); return id; },
+      startSession: function (o) { load(); var id = uuid(); S.open[id] = { id: id, childId: S.active, game: idc(o.game, 40), friend: idc(o.friend, 24), startedAt: now() }; save(true); return id; },
       endSession: function (id, r) {
         load(); var o = S.open[id]; if (!o) return null; delete S.open[id]; r = r || {};
         var minutes = Math.max(0, Math.min(240, +(r.minutes != null ? r.minutes : (now() - o.startedAt) / 60000) || 0)); minutes = Math.round(minutes * 10) / 10;
         if (minutes < 0.2 && !r.finished) { save(true); return null; } /* opened and closed: not a session */
         if (Object.keys(S.sessions).length >= MAX_SESSIONS) { var old = sessList().pop(); if (old) delete S.sessions[old.id]; }
-        var counts = {}; Object.keys(r.counts || {}).slice(0, 16).forEach(function (k) { var n = Math.round(+r.counts[k] || 0); if (n > 0) counts[clean(k, 20)] = Math.min(n, 9999); });
+        var counts = {}; Object.keys(r.counts || {}).slice(0, 16).forEach(function (k) { var n = Math.round(+r.counts[k] || 0); if (n > 0 && idc(k, 20)) counts[idc(k, 20)] = Math.min(n, 9999); });
         var s = { id: id, childId: o.childId, day: dayOf(o.startedAt), startedAt: o.startedAt, minutes: minutes, game: o.game, friend: o.friend,
           finished: !!r.finished, won: !!r.won, stars: r.won ? 3 : r.finished ? 2 : minutes >= 1 ? 1 : 0,
-          practised: (r.practised || Object.keys(counts)).slice(0, 12).map(function (x) { return clean(x, 20); }), counts: counts,
-          unseen: (r.unseen || []).slice(0, 12).map(function (x) { return clean(x, 20); }), detail: r.detail !== false };
+          practised: (r.practised || Object.keys(counts)).slice(0, 12).map(function (x) { return idc(x, 20); }).filter(Boolean), counts: counts,
+          unseen: (r.unseen || []).slice(0, 12).map(function (x) { return idc(x, 20); }).filter(Boolean), detail: r.detail !== false };
         S.sessions[id] = s;
         var c = S.children[o.childId]; if (c && c.promiseGame && c.promiseGame === s.game && !c.promiseKept) { c.promiseKept = now(); c.updatedAt = now(); }
         save(); return pub(s);
@@ -126,10 +127,10 @@
       },
       markSeen: function (childId, ids) { load(); var c = S.children[childId]; if (!c) return; var n = 0; (ids || []).forEach(function (id) { if (c.seen.indexOf(id) < 0) { c.seen.push(id); n++; } }); if (n) { c.updatedAt = now(); save(); } },
       promise: function (childId) { load(); var c = S.children[childId]; return c && c.promise ? { text: c.promise, game: c.promiseGame, madeAt: c.promiseAt, keptAt: c.promiseKept } : null; },
-      setPromise: function (childId, p) { load(); var c = S.children[childId]; if (!c) return; c.promise = clean(p.text, 120); c.promiseGame = clean(p.game, 40); c.promiseAt = now(); c.promiseKept = 0; c.updatedAt = now(); save(); },
+      setPromise: function (childId, p) { load(); var c = S.children[childId]; if (!c) return; c.promise = clean(p.text, 120); c.promiseGame = idc(p.game, 40); c.promiseAt = now(); c.promiseKept = 0; c.updatedAt = now(); save(); },
 
       settings: function () { load(); return pub(S.settings); },
-      setSettings: function (o) { load(); if (o.capMin != null) S.settings.capMin = Math.max(0, Math.min(120, Math.round(+o.capMin) || 0)); if (o.restMin != null) S.settings.restMin = Math.max(1, Math.min(120, Math.round(+o.restMin) || 10)); if (o.sound != null) S.settings.sound = !!o.sound; S.settings.updatedAt = now(); save(); },
+      setSettings: function (o) { load(); if (o.capMin != null) S.settings.capMin = Math.max(0, Math.min(120, Math.round(+o.capMin) || 0)); if (o.restMin != null) S.settings.restMin = Math.max(1, Math.min(120, Math.round(+o.restMin) || 10)); if (o.sound != null) S.settings.sound = !!o.sound; if (o.camera === 'yes' || o.camera === 'no' || o.camera === 'ask') { S.settings.camera = o.camera; S.settings.cameraAt = now(); /* the grown-up's answer about the camera, this device only */ } S.settings.updatedAt = now(); save(); },
 
       /* the dashboard: numbers and sentences made only from saved sessions */
       week: function (childId, monday) {
@@ -137,17 +138,17 @@
         for (i = 0; i < 7; i++) { var d = new Date(m.getTime() + i * 864e5); days.push({ day: dayOf(d.getTime()), minutes: 0, games: 0 }); }
         var list = sessList({ childId: childId, from: days[0].day, to: days[6].day }).reverse(), before = sessList({ childId: childId, to: dayOf(m.getTime() - 864e5) });
         var out = { days: days, daysPlayed: 0, minutes: 0, games: 0, stars: 0, practised: [], improved: [], unseen: [], noDetail: 0, sentences: [] };
-        var parts = [], un = {}, seenParts = {}, bestCount = {}, finishedBefore = {};
+        var nth = 0, parts = [], un = {}, seenParts = {}, bestCount = {}, finishedBefore = {};
         before.forEach(function (s) { (s.practised || []).forEach(function (p) { seenParts[p] = 1; }); bestCount[s.game] = Math.max(bestCount[s.game] || 0, sum(s.counts)); if (s.finished) finishedBefore[s.game] = 1; });
         list.forEach(function (s) {
           var slot = days.filter(function (x) { return x.day === s.day; })[0]; if (slot) { slot.minutes = Math.round((slot.minutes + s.minutes) * 10) / 10; slot.games++; }
           out.minutes += s.minutes; out.games++; out.stars += s.stars; if (!s.detail) out.noDetail++;
-          (s.practised || []).forEach(function (p) { if (parts.indexOf(p) < 0) parts.push(p); if (!seenParts[p] && before.length && WORDS[p]) { out.improved.push('New: ' + WORDS[p] + '.'); } seenParts[p] = 1; });
+          (s.practised || []).forEach(function (p) { if (parts.indexOf(p) < 0) parts.push(p); if (!seenParts[p] && (before.length || nth) && WORDS[p]) { out.improved.push('New: ' + WORDS[p] + '.'); } seenParts[p] = 1; });
           (s.unseen || []).forEach(function (p) { un[p] = (un[p] || 0) + 1; });
           var n = sum(s.counts);
           if (s.finished && !finishedBefore[s.game]) { out.improved.push('Played ' + (M.titles[s.game] || s.game) + ' to the end for the first time.'); finishedBefore[s.game] = 1; }
           if (bestCount[s.game] && n > bestCount[s.game]) out.improved.push('More counted moves in ' + (M.titles[s.game] || s.game) + ' than before (' + n + ', before ' + bestCount[s.game] + ').');
-          bestCount[s.game] = Math.max(bestCount[s.game] || 0, n);
+          bestCount[s.game] = Math.max(bestCount[s.game] || 0, n); nth++;
         });
         out.minutes = Math.round(out.minutes * 10) / 10; out.daysPlayed = days.filter(function (x) { return x.games; }).length;
         out.practised = words(parts); out.unseenRaw = un;

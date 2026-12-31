@@ -18,7 +18,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const p = await ctx.newPage(); p.name = name; p.sent = []; p.on('request', r => { if (r.url().indexOf(API) === 0 && !/__test/.test(r.url())) p.sent.push(r.method() + ' ' + new URL(r.url()).pathname); });
     return p;
   }
-  async function gate(p) { const q = await p.evaluate(() => { const g = document.querySelector('.gate .q span'); return g ? g.textContent : ''; }); if (!q) return; const m = /(\d+) \+ (\d+)/.exec(q); for (const ch of String(+m[1] + +m[2])) await p.click('.gate [data-k="' + ch + '"]'); await p.waitForSelector('.grown'); }
+  async function gate(p) { const q = await p.evaluate(() => { const g = document.querySelector('.gate .q span'); return g ? g.textContent : ''; }); if (!q) return; const m = /(\d+) \D+ (\d+)/.exec(q); for (const ch of String(+m[1] * +m[2])) await p.click('.gate [data-k="' + ch + '"]'); await p.click('.gate [data-k="ok"]'); await p.waitForSelector('.grown'); }
   async function account(p) { await p.evaluate(() => { location.hash = 'g/account'; }); await p.waitForTimeout(300); if (await p.$('.gate')) await gate(p); await p.waitForSelector('.grown'); }
   const shot = (p, n) => p.waitForTimeout(300).then(() => p.screenshot({ path: path.join(OUT, n + '.jpg'), type: 'jpeg', quality: 72 }));
   const play = (p, game, min, counts) => p.evaluate(([g, m, c]) => { const M = window.NovaMemory, id = M.startSession({ game: g, friend: 'nova' }); M.endSession(id, { minutes: m, finished: true, counts: c }); }, [game, min, counts]);

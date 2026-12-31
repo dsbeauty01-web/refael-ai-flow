@@ -33,7 +33,7 @@ async function check(page, label, grown) {
 async function shot(page, dir, name) { await page.waitForTimeout(350); await page.screenshot({ path: path.join(dir, name + '.jpg'), type: 'jpeg', quality: 72 }); }
 async function gate(page) { /* answer the sum like a grown-up */
   const q = await page.evaluate(() => { const g = document.querySelector('.gate .q span'); return g ? g.textContent : ''; }); if (!q) return;
-  const m = /(\d+) \+ (\d+)/.exec(q), ans = String(+m[1] + +m[2]); for (const ch of ans) await page.click('.gate [data-k="' + ch + '"]'); await page.waitForSelector('.grown');
+  const m = /(\d+) \D+ (\d+)/.exec(q), ans = String(+m[1] * +m[2]); for (const ch of ans) await page.click('.gate [data-k="' + ch + '"]'); await page.click('.gate [data-k="ok"]'); await page.waitForSelector('.grown');
 }
 const SEED = () => { /* a returning family: two children, a week of play */
   const M = window.NovaMemory; M.deleteAll(); M.renameChild(M.activeChild().id, 'Mika', 'sun'); const b = M.addChild({ nick: 'Noam', color: 'sky' });
@@ -73,14 +73,18 @@ const SEED = () => { /* a returning family: two children, a week of play */
     await page.click('[data-go="g/camera"]'); await page.waitForSelector('.gate'); await gate(page); await check(page, S.n + ' first camera (grown-up)', true); await shot(page, dir, '1-first-camera-grown');
     await page.click('[data-camset="no"]'); await page.waitForSelector('#stage iframe');
     ok(/camera 'none'/.test(await page.getAttribute('#stage iframe', 'allow')) && /microphone 'none'/.test(await page.getAttribute('#stage iframe', 'allow')), S.n + ' after "no camera": the game frame can open neither camera nor microphone');
-    await page.click('#stage .home-btn'); await page.waitForSelector('.kid'); await page.evaluate(() => { sessionStorage.removeItem('nova.app.gate'); location.hash = 'home'; }); await page.waitForTimeout(150);
+    await page.click('#stage .home-btn'); await page.waitForSelector('.kid'); await page.evaluate(() => { location.hash = 'home'; }); await page.waitForTimeout(150);
     await page.evaluate(() => { location.hash = 'g/week'; }); await page.waitForSelector('.gate'); await check(page, S.n + ' gate', true); await shot(page, dir, '1-first-gate');
     /* a child guessing: three wrong answers close the gate for a while */
-    for (let i = 0; i < 3; i++) { for (const ch of '111') { await page.click('.gate [data-k="' + ch + '"]').catch(() => { }); } }
-    ok(/wait/i.test(await page.textContent('.gate .help')), S.n + ' gate closes after three wrong answers');
-    await page.evaluate(() => { sessionStorage.removeItem('nova.app.gate.lock'); location.hash = 'home'; }); await page.waitForTimeout(150);
+    for (let i = 0; i < 2; i++) { await page.click('.gate [data-k="1"]'); await page.click('.gate [data-k="ok"]'); }
+    await page.click('.gate [data-k="close"]'); await page.waitForTimeout(150); await page.evaluate(() => { location.hash = 'g/week'; }); await page.waitForSelector('.gate'); /* a child closes the card and opens it again: the count goes on */
+    await page.click('.gate [data-k="1"]'); await page.click('.gate [data-k="ok"]');
+    ok(/wait/i.test(await page.textContent('.gate .help')), S.n + ' gate rests after three wrong answers, also across closing and opening');
+    await page.click('.gate [data-k="close"]'); await page.waitForTimeout(100); await page.evaluate(() => { location.hash = 'g/week'; }); await page.waitForSelector('.gate'); ok(/wait/i.test(await page.textContent('.gate .help')), S.n + ' the rest is still on after reopening');
+    await page.evaluate(() => { localStorage.removeItem('nova.app.gatelock'); location.hash = 'home'; }); await page.waitForTimeout(150);
     await page.evaluate(() => { location.hash = 'g/week'; }); await page.waitForSelector('.gate'); await gate(page);
     for (const g of GROWN) { await page.evaluate(h => { location.hash = h; }, g); await page.waitForTimeout(200); await check(page, S.n + ' first ' + g, true); await shot(page, dir, '1-first-' + g.replace('/', '-')); }
+    await page.click('[data-go="home"]'); await page.waitForSelector('.kid.home'); await page.click('.gbtn'); await page.waitForTimeout(200); ok(!!(await page.$('.gate')), S.n + ' the grown-up side closes when it is left (the gate asks again)'); await gate(page);
     ok(!(await page.$('nav [data-go="g/account"]')), S.n + ' no account tab without the flag');
     ok(!asked.filter(o => !/cdn\.jsdelivr\.net/.test(o)).length, S.n + ' first visit asks only our own address (and the games\' two code libraries)', [...new Set(asked)].join(','));
 
@@ -94,7 +98,7 @@ const SEED = () => { /* a returning family: two children, a week of play */
     ok(/Practised: /.test(wk) && /camera could not see/i.test(wk) && /do not report details/.test(wk), S.n + ' dashboard says practised, not seen, and which games give no details');
     /* break screen */
     await page.evaluate(() => { const M = window.NovaMemory; M.setSettings({ capMin: 10 }); const id = M.startSession({ game: 't-up', friend: 'nova' }); M.endSession(id, { minutes: 11, finished: true }); location.hash = 'games'; });
-    await page.waitForTimeout(200); await page.click('[data-play]'); await page.waitForSelector('.msg'); ok(/Break time/.test(await page.textContent('.msg')), S.n + ' break screen instead of a game after the cap'); await check(page, S.n + ' break', false); await shot(page, dir, '3-break');
+    await page.waitForTimeout(200); await page.click('[data-play]'); await page.waitForSelector('.msg'); ok(/Break time/.test(await page.textContent('.msg')), S.n + ' break screen instead of a game after the cap'); await page.evaluate(() => { const M = window.NovaMemory, o = M.children().find(c => c.id !== M.activeChild().id); M.setActive(o.id); location.hash = 'games'; }); await page.waitForTimeout(200); await page.click('[data-play]'); await page.waitForTimeout(250); ok(/Break time/.test(await page.textContent('.msg').catch(() => '')) && !(await page.$('#stage iframe')), S.n + ' the break holds for the other child too'); await check(page, S.n + ' break', false); await shot(page, dir, '3-break');
     await page.evaluate(() => { window.NovaMemory.setSettings({ capMin: 0 }); location.hash = 'home'; });
 
     /* ---- offline: the shell opens, a game shows the offline screen ---- */

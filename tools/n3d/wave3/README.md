@@ -7,7 +7,7 @@ Files: `live/wave3.js` (the script, her voice, her body), `live/wave3see.js` (wh
 | Part | What happens | Ends when |
 |---|---|---|
 | HELLO | she waves while she talks, then wrist, elbow, shoulder on their words | the line is over, about 10 s |
-| PLACE | a moving outline, STEP BACK / LIFT YOUR ARM; green when right; the first arm she sees glows | shoulders and one whole arm are in the picture. Only a face: she never goes on by herself; "Play close" after 20 s; a kind goodbye after 2 minutes |
+| PLACE | a moving outline, FARTHER AWAY / LIFT YOUR ARM; green when right; the first arm she sees glows | shoulders and one whole arm are in the picture. Only a face: she never goes on by herself; "Play close" after 20 s; a kind goodbye after 2 minutes |
 | WRIST, ELBOW, SHOULDER | she shows it twice, then SHE COPIES HIM: his joint and hers glow, a thread of light between them | he moves it well for 3.7 s (quick child), else 5 to 8 s |
 | ALL THREE | she runs it once (quick) or twice, then copies him; the light runs up both arms | 2 waves, or 9 to 11.5 s |
 | PLAY | he stands beside her, she sends the light, he waves it back. Every pass: bigger ball, one more layer of music, brighter room | 6 passes and one big one together, 50 s at most |

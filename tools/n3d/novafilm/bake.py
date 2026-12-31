@@ -2,6 +2,7 @@
 Two reaches: far (0.40 m: under the jacket, between the legs, under the chin, the inside of the arms) and near (0.045 m: folds, cuffs, collar). Written as point colours col_NAME.bin; shadows go to a colour (violet in cloth, warm in skin), never to grey or black.
 PYTHONPATH=<bpy> NF=<folder of unpack.mjs> python3 bake.py [samples]"""
 import bpy,sys,os,math,numpy as np
+from scipy.sparse import coo_matrix
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); from g import *
 smp=int(sys.argv[-1]) if sys.argv[-1].isdigit() else 96; r=math.radians
 POSE={'LeftArm':((0,0,1),r(-74)),'RightArm':((0,0,1),r(74)),'LeftForeArm':((0,1,0),r(-16)),'RightForeArm':((0,1,0),r(16)),'LeftUpLeg':((0,0,1),r(2)),'RightUpLeg':((0,0,1),r(-2))}; W=posed(POSE)
@@ -24,7 +25,10 @@ for n,t in TINT.items():
     if n=='Face': OB['Hair'].hide_render=True       # her own fringe must not black out the forehead (found by lane n36): the face gets only chin, neck and collar
     far=bake(OB[n],.40); near=bake(OB[n],.045); OB['Hair'].hide_render=False
     print(n,'far',np.percentile(far,[5,25,50,75,95]).round(2),'near',np.percentile(near,[5,25,50,75,95]).round(2))
-    a=np.clip(ss(.18,.92,far)**.9*(.45+.55*ss(.25,.95,near)),0,1); 
+    a=np.clip(ss(.18,.92,far)**.9*(.72+.28*ss(.25,.95,near)),0,1)
+    I_=arr(n,'I'); A_=coo_matrix((np.ones(len(I_)*6),(np.r_[I_[:,0],I_[:,1],I_[:,2],I_[:,1],I_[:,2],I_[:,0]],np.r_[I_[:,1],I_[:,2],I_[:,0],I_[:,0],I_[:,1],I_[:,2]])),shape=(len(a),len(a))).tocsr(); deg=np.maximum(A_.sum(1).A1,1)
+    for _ in range(3): a=.45*a+.55*(A_@a)/deg        # soft: a baked point value must not look like crumpled foil (outside judge, round 2)
+
     if n=='Face': a=1-(1-a)*.55
     if n=='Hands': a=1-(1-a)*.6
     col=np.ones((len(a),4),np.float32); col[:,:3]=np.array(t)[None]*(1-a[:,None])+a[:,None]; y=skin(n,W)[:,1]

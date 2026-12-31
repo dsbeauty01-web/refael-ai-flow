@@ -115,7 +115,7 @@ def newteeth(mo,te,low,C):
     V=[];f=[];own=[]
     for sd in(1,-1):
         a=.0011
-        for j,(w,ht) in enumerate(((.0168,0),(.0122,.0014),(.0092,.0008),(.0074,.0020))):
+        for j,(w,ht) in enumerate(((.0168,0),(.0122,.0014),(.0096,.0008),(.0084,.0018))):
             c=a+w/2; a+=w+.00035; nu,nv=8,7; b=len(V)
             for r in range(nv):
                 v=r/(nv-1); y=ht+.021*v**1.15

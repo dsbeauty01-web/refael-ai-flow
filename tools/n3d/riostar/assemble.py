@@ -21,7 +21,7 @@ for s in(1,-1):
     # everything flat round the ear lies on one smooth surface: no ring, no ridges (the ear itself keeps its form)
     for D_,off in((face,.0008),(scalp,-.0012)):
         Q_=D_['POSITION']; uvf=np.minimum(D_['TEXCOORD_0'][:,0],1-D_['TEXCOORD_0'][:,0]); isear=(uvf<.22)&(D_['TEXCOORD_0'][:,1]<.37)&(D_ is face); w0=(Q_[:,0]*s>.05)&(Q_[:,1]>1.466)&(Q_[:,1]<1.61)&(Q_[:,2]<.060)&(Q_[:,2]>-.085)&~isear; jx=np.where(w0)[0]; t_=r_(Q_[jx,1:])+off; dx=t_-Q_[jx,0]*s; k_=ss(.016,.010,np.abs(dx))*ss(1.466,1.480,Q_[jx,1])*ss(1.61,1.592,Q_[jx,1])*ss(.060,.044,Q_[jx,2])*ss(-.085,-.068,Q_[jx,2]); Q_[jx,0]+=s*dx*k_
-        if D_ is face: ct=Q_[face['I']].mean(1); lowt=(ct[:,0]*s>.05)&(ct[:,2]<-.028)&(ct[:,2]>-.095)&(ct[:,1]>1.462)&(ct[:,1]<1.60); hh_=np.full(len(ct),9.); hh_[lowt]=ct[lowt,0]*s-r_(ct[lowt,1:]); face['I']=face['I'][~(lowt&(hh_<.0125))]; print('double skin behind the ear out',(lowt&(hh_<.0125)).sum())
+        if D_ is face: ct=Q_[face['I']].mean(1); lowt=(ct[:,0]*s>.05)&(ct[:,2]<-.028)&(ct[:,2]>-.095)&(ct[:,1]>1.474+.95*np.maximum(0,-ct[:,2]-.020))&(ct[:,1]<1.60); hh_=np.full(len(ct),9.); hh_[lowt]=ct[lowt,0]*s-r_(ct[lowt,1:]); face['I']=face['I'][~(lowt&(hh_<.0125))]; print('double skin behind the ear out',(lowt&(hh_<.0125)).sum())
     f=[]
     for a in range(n1-1):
         for b in range(n2-1): p=a*n2+b; f+=[[p,p+1,p+n2],[p+1,p+n2+1,p+n2]]

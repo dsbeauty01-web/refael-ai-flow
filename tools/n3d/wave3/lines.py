@@ -15,7 +15,7 @@ NEW = [('hi', 'Hi!', 'hello, when the live voice is off (the live voice says "Hi
  ('how', 'I send the light. You wave it back!', 'the game, what to do'), ('last', 'Last one. Big, together!', 'the last wave'),
  ('h_hand', 'Start with your hand.', 'help'), ('h_elbow', 'Lift your elbow.', 'help'), ('h_shoulder', 'Lift your shoulder.', 'help'), ('h_arm', 'Show me your arm.', 'help')]
 OLD = [('there', 'voice-wave2/l_n_there'), ('here', 'voice-wave2/l_n_here'), ('nobody', 'voice-wave2/l_u_sNobody'), ('try', 'voice-wave2/l_v_try'), ('got', 'voice-wave2/l_c_got'), ('back', 'voice-wave2/l_c_send'),
- ('mine', 'voice-wave2/l_c_mine'), ('f1', 'voice-wave2/l_f_1'), ('f2', 'voice-wave2/l_f_2'), ('f3', 'voice-wave2/l_f_3'), ('f4', 'voice-wave2/l_f_4'), ('end_w', 'voice-wave2/l_v_end'), ('end_t', 'voice-try/l_t_endMany'), ('again', 'voice-wave2/l_s_again')]
+ ('mine', 'voice-wave2/l_c_mine'), ('f1', 'voice-wave2/l_f_1'), ('f2', 'voice-wave2/l_f_2'), ('f3', 'voice-wave2/l_f_3'), ('f4', 'voice-wave2/l_f_4'), ('f5', 'voice-wave2/l_f_5'), ('end_w', 'voice-wave2/l_v_end'), ('end_t', 'voice-try/l_t_endMany'), ('again', 'voice-wave2/l_s_again')]
 SH = {'a': 'D', 'e': 'C', 'i': 'B', 'o': 'E', 'u': 'F', 'y': 'B', 'w': 'F', 'm': 'A', 'b': 'A', 'p': 'A', 'f': 'G', 'v': 'G', 'l': 'H', 't': 'B', 'd': 'B', 's': 'B', 'n': 'B'}
 def say(text, d=None):
     """seconds of every word and the shapes of her mouth. Her live voice says about 14 letters a second; a comma .16 s, a point .3 s"""

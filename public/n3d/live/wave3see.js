@@ -34,7 +34,7 @@ export function makeEyes(X, S, st) {
     F.path += Math.hypot(n.xW - F.px, n.yW - F.py); F.px = n.xW; F.py = n.yW; F.top = Math.max(F.top, n.yWE); F.lo = Math.min(F.lo, el); const T_ = t - F.tS; F.e0 = Math.min(F.e0, n.yE); F.e1 = Math.max(F.e1, n.yE); F.w0 = Math.min(F.w0, n.yW); F.w1 = Math.max(F.w1, n.yW);
     if (!F.bent && (F.e1 - F.e0 > BIG.e || F.w1 - F.w0 > BIG.w) || F.path > BIG.p || Math.abs(n.xW - F.x0) > .85 || T_ > 3.4) { F.need = F.st === 1 ? 'elbow' : 'shoulder'; F.st = 0; F.cool = t + .15; return; }
     if (F.st === 1) { F.u = ez(F.u, .75, 3, dt); if (el - F.lo > thE && T_ > .16 && F.top - n.yWE > (F.bent ? .03 : .09)) { F.st = 2; F.tE = t; F.hi = el; F.sh0 = n.sh; } return; }
-    F.hi = Math.max(F.hi, el); F.u = ez(F.u, 1.5, 5, dt); if (F.hi - el > .34 * (F.hi - F.lo) || n.sh - F.sh0 > .05) { if (T_ > .3 && !(range(1 - s, 'yE', 1.3) > .30 && range(1 - s, 'yW', 1.3) > .45) /* both arms fly about */) { F.n++; F.tries = 0; F.need = ''; F.dur = T_; F.at = t; } F.st = 0; F.cool = t + .4; } }
+    F.hi = Math.max(F.hi, el); F.u = ez(F.u, 1.5, 5, dt); if (F.hi - el > .34 * (F.hi - F.lo) || n.sh - F.sh0 > .05) { if (T_ > .3 && !(range(1 - s, 'yE', 1.3) > .30 && range(1 - s, 'yW', 1.3) > .45) /* both arms fly about */) { F.n++; F.uc = F.u; F.size = F.hi - F.lo; F.tries = 0; F.need = ''; F.dur = T_; F.at = t; } F.st = 0; F.cool = t + .4; } }
 
   return Object.assign(E, { body2d, bump, IX, range, amt, act,
     reset(all) { H[0].length = H[1].length = 0; sm[0] = sm[1] = null; E.on = null; E.F = [flow0(), flow0()]; E.m = { active: false, good: 0, other: false }; if (all) { E.pts = null; E.n = 0; } },

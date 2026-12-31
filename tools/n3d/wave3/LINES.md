@@ -42,6 +42,7 @@ How they get in: save them under the file names above in one folder and run `pyt
 | f2 | I saw that one! | voice-wave2/l_f_2.mp3 |
 | f3 | Just like that! | voice-wave2/l_f_3.mp3 |
 | f4 | Ha! You did it! | voice-wave2/l_f_4.mp3 |
+| f5 | That one counts! | voice-wave2/l_f_5.mp3 |
 | end_w | You made a wave! | voice-wave2/l_v_end.mp3 |
 | end_t | You kept trying! I love that. | voice-try/l_t_endMany.mp3 |
 | again | Again, or a new game? | voice-wave2/l_s_again.mp3 |

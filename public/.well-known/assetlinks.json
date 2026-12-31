@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.lovable.refaelaiflow.nova",
+      "sha256_cert_fingerprints": [
+        "85:29:9D:B1:37:E3:65:0A:E4:95:24:C7:0D:81:74:80:E1:A7:CB:AF:13:CD:B6:FD:28:19:EA:66:38:8B:37:F6"
+      ]
+    }
+  }
+]

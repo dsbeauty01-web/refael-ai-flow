@@ -18,3 +18,6 @@ The judge's word for the owner: "Yes: it is clean enough to replace the present 
 |---|---|---|---|---|---|
 | round 1 | 6.5 | 6.5 | 7.5 | 6 | 8 |
 | round 2 | 7 | 7 | 7.5 | 6.5 | 8 |
+| round 3 | 7.5 | 7 | 7.5 | 7.5 | 8 |
+
+The goal of 8 was reached only in "looks". Changed after round 3 and not scored: no "JOIN IN!" for a player who has already danced. The film tool lowers the music under her voice by a fixed half; the page lowers it more (key duck .3), so the judge could not hear that change.

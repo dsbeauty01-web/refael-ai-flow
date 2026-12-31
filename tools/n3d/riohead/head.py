@@ -7,9 +7,9 @@ import numpy as np, json, os, sys
 from scipy.optimize import least_squares
 from PIL import Image, ImageDraw
 from geo import *
-import marks as K
+import marks as K, eyes
 SC = 384 / 1398.; WH = (384, 406); NIT = int(os.environ.get('NIT', 5))
-P_ = dict(sx=.90, yaw=-28., eye_open=1.06, ear=1.32, ear_out=14., forehead=.012, log=1)   # the few numbers chosen by eye; all else is measured
+P_ = dict(iris=.47, sx=.90, yaw=-28., eye_open=1.22, ear=1.32, ear_out=14., forehead=.012, log=1)   # the few numbers chosen by eye; all else is measured
 
 class Head:
     def __init__(s, d):
@@ -89,11 +89,20 @@ def run(d):
         if it == NIT: break
         H.warp(field(X, D, sigma=.022))
     H.cam = c
+    # 4 the eye opening = the target's lid lines; the ball under it
+    log['eye_mm'] = eyes.open_eye(H, c, P_['eye_open']); r = eyes.seat_ball(H); log['ball'] = r; H.cam = c = H.camfit(P_['yaw'])
+    if P_['log']: print('eye opening: marks off by %.2f mm on average, %.2f worst; ball radius %.4f' % (*log['eye_mm'], r))
     # ---- write
     out = {}
     for n, m in H.m.items():
+        if n == 'Brows': continue
         iv = H.iv if n == 'Face' else weld(m['P']); N = normals(m['P'], m['I'], iv); a = dict(pos=m['P'], nor=N, tpos=m['T'])
         if m['hasN']: a['tnor'] = np.array([normals(m['P'] + t, m['I'], iv) - N for t in m['T']])
         save(d, n, **a); out[n] = dict(base=1, names=m['names'], normals=bool(m['hasN']))
+    E = eyes.caps(H); save(d, 'Eyes', **E); out['Eyes'] = dict(replace=1)
+    L = eyes.lashes(H); B = eyes.brows(H, c); TB = eyes.ride(H, B['pos']); nb = len(B['pos'])
+    save(d, 'Brows', pos=np.vstack([B['pos'], L['pos']]), nor=np.vstack([B['nor'], L['nor']]), uv=np.vstack([B['uv'], L['uv']]), idx=np.vstack([B['idx'], L['idx'] + nb]), tpos=np.concatenate([TB, L['T']], 1)); out['Brows'] = dict(replace=1, names=F['names'], normals=False)
+    hj = F['joints'].index('Head'); R_ = np.array(json.load(open(d + '/meta.json'))['bones']['Head']).reshape(4, 4).T[:3, 3]
+    out['_extras'] = dict(eye=dict(L=(H.pts['eyeL'] - R_).round(6).tolist(), R=(H.pts['eyeR'] - R_).round(6).tolist(), r=round(float(H.ball), 6), iris=P_.get('iris', .42)))
     json.dump(dict(cam=H.cam, log=log, pts={k: v.tolist() for k, v in H.pts.items()}, ix={k: (v.tolist() if np.ndim(v) else int(v)) for k, v in ix.items()}), open(d + '/head.json', 'w'))
     return out

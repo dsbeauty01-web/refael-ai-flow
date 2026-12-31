@@ -7,4 +7,7 @@ IN, OUT = sys.argv[1:3]; W = os.environ.get('W', '/dev/shm/rh/'); d = W + 'm'; t
 subprocess.run(['node', H + '/io.mjs', 'dump', IN, d], check=True, stdout=subprocess.DEVNULL)
 import head
 out = head.run(d)
-json.dump(out, open(d + '/out.json', 'w')); subprocess.run(['node', H + '/io.mjs', 'write', IN, d, OUT], check=True); print('%.0f s' % (time.time() - t))
+json.dump(out, open(d + '/out.json', 'w'))
+# the page must know where the new eyeballs sit: written into the page config (key riohead.eye)
+cf = os.path.join(H, '../../../public/n3d/live/rio-head.json'); C = json.load(open(cf)); C.setdefault('riohead', {})['eye'] = out['_extras']['eye']; json.dump(C, open(cf, 'w'))
+subprocess.run(['node', H + '/io.mjs', 'write', IN, d, OUT], check=True); print('%.0f s' % (time.time() - t))

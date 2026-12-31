@@ -16,26 +16,26 @@ float rimOf(vec3 N,vec3 V,float p){float f=1.-clamp(dot(N,V),0.,1.);return pow(f
 const SKIN = `
  {vec3 A=mix(diffuseColor.rgb*(1.-.26*smoothstep(.45,.7,min(diffuseColor.r,diffuseColor.b))),vec3(.085,.018,.016),vCo.b),N=normal,V=normalize(vViewPosition),L=vdir(uKey);float ao=vCo.r,th=vCo.g,nl=dot(N,L),nv=clamp(dot(N,V),0.,1.),dark=smoothstep(.02,.10,A.g);
   vec3 wr=vec3(.52,.34,.26),df=clamp((nl+wr)/(1.+wr),0.,1.);df=mix(df,df*df*(3.-2.*df),vec3(.8));                       /* red light goes further round than blue: soft skin */
-  vec3 ac=pow(vec3(max(ao,.02)),vec3(.95,1.25,1.4)),am=mix(uGround,uSky,N.y*.5+.5);
+  ao=mix(1.,ao,.62);vec3 ac=pow(vec3(max(ao,.02)),vec3(.95,1.25,1.4)),am=mix(uGround,uSky,N.y*.5+.5);   /* [n45] the baked shade lies softer on the new head */
   vec3 c=A*(am*ac+uKeyC*df*mix(vec3(.50,.36,.30),vec3(1.),smoothstep(.10,.75,ao))+uFillC*clamp(dot(N,vdir(uFill))*.6+.4,0.,1.)*ac);
   c+=vec3(.46,.080,.024)*th*th*dark*(.30+.70*clamp(.5-.5*dot(N,L),0.,1.))*mix(.5,1.,ao);                     /* ears and nose wings: light from behind */
   vec3 H=normalize(L+V);float nh=clamp(dot(N,H),0.,1.);c+=vec3(1.,.86,.72)*(pow(nh,8.)*.026+pow(nh,40.)*.040*uGloss)*dark*smoothstep(-.1,.4,nl)*smoothstep(.3,.8,ao);
   c+=mix(uRimC,A*2.2,.5)*rimOf(N,V,2.6)*(1.0+.2*uBeat)*mix(.35,1.,dark)*smoothstep(.12,.55,ao)*vCo.a;outgoingLight=shoulder(icy(c));}`;
 const EYE = `
  {vec3 n=normalize(vNormal),A=normalize(vAx),Y=normalize(vUp-A*dot(vUp,A)),X=cross(Y,A),V=normalize(vViewPosition),F=normalize(vFw);vec2 q=vec2(dot(n,X),dot(n,Y))*(dot(n,A)>0.?1.:9.);
-  vec2 v2=vec2(dot(V,X),dot(V,Y));float R=uIr,r=length(q)/R;vec2 p=q-v2*.085*(1.-smoothstep(.5,1.02,r));float f=length(p)/R,an=atan(p.y,p.x),px=fwidth(r)*1.1+.008;   /* the iris lies deeper than the clear front */
+  vec2 v2=vec2(dot(V,X),dot(V,Y));float R=uIr,r=length(q)/R;vec2 p=q-v2*.07*(1.-smoothstep(.5,1.02,r));float f=length(p)/R,an=atan(p.y,p.x),px=fwidth(r)*1.1+.008;   /* the iris lies deeper than the clear front */
   float fk=clamp(1.-fwidth(an)*12.,0.,1.),fib=(sin(an*29.+sin(an*7.)*2.)*.5+sin(an*51.+2.)*.3+sin(an*17.+1.)*.45)*fk;
-  float lo=clamp(.40-.86*p.y/R+.05*fib,0.,1.);vec3 g=mix(vec3(.022,.005,.001),vec3(.52,.135,.005),lo);
-  g=mix(g,vec3(.98,.40,.030),exp(-pow((f-.70)/.11,2.))*(.03+.62*smoothstep(.1,-.75,p.y/R))*(1.+.12*fib));      /* light caught in the lower half */
-  g*=mix(1.,.42,smoothstep(.70,.985,f));g=mix(g,vec3(.020,.006,.003),smoothstep(.80,1.,f)*.80);
-  float pu=.58*uPupil;g=mix(vec3(.0035,.0025,.0025),g,smoothstep(pu-px*1.5,pu+px*2.+.03,f));
+  float lo=clamp(.50-.62*p.y/R+.06*fib,0.,1.);vec3 g=mix(vec3(.060,.014,.002),vec3(.62,.20,.010),lo);                                                                 /* warm amber: dark honey above, gold below */
+  g=mix(g,vec3(1.05,.50,.045),exp(-pow((f-.66)/.15,2.))*(.10+.62*smoothstep(.25,-.8,p.y/R))*(1.+.12*fib));
+  g*=mix(1.,.30,smoothstep(.74,.97,f));g=mix(g,vec3(.012,.004,.002),smoothstep(.86,1.,f)*.92);                                                                         /* a dark rim round the iris */
+  float pu=.50*uPupil;g=mix(vec3(.0030,.0022,.0022),g,smoothstep(pu-px*1.5,pu+px*2.+.03,f));
   vec3 Fy=normalize(vUp-F*dot(vUp,F)),Fx=cross(Fy,F);vec2 e=vec2(dot(n,Fx),dot(n,Fy));
-  vec3 w=mix(vec3(.70,.64,.58),vec3(.46,.30,.25),smoothstep(.34,.84,length(e)));w*=.80+.20*clamp(dot(n,vdir(uKey))*.5+.6,0.,1.);
-  vec3 c=mix(g,w,smoothstep(.965-px*1.6,1.015+px*1.4,r));
-  float top=e.y+uLid*.7;c*=mix(vec3(1.),vec3(.13,.075,.07),smoothstep(-.10,.40,top));c*=mix(vec3(1.),vec3(.80,.62,.55),smoothstep(-.26,-.40,e.y));                    /* the lid throws a soft shadow */
-  vec2 h=(e-vec2(uGaze.x,uGaze.y)*.55)/R;float d1=length((h-vec2(-.26,.40))*vec2(1.,1.12)),d2=length((h-vec2(.42,.26))*vec2(1.,1.1));
-  c=mix(c,vec3(1.,.985,.96),(1.-smoothstep(.11-px,.20+px,d1))*.96);c=mix(c,vec3(1.,.93,.82),.42*(1.-smoothstep(.05-px,.13+px,d2)));
-  float wl=exp(-pow((e.y+.335-.10*e.x*e.x)/.022,2.));c+=vec3(.40,.34,.30)*wl*.55*smoothstep(.6,.2,abs(e.x));outgoingLight=icy(c);}`;
+  vec3 w=mix(vec3(.86,.82,.77),vec3(.60,.44,.38),smoothstep(.42,.90,length(e)));w*=.84+.16*clamp(dot(n,vdir(uKey))*.5+.6,0.,1.);
+  vec3 c=mix(g,w,smoothstep(.975-px*1.6,1.01+px*1.4,r));
+  float top=e.y+uLid*.7;c*=mix(vec3(1.),vec3(.20,.12,.11),smoothstep(.02,.46,top));c*=mix(vec3(1.),vec3(.86,.70,.63),smoothstep(-.28,-.42,e.y));                    /* the lid throws a soft shadow */
+  vec2 h=(e-vec2(uGaze.x,uGaze.y)*.55)/R;float d1=length((h-vec2(.30,.36))*vec2(1.,1.08));
+  c=mix(c,vec3(1.,.99,.97),(1.-smoothstep(.13-px,.21+px,d1))*.97);                                                                                                       /* one clear light spot */
+  float wl=exp(-pow((e.y+.335-.10*e.x*e.x)/.022,2.));c+=vec3(.40,.34,.30)*wl*.40*smoothstep(.6,.2,abs(e.x));outgoingLight=icy(c);}`;
 const HAIR = `
  {vec3 N=normalize(normal),V=normalize(vViewPosition),L=vdir(uKey),T=normalize(vTan);float u=fract(vUv.x)*30.+floor(vUv.x)*17.,y=vUv.y,fw=fwidth(vUv.y)+length(fwidth(N))*.35+1e-5,k1=clamp(1.7-fw*5.,0.,1.),k2=clamp(1.5-fw*11.,0.,1.);
   float tw=u+y*.9+.6*sin(y*2.+vHc.b*40.),n1=ln1(tw*.55,y*.35),n2=ln1(tw*1.5+7.,y*.45),n3=ln1(tw*5.2+3.,y*.6),st=clamp(.5+(n1-.5)*.20+(n2-.5)*.26*k1+(n3-.5)*.50*k2,0.,1.);
@@ -49,11 +49,13 @@ const HAIR = `
 const WISP = `
  {float te=vHc.g,v=vUv.y;vec3 c=mix(uRimC*vec3(.62,.38,.24),vec3(.05,.50,.58),te)*(.55+.75*v);diffuseColor.a=vTn*(1.-smoothstep(.35,1.,v))*(1.-smoothstep(.55,1.,abs(vUv.x)))*.75;if(diffuseColor.a<.012)discard;outgoingLight=icy(c);}`;
 const BROW = `
- {vec3 V=normalize(vViewPosition);float u=vUv.x,v=vUv.y*2.-1.,al;vec3 c;
-  if(u>1.5){u-=2.;v=vUv.y;float fu=clamp(1.5-fwidth(u)*46.,0.,1.),s=ln1(u*62.+v*3.,v),e=mix(.84,.80+.12*s,fu*.9);al=smoothstep(0.,.16,v)*(1.-smoothstep(e-.16,e+.06,v))*smoothstep(1.,.95,u);c=vec3(.0085,.0042,.0035)+vec3(.05,.03,.022)*pow(clamp(dot(normal,normalize(vdir(uKey)+V)),0.,1.),10.)*.25;}
-  else{float fu=fwidth(u)+1e-5,k=clamp(1.6-fu*60.,0.,1.),lean=u*40.-v*mix(1.6,5.,u)-v*v*.8,h1=ln1(lean,v*1.2),h2=ln1(lean*2.3+9.,v*1.7),st=.5+(h1-.5)*.8*k+(h2-.5)*.5*k;
-   float e=1.-abs(v),en=smoothstep(.0,.11,u-.045*v*v-.05*max(v,0.)+.05*(h1-.5))*smoothstep(1.,.95,u);al=smoothstep(.02,.34,e+(st-.5)*.22)*en;
-   float w=clamp(dot(normal,vdir(uKey))*.5+.55,0.,1.);c=mix(vec3(.0060,.0032,.0024),vec3(.026,.0125,.0085),st)*(.55+.85*w);c+=vec3(.09,.05,.032)*pow(clamp(dot(normal,normalize(vdir(uKey)+V)),0.,1.),9.)*st*.40;}
+ {vec3 V=normalize(vViewPosition);float u=vUv.x,v=vUv.y,al;vec3 c;
+  if(u>3.5){u-=4.;al=.70*(1.-smoothstep(.55,1.,v))*smoothstep(1.,.45,u)*smoothstep(0.,.10,u);c=vec3(.014,.007,.006);}                                              /* thin line under the outer half of the eye */
+  else if(u>1.5){u-=2.;float fu=clamp(1.5-fwidth(u)*46.,0.,1.),s=ln1(u*74.+v*3.,v),e=mix(.94,.84+.16*s,fu*.9);al=(1.-smoothstep(e-.12,e+.04,v))*smoothstep(1.,.985,u)*smoothstep(0.,.02,u);
+   c=vec3(.0070,.0036,.0030)+vec3(.05,.03,.022)*pow(clamp(dot(normal,normalize(vdir(uKey)+V)),0.,1.),10.)*.22;}                                                   /* the upper lash line and its wing: uv.y = distance from the lid edge in band widths */
+  else{v=v*2.-1.;float fu=fwidth(u)+1e-5,k=clamp(1.6-fu*60.,0.,1.),lean=u*46.+v*mix(1.2,4.2,u)-v*v*.8,h1=ln1(lean,v*1.2),h2=ln1(lean*2.3+9.,v*1.7),st=.5+(h1-.5)*.8*k+(h2-.5)*.5*k;
+   float e=1.-abs(v),en=smoothstep(.0,.085,u+.05*(h1-.5)*k-.03*abs(v))*smoothstep(1.,.90,u+.10*abs(v));al=smoothstep(.04,.30,e+(st-.5)*.26)*en;                    /* hairs at the edge, a brushed inner end, a pointed tail */
+   float w=clamp(dot(normal,vdir(uKey))*.5+.55,0.,1.);c=mix(vec3(.0050,.0027,.0020),vec3(.022,.0105,.0072),st)*(.55+.85*w);c+=vec3(.09,.05,.032)*pow(clamp(dot(normal,normalize(vdir(uKey)+V)),0.,1.),9.)*st*.35;}
   if(al<.02)discard;diffuseColor.a=al;outgoingLight=icy(c);}`;
 const MOUTH = `
  {vec3 N=normal,V=normalize(vViewPosition);float w=clamp(dot(N,vdir(uKey))*.45+.6,0.,1.),nh=clamp(dot(N,normalize(vdir(uKey)+V)),0.,1.),te=step(.5,vCo.r),tg=step(.5,vCo.g);
@@ -83,7 +85,7 @@ export function dress(T, root, O = {}) {
  vAx=normalMatrix*ax;vUp=normalMatrix*uy;vFw=normalMatrix*fw;}`); }
       if (kind === 'skin' || kind === 'cloth' || kind === 'mouth') { pv.push('attribute vec4 color;varying vec4 vCo;varying vec3 vPz;uniform float uZk;'); pf.push('varying vec4 vCo;varying vec3 vPz;'); Vs = Vs.replace('#include <begin_vertex>', '#include <begin_vertex>\nvCo=color;vPz=position*uZk;'); }
       if (kind === 'skin' && o.morphTargetInfluences || kind === 'brow') { /* the lid slides over the ball, it never cuts through it */ const sk = o.skeleton, i = sk.bones.findIndex(b => b.name === 'Head'); h.uniforms.uHq = { value: sk.boneInverses[i].clone().multiply(o.bindMatrix) }; h.uniforms.uHi = { value: h.uniforms.uHq.value.clone().invert() };
-        pv.push('uniform mat4 uHq,uHi;uniform vec3 uEyeL,uEyeR;uniform float uBall;'); Vs = Vs.replace('#include <skinning_vertex>', `{vec3 p=(uHq*vec4(transformed,1.)).xyz;for(int e=0;e<2;e++){vec3 c=e==0?uEyeL:uEyeR,d=p-c;float l=length(d),g=uBall*${kind === 'brow' ? '(uv.x>1.5?1.062:.0)' : '1.022'};if(l<g&&l>uBall*.45&&d.z>uBall*.12)p=c+d*(g/l);}transformed=(uHi*vec4(p,1.)).xyz;}\n#include <skinning_vertex>`); }
+        pv.push('uniform mat4 uHq,uHi;uniform vec3 uEyeL,uEyeR;uniform float uBall;'); Vs = Vs.replace('#include <skinning_vertex>', `{vec3 p=(uHq*vec4(transformed,1.)).xyz;for(int e=0;e<2;e++){vec3 c=e==0?uEyeL:uEyeR,d=p-c;float l=length(d),g=uBall*${kind === 'brow' ? '(uv.x>1.5?1.022:.0)' : '1.022'};if(l<g&&l>uBall*.45&&d.z>uBall*.12)p=c+d*(g/l);}transformed=(uHi*vec4(p,1.)).xyz;}\n#include <skinning_vertex>`); }
       if (kind === 'hair' || kind === 'wisp') { pv.push('attribute vec3 _tan;attribute vec4 color;varying vec3 vTan;varying vec4 vHc;varying float vTn;uniform vec3 uSw,uSw2;uniform vec2 uView;uniform float uTime;'); pf.push('varying vec3 vTan;varying vec4 vHc;varying float vTn;'); Vs = Vs.replace('#include <skinnormal_vertex>', `#include <skinnormal_vertex>
  {vec3 tn=_tan;
  #ifdef USE_SKINNING
@@ -92,7 +94,7 @@ export function dress(T, root, O = {}) {
  vTan=normalMatrix*tn;vHc=color;}`).replace('#include <project_vertex>', `#include <project_vertex>
  {float gr=floor(color.b*5.)/5.,a=color.a*(.70+.6*fract(color.b*7.3));vec3 sw=mix(uSw,uSw2,gr)*a;mvPosition.xyz+=(viewMatrix*vec4(sw,0.)).xyz;gl_Position=projectionMatrix*mvPosition;vTn=1.;
  ${kind === 'wisp' ? `vec4 c2=projectionMatrix*(mvPosition+vec4(normalize(vTan)*.004,0.));vec2 dr=(c2.xy/c2.w-gl_Position.xy/gl_Position.w)*uView;dr=normalize(dr+vec2(1e-6,0.));float want=.00042*projectionMatrix[1][1]*uView.y*.5/gl_Position.w,wd=max(want,1.5);vTn=clamp(want/wd*1.25,0.,1.);gl_Position.xy+=vec2(-dr.y,dr.x)*uv.x*wd/uView*gl_Position.w;` : ''}}`); }
-      if (kind === 'brow') Vs = Vs.replace('#include <project_vertex>', '#include <project_vertex>\nif(uv.x>1.5){vec3 q=mvPosition.xyz;q*=1.-.0052/max(.05,length(q));gl_Position=projectionMatrix*vec4(q,1.);}');   /* the lash band lies in front of the fold of the lid */
+      if (kind === 'brow') Vs = Vs.replace('#include <project_vertex>', '#include <project_vertex>\nif(uv.x>1.5){vec3 q=mvPosition.xyz;q*=1.-.0009/max(.05,length(q));gl_Position=projectionMatrix*vec4(q,1.);}');   /* the lash band lies in front of the fold of the lid */
       h.vertexShader = Vs.replace('#include <common>', '#include <common>\n' + pv.join('\n'));
       h.fragmentShader = F.replace('#include <common>', '#include <common>\n' + pf.join('\n')).replace('#include <lights_lambert_fragment>', '').replace('#include <lights_fragment_begin>', '').replace('#include <lights_fragment_maps>', '').replace('#include <lights_fragment_end>', '').replace('#include <opaque_fragment>', { skin: SKIN, eye: EYE, hair: HAIR, cloth: CLOTH, mouth: MOUTH, brow: BROW, wisp: WISP }[kind] + '\n#include <opaque_fragment>'); };
     m.customProgramCacheKey = () => 'riohead-' + kind; o.material = m;

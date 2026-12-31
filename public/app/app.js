@@ -3,7 +3,7 @@
    Saved play goes only through NovaMemory (memory.js). This file sends nothing; the account code (sync.js) is loaded only for a grown-up (index.html). */
 (function () {
   'use strict';
-  var M = window.NovaMemory, SY = window.NOVA_ACCOUNT ? window.NovaSync : null, BUILD = 'n42-app 2026-12-31 b5';
+  var M = window.NovaMemory, SY = window.NOVA_ACCOUNT ? window.NovaSync : null, BUILD = 'n42-app 2026-12-31 b6';
   var app = document.getElementById('app'), stage = document.getElementById('stage'), first = document.getElementById('first');
   var F = null, lastAfter = null, deferredInstall = null, swWaiting = false, CONSENT = '2026-12-31';
   var Q = new URLSearchParams(location.search);
@@ -55,7 +55,7 @@
     var who = kids.length > 1 ? '<div class="who" role="group" aria-label="Who is playing">' + kids.map(function (k) {
       return '<button class="c-' + k.color + '" data-kid="' + k.id + '" aria-pressed="' + (k.id === c.id) + '" aria-label="' + esc(k.nick || 'Player') + '">' + esc((k.nick || '?').slice(0, 1).toUpperCase()) + '</button>'; }).join('') + '</div>' : '<span></span>';
     return '<section class="kid home"><div class="lights"></div><div class="top">' + who + '<button class="gbtn" data-go="g/week" aria-label="For grown-ups">' + svg('lock') + 'Grown-ups</button></div>' +
-      '<div class="hero"><div class="pic"><img src="' + esc(f.img) + '" alt="' + esc(f.name) + '" width="480" height="640"><b>' + esc(f.name) + '</b></div>' +
+      '<div class="hero"><div class="pic" role="button" tabindex="0" aria-label="' + esc(f.name) + ' says hi"><img src="' + esc(f.img) + '" alt="' + esc(f.name) + '" width="480" height="640"><b>' + esc(f.name) + '</b></div>' +
       '<div class="side">' + (pg ? '<button class="promise" data-play="' + esc(pg.page) + '" aria-label="The promise from last time: ' + esc(pg.title) + ' with ' + esc(pg.friend.name) + '"><i class="gift">' + svg('gift') + '</i><i style="background:' + esc(pg.color) + '">' + svg(pg.icon) + '</i>' + esc(pg.title) + '</button>' : '') +
       '<button class="play" data-go="games" aria-label="Play">' + svg('play') + 'Play</button>' +
       '<div class="row"><button class="round" data-go="friends" aria-label="Pick a friend">' + svg('friends') + (dotNew ? '<span class="dot" aria-label="new"></span>' : '') + '</button>' +
@@ -91,7 +91,7 @@
       (a.again ? '' : '<button class="small-again" data-again="' + esc(g.page) + '">Again</button>') + '</section>';
   }
   function vBreak() {
-    var c = kid(), f = myFriend(), cs = M.capState(c.id), min = Math.max(1, Math.ceil((cs.until - Date.now()) / 60000));
+    var c = kid(), f = myFriend(), cs = M.capState(null), min = Math.max(1, Math.ceil((cs.until - Date.now()) / 60000));
     if (!cs.rest) return vHome();
     return '<section class="kid after"><div class="lights"></div><img class="face" src="' + esc(f.face) + '" alt="' + esc(f.name) + '"><span class="stick" style="background:#bfe6ff">' + svg('cup') + '</span>' +
       '<p class="msg">Break time!<small>' + esc(f.name.split(' ')[0]) + ' is having a drink of water. Come back in ' + min + ' minute' + (min === 1 ? '' : 's') + '.</small></p>' +
@@ -117,7 +117,8 @@
   function quietOn() {
     try { if (sessionStorage.getItem(KEEP)) return; var keep = {};
       ['nova.voice.ok', 'nova.voice.ok2'].forEach(function (k) { var v = localStorage.getItem(k); if (v !== null) { keep[k] = v; localStorage.removeItem(k); } });
-      if (localStorage.getItem('nova.rec.v1') === null) { keep['nova.rec.v1'] = null; localStorage.setItem('nova.rec.v1', 'no'); }
+      keep['nova.rec.v1'] = localStorage.getItem('nova.rec.v1'); localStorage.setItem('nova.rec.v1', 'no'); /* no film of a child, whatever was answered outside the app */
+      var qa = localStorage.getItem('nova.qa.v1'); if (qa !== null) { keep['nova.qa.v1'] = qa; localStorage.removeItem('nova.qa.v1'); } /* the owner's own test link uploads film and log: never from inside the app */
       /* a child is not asked for a name: the game's own name question is answered for it (the nickname a grown-up chose, or "no name") */
       var d = {}; try { d = JSON.parse(sessionStorage.getItem('nova.door.v1')) || {}; } catch (e) { } var nick = (kid().nick || '').replace(/[^A-Za-z\u00C0-\u024F\u0590-\u05FF' -]/g, '').slice(0, 14);
       d.name = nick; d.skip = !nick; sessionStorage.setItem('nova.door.v1', JSON.stringify(d));
@@ -126,13 +127,14 @@
   function quietOff() {
     try { var keep = JSON.parse(sessionStorage.getItem(KEEP) || 'null'); if (!keep) return; sessionStorage.removeItem(KEEP);
       ['nova.voice.ok', 'nova.voice.ok2'].forEach(function (k) { if (k in keep) localStorage.setItem(k, keep[k]); });
-      if ('nova.rec.v1' in keep && localStorage.getItem('nova.rec.v1') === 'no') localStorage.removeItem('nova.rec.v1');
+      if ('nova.rec.v1' in keep) { if (keep['nova.rec.v1'] === null) localStorage.removeItem('nova.rec.v1'); else localStorage.setItem('nova.rec.v1', keep['nova.rec.v1']); }
+      if ('nova.qa.v1' in keep) localStorage.setItem('nova.qa.v1', keep['nova.qa.v1']);
       if (keep.no === null) sessionStorage.removeItem('nova.voice.no'); } catch (e) { }
   }
   var pending = null;
   function openGame(page, noCamOnce) {
     var c = kid(), g = gameOf(page); if (!g) return go('home');
-    if (M.capState(c.id).rest) return go('break');
+    if (M.capState(null).rest) return go('break');
     if (navigator.onLine === false) return go('offline');
     var camSet = M.settings().camera || 'ask';
     if (camSet === 'ask' && !noCamOnce) { pending = page; return go('camera'); } /* the camera is a grown-up's choice, asked once, before the first game */
@@ -143,7 +145,17 @@
       '<button class="home-btn" aria-label="Home">' + svg('home') + '</button>';
     stage.hidden = false; app.hidden = true;
     stage.querySelector('.home-btn').addEventListener('click', function () { closeGame(); });
-    G.timer = setInterval(watch, 400);
+    G.timer = setInterval(watch, 400); G.opened = Date.now();
+    /* The hosting adds a visitor script of its own to every page, also to the game pages. A children's game must not report taps to anybody:
+       as soon as the game frame exists, its three ways of sending (fetch, beacon, XHR) are closed for that script's address. The game's own files are not touched. */
+    var fr0 = stage.querySelector('iframe'), g0 = G;
+    (function quiet() { if (G !== g0) return;
+      try { var w = fr0.contentWindow; if (w && w.location.href !== 'about:blank' && !w.__novaQuiet) { w.__novaQuiet = 1; var bad = function (u) { return /\/__l5e\//.test(String(u && u.url || u)); };
+        var f0 = w.fetch; if (f0) w.fetch = function (u) { if (bad(u)) return Promise.resolve(new w.Response('', { status: 204 })); return f0.apply(this, arguments); };
+        var sb = w.navigator.sendBeacon; if (sb) w.navigator.sendBeacon = function (u) { if (bad(u)) return true; return sb.apply(this, arguments); };
+        var xo = w.XMLHttpRequest.prototype.open; w.XMLHttpRequest.prototype.open = function (m, u) { if (bad(u)) u = 'data:,'; return xo.apply(this, [m, u].concat([].slice.call(arguments, 2))); }; } } catch (e) { }
+      if (!g0.isReady) requestAnimationFrame(quiet); })();
+    try { history.pushState({ game: page }, '', location.href); } catch (e) { } /* the back button of the phone closes the game, like the home button */
   }
   function snapshot(w) { /* what the game itself counted (its log add-on), never a guess */
     var S = null; try { S = w.NLOG && w.NLOG.SUM; } catch (e) { }
@@ -164,9 +176,10 @@
     var goEl = doc.getElementById('go'), cam = doc.getElementById('cam'), S = null; try { S = w.NLOG && w.NLOG.SUM; } catch (e) { }
     var hiddenGo = !goEl || goEl.hidden || !cam || !cam.getClientRects().length; /* the start buttons are gone = the game runs */
     var started = S ? (S.starts || 0) > 0 : !!(w.ready && hiddenGo);
-    if (w.ready) { var wt = stage.querySelector('.wait'); if (wt) wt.remove(); }
+    if (w.ready) { var wt = stage.querySelector('.wait'); if (wt) wt.remove(); G.isReady = true; }
+    else if (!G.isReady && !G.late && Date.now() - G.opened > 30000) { G.late = true; window.NovaBanner('For a grown-up: the game is not loading. Check the internet, then tap the home button and try again.'); }
     /* the microphone is shut for the game frame by the frame's own permission rule (allow="... microphone 'none'"); so the games' microphone button would only show an error: it is not shown inside the app */
-    if (doc.head && !doc.getElementById('nova-app-style')) { var stl = doc.createElement('style'); stl.id = 'nova-app-style'; stl.textContent = '#lmic,#lnote{display:none!important}'; doc.head.appendChild(stl); }
+    if (doc.head && !doc.getElementById('nova-app-style')) { var stl = doc.createElement('style'); stl.id = 'nova-app-style'; stl.textContent = '#lmic,#lnote,#nlog,#nsheet,#nrq,#nend,#copen,#cform,#cmic,#dhome{display:none!important}'; /* inside the app: no microphone button, no log or film sheet, no typing box, one home button (the app's) */ doc.head.appendChild(stl); }
     if (started && !G.sid) { G.sid = M.startSession({ game: G.page, friend: G.friend }); G.active = 0; }
     if (G.sid && !G.ended && !document.hidden && dt < 3000) G.active += dt;
     if (G.sid && !G.ended) {
@@ -174,8 +187,8 @@
       G.res = snapshot(w); if (done) { G.ended = true; G.res.finished = true; stage.querySelector('.home-btn').classList.add('done'); blip(990, .3); }
     }
   }
-  function closeGame() {
-    if (!G) return; clearInterval(G.timer); var g = G; G = null;
+  function closeGame(fromBack) {
+    if (!G) return; clearInterval(G.timer); var g = G; G = null; document.getElementById('banners').innerHTML = '';
     var c = kid(), before = M.stickers(c.id, catalogue()).filter(function (s) { return s.got; }).map(function (s) { return s.id; }), session = null;
     try { var w = stage.querySelector('iframe').contentWindow; if (g.sid && !g.ended && w.NLOG) g.res = snapshot(w); } catch (e) { }
     if (g.sid) { var r = g.res || { detail: false }; r.minutes = g.active / 60000; session = M.endSession(g.sid, r); }
@@ -195,31 +208,37 @@
   }
 
   /* ================= the gate ================= */
-  var GATE = 'nova.app.gate';
-  function gateOpen() { try { return +sessionStorage.getItem(GATE) > Date.now(); } catch (e) { return false; } }
+  var GATE = 'nova.app.gate', GLOCK = 'nova.app.gatelock', gateKeys = null;
+  /* Honest about what it is: a times sum stops a small child, not a child who can multiply. The grown-up side closes again the moment it is left.
+     Wrong answers are counted on the device (also across closing and opening the card): after 3 the gate rests, and the rest grows each time. */
+  function gateOpen() { try { return sessionStorage.getItem(GATE) === '1'; } catch (e) { return false; } }
+  function gateShut() { try { sessionStorage.removeItem(GATE); } catch (e) { } }
+  function lockGet() { try { return JSON.parse(localStorage.getItem(GLOCK)) || { n: 0, locks: 0, until: 0 }; } catch (e) { return { n: 0, locks: 0, until: 0 }; } }
+  function lockSet(o) { try { if (o) localStorage.setItem(GLOCK, JSON.stringify(o)); else localStorage.removeItem(GLOCK); } catch (e) { } }
   function vGate(target) {
-    var a = 12 + Math.floor(Math.random() * 18), b = 11 + Math.floor(Math.random() * 9), typed = '', tries = 0, lockUntil = 0;
-    try { lockUntil = +sessionStorage.getItem(GATE + '.lock') || 0; } catch (e) { }
-    app.innerHTML = vHome() + '<div class="gate" role="dialog" aria-modal="true" aria-labelledby="gt"><div class="cardg"><h2 id="gt">For grown-ups</h2><p>This part is for a grown-up: play time, saved play and settings. Please tap the answer.</p>' +
-      '<div class="q"><span>' + a + ' + ' + b + ' =</span><output aria-live="polite"></output></div><div class="help" aria-live="polite"></div>' +
-      '<div class="keys">' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(function (n) { return '<button data-k="' + n + '">' + n + '</button>'; }).join('') + '<button data-k="x" aria-label="Delete">⌫</button><button data-k="ok" aria-label="OK">✓</button></div>' +
+    var a = 6 + Math.floor(Math.random() * 4), b = 12 + Math.floor(Math.random() * 8), typed = '';
+    app.innerHTML = vHome() + '<div class="gate" role="dialog" aria-modal="true" aria-labelledby="gt"><div class="cardg"><h2 id="gt" tabindex="-1">For grown-ups</h2><p>This part is for a grown-up: play time, saved play and settings. Please type the answer.</p>' +
+      '<div class="q"><span>' + a + ' \u00d7 ' + b + ' =</span><output aria-live="polite"></output></div><div class="help" aria-live="polite"></div>' +
+      '<div class="keys">' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(function (n) { return '<button data-k="' + n + '">' + n + '</button>'; }).join('') + '<button data-k="x" aria-label="Delete">\u232b</button><button data-k="ok" aria-label="OK">\u2713</button></div>' +
       '<button class="btn s" data-k="close">Back to the game</button></div></div>';
     var out = $('.gate output'), help = $('.gate .help');
-    function lockMsg() { var s = Math.ceil((lockUntil - Date.now()) / 1000); if (s > 0) { help.textContent = 'Please wait ' + s + ' seconds.'; return true; } return false; }
+    function lockMsg() { var s = Math.ceil((lockGet().until - Date.now()) / 1000); if (s > 0) { help.textContent = 'Please wait ' + (s > 90 ? Math.ceil(s / 60) + ' minutes.' : s + ' seconds.'); return true; } return false; }
     lockMsg();
-    on('.gate [data-k]', function (el) {
-      var k = el.getAttribute('data-k');
+    function press(k) {
       if (k === 'close') return go('home');
       if (lockMsg()) return;
       if (k === 'x') typed = typed.slice(0, -1); else if (k !== 'ok' && typed.length < 3) typed += k;
       out.textContent = typed;
-      if (k === 'ok' || typed.length >= String(a + b).length) {
-        if (+typed === a + b) { try { sessionStorage.setItem(GATE, Date.now() + 10 * 60000); } catch (e) { } return go(target); }
-        if (k === 'ok' || typed.length >= String(a + b).length) { typed = ''; out.textContent = ''; tries++; help.textContent = 'Not quite. Ask a grown-up to tap the answer.';
-          if (tries >= 3) { lockUntil = Date.now() + 30000; try { sessionStorage.setItem(GATE + '.lock', lockUntil); } catch (e) { } lockMsg(); tries = 0; } }
-      }
-    });
-    var fb = $('.gate [data-k="1"]'); if (fb) fb.focus();
+      if (k !== 'ok') return;
+      if (typed && +typed === a * b) { lockSet(null); try { sessionStorage.setItem(GATE, '1'); } catch (e) { } return go(target); }
+      typed = ''; out.textContent = ''; help.textContent = 'Not quite. Ask a grown-up to type the answer.';
+      var L = lockGet(); L.n++; if (L.n >= 3) { L.n = 0; L.locks++; L.until = Date.now() + Math.min(600, 30 * Math.pow(2, L.locks - 1)) * 1000; } lockSet(L); lockMsg();
+    }
+    on('.gate [data-k]', function (el) { press(el.getAttribute('data-k')); });
+    if (gateKeys) removeEventListener('keydown', gateKeys);
+    gateKeys = function (e) { if (!$('.gate')) return removeEventListener('keydown', gateKeys); if (/^[0-9]$/.test(e.key)) press(e.key); else if (e.key === 'Backspace') press('x'); else if (e.key === 'Enter' && !(e.target && e.target.matches && e.target.matches('button'))) press('ok'); else if (e.key === 'Escape') press('close'); };
+    addEventListener('keydown', gateKeys);
+    show(); var h = $('#gt'); if (h) h.focus();
   }
 
   /* ================= grown-up side ================= */
@@ -238,11 +257,11 @@
   }
   function gWeek() {
     var chips = kidChips(), mon = monday(weekOff), w = M.week(gKid, mon), max = Math.max(5, Math.max.apply(null, w.days.map(function (d) { return d.minutes; }))), names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    var p = M.promise(gKid), pg = p ? gameOf(p.game) : null, c = M.child(gKid), cs = M.capState(gKid);
+    var p = M.promise(gKid), pg = p ? gameOf(p.game) : null, c = M.child(gKid), cs = M.capState(null);
     var endD = new Date(mon + 'T12:00:00'); endD = new Date(endD.getTime() + 6 * 864e5);
     return shell('week', chips +
-      '<div class="box"><div class="h" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><button class="btn s" data-week="-1" aria-label="The week before">◀</button><h2>' + (weekOff === 0 ? 'This week' : 'Week of ' + esc(mon)) + '</h2><button class="btn s" data-week="1" aria-label="The week after"' + (weekOff >= 0 ? ' disabled' : '') + '>▶</button></div>' +
-      '<p class="muted">' + esc(mon) + ' to ' + esc(M.dayOf(endD.getTime())) + (c && c.nick ? ' · ' + esc(c.nick) : '') + '</p>' +
+      '<div class="box"><div class="h" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><button class="btn s" data-week="-1" aria-label="The week before">◀</button><h2>' + (weekOff === 0 ? 'This week' : 'Week of ' + nice(mon)) + '</h2><button class="btn s" data-week="1" aria-label="The week after"' + (weekOff >= 0 ? ' disabled' : '') + '>▶</button></div>' +
+      '<p class="muted">' + nice(mon) + ' to ' + nice(M.dayOf(endD.getTime())) + (c && c.nick ? ' · ' + esc(c.nick) : '') + '</p>' +
       '<div class="bars" role="img" aria-label="Minutes played each day: ' + w.days.map(function (d, i) { return names[i] + ' ' + d.minutes; }).join(', ') + '">' + w.days.map(function (d, i) { return '<div><span>' + (d.minutes ? d.minutes : '') + '</span><i class="' + (d.minutes ? '' : 'z') + '" style="height:' + Math.round(d.minutes / max * 100) + '%"></i>' + names[i] + '</div>'; }).join('') + '</div>' +
       '<div class="nums"><div><b>' + w.daysPlayed + '</b><span>days played</span></div><div><b>' + w.minutes + '</b><span>minutes</span></div><div><b>' + w.games + '</b><span>games</span></div><div><b>' + w.stars + '</b><span>stars</span></div></div></div>' +
       '<div class="box"><h2>In plain words</h2>' + w.sentences.map(function (s) { return '<p>' + esc(s) + '</p>'; }).join('') +
@@ -265,7 +284,7 @@
       '<div class="btns"><button class="btn y" data-camset="yes">Yes, allow the camera</button><button class="btn s" data-camset="no">No camera (play by tapping)</button></div><p class="muted">The browser will also ask for the camera the first time. <a href="privacy.html">Privacy (draft)</a></p></div>');
   }
   function gSettings() {
-    var s = M.settings(), cs = M.capState(kid().id), standalone = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches;
+    var s = M.settings(), cs = M.capState(null), standalone = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches;
     function opt(v, cur, t) { return '<option value="' + v + '"' + (v === cur ? ' selected' : '') + '>' + t + '</option>'; }
     return shell('settings', '<div class="box"><h2>Play time</h2><label>A break after<select data-set="capMin">' + [[10, '10 minutes'], [15, '15 minutes'], [20, '20 minutes'], [30, '30 minutes'], [0, 'No limit']].map(function (o) { return opt(o[0], s.capMin, o[1]); }).join('') + '</select></label>' +
       '<label>The break lasts<select data-set="restMin">' + [[5, '5 minutes'], [10, '10 minutes'], [20, '20 minutes'], [60, '1 hour']].map(function (o) { return opt(o[0], s.restMin, o[1]); }).join('') + '</select></label>' +
@@ -274,14 +293,14 @@
       '<div class="box"><h2>Sound</h2><label style="flex-direction:row;align-items:center;gap:10px"><input type="checkbox" data-sound' + (s.sound ? ' checked' : '') + ' style="width:24px;height:24px"> Small sounds of the app</label><p class="muted">The music and voices inside a game follow the volume of the device.</p></div>' +
       '<div class="box"><h2>Camera</h2><label>The games may use the camera<select data-set="camera">' + [['yes', 'Yes'], ['no', 'No (play by tapping)'], ['ask', 'Ask a grown-up at the next game']].map(function (o) { return opt(o[0], s.camera || 'ask', o[1]); }).join('') + '</select></label><p>The camera picture stays on this device. It is not saved and not sent. The microphone is off in the app.</p><p class="muted">With "No", the games can not open the camera at all. The browser keeps its own camera permission too; it is in the browser\u2019s site settings.</p></div>' +
       '<div class="box"><h2>Install</h2>' + (standalone ? '<p class="ok">The app is installed on this device.</p>' : deferredInstall ? '<p>Put the app on the home screen. It opens full screen.</p><button class="btn y" data-install>Install the app</button>' : '<p>In Chrome: open the menu (three dots) and choose "Install app" or "Add to Home screen". On an iPhone: the Share button, then "Add to Home Screen".</p>') + '</div>' +
-      '<div class="box"><p><a href="privacy.html">Privacy (draft)</a> · <a href="terms.html">Terms (draft)</a></p><p class="muted">Version ' + BUILD + '</p></div>');
+      '<div class="box"><p><a href="privacy.html">Privacy (draft)</a> · <a href="terms.html">Terms (draft)</a></p><p class="muted">Version ' + BUILD.replace('n42-app ', '') + '</p></div>');
   }
   function gData() {
     var d = M.exportAll(), st = SY ? SY.state() : null;
     return shell('data', '<div class="box"><h2>What is stored</h2><p>' + d.children.length + ' child' + (d.children.length === 1 ? '' : 'ren') + ', ' + d.sessions.length + ' game' + (d.sessions.length === 1 ? '' : 's') + ' played, the settings. ' +
       (st && st.signedIn ? 'On this device and in your account (' + esc(st.email) + ').' : 'On this device only. Nothing was sent anywhere.') + '</p>' +
       d.children.map(function (k) { var ss = d.sessions.filter(function (x) { return x.childId === k.id; });
-        return '<h3>' + esc(k.nick || 'Player (no nickname)') + '</h3><ul>' + (ss.length ? ss.slice(0, 30).map(function (x) { return '<li>' + esc(x.day) + ': ' + esc(M.titles[x.game] || x.game) + ', ' + x.minutes + ' min, ' + x.stars + ' star' + (x.stars === 1 ? '' : 's') + (x.practised.length ? ', practised ' + esc(x.practised.join(', ')) : '') + (x.unseen.length ? ', not seen: ' + esc(x.unseen.join(', ')) : '') + '</li>'; }).join('') + (ss.length > 30 ? '<li>and ' + (ss.length - 30) + ' more (all are in the download)</li>' : '') : '<li>No games played yet.</li>') + '</ul>' + (k.promise ? '<p class="muted">Promise: ' + esc(k.promise) + '</p>' : ''); }).join('') +
+        return '<h3>' + esc(k.nick || 'Player (no nickname)') + '</h3><ul>' + (ss.length ? ss.slice(0, 30).map(function (x) { return '<li>' + nice(x.day) + ': ' + esc(M.titles[x.game] || x.game) + ', ' + x.minutes + ' min, ' + x.stars + ' star' + (x.stars === 1 ? '' : 's') + (x.practised.length ? ', practised ' + esc(x.practised.join(', ')) : '') + (x.unseen.length ? ', not seen: ' + esc(x.unseen.join(', ')) : '') + '</li>'; }).join('') + (ss.length > 30 ? '<li>and ' + (ss.length - 30) + ' more (all are in the download)</li>' : '') : '<li>No games played yet.</li>') + '</ul>' + (k.promise ? '<p class="muted">Promise: ' + esc(k.promise) + '</p>' : ''); }).join('') +
       '<p class="muted">Settings: a break after ' + (d.settings.capMin || 'no limit') + (d.settings.capMin ? ' minutes' : '') + ', the break lasts ' + d.settings.restMin + ' minutes, app sounds ' + (d.settings.sound ? 'on' : 'off') + '.</p>' +
       '<details><summary>The same as a file (for experts)</summary><pre class="data" tabindex="0">' + esc(JSON.stringify(d, null, 1)) + '</pre></details>' +
       '<div class="btns"><button class="btn" data-download>Download everything</button></div></div>' +
@@ -294,7 +313,7 @@
     var what = '<div class="box"><h2>What an account stores</h2><ul><li>Your email address, to sign in.</li><li>The nickname you chose for each child, and a colour.</li><li>The friend and game picks.</li><li>Each game played: the day, minutes, game, stars, what was practised, what the camera could not see.</li><li>The promise for next time, and your settings.</li></ul>' +
       '<p><b>Never stored:</b> camera pictures, voice, birth date, age, photo, location, real names.</p><p>It is stored in the database of this app so a second device shows the same. You can download or delete all of it at any time in "Your data". Without an account everything still works on this device.</p><p><a href="privacy.html">Privacy (draft)</a></p></div>';
     if (s.gone || s.ended) h = '<div class="box"><h2>' + (s.gone ? 'This account was deleted' : 'You were signed out') + '</h2><p>' + (s.gone ? 'The account was deleted, perhaps on another device. The play on this device is still here.' : 'The sign-in ran out or the account was deleted on another device. The play on this device is still here.') + '</p><div class="btns"><button class="btn" data-acc="forget">OK</button></div></div>';
-    else if (!s.signedIn) h = what + '<div class="box"><h2>Sign in or make an account</h2><p class="muted">For a grown-up. Test feature: the first account is the owner\'s own.</p><label>Email<input type="email" autocomplete="email" data-f="email" value="' + esc(typedEmail) + '"></label><label>Password (8 or more)<input type="password" autocomplete="current-password" data-f="pw"></label>' +
+    else if (!s.signedIn) h = what + '<div class="box"><h2>Sign in or make an account</h2><p class="muted">For a grown-up. An account is not needed to play.</p><label>Email<input type="email" autocomplete="email" data-f="email" value="' + esc(typedEmail) + '"></label><label>Password (8 or more)<input type="password" autocomplete="current-password" data-f="pw"></label>' +
       '<div class="btns"><button class="btn" data-acc="in">Sign in</button><button class="btn s" data-acc="up">Make an account</button><button class="btn s" data-acc="link">Send me an email link instead</button></div>' +
       '<p class="muted">Making an account means you agree that the things in the list above are stored. You are asked once more after signing in.</p><p data-accmsg class="' + (s.error ? 'err' : 'ok') + '">' + esc(s.waiting === 'confirm_email' ? 'Check your email and tap the link to confirm.' : s.waiting === 'link_sent' ? 'Check your email and tap the link.' : s.errorText || '') + '</p></div>';
     else if (!s.consent) h = what + '<div class="box"><h2>Store saved play in your account?</h2><p>Signed in as ' + esc(s.email) + '.</p><div class="btns"><button class="btn y" data-acc="yes">Yes, store it</button><button class="btn s" data-acc="out">No, sign out</button></div><p data-accmsg class="err">' + esc(s.errorText || '') + '</p></div>';
@@ -304,6 +323,7 @@
       '<div class="btns">' + (s.localOnly ? '' : '<button class="btn" data-acc="sync">Save now</button>') + '<button class="btn s" data-acc="out">Sign out</button></div><p class="muted">Signing out keeps the play on this device. To delete, use "Your data".</p></div>' + what;
     return shell('account', h);
   }
+  function nice(day) { var d = new Date(day + 'T12:00:00'); return d.getDate() + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()]; }
   function ago(t) { var m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' minute' + (m === 1 ? '' : 's') + ' ago' : Math.round(m / 60) + ' hour' + (Math.round(m / 60) === 1 ? '' : 's') + ' ago'; }
 
   function wireGrown() {
@@ -317,10 +337,12 @@
     Array.prototype.forEach.call(app.querySelectorAll('[data-set]'), function (el) { el.addEventListener('change', function () { var o = {}, k = el.getAttribute('data-set'); o[k] = k === 'camera' ? el.value : +el.value; M.setSettings(o); render(); }); });
     on('[data-camset]', function (el) { M.setSettings({ camera: el.getAttribute('data-camset') }); var p = pending; pending = null; if (p) openGame(p); else go('g/settings'); });
     var snd = $('[data-sound]'); if (snd) snd.addEventListener('change', function () { M.setSettings({ sound: snd.checked }); });
-    on('[data-more]', function () { M.moreTime(kid().id, 5); render(); });
+    on('[data-more]', function () { M.moreTime(null, 5); render(); });
     on('[data-install]', function () { if (deferredInstall) { deferredInstall.prompt(); deferredInstall = null; } });
     on('[data-download]', function () {
-      var d = { device: M.exportAll() };
+      var d = { device: M.exportAll(), keptByTheGames: {} };
+      [localStorage, sessionStorage].forEach(function (st) { try { for (var i = 0; i < st.length; i++) { var k = st.key(i); if (k.indexOf('nova.') === 0 && k !== 'nova.app.v1' && k !== 'nova.app.auth.v1' && k !== 'nova.qa.v1') d.keptByTheGames[k] = st.getItem(k); } } catch (e) { } });
+      d.note = 'keptByTheGames = what the game pages keep on this device (the camera yes, minutes, the log of the last visits). It is never sent. A film or a longer log of a game, if a grown-up ever switched that on outside the app, is kept by the browser in a store named nova-log and is removed by Delete.';
       function save() { var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' })); a.download = 'nova-and-friends-data.json'; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 2000); }
       if (SY && SY.state().syncOn) SY.exportAll().then(function (r) { d.account = r.ok ? r.data : { error: r.message || r.error }; save(); }); else save();
     });
@@ -334,11 +356,12 @@
     on('[data-acc]', function (el) {
       var k = el.getAttribute('data-acc'), em = $('[data-f=email]'), pw = $('[data-f=pw]'), msg = $('[data-accmsg]'), p = null; if (em) typedEmail = em.value.trim();
       function say(r) { if (msg && r && !r.ok) { msg.className = 'err'; msg.textContent = r.message || r.error; } else render(); }
+      if ((k === 'up' || k === 'in') && pw && pw.value.length < 8) { msg.className = 'err'; msg.textContent = 'The password needs 8 or more letters or numbers.'; return; }
       if (k === 'in') p = SY.signIn(em.value.trim(), pw.value).then(function (r) { if (r.ok) SY.whenReady().then(function () { var st = SY.state(); if (st.consent && !st.needsMergeChoice) SY.syncNow().then(render); else render(); }); return r; }); else if (k === 'up') p = SY.signUp(em.value.trim(), pw.value); else if (k === 'link') p = SY.sendLink(em.value.trim());
       else if (k === 'yes') p = SY.consent(CONSENT).then(function (r) { if (r.ok && !SY.needsMergeChoice()) SY.syncNow().then(render); return r; });
-      else if (k === 'merge1' || k === 'merge0') p = SY.chooseMerge(k === 'merge1').then(function (r) { if (k === 'merge1') SY.syncNow().then(render); return r; });
+      else if (k === 'merge1' || k === 'merge0') p = Promise.resolve(SY.chooseMerge(k === 'merge1')).then(function (r) { if (k === 'merge1') SY.syncNow().then(render); return r; });
       else if (k === 'sync') p = SY.syncNow(); else if (k === 'out') p = SY.signOut(); else if (k === 'forget') p = SY.forget();
-      if (p) { el.disabled = true; p.then(function (r) { el.disabled = false; say(r); }); }
+      if (p) { p = Promise.resolve(p); el.disabled = true; p.then(function (r) { el.disabled = false; say(r); }); }
     });
   }
 
@@ -346,6 +369,7 @@
   function render() {
     if (!F) return; if (G) return;
     var h = location.hash.replace(/^#/, '') || 'home', html;
+    if (h.indexOf('g/') !== 0) gateShut(); /* leaving the grown-up side closes it */
     if (h.indexOf('g/') === 0) {
       if (!gateOpen()) return vGate(h);
       var t = h.slice(2); html = t === 'camera' ? gCamera() : t === 'children' ? gChildren() : t === 'settings' ? gSettings() : t === 'data' ? gData() : t === 'account' ? gAccount() : gWeek();
@@ -353,6 +377,7 @@
     } else {
       html = h === 'friends' ? vFriends() : h === 'games' ? vGames() : h === 'book' ? vBook() : h === 'after' ? vAfter() : h === 'break' ? vBreak() : h === 'offline' ? vOffline() : h === 'camera' ? vCamera() : vHome();
       app.innerHTML = html;
+      on('.pic', function (el) { el.classList.remove('hi'); void el.offsetWidth; el.classList.add('hi'); blip(880, .12); setTimeout(function () { blip(1175, .18); }, 130); });
       on('[data-kid]', function (el) { M.setActive(el.getAttribute('data-kid')); blip(700); render(); });
       on('[data-friend]', function (el) { M.pick({ friend: el.getAttribute('data-friend') }); blip(760); go('home'); });
       on('[data-play]', function (el) { openGame(el.getAttribute('data-play')); });
@@ -360,10 +385,16 @@
       on('[data-again]', function (el) { openGameAgain(el.getAttribute('data-again')); });
     }
     on('[data-go]', function (el) { blip(620, .1); go(el.getAttribute('data-go')); });
-    app.hidden = false; if (first) { first.classList.add('gone'); setTimeout(function () { if (first && first.parentNode) first.remove(); first = null; }, 300); }
+    show();
+    var names = { home: '', friends: 'Pick a friend', games: 'Pick a game', book: 'Sticker book', after: 'Well done', 'break': 'Break time', offline: 'No internet', camera: 'Get a grown-up', 'g/week': 'This week', 'g/children': 'Children', 'g/settings': 'Settings', 'g/data': 'Your data', 'g/account': 'Account', 'g/camera': 'The camera' };
+    document.title = (names[h] ? names[h] + ' · ' : '') + 'Nova and friends';
+    if (h !== lastHash) { lastHash = h; var hd = app.querySelector('h1,h2,.play'); if (hd) { if (!hd.hasAttribute('tabindex') && hd.tagName !== 'BUTTON') hd.setAttribute('tabindex', '-1'); try { hd.focus({ preventScroll: true }); } catch (e) { } } }
   }
+  var lastHash = null;
+  function show() { app.hidden = false; if (first) { first.classList.add('gone'); var f1 = first; first = null; setTimeout(function () { if (f1.parentNode) f1.remove(); }, 300); } }
   function openGameAgain(page) { openGame(page); if (G) G.again = true; }
   addEventListener('hashchange', function () { gMsg = ''; render(); });
+  addEventListener('popstate', function () { if (G) closeGame(true); });
   addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferredInstall = e; });
   addEventListener('pagehide', function () { if (G && G.sid) { var r = G.res || { detail: false }; r.minutes = G.active / 60000; M.endSession(G.sid, r); G.sid = null; } if (G) quietOff(); });
 
@@ -372,7 +403,7 @@
   M.dropOpen(); quietOff();
   /* the site builder's badge sits at the bottom right of the published page (the owner can switch it off on a paid plan): keep our buttons clear of it */
   setTimeout(function () { var b = document.getElementById('lovable-badge'); if (b && b.getBoundingClientRect().width) document.documentElement.classList.add('has-badge'); }, 1500);
-  fetch('friends.json?v=2').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) {
+  fetch('friends.json?v=3').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) {
     F = j; F.friends.forEach(function (f) { f.games.forEach(function (g) { M.titles[g.page] = g.title + ' with ' + f.name; }); });
     var c = kid(); if (!M.sessions({ childId: c.id }).length && !(c.seen || []).length) M.markSeen(c.id, newThings(), true); /* first visit: nothing is "new", everything just is */
     if (returned) location.hash = 'g/account';

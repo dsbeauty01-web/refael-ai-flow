@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Privacy (draft) · Nova and friends</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; connect-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Privacy (draft) · Nova and friends</title>
 <style>body{margin:0;background:#f6f3fc;color:#241544;font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}main{max-width:720px;margin:0 auto;padding:20px 16px 60px}h1{font-size:28px;margin:10px 0}h2{font-size:20px;margin:26px 0 6px}
 .draft{background:#fff4d1;border:1px solid #e6c65a;border-radius:12px;padding:12px 14px;font-weight:700}table{border-collapse:collapse;width:100%;background:#fff}td,th{border:1px solid #dcd2f3;padding:8px;text-align:left;vertical-align:top;font-size:15px}a{color:#5b3fa6}li{margin:4px 0}</style></head><body><main>
 <p><a href="./">Back to the app</a></p>
@@ -10,15 +10,16 @@
 <p>The app "Nova and friends" is made by Refael.ai (Refael Sela). Contact: [to be filled in by the owner: an email address for privacy questions].</p>
 <h2>The camera</h2>
 <p>The games use the camera to see how the child moves. A game asks a grown-up before the camera opens. The picture is read on the device, in the memory of the page, to find body points (shoulders, elbows, knees). The picture and the body points are not saved and not sent. When the game is closed they are gone.</p>
-<p>The microphone is off in the app. Live talking with an AI voice is not part of the app.</p>
+<p>The game pages hold a test tool that can film a game for fixing faults. Inside the app this tool is switched off and its buttons are not shown, so a child can not turn it on. A grown-up can also choose "No" for the camera in Settings; then the games can not open the camera at all.</p>
+<p>The microphone is shut for the games inside the app (a rule of the page, not only a button). Live talking with an AI voice is not part of the app. The games' typing box is not shown inside the app.</p>
 <h2>What is kept on the device</h2>
 <table><tr><th>What</th><th>Why</th></tr>
 <tr><td>A nickname for each child, if the family types one (it may stay empty), and a colour</td><td>So two children on one device each have their own stickers</td></tr>
 <tr><td>The friend and the game that were picked last</td><td>So the app opens where the child left</td></tr>
 <tr><td>Each game played: the day, the minutes, the game, the stars, what was practised (for example "knees"), what the camera could not see</td><td>For the sticker book and for the grown-up's dashboard</td></tr>
 <tr><td>The promise for next time</td><td>So the friend keeps it</td></tr>
-<tr><td>Settings: play time, break, sounds</td><td>So they stay as the grown-up set them</td></tr>
-<tr><td>By the games themselves: the date of the grown-up's yes to the camera, minutes played, a log of the last visits for fixing faults</td><td>Safety and repair. The log leaves the device only if a grown-up shares it by hand</td></tr>
+<tr><td>Settings: play time, break, sounds, and the grown-up's answer about the camera</td><td>So they stay as the grown-up set them</td></tr>
+<tr><td>By the games themselves: minutes played, and a log of the last visits for fixing faults (what happened in the game, and the kind of browser and device)</td><td>Safety and repair. It stays on the device. It is part of "Download everything" and is removed by "Delete"</td></tr>
 <tr><td>The files of the app</td><td>So the app opens without internet</td></tr></table>
 <p>This is kept in the browser's storage of the device. We can not see it.</p>
 <h2>What is stored with an account</h2>
@@ -26,9 +27,9 @@
 <ul><li>the grown-up's email address and a password in scrambled form (kept by the sign-in service);</li><li>the day and the wording of the grown-up's yes;</li><li>for each child: nickname, colour, last friend and game, the promise, which stickers were already looked at;</li><li>for each game played: day, start time, minutes, game, friend, stars, played to the end or not, what was practised, the counts of the game, what the camera could not see;</li><li>the settings.</li></ul>
 <p>Each family can read and change only its own rows. The database refuses everyone else.</p>
 <h2>Never collected</h2>
-<p>Camera pictures or video, voice, birth date or age, photos, real names (please use a nickname), address or location, contacts, and anything typed by a child. The app has no advertising and no tracking or analytics code.</p>
+<p>Camera pictures or video, voice, birth date or age, photos, real names (please use a nickname), address or location, contacts, and anything typed by a child. The app itself has no advertising and no tracking or analytics code (for the hosting's own script see "Other companies").</p>
 <h2>Other companies</h2>
-<ul><li>The site and the database are hosted through Lovable (the site) and Supabase (database and sign-in). They process the data for us. [The owner fills in: where the servers are.]</li><li>The game pages load two code libraries (three.js and MediaPipe) from the public network jsDelivr. Like any web request this shows them the internet address of the device. No data about the child is sent.</li></ul>
+<ul><li>The site is published through Lovable. Their hosting adds a small script of their own to every page it serves. It would report page views and taps to the site owner's visitor numbers, and the hosting may set technical cookies. The pages of the app carry a rule that does not let that script run or send anything, on the app's own pages and inside the games opened from the app. [Checked on the live address on 31 December 2026; to be checked again after every change, and to be solved for good by the owner: see the open points.]</li><li>The site and the database are hosted through Lovable (the site) and Supabase (database and sign-in). They process the data for us. [The owner fills in: where the servers are.]</li><li>The game pages load two code libraries (three.js and MediaPipe) from the public network jsDelivr. Like any web request this shows them the internet address of the device. No data about the child is sent.</li></ul>
 <h2>How long</h2>
 <p>On the device: until a grown-up deletes it, or the browser's storage is cleared. In an account: until the grown-up deletes it. [The owner decides and fills in: after how long an unused account is deleted.]</p>
 <h2>See, download, delete</h2>
@@ -38,5 +39,5 @@
 <h2>Changes</h2>
 <p>When this text changes, the date at the top changes. If more would be stored, a grown-up with an account is asked again first.</p>
 <h2>Open points for the lawyer</h2>
-<ul><li>Which laws apply (for example COPPA in the United States, the GDPR and the UK children's code, the Israeli privacy law) and what each asks for.</li><li>Whether the grown-up's yes in the app is enough as parental consent, or a stronger check is needed.</li><li>Contact details, the company's legal name and address, the place of the servers, the time data is kept.</li></ul>
+<ul><li>Which laws apply (for example COPPA in the United States, the GDPR and the UK children's code, the Israeli privacy law) and what each asks for.</li><li>Whether the grown-up's yes in the app is enough as parental consent, or a stronger check is needed.</li><li>The hosting: either switch off the visitor script and the badge of the site builder in the project (paid plan), or move the app to a host that adds nothing. The badge is a link out of the app that a child can tap.</li><li>Contact details, the company's legal name and address, the place of the servers, the time data is kept.</li></ul>
 </main></body></html>

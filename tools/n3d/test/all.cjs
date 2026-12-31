@@ -8,6 +8,7 @@
    It starts its own web server (public/n3d of this checkout) and runs one browser at a time; robots play without drawing.
    What every case checks is written in README.md next to this file. */
 const L = require('./lib.cjs'), { one } = require('./one.cjs'), { spawn } = require('child_process'), path = require('path'), fs = require('fs');
+/* [n41 SCREEN] pages with the key "ui" hide the test things from families (live/ui/layout.js). These cases were written for the owner's view (microphone, chat, Log), so they run in it; FAMILY=1 runs them as a family sees the page. */ if (process.env.FAMILY !== '1') process.env.NOVA_OWNER = '1';
 const argv = process.argv.slice(2), flag = n => { const i = argv.indexOf('--' + n); if (i < 0) return null; const v = argv[i + 1]; argv.splice(i, 2); return v; };
 const PART = (flag('part') || '').split('/').map(Number);   /* [n23] --part 1/2 = every second case: two terminals, half the time */
 const MD = flag('md'), JS = flag('json'), has = n => { const i = argv.indexOf('--' + n); if (i < 0) return false; argv.splice(i, 1); return true; }, QUICK = has('quick'), LIST = has('list'), WORDS = argv;

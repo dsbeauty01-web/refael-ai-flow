@@ -48,7 +48,7 @@ def rio(M):
     for n in ('browOuterUpLeft', 'browOuterUpRight'): put(n, Pose(M).add(n, 1.35))   # wonder is a high arch of the whole brow
     for s, n in ((1, 'Left'), (-1, 'Right')):
         P = Pose(M).add('mouthSmile' + n, 1, low); smile(P, s, .6); put('mouthSmile' + n, P)
-        P = Pose(M).add('cheekSquint' + n, .45); P.relax(M.w_ball(mx(V(.036, 1.086, .086), s), .018), it=8, k=.5); put('cheekSquint' + n, P)
+        P = Pose(M).add('cheekSquint' + n, .30); P.relax(M.w_ball(mx(V(.036, 1.082, .087), s), .026), it=14, k=.5); put('cheekSquint' + n, P)
         P = Pose(M).add('eyeWide' + n, 1).add('eyeBlink' + n, -.08); put('eyeWide' + n, P)
         P = Pose(M).add('eyeBlink' + n, 1.0); P.relax(M.w_ball(mx(V(.010, 1.108, .100), s), .016), it=12, k=.5).relax(M.w_ball(mx(V(.037, 1.126, .088), s), .013), it=10, k=.5).relax(M.w_ball(mx(V(.019, 1.120, .094), s), .013), it=14, k=.5)   # only away from the lash line: strokes near it made the lashes jagged; put('eyeBlink' + n, P)   # a blink is not a wince: no creases at the root of the nose
         P = Pose(M); lowlid(P, s, .0040); P.relax(M.w_ball(mx(V(.037, 1.084, .087), s), .015), it=8, k=.5); put('eyeSquint' + n, P)
@@ -75,7 +75,7 @@ def nova(M):
     B = Pose(M)
     for s, n in ((1, 'Left'), (-1, 'Right')): B.add('eyeBlink' + n, .12).add('mouthSmile' + n, .16); lowlid(B, s, .0020)
     # upper teeth: the ends of the row bend back and up into the corners, so no white point stands in a wide mouth
-    jo = np.linalg.norm(M.old['jawOpen'], axis=1); ut = np.zeros(M.n, bool); ut[fp] = (X[fp, 1] > 1.123) & (X[fp, 1] < 1.142) & (X[fp, 2] > .056) & (jo[fp] < .0004); ax = np.abs(X[:, 0]); e = np.clip((ax - .012) / .016, 0, 1.4) ** 1.4; D = np.zeros((M.n, 3)); D[ut, 2] = -.0075 * e[ut]; D[ut, 1] = .0030 * e[ut]; D[ut, 0] = -np.sign(X[ut, 0]) * .0030 * e[ut]; B.part(None, D=D); print('nova upper teeth points', int(ut.sum()))
+    jo = np.linalg.norm(M.old['jawOpen'], axis=1); ut = np.zeros(M.n, bool); ut[fp] = (X[fp, 1] > 1.123) & (X[fp, 1] < 1.142) & (X[fp, 2] > .056) & (jo[fp] < .0004); ax = np.abs(X[:, 0]); e = np.clip((ax - .012) / .016, 0, 1.4) ** 1.4; D = np.zeros((M.n, 3)); D[ut, 2] = -.0075 * e[ut]; D[ut, 1] = .0030 * e[ut]; D[ut, 0] = -np.sign(X[ut, 0]) * .0030 * e[ut]   # tried in rounds 3 and 4 and NOT used: bent ends went grey and still pointed. Her tooth row needs a new mesh and paint (see report); print('nova upper teeth points', int(ut.sum()))
     base = (B.delta(), B.normals()); bs = B.E.copy()
     S = {n: (M.old[n], M.oldN[n]) for n in M.names}; order = list(M.names)
     def put(n, P):

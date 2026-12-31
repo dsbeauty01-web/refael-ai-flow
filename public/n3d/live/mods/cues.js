@@ -172,13 +172,13 @@ body.c2g #enr{left:27%}body.c2g #ent{bottom:auto;top:max(64px,9vh);font-size:18p
   }
 
   /* ---------- the You box ---------- */
-  const fr = { x: .5, y: .5, h: 1, t: 0, on: false }, KS = {}; let tick = 0;
+  const fr = { x: .5, y: .5, h: 1, t: 0, on: false, fill: !!(API.CFG.cues && API.CFG.cues.fill) }, KS = {}; let tick = 0;
   function drawBox() {
     const w = 240, h = 320, vid = API.vid, cam = pl.src === 'cam'; yc.style.display = cam ? 'block' : 'none'; if (!cam) { if (window.CUE) window.CUE.you = {}; return; }
     if (API.HALF && API.HALF.on) API.HALF.fit(yc, g, w, h); g.fillStyle = '#231546'; band_(g, w, h + (g.__m ? g.__m.y : 0)); let K = null, maxY = h;
     if (vid && vid.videoWidth) { const r = youFrame(g, vid, pl.seen ? pl.pts : null, ok, fr, KS, API.clock); K = r.K; maxY = r.maxY; if (desk && K) K.hipL = K.hipR = K.knL = K.knR = null; }
     if (K && K.shL && K.shR) { Object.assign(YS, S); YS.rings = S.rings.includes('hips') && !(K.hipL && K.hipR) ? ['shoulders'] : S.rings; drawYouCues(g, K, YS, { min: 9, maxY, parts: PARTS6 }); } else if (window.CUE) window.CUE.you = {};
-    { const gr = g.createLinearGradient(0, 0, 0, 74); gr.addColorStop(0, '#1b1238e6'); gr.addColorStop(.7, '#1b123855'); gr.addColorStop(1, '#1b123800'); g.fillStyle = gr; band_(g, w, 74); }
+    { const gr = g.createLinearGradient(0, 0, 0, 74); gr.addColorStop(0, fr.fill ? '#1b123899' : '#1b1238e6'); gr.addColorStop(.7, fr.fill ? '#1b12382e' : '#1b123855'); gr.addColorStop(1, '#1b123800'); g.fillStyle = gr; band_(g, w, 74); }
     const t = API.clock, age = t - D.wordT, E = GAME === 'energy' ? API.energy || window.ENERGY : null;
     if (D.bar >= 0) {                                                    // the hold: one bar that fills to the end of the freeze, so the player knows how long
       g.fillStyle = '#ffffff55'; g.beginPath(); g.roundRect(10, 13, 220, 11, 5.5); g.fill(); g.fillStyle = '#dff3ff'; g.beginPath(); g.roundRect(10, 13, Math.max(11, 220 * D.bar), 11, 5.5); g.fill(); g.strokeStyle = INK; g.lineWidth = 1.5; g.stroke();

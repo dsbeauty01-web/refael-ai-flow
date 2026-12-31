@@ -78,7 +78,7 @@ void main(){ float d = length(vU), a; vec3 c = vC.rgb; if (d > 1.) discard;
       c.setFromMatrixPosition(b.matrixWorld);
       if (s.to) { d.setFromMatrixPosition(B[s.to].matrixWorld).sub(c); const len = d.length(); d.normalize(); c.addScaledVector(d, len * s.along); } else { d.set(0, 1, 0).transformDirection(b.matrixWorld); c.addScaledVector(d, headTop * s.top); }
       if (s.flip && d.y < 0) d.negate();
-      toCam.copy(cam.position).sub(c).normalize(); P[i].copy(c); R[i] = s.r * U;
+      toCam.copy(cam.position).sub(c).normalize(); P[i].copy(c); R[i] = s.r * U * (s.flip && s.to && X.CFG.fit && X.CFG.fit.ring || 1) /* [n34] a belt goes round New Nova's wide jacket, not through it */;
       const calm = !!(S.calm && S.calm[s.p]) && a <= .03 && !hitOn, rise = S.rise && a > .03 ? cl(S.rise[s.p] || 0) : 0, show = a > .03 || done || hitOn || calm, wob = !tune.calm && nearAge < NEAR && S.near.part === s.p ? Math.sin(nearAge * 38) * .1 * (1 - nearAge / NEAR) : 0;
       /* the band: tilted a little to the camera so a belt shows as an oval, squashed and stretched on a counted lift, white-hot for a moment on the click */
       const sq = hitOn ? 1 + .34 * gr * Math.sin(Math.min(1, hitK * 2.2) * Math.PI) * (1 - hitK) : 1, beat = 1 + .10 * L * a + .16 * rise, r = show ? R[i] * (a > .03 || hitOn ? beat * sq * (1 + wob) : calm ? .74 : .92) : 0;
@@ -87,7 +87,7 @@ void main(){ float d = length(vU), a; vec3 c = vC.rgb; if (d > 1.) discard;
       band.setColorAt(i, col);
       /* the glow sits behind the part */
       const gk = hitOn ? cl(.75 * (1 - hitK) * gr + .2) : a * (.30 + .34 * L + .3 * rise) * dim, gc = hitOn ? GR : GD;
-      put(glow, i, v.copy(c).addScaledVector(toCam, -R[i] * 1.15), show && (a > .03 || hitOn) ? R[i] * (5 + 1.5 * L) * tune.glow : 0, gc[0], gc[1], gc[2], gk, -1, 0);
+      put(glow, i, v.copy(c).addScaledVector(toCam, -R[i] * 1.15), show && (a > .03 || hitOn) ? R[i] * (5 + 1.5 * L) * tune.glow : 0, gc[0], gc[1], gc[2], gk * (X.CFG.fit && X.CFG.fit.tint || 1), -1, 0);
       if (lamps.length && X.level < 2 && a > .5 && li < 2 && (S.parts.length < 3 || s.p === 'hips' || s.p === 'ribs')) { const l = lamps[li++]; l.position.copy(c).addScaledVector(toCam, R[i] + .16); l.intensity = (hitOn ? 1.2 : .2 + .8 * L) * a * dim * .06 * tune.light; }
       if (out && show) (out[s.p] = out[s.p] || []).push({ x: scr(c)[0], y: scr(c)[1], r: Math.hypot(scr(v.copy(c).addScaledVector(right, r))[0] - scr(c)[0], 0), on: a > .5, ring: null, i });
     });
@@ -203,8 +203,23 @@ export function camPaint(g, vid, sx, sy, Wp, Hp, w, h) {
 }
 /* the dark band behind the word: over the whole width */
 export const band_ = (g, w, hh) => { const m = g.__m; if (m) g.fillRect(-m.x, -m.y, w + 2 * m.x, hh + m.y); else g.fillRect(0, 0, w, hh); };
+/* [n38, 31 Dec 2026] page key cues.fill (Freeze): HIS CAMERA PICTURE ALWAYS FILLS HIS SIDE. The piece of the camera picture that is shown has the shape of his half and never leaves the camera picture, so there is no empty blur;
+   far away it comes nearer (at most 1.8 times), and his whole head is always inside: when he does not fit from head to feet, the feet go first, never the head */
+function fillFrame(g, vid, k, ok, F, KS, dt, w, h, vw, vh) {
+  const m = g.__m || { x: 0, y: 0 }, uw = w + 2 * m.x, uh = h + 2 * m.y, a = uw / uh, full = Math.min(vh, vw / a), see = k && ok(11) && ok(12); let th = full, tx = vw / 2, ty = full < vh ? vh * .42 : vh / 2, head = null;
+  if (see) { const x = i => k[i].x * vw, y = i => k[i].y * vh, sw = Math.max(vw * .04, Math.hypot(x(11) - x(12), y(11) - y(12))), nose = (k[0].visibility ?? 1) > .3 && k[0].y > -.1; let y1 = y(11) + 2.2 * sw;
+    const hx = nose ? x(0) : (x(11) + x(12)) / 2, top = nose ? y(0) - .75 * sw : (y(11) + y(12)) / 2 - 1.55 * sw, chin = nose ? y(0) + .45 * sw : (y(11) + y(12)) / 2 - .3 * sw; for (const i of [23, 24, 25, 26, 27, 28]) if (ok(i)) y1 = Math.max(y1, y(i) + (i > 26 ? .35 : .2) * sw);
+    head = { l: hx - .55 * sw, r: hx + .55 * sw, t: top, b: chin }; th = Math.min(full, Math.max(full / 1.8, (y1 - top) / .76, 5.2 * sw / a)); tx = (x(11) + x(12)) / 2; ty = top - .19 * th + th / 2; }
+  else if (F.on) { th = full; tx = F.x; ty = F.y; }
+  if (!F.on || F.vw !== vw || F.vh !== vh) { F.x = tx; F.y = ty; F.h = th; F.on = true; F.vw = vw; F.vh = vh; } else { const q = 1 - Math.exp(-dt * 2.2); F.x += (tx - F.x) * q; F.y += (ty - F.y) * q; F.h += (th - F.h) * (1 - Math.exp(-dt * 1.2)); }
+  let H = Math.min(full, F.h), W, x0, y0; if (head) H = Math.min(full, Math.max(H, head.b - Math.max(0, head.t) + 2, (Math.min(vw, head.r) - Math.max(0, head.l)) / a)); W = H * a; x0 = F.x - W / 2; y0 = F.y - H / 2;
+  if (head) { const pd = .03 * H; x0 = Math.min(Math.max(x0, head.r - W), head.l); y0 = Math.min(Math.max(y0, head.b - H), head.t - pd); }   /* the head decides, at once, also when he jumps */
+  x0 = cl(x0, 0, vw - W); y0 = cl(y0, 0, vh - H); F.crop = [x0, y0, W, H]; const Hp = H * h / uh, Wp = W * w / uw, sx = x0 + m.x * W / uw, sy = y0 + m.y * H / uh; camPaint(g, vid, sx, sy, Wp, Hp, w, h); let K = null;
+  if (k) { K = {}; for (const n in KN) { const i = KN[n]; if (!ok(i)) { K[n] = KS[n] = null; continue; } const x = w - (k[i].x * vw - sx) / Wp * w, y = (k[i].y * vh - sy) / Hp * h, o = KS[n]; K[n] = KS[n] = o ? [o[0] + (x - o[0]) * .65, o[1] + (y - o[1]) * .65] : [x, y]; } }
+  return { K, maxY: Math.min(h, (vh - sy) / Hp * h), sx, sy, Wp, Hp };
+}
 export function youFrame(g, vid, k, ok, F, KS, clock) {
-  const w = 240, h = 320, vw = vid.videoWidth, vh = vid.videoHeight, dt = cl(clock - F.t, 0, .2); F.t = clock;
+  const w = 240, h = 320, vw = vid.videoWidth, vh = vid.videoHeight, dt = cl(clock - F.t, 0, .2); F.t = clock; if (F.fill) return fillFrame(g, vid, k, ok, F, KS, dt, w, h, vw, vh);
   let tx = .5, ty = .5, th = Math.min(1, vw / .75 / vh), K = null;
   if (k && ok(11) && ok(12)) {
     const swp = Math.hypot((k[11].x - k[12].x) * vw, (k[11].y - k[12].y) * vh); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, feet = false;

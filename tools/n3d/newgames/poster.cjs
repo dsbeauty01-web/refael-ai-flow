@@ -1,0 +1,4 @@
+#!/usr/bin/env node
+/* her first picture while the page loads: puppet/nn-hello-p.webp (phone) and -w.webp (wide), from the page's own waiting picture */
+const L = require('../test/lib.cjs'), fs = require('fs'), sharp = require(process.env.SHARP || '/dev/shm/n34/w/npm/node_modules/sharp');
+(async () => { const s = await L.serve(0); for (const [n, size, px, w] of [['p', '390x844', 2.4, 900], ['w', '1366x768', 1.3, 1600]]) { const P = await L.open({ c: 'nn-freeze', port: s.port, bot: false, wb: '', size, extra: '&px=' + px }); await P.p.evaluate(() => { QA.run(1.55); __n.api.smile = 1; QA.run(1.2); QA.draw(); }); const u = await P.p.evaluate("document.getElementById('c').toDataURL('image/png')"); await sharp(Buffer.from(u.split(',')[1], 'base64')).resize(w).webp({ quality: 84 }).toFile(`public/n3d/puppet/nn-hello-${n}.webp`); await P.close(); } await L.closeBrowser(); s.close(); })();

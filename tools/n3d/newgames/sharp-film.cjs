@@ -1,0 +1,3 @@
+/* node --require this = the old film and still tools give sharp pictures (2 pixels a point, like a phone) without a change in them. DPR=2 pixels of her, SCREEN= pixels of the film (1 = faster) */
+const D = +(process.env.DPR || 2), pw = require('playwright'), c = pw.chromium, L0 = c.launch.bind(c);
+c.launch = async o => { const b = await L0(o), n = b.newContext.bind(b); b.newContext = async q => { const x = await n({ ...q, deviceScaleFactor: +(process.env.SCREEN || D) }), np = x.newPage.bind(x); x.newPage = async () => { const p = await np(), g = p.goto.bind(p); p.goto = (u, z) => g(u.replace('film=1', 'film=1&px=' + D), z); return p; }; return x; }; return b; };

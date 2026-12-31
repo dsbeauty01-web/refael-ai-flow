@@ -172,7 +172,7 @@ body.c2g #enr{left:27%}body.c2g #ent{bottom:auto;top:max(64px,9vh);font-size:18p
   }
 
   /* ---------- the You box ---------- */
-  const fr = { x: .5, y: .5, h: 1, t: 0, on: false }, KS = {}; let tick = 0;
+  const fr = { x: .5, y: .5, h: 1, t: 0, on: false, fill: !!(API.CFG.cues && API.CFG.cues.fill) }, KS = {}; let tick = 0;
   function drawBox() {
     const w = 240, h = 320, vid = API.vid, cam = pl.src === 'cam'; yc.style.display = cam ? 'block' : 'none'; if (!cam) { if (window.CUE) window.CUE.you = {}; return; }
     if (API.HALF && API.HALF.on) API.HALF.fit(yc, g, w, h); g.fillStyle = '#231546'; band_(g, w, h + (g.__m ? g.__m.y : 0)); let K = null, maxY = h;

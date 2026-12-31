@@ -47,15 +47,15 @@ const HAIR = `
   c+=mix(vec3(.42,.235,.145),vec3(.26,.74,.78),te)*s1*vis*(.02+.34*st*st);c+=mix(vec3(.105,.052,.030),vec3(.012,.26,.31),te)*s2*vis*.42;
   float r=rimOf(N,V,2.2);c+=mix(uRimC*vec3(.52,.32,.22),vec3(.16,.72,.80),te)*r*(.95+.2*uBeat)*mix(.05,1.,sh)*(.4+.9*st);outgoingLight=shoulder(icy(c));}`;
 const WISP = `
- {float te=vHc.g,v=vUv.y;vec3 c=mix(uRimC*vec3(.62,.38,.24),vec3(.05,.50,.58),te)*(.55+.75*v);diffuseColor.a=vTn*(1.-smoothstep(.35,1.,v))*(1.-smoothstep(.55,1.,abs(vUv.x)))*.60;if(diffuseColor.a<.012)discard;outgoingLight=icy(c);}`;
+ {float te=vHc.g,v=vUv.y;vec3 c=mix(uRimC*vec3(.62,.38,.24),vec3(.05,.50,.58),te)*(.55+.75*v);diffuseColor.a=vTn*(1.-smoothstep(.35,1.,v))*(1.-smoothstep(.55,1.,abs(vUv.x)))*.40;if(diffuseColor.a<.012)discard;outgoingLight=icy(c);}`;
 const BROW = `
  {vec3 V=normalize(vViewPosition);float u=vUv.x,v=vUv.y,al;vec3 c;
   if(u>3.5){u-=4.;al=.70*(1.-smoothstep(.55,1.,v))*smoothstep(1.,.45,u)*smoothstep(0.,.10,u);c=vec3(.014,.007,.006);}                                              /* thin line under the outer half of the eye */
-  else if(u>1.5){u-=2.;float fu=clamp(1.5-fwidth(u)*46.,0.,1.),s=ln1(u*74.+v*3.,v),e=mix(.94,.84+.16*s,fu*.9);al=(1.-smoothstep(e-.12,e+.04,v))*smoothstep(1.,.985,u)*smoothstep(0.,.02,u);
+  else if(u>1.5){u-=2.;float fu=clamp(1.5-fwidth(u)*46.,0.,1.),s=ln1(u*74.+v*3.,v),e=.93+0.*s*fu;al=(1.-smoothstep(e-.16,e+.04,v))*smoothstep(1.,.985,u)*smoothstep(0.,.02,u);
    c=vec3(.0070,.0036,.0030)+vec3(.05,.03,.022)*pow(clamp(dot(normal,normalize(vdir(uKey)+V)),0.,1.),10.)*.22;}                                                   /* the upper lash line and its wing: uv.y = distance from the lid edge in band widths */
   else{v=v*2.-1.;float fu=fwidth(u)+1e-5,k=clamp(1.6-fu*60.,0.,1.),lean=u*46.+v*mix(1.2,4.2,u)-v*v*.8,h1=ln1(lean,v*1.2),h2=ln1(lean*2.3+9.,v*1.7),st=.5+(h1-.5)*.8*k+(h2-.5)*.5*k;
-   float e=1.-abs(v),en=smoothstep(.0,.085,u+.05*(h1-.5)*k-.03*abs(v))*smoothstep(1.,.90,u+.10*abs(v));al=smoothstep(.06,.22,e+(st-.5)*.07)*en;                    /* hairs at the edge, a brushed inner end, a pointed tail */
-   float w=clamp(dot(normal,vdir(uKey))*.5+.55,0.,1.);c=mix(vec3(.0050,.0027,.0020),vec3(.022,.0105,.0072),st)*(.55+.85*w);c+=vec3(.09,.05,.032)*pow(clamp(dot(normal,normalize(vdir(uKey)+V)),0.,1.),9.)*st*.35;}
+   float e=1.-abs(v),en=smoothstep(.0,.085,u+.05*(h1-.5)*k-.03*abs(v))*smoothstep(1.,.90,u+.10*abs(v));al=smoothstep(.06,.22,e+(st-.5)*.03)*en;                    /* hairs at the edge, a brushed inner end, a pointed tail */
+   float w=clamp(dot(normal,vdir(uKey))*.5+.55,0.,1.);c=mix(vec3(.0058,.0031,.0023),vec3(.0125,.0062,.0044),st)*(.55+.85*w);c+=vec3(.09,.05,.032)*pow(clamp(dot(normal,normalize(vdir(uKey)+V)),0.,1.),9.)*st*.35;}
   if(al<.02)discard;diffuseColor.a=al;outgoingLight=icy(c);}`;
 const MOUTH = `
  {vec3 N=normal,V=normalize(vViewPosition);float w=clamp(dot(N,vdir(uKey))*.45+.6,0.,1.),nh=clamp(dot(N,normalize(vdir(uKey)+V)),0.,1.),te=step(.5,vCo.r),tg=step(.5,vCo.g);
@@ -75,7 +75,7 @@ export function dress(T, root, O = {}) {
     const m = mats[key] = new T.MeshLambertMaterial({ map: m0.map || null, normalMap: kind === 'cloth' ? m0.normalMap : null, side: kind === 'cloth' || kind === 'mouth' || kind === 'brow' || kind === 'wisp' ? T.DoubleSide : T.FrontSide, toneMapped: false, transparent: kind === 'brow' || kind === 'wisp', depthWrite: kind !== 'brow' && kind !== 'wisp' }); m.name = 'rs_' + kind; m.forceSinglePass = true; if (m.normalMap) { m.normalScale.copy(m0.normalScale); m.normalMap.anisotropy = 4; } if (m.map) { m.map.anisotropy = 8; m.map.needsUpdate = true; }
     if (kind === 'brow') { o.renderOrder = 2; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -1; } if (kind === 'wisp') o.renderOrder = 3;
     if (kind === 'hair' || kind === 'brow' || kind === 'wisp') m.defines = { USE_UV: '' };
-    const cu = { ...U, uGloss: f(/Skin/.test(o.name) ? .35 : 1), uWeave: f(/_A/.test(n) ? 300 : 260), uTint: v(/_A/.test(n) ? [1.0, 1.04, 1.04] : [1.05, 1.02, .98]), uZk: f(k.zk || 1) };
+    const cu = { ...U, uGloss: f(/Skin/.test(o.name) ? .35 : .45), uWeave: f(/_A/.test(n) ? 300 : 260), uTint: v(/_A/.test(n) ? [1.0, 1.04, 1.04] : [1.05, 1.02, .98]), uZk: f(k.zk || 1) };
     m.onBeforeCompile = h => { Object.assign(h.uniforms, cu); let Vs = h.vertexShader, F = h.fragmentShader; const pv = [], pf = [COMMON, 'uniform float uGloss,uWeave;uniform vec3 uTint;'];
       if (kind === 'eye') { pv.push('uniform vec4 uGaze;varying vec3 vAx;varying vec3 vUp;varying vec3 vFw;'); pf.push('varying vec3 vAx;varying vec3 vUp;varying vec3 vFw;'); Vs = Vs.replace('#include <uv_vertex>', '#include <uv_vertex>\nfloat eSd=uv.x>.5?1.:-1.;').replace('#include <skinnormal_vertex>', `#include <skinnormal_vertex>
  {vec2 gz=eSd>0.?uGaze.xy:uGaze.zw;gz.x+=.036*eSd;vec3 ax=normalize(vec3(tan(gz.x),tan(gz.y),1.)),uy=vec3(0.,1.,0.),fw=vec3(0.,0.,1.);

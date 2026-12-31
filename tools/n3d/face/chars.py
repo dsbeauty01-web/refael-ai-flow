@@ -41,18 +41,20 @@ def rio(M):
         for s in (1, -1): P.grab(M.w_ball(mx(V(.021, 1.043, .097), s), .010) * jw, V(0, .0012, 0) * k)
         w = M.w_ball(V(0, 1.049, .108), .018, scale=(1.7, 1, 1)) * (1 - jw); P.puff(w, .0012 * k).grab(w, V(0, .0008, 0) * k)   # upper lip keeps some body
         return P
-    P = Pose(M).add('smile', .86); smile(P, 1); smile(P, -1); lips(P); put('smile', P)
-    P = Pose(M).add('smirk', .88); smile(P, -1, 1.); smile(P, 1, .25); lips(P, .6); put('smirk', P)   # his crooked grin (the corner on his own right)
-    P = Pose(M).add('smileOpen', 1); smile(P, 1, 1.25); smile(P, -1, 1.25); put('smileOpen', P)
+    low = sm((1.090 - M.Pw[:, 1]) / .016)   # 1 below the eyes, 0 from the lower lid up: the old smiles squeezed the eyes into folds that made him a grown man
+    P = Pose(M).add('smile', .86, low); smile(P, 1); smile(P, -1); lips(P); put('smile', P)
+    P = Pose(M).add('smirk', .88, low); smile(P, -1, 1.); smile(P, 1, .25); lips(P, .6); put('smirk', P)   # his crooked grin (the corner on his own right)
+    P = Pose(M).add('smileOpen', 1, low); smile(P, 1, 1.25); smile(P, -1, 1.25); put('smileOpen', P)
+    for n in ('browOuterUpLeft', 'browOuterUpRight'): put(n, Pose(M).add(n, 1.35))   # wonder is a high arch of the whole brow
     for s, n in ((1, 'Left'), (-1, 'Right')):
-        P = Pose(M).add('mouthSmile' + n, 1); smile(P, s, .6); put('mouthSmile' + n, P)
+        P = Pose(M).add('mouthSmile' + n, 1, low); smile(P, s, .6); put('mouthSmile' + n, P)
         P = Pose(M).add('cheekSquint' + n, .45); P.relax(M.w_ball(mx(V(.036, 1.086, .086), s), .018), it=8, k=.5); put('cheekSquint' + n, P)
         P = Pose(M).add('eyeWide' + n, 1).add('eyeBlink' + n, -.08); put('eyeWide' + n, P)
-        P = Pose(M).add('eyeBlink' + n, 1.10); P.relax(M.w_ball(mx(V(.013, 1.104, .098), s), .017), it=6, k=.5).relax(M.w_ball(mx(V(.037, 1.117, .086), s), .017), it=8, k=.5); put('eyeBlink' + n, P)   # a blink is not a wince: no creases at the root of the nose
+        P = Pose(M).add('eyeBlink' + n, 1.0); P.relax(M.w_ball(mx(V(.010, 1.108, .100), s), .016), it=12, k=.5).relax(M.w_ball(mx(V(.037, 1.126, .088), s), .013), it=10, k=.5).relax(M.w_ball(mx(V(.019, 1.120, .094), s), .013), it=14, k=.5)   # only away from the lash line: strokes near it made the lashes jagged; put('eyeBlink' + n, P)   # a blink is not a wince: no creases at the root of the nose
         P = Pose(M); lowlid(P, s, .0040); P.relax(M.w_ball(mx(V(.037, 1.084, .087), s), .015), it=8, k=.5); put('eyeSquint' + n, P)
-        P = Pose(M).add('eyeBlink' + n, .22); lowlid(P, s, .0074); P.grab(M.w_geo(mx(CK, s), .03), V(0, .003, .001)).relax(M.w_ball(mx(V(.037, 1.085, .087), s), .014), it=5, k=.5); put('eyeHappy' + n, P)
+        P = Pose(M).add('eyeBlink' + n, .80); lowlid(P, s, .0034); P.grab(M.w_geo(mx(CK, s), .03), V(0, .003, .001)).relax(M.w_ball(mx(V(.037, 1.080, .088), s), .013), it=8, k=.5).relax(M.w_ball(mx(V(.037, 1.126, .088), s), .013), it=10, k=.5).relax(M.w_ball(mx(V(.019, 1.120, .094), s), .013), it=14, k=.5); put('eyeHappy' + n, P)   # a laughing eye: the upper lid comes down on a lower lid that is pushed up, the lash line stays on top
     # ---------- new whole mouths
-    P = Pose(M).add('smileOpen', 1).add('jawOpen', .28); smile(P, 1, 1.4); smile(P, -1, 1.4); put('laugh', P)
+    P = Pose(M).add('smileOpen', 1, low).add('jawOpen', .28); smile(P, 1, 1.4); smile(P, -1, 1.4); put('laugh', P)
     P = Pose(M).add('jawOpen', 1.0).add('mouthPucker', .36); P.grab(M.w_ball(V(0, 1.050, .108), .016, scale=(1.5, 1, 1)) * (1 - jw), V(0, -.0012, 0))
     for s in (1, -1): P.relax(M.w_ball(mx(V(.030, 1.030, .085), s), .022), it=5, k=.45)
     put('wow', P)
@@ -72,6 +74,8 @@ def nova(M):
     # ---------- base: the upper lid rests on the iris (no stare), the mouth has the start of a smile
     B = Pose(M)
     for s, n in ((1, 'Left'), (-1, 'Right')): B.add('eyeBlink' + n, .12).add('mouthSmile' + n, .16); lowlid(B, s, .0020)
+    # upper teeth: the ends of the row bend back and up into the corners, so no white point stands in a wide mouth
+    jo = np.linalg.norm(M.old['jawOpen'], axis=1); ut = np.zeros(M.n, bool); ut[fp] = (X[fp, 1] > 1.123) & (X[fp, 1] < 1.142) & (X[fp, 2] > .056) & (jo[fp] < .0004); ax = np.abs(X[:, 0]); e = np.clip((ax - .016) / .014, 0, 1.4) ** 1.5; D = np.zeros((M.n, 3)); D[ut, 2] = -.0045 * e[ut]; D[ut, 1] = .0022 * e[ut]; D[ut, 0] = -np.sign(X[ut, 0]) * .0020 * e[ut]; B.part(None, D=D); print('nova upper teeth points', int(ut.sum()))
     base = (B.delta(), B.normals()); bs = B.E.copy()
     S = {n: (M.old[n], M.oldN[n]) for n in M.names}; order = list(M.names)
     def put(n, P):
@@ -86,7 +90,7 @@ def nova(M):
         P = Pose(M).add('eyeWide' + n, .6).add('eyeBlink' + n, -.07); put('eyeWide' + n, P)
         P = Pose(M); lowlid(P, s, .0046); put('eyeSquint' + n, P)
         P = Pose(M).add('cheekSquint' + n, .36); P.relax(M.w_ball(mx(V(.042, 1.152, .078), s), .024), it=10, k=.5); put('cheekSquint' + n, P)
-        P = Pose(M).add('eyeBlink' + n, .30); lowlid(P, s, .0068); P.grab(M.w_geo(mx(CK, s), .03), V(0, .003, .001)); put('eyeHappy' + n, P)   # a laughing eye: an arc pushed up from below
+        P = Pose(M).add('eyeBlink' + n, .74); lowlid(P, s, .0030); P.grab(M.w_geo(mx(CK, s), .03), V(0, .003, .001)); put('eyeHappy' + n, P)   # a laughing eye: the upper lid comes down on a lower lid that is pushed up; the lash line stays on top and bends upward
     for n in ('browInnerUp', 'browOuterUpLeft', 'browOuterUpRight', 'browDownLeft', 'browDownRight'): put(n, Pose(M).add(n, 1.55))   # her brows are paint on the skin: they must travel further to be seen on a phone
     P = Pose(M).add('smileOpen', 1); smile(P, 1, 1.2); smile(P, -1, 1.2); put('smileOpen', P)
     P = Pose(M).add('smileOpen', 1).add('jawOpen', .18); smile(P, 1, 1.4); smile(P, -1, 1.4); D = np.zeros((M.n, 3)); D[bag] = -.18 * M.old['jawOpen'][bag]; P.part(None, D=D); put('laugh', P)

@@ -10,10 +10,10 @@ export function restPose(A) {
 /* the pose of his picture: elbow of the glove arm up at the shoulder, the hand hangs and points down, legs wide, hip out */
 export function popPose(A) {
   const { STAND, bend, arm, curl, noise } = A;
-  return (r, clk) => { r.set(STAND); const b = noise(clk * .25, 3), c = noise(clk * .19, 9), e = Math.max(0, Math.sin(clk * 1.7)) ** 6 * .05; r[80] = .042 + .005 * b; r[81] -= .030; r[82] -= .004;
+  return (r, clk) => { r.set(STAND); const b = noise(clk * .25, 3), c = noise(clk * .19, 9), e = Math.max(0, Math.sin(clk * 1.7)) ** 6 * .05; r[80] = .042 + .005 * b; r[81] -= .014; r[82] -= .004;
     bend(r, 0, 0, -.10, .085 + .008 * b); bend(r, 1, 0, 0, -.05); bend(r, 2, 0, .02, -.05); bend(r, 3, -.02, .03, -.06); bend(r, 5, -.03 + .012 * c, .06 + .03 * b, -.21 + .02 * c);
-    r[83] = .150; r[86] = -.185; r[85] += .02; r[88] += .045;
-    arm(r, 1, [1, .10 + e, .16], [.20 + .05 * b, -1, .30], [.12, -1, .10], -.2, .5); arm(r, 0, [.34 + .02 * b, -1, -.02], [.16, -1, .26 + .03 * c], [.06, -1, .28], .30, .15); curl(r, 1, [.45, .04, .78, .86, .92]); curl(r, 0, [.25, .28, .40, .52, .60]); r[103] = .55; };
+    r[83] = .098; r[86] = -.205; r[85] += .02; r[88] += .045;
+    arm(r, 1, [1, .24 + e, .16], [.16 + .05 * b, -1, .30], [-.10, -1, .34], -.2, .5); arm(r, 0, [.34 + .02 * b, -1, -.02], [.16, -1, .26 + .03 * c], [.06, -1, .28], .30, .15); curl(r, 1, [.30, .06, .62, .74, .84], .5); curl(r, 0, [.25, .28, .40, .52, .60]); r[103] = .55; };
 }
 export function page(API, S) {
   const { $, T } = API, RIO = window.RIO, A = RIO.api, rest = restPose(A), pop = popPose(A), Q = API.Q, st = document.createElement('style'); st.textContent = `

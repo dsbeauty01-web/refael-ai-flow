@@ -1,0 +1,44 @@
+{
+ "funk": {
+  "o": 0,
+  "n": 192,
+  "spb": 16,
+  "beats": 12,
+  "loop": true
+ },
+ "funkM": {
+  "o": 13248,
+  "n": 192,
+  "spb": 16,
+  "beats": 12,
+  "loop": true
+ },
+ "flow": {
+  "o": 26496,
+  "n": 192,
+  "spb": 16,
+  "beats": 12,
+  "loop": true
+ },
+ "flowM": {
+  "o": 39744,
+  "n": 192,
+  "spb": 16,
+  "beats": 12,
+  "loop": true
+ },
+ "march": {
+  "o": 52992,
+  "n": 128,
+  "spb": 16,
+  "beats": 8,
+  "loop": true
+ },
+ "marchM": {
+  "o": 61824,
+  "n": 128,
+  "spb": 16,
+  "beats": 8,
+  "loop": true
+ }
+}

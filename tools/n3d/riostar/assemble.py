@@ -1,0 +1,86 @@
+"""Fourth step (run it with Blender's Python: PYTHONPATH=bpy): ambient shade by rays, normals, everything into one raw glb. python3 assemble.py rio.glb head.pkl parts.pkl hair.pkl OUT.glb"""
+import sys,os,pickle; H=os.path.dirname(os.path.abspath(__file__)); sys.path[:0]=[H,os.path.join(H,'../riohd')]
+import bpy; from mathutils.bvhtree import BVHTree; from mathutils import Vector
+from g import *; from scipy.spatial import cKDTree; from scipy.ndimage import gaussian_filter as gf
+ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((np.asarray(x,float)-a)/(b-a),0,1)); nm=lambda v:v/(np.linalg.norm(v,axis=-1,keepdims=True)+1e-12)
+src=G(sys.argv[1]); D,Q,HR=[pickle.load(open(f,'rb')) for f in sys.argv[2:5]]; face,brow,eyes,mouth=Q['face'],Q['brows'],Q['eyes'],Q['mouth']; KEYS=list(face['T']); eyec=lambda s:D['EC']*np.array([s,1,1])
+HJ=[src.j['skins'][0]['joints'].index(i) for i,n in enumerate(src.j['nodes']) if n.get('name')=='Head'][0]
+def rig(d): n=len(d['POSITION']); d['JOINTS_0']=np.tile([HJ,0,0,0],(n,1)); d['WEIGHTS_0']=np.tile([1.,0,0,0],(n,1)); return d
+MATN=['rio_skin','rio_eye','rio_hair','rio_A','rio_B','rio_mouth','rio_brow','rio_wisp']; mid={n:i for i,n in enumerate(MATN)}
+# ---------------------------------------------------------------- skin: face + skirt under its open edge + scalp
+face['JOINTS_0'],face['WEIGHTS_0']=face.pop('W'); SK=src.get('Skin'); sc=islands(SK['POSITION'],SK['I'])==2
+def pick(o,m): ix=np.where(m)[0]; re=-np.ones(len(m),int); re[ix]=np.arange(len(ix)); I=re[o['I']]; return dict({k:v[ix] for k,v in o.items() if k not in('I','T','mat')},I=I[(I>=0).all(1)],T={})
+scalp=pick(SK,sc); scalp['POSITION']=D['scp'].copy(); d_,_=cKDTree(face['POSITION']).query(scalp['POSITION']); scalp['POSITION']-=normals(scalp['POSITION'],scalp['I'])*(.0042*(1-ss(.002,.010,d_)))[:,None]; from collections import Counter as C_; Is=scalp['I']; _,vs=np.unique(np.round(scalp['POSITION'],5),axis=0,return_inverse=True); vs=vs.ravel(); ec=C_()
+for t in vs[Is]:
+    for a_,b_ in((0,1),(1,2),(2,0)): ec[(min(t[a_],t[b_]),max(t[a_],t[b_]))]+=1
+ed_=np.isin(vs,[q for k,v in ec.items() if v==1 for q in k])&(scalp['POSITION'][:,1]<1.60); scalp['POSITION'][ed_]-=normals(scalp['POSITION'],Is)[ed_]*.0014; print('edge of the scalp tucked in',ed_.sum()); scalp['T']={k:np.zeros_like(scalp['POSITION']) for k in KEYS}
+P,I=face['POSITION'],face['I']; NF=len(P); _,ix,inv=np.unique(np.round(P,5),axis=0,return_index=True,return_inverse=True); inv=inv.ravel(); W=inv[I]; from collections import Counter; e=Counter(); dr={}
+for t in range(len(W)):
+    for j,(x,y) in enumerate(((0,1),(1,2),(2,0))): k=(min(W[t,x],W[t,y]),max(W[t,x],W[t,y])); e[k]+=1; dr[k]=(I[t,x],I[t,y],t)
+bd=np.zeros(NF,bool)
+for k,v in e.items():
+    if v==1: bd[list(dr[k][:2])]=True
+bd=bd[np.unique(inv,return_index=True)[1]][inv] if False else np.isin(inv,inv[bd]); ns_=normals(scalp['POSITION'],scalp['I']); 
+N=normals(P,I); V=[];f=[];S=[]
+for k,v in e.items():
+    if v!=1: continue
+    a,b,t=dr[k]
+    if P[a,1]<1.44 or np.linalg.norm(P[a]-P[b])<1e-6 or min(np.linalg.norm(P[a]-eyec(1)),np.linalg.norm(P[a]-eyec(-1)))<.045 or (abs(P[a,0])>.083 and P[a,2]<.035 and P[a,1]<1.575): continue
+    cen=P[I[t]].mean(0); m=(P[a]+P[b])/2; ed=nm(P[b]-P[a]); out=nm((m-cen)-ed*np.dot(m-cen,ed)); i0=NF+len(V)
+    for q in(a,b): V.append(P[q]+out*.014-N[q]*.0040); S.append(q)
+    f+=[[b,a,i0],[b,i0,i0+1]]
+S=np.array(S); NS=len(S); V=np.array(V); dd,ii=cKDTree(scalp['POSITION']).query(V,k=4); w_=1/(dd+1e-4)**2; w_/=w_.sum(1,keepdims=True); ns_=normals(scalp['POSITION'],scalp['I']); on_=((scalp['POSITION'][ii]-ns_[ii]*.0006)*w_[...,None]).sum(1); V=np.where((dd[:,0]<.016)[:,None],on_,V)      # the skirt runs out onto the scalp: no step
+sk={k:np.concatenate([face[k],face[k][S],scalp[k]]) for k in('TEXCOORD_0','JOINTS_0','WEIGHTS_0')}; sk['POSITION']=np.vstack([P,np.array(V),scalp['POSITION']]); sk['I']=np.vstack([I,np.array(f),scalp['I']+NF+NS]); sk['T']={k:np.vstack([v,v[S],scalp['T'][k]]) for k,v in face['T'].items()}
+def snorm(Pn):
+    N=normals(Pn,sk['I']); N[NF:NF+NS]=N[S]; a,b=slice(0,NF),slice(NF+NS,None)
+    N0=N.copy()
+    for p,q in((a,b),(b,a)): dd,i=cKDTree(Pn[q]).query(Pn[p]); w=.5*(1-ss(.002,.016,dd)); N[p]=nm(N[p]*(1-w[:,None])+N0[q][i]*w[:,None])
+    N[NF:NF+NS]=N[S]; return N
+sk['NORMAL']=snorm(sk['POSITION']); sk['TN']={k:snorm(sk['POSITION']+v)-sk['NORMAL'] for k,v in sk['T'].items()}
+# ---------------------------------------------------------------- clothes: as in riohd, the shirt ends just under the jacket
+hands=pick(SK,~np.isin(islands(SK['POSITION'],SK['I']),[1,2])); tp,lg=src.get('Top'),src.get('Legs'); ti=islands(tp['POSITION'],tp['I']); tk=[k for k in set(ti) if 340<(ti==k).sum()<420 and tp['POSITION'][ti==k][:,1].max()>1.3 and tp['POSITION'][ti==k][:,1].min()<.88][0]; q=tp['POSITION'][ti==tk]
+sd=np.maximum(ss(.058,.082,np.abs(q[:,0])),ss(.055,.02,q[:,2]))[:,None]; q=q*(1-sd*np.stack([.06+.11*ss(.90,.97,q[:,1]),0*q[:,1],.20+0*q[:,1]],1)); y=q[:,1]; q[:,1]=np.where(y<1.02,.905+(y-y.min())*(1.02-.905)/(1.02-y.min()),y); tp['POSITION'][ti==tk]=q
+lq=lg['POSITION']; up=ss(.868,.900,lq[:,1])*ss(-.02,.03,lq[:,2])*ss(.175,.13,np.abs(lq[:,0])); lq[:,2]-=.022*up
+for d in(hands,tp,lg): d['NORMAL']=normals(d['POSITION'],d['I'])
+# ---------------------------------------------------------------- hair
+hair=dict(POSITION=np.vstack([HR['V'],HR['cap']['V']]),NORMAL=np.vstack([HR['N'],HR['cap']['N']]),TEXCOORD_0=np.vstack([HR['U'],HR['cap']['U']]),_TAN=np.vstack([HR['T'],HR['cap']['T']]),COLOR_0=np.vstack([HR['C'],HR['cap']['C']]),I=np.vstack([HR['I'],HR['cap']['I']+len(HR['V'])]),T={}); w=HR['wisp']; wisp=dict(POSITION=w['V'],NORMAL=w['N'],TEXCOORD_0=w['U'],_TAN=w['T'],COLOR_0=w['C'],I=w['I'],T={})
+# ---------------------------------------------------------------- ambient shade: rays from every point over its half ball against everything
+tris=[];off=0;VV=[]
+for d in(sk,hair,tp,lg,hands): VV.append(d['POSITION']); tris.append(d['I']+off); off+=len(d['POSITION'])
+VV=np.vstack(VV); tr=np.vstack(tris); bvh=BVHTree.FromPolygons([Vector(v) for v in VV],[tuple(map(int,t)) for t in tr],epsilon=0.)
+def dirs(n): i=np.arange(n)+.5; r=np.sqrt(i/n); a=np.pi*(1+5**.5)*i; return np.stack([r*np.cos(a),r*np.sin(a),np.sqrt(1-i/n)],1)
+def ao(P,N,n,R,bias=.0012,pw=1.):
+    L=dirs(n); o=np.zeros(len(P)); rc=bvh.ray_cast
+    for i,(p,nn) in enumerate(zip(P,N)):
+        t=np.cross(nn,[0,1,0] if abs(nn[1])<.9 else [1,0,0]); t/=np.linalg.norm(t); b=np.cross(nn,t); dd=L[:,:1]*t+L[:,1:2]*b+L[:,2:]*nn; s=0.; q=Vector(p+nn*bias)
+        for d in dd:
+            h=rc(q,Vector(d),R)
+            if h[3] is not None: s+=1-(h[3]/R)**.7
+        o[i]=1-s/n
+    return o**pw
+import time; t0=time.time(); sx,sy,sz=sk['POSITION'].T; a=ao(sk['POSITION'],sk['NORMAL'],56,.13,.0020); a2=ao(sk['POSITION'],sk['NORMAL'],40,.13,.0075); w_=ss(1.47,1.50,sy)*ss(.055,.075,np.abs(sx))*(np.minimum(*[np.linalg.norm(sk['POSITION']-eyec(s),axis=1) for s in(1,-1)])>.05)*(np.abs(sx)<.112); a=a+(np.maximum(a,a2)-a)*w_; zf=np.interp(np.abs(sx),[0,.012,.024,.034,.046],[.146,.144,.136,.124,.108]); inn=np.array([0. if not(abs(p[0])<.055 and 1.424<p[1]<1.495 and p[2]>.0) else np.mean([bvh.ray_cast(Vector(p+np.array([0,0,.0012])),Vector((dx,dy,1)).normalized(),.2)[3] is not None for dx,dy in((0,0),(.25,0),(-.25,0),(0,.3),(0,-.3))]) for p in sk['POSITION']]); inn=ss(.35,.9,inn); a[NF:NF+NS]=a[S]; lb=np.maximum(-sk['T']['eyeBlinkLeft'][:,1],-sk['T']['eyeBlinkRight'][:,1]); a=np.maximum(a,.72*ss(.0008,.004,lb)); sk['COLOR_0']=np.stack([a,a,a,np.ones(len(a))],1)
+ha=ao(hair['POSITION'],hair['NORMAL'],40,.075,.0010); hair['COLOR_0'][:,0]=np.clip(ha*1.05,0,1)
+# how thin is the flesh here (ears, nose wings): a short ray inward
+for d in(tp,lg,hands): a=ao(d['POSITION'],d['NORMAL'],40,.20,.0030); d['COLOR_0']=np.stack([a,a,a,np.ones(len(a))],1)
+def thick(P,N):
+    o=np.ones(len(P))
+    for i,(p,n) in enumerate(zip(P,N)):
+        h=bvh.ray_cast(Vector(p-n*.0008),Vector(-n),.03)
+        if h[3] is not None: o[i]=h[3]/.03
+    return o
+sk['COLOR_0'][:,1]=1-np.clip(thick(sk['POSITION'],sk['NORMAL']),0,1); sk['COLOR_0'][:,2]=inn; sk['COLOR_0'][:,1]*=ss(.098,.106,np.abs(sx))*(sz<.05)*(sz>-.09)*ss(1.60,1.57,sy); sk['COLOR_0'][NF:,1]=0; hands['COLOR_0'][:,1]=1-np.clip(thick(hands['POSITION'],hands['NORMAL']),0,1); hands['COLOR_0'][:,2]=0; print('shade by rays',round(time.time()-t0,1),'s, face',sk['COLOR_0'][:,0].min().round(2),'hair mean',hair['COLOR_0'][:,0].mean().round(2))
+def lod(m): 
+    V=np.vstack([m['V'],HR['cap']['V']]); d,i=cKDTree(HR['V']).query(V,k=3); o=dict(POSITION=V,NORMAL=np.vstack([m['N'],HR['cap']['N']]),TEXCOORD_0=np.vstack([m['U'],HR['cap']['U']]),_TAN=np.vstack([m['T'],HR['cap']['T']]),COLOR_0=np.vstack([m['C'],HR['cap']['C']]),I=np.vstack([m['I'],HR['cap']['I']+len(m['V'])]),T={}); o['COLOR_0'][:,0]=np.r_[hair['COLOR_0'][:len(HR['V']),0][i[:len(m['V'])]].mean(1),hair['COLOR_0'][len(HR['V']):,0]]; return rig(o)
+hair['COLOR_0'][len(HR['V']):,0]*=.12
+hmid,hfar=lod(HR['mid']),lod(HR['far'])
+# ---------------------------------------------------------------- pictures
+im=D['im'].copy(); hm=np.zeros(im.shape[:2],bool); old=src.tex('rio_skin_color')**2.2; ok=D['ok']; g_=(~ok); sat=old[...,0]**(1/2.2)-old[...,2]**(1/2.2); yy=np.mgrid[:2048,:2048][0]; region=(yy>1490); hk=gf((region&g_&(sat>.18)).astype(float),1.2); tone=D['ref']/np.median(old[region&g_&(sat>.18)],0); im=np.where(g_[...,None]&region[...,None],old*(1+(tone-1)*hk[...,None]),im)
+from scipy.ndimage import distance_transform_edt
+nr=distance_transform_edt(~ok,return_distances=True,return_indices=True); pad=(~ok)&(nr[0]<12); im[pad]=im[nr[1][0][pad],nr[1][1][pad]]; im=np.clip(im,0,1)**(1/2.2)
+mouth['NORMAL']=normals(mouth['POSITION'],mouth['I']); mouth.pop('W'); brow['TN']={k:np.zeros_like(v) for k,v in brow['T'].items()}
+for d in(mouth,brow,eyes,hair,wisp): rig(d)
+eyes['T']={}
+for d,m in((sk,'rio_skin'),(mouth,'rio_mouth'),(brow,'rio_brow'),(eyes,'rio_eye'),(hair,'rio_hair'),(hmid,'rio_hair'),(hfar,'rio_hair'),(wisp,'rio_wisp'),(hands,'rio_skin'),(tp,'rio_A'),(lg,'rio_B')): d['mat']=mid[m]
+for d in(hands,tp,lg): d['T']={}
+write2(src,sys.argv[5],dict(Face=sk,Mouth=mouth,Brows=brow,Eyes=eyes,Hair=hair,HairMid=hmid,HairFar=hfar,Wisps=wisp,Skin=hands,Top=tp,Legs=lg),MATN,dict(rio_skin=im,rio_A='rio_A',rio_B='rio_B'))
+print({k:len(v['I']) for k,v in dict(face=sk,mouth=mouth,brow=brow,eyes=eyes,hair=hair,wisps=wisp,hands=hands,top=tp,legs=lg).items()},'total',sum(len(d['I']) for d in(sk,mouth,brow,eyes,hair,wisp,hands,tp,lg)),'eyes',D['EC'].round(4).tolist(),round(D['BR'],4),'iris',round(D['IR'],3))

@@ -32,7 +32,7 @@ const PLAYERS = [
 const PRAISE = /^(z_p[123]|z_row|z_ptrick|z_got|z_bst|z_bl)/;
 (async () => { const S = await L.serve(0), rows = []; let fails = 0;
   for (const [name, who, must, opt = {}] of PLAYERS) { if (argv.length && !argv.every(w => name.includes(w))) continue;
-    const P = await L.open({ c: 't-freeze', size: SIZE, bot: !!who.bot, wb: who.bot || 'good', port: S.port, extra: EXTRA }); let r;
+    const P = await L.open({ c: process.env.C || 't-freeze-old', size: SIZE, bot: !!who.bot, wb: who.bot || 'good', port: S.port, extra: EXTRA }); let r;
     try { await L.begin(P, false); await P.p.evaluate(() => { __n.api.fire('name', { name: '', by: 'skip' }); }); if (who.person) await L.person(P, who.person);
       if (who.live) await P.p.evaluate(() => { window.__st = 0; __n.api.on('snd', d => { if (d.n === 'fz_sting' || d.n === 'l_freeze') __st++; }); __n.api.fire('voice', { on: true }); });
       if (opt.stay) await P.p.evaluate('window.__stay = 1');

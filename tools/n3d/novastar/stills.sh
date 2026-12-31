@@ -1,0 +1,1 @@
+cd /dev/shm/w; rm -f out/stills.done; node s/take.cjs rd_N.json; mkdir -p judge/r$1; python3 s/round.py $1 Q,K judge/r$1; [ -f out/film$1.mp4 ] && cp out/film$1.mp4 judge/r$1/film_K.mp4 && ffmpeg -v error -y -i out/film$1.mp4 -vf "fps=5,scale=260:-1,tile=8x6" judge/r$1/strip_K_%d.jpg; touch out/stills.done

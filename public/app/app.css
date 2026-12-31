@@ -153,3 +153,8 @@ pre.data{margin:0;background:var(--soft);border-radius:12px;padding:10px;font:12
 .play{animation:nudge 2.6s ease-in-out infinite}@keyframes nudge{8%{transform:scale(1.045)}16%{transform:none}}
 @media (prefers-reduced-motion:reduce){.pic img,.pic:after,.pic.hi img,.play{animation:none}}
 .gate h2:focus,.grown h1:focus,.grown h2:focus,h1.k:focus{outline:none}
+
+.card.game i{position:relative}.card.game i img{position:absolute;right:-12px;bottom:-8px;width:40px;height:40px;border-radius:50%;border:3px solid #fff;object-fit:cover;box-shadow:0 2px 0 #2a1b5266}
+.page div{gap:22px 26px}.page{padding:18px}
+@media (min-aspect-ratio:1/1){.kid .lights{top:6px}.kid{padding-top:34px}}
+.msg:focus{outline:none}

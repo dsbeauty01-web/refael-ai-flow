@@ -3,7 +3,7 @@
    Saved play goes only through NovaMemory (memory.js). This file sends nothing; the account code (sync.js) is loaded only for a grown-up (index.html). */
 (function () {
   'use strict';
-  var M = window.NovaMemory, SY = window.NOVA_ACCOUNT ? window.NovaSync : null, BUILD = 'n42-app 2026-12-31 b6';
+  var M = window.NovaMemory, SY = window.NOVA_ACCOUNT ? window.NovaSync : null, BUILD = 'n42-app 2026-12-31 b7';
   var app = document.getElementById('app'), stage = document.getElementById('stage'), first = document.getElementById('first');
   var F = null, lastAfter = null, deferredInstall = null, swWaiting = false, CONSENT = '2026-12-31';
   var Q = new URLSearchParams(location.search);
@@ -70,7 +70,7 @@
     var c = kid(), f = myFriend(), seen = c.seen || [], played = M.sessions({ childId: c.id }).length > 0;
     return '<section class="kid"><div class="lights"></div>' + top(f.name, 'home') + '<div class="grid g">' + f.games.map(function (g) {
       var isNew = played && seen.indexOf('new:' + g.page) < 0;
-      return '<button class="card game" data-play="' + esc(g.page) + '" aria-label="' + esc(g.title) + '"><i style="background:' + esc(g.color) + '">' + svg(g.icon) + '</i><b>' + esc(g.title) + '</b>' + starRow(M.best(c.id, g.page)) + (isNew ? '<span class="new">NEW</span>' : '') + '</button>'; }).join('') + '</div></section>';
+      return '<button class="card game" data-play="' + esc(g.page) + '" aria-label="' + esc(g.title) + '"><i style="background:' + esc(g.color) + '">' + svg(g.icon) + '<img src="' + esc(f.face) + '" alt=""></i><b>' + esc(g.title) + '</b>' + starRow(M.best(c.id, g.page)) + (isNew ? '<span class="new">NEW</span>' : '') + '</button>'; }).join('') + '</div></section>';
   }
   function vBook() {
     var c = kid(), st = M.stickers(c.id, catalogue()), h = '';
@@ -84,7 +84,7 @@
   function vAfter() {
     var a = lastAfter; if (!a) return vHome();
     var f = friend(a.friend), g = gameOf(a.page) || { title: a.page, page: a.page }, p = M.promise(kid().id), pg = p && !p.keptAt ? gameOf(p.game) : null;
-    return '<section class="kid after"><div class="lights"></div><img class="face" src="' + esc(f.face) + '" alt="' + esc(f.name) + '">' + (a.session ? starRow(a.session.stars, true) : '') +
+    return '<section class="kid after"><div class="lights"></div><img class="face" src="' + esc(f.face) + '" alt="' + esc(f.name) + '">' + (a.session && a.session.stars ? starRow(a.session.stars, true) : '') +
       (a.newStickers.length ? '<div class="row" aria-label="New stickers">' + a.newStickers.map(function (s) { return stickerHtml(s, true); }).join('') + '</div>' : '') +
       (pg ? '<div class="promise" role="note" aria-label="Next time: ' + esc(pg.title) + ' with ' + esc(pg.friend.name) + '"><i class="gift">' + svg('gift') + '</i><i style="background:' + esc(pg.color) + '">' + svg(pg.icon) + '</i>Next time: ' + esc(pg.title) + '</div>' : '') +
       '<button class="play" data-go="home" aria-label="Home">' + svg('home') + 'Home</button>' +
@@ -169,7 +169,8 @@
   }
   function watch() {
     if (!G) return; var fr = stage.querySelector('iframe'), w, href, doc, t = Date.now(), dt = t - G.last; G.last = t;
-    try { w = fr.contentWindow; href = w.location.href; doc = w.document; } catch (e) { return; }
+    if (!G.isReady && !G.late && Date.now() - G.opened > 30000) { G.late = true; window.NovaBanner('For a grown-up: the game is not loading. Check the internet, then tap the home button and try again.'); }
+    try { w = fr.contentWindow; href = w.location.href; doc = w.document; if (!doc || !doc.body) return; } catch (e) { return; }
     if (!href || href === 'about:blank') return;
     var c = (/[?&]c=([^&#]+)/.exec(href) || [])[1];
     if (!/\/n3d\/play\.html/.test(href) || decodeURIComponent(c || '') !== G.page) return closeGame(); /* the game's own "All games" door: back to the app */
@@ -177,7 +178,7 @@
     var hiddenGo = !goEl || goEl.hidden || !cam || !cam.getClientRects().length; /* the start buttons are gone = the game runs */
     var started = S ? (S.starts || 0) > 0 : !!(w.ready && hiddenGo);
     if (w.ready) { var wt = stage.querySelector('.wait'); if (wt) wt.remove(); G.isReady = true; }
-    else if (!G.isReady && !G.late && Date.now() - G.opened > 30000) { G.late = true; window.NovaBanner('For a grown-up: the game is not loading. Check the internet, then tap the home button and try again.'); }
+
     /* the microphone is shut for the game frame by the frame's own permission rule (allow="... microphone 'none'"); so the games' microphone button would only show an error: it is not shown inside the app */
     if (doc.head && !doc.getElementById('nova-app-style')) { var stl = doc.createElement('style'); stl.id = 'nova-app-style'; stl.textContent = '#lmic,#lnote,#nlog,#nsheet,#nrq,#nend,#copen,#cform,#cmic,#dhome{display:none!important}'; /* inside the app: no microphone button, no log or film sheet, no typing box, one home button (the app's) */ doc.head.appendChild(stl); }
     if (started && !G.sid) { G.sid = M.startSession({ game: G.page, friend: G.friend }); G.active = 0; }
@@ -211,7 +212,12 @@
   var GATE = 'nova.app.gate', GLOCK = 'nova.app.gatelock', gateKeys = null;
   /* Honest about what it is: a times sum stops a small child, not a child who can multiply. The grown-up side closes again the moment it is left.
      Wrong answers are counted on the device (also across closing and opening the card): after 3 the gate rests, and the rest grows each time. */
-  function gateOpen() { try { return sessionStorage.getItem(GATE) === '1'; } catch (e) { return false; } }
+  var lastTouch = Date.now();
+  function gateOpen() { try { return sessionStorage.getItem(GATE) === '1' && Date.now() - lastTouch < 5 * 60000; } catch (e) { return false; } }
+  ['pointerdown', 'keydown'].forEach(function (ev) { addEventListener(ev, function () { if (gateOpen()) lastTouch = Date.now(); }, true); });
+  function leaveGrown() { if (/^#g\//.test(location.hash)) { gateShut(); render(); } }
+  document.addEventListener('visibilitychange', function () { if (document.hidden) leaveGrown(); }); /* the phone is put down or the app goes to the back: the grown-up side closes */
+  setInterval(function () { if (/^#g\//.test(location.hash) && !$('.gate') && Date.now() - lastTouch >= 5 * 60000) leaveGrown(); }, 15000);
   function gateShut() { try { sessionStorage.removeItem(GATE); } catch (e) { } }
   function lockGet() { try { return JSON.parse(localStorage.getItem(GLOCK)) || { n: 0, locks: 0, until: 0 }; } catch (e) { return { n: 0, locks: 0, until: 0 }; } }
   function lockSet(o) { try { if (o) localStorage.setItem(GLOCK, JSON.stringify(o)); else localStorage.removeItem(GLOCK); } catch (e) { } }
@@ -230,7 +236,7 @@
       if (k === 'x') typed = typed.slice(0, -1); else if (k !== 'ok' && typed.length < 3) typed += k;
       out.textContent = typed;
       if (k !== 'ok') return;
-      if (typed && +typed === a * b) { lockSet(null); try { sessionStorage.setItem(GATE, '1'); } catch (e) { } return go(target); }
+      if (typed && +typed === a * b) { lockSet(null); lastTouch = Date.now(); try { sessionStorage.setItem(GATE, '1'); } catch (e) { } return go(target); }
       typed = ''; out.textContent = ''; help.textContent = 'Not quite. Ask a grown-up to type the answer.';
       var L = lockGet(); L.n++; if (L.n >= 3) { L.n = 0; L.locks++; L.until = Date.now() + Math.min(600, 30 * Math.pow(2, L.locks - 1)) * 1000; } lockSet(L); lockMsg();
     }
@@ -388,7 +394,7 @@
     show();
     var names = { home: '', friends: 'Pick a friend', games: 'Pick a game', book: 'Sticker book', after: 'Well done', 'break': 'Break time', offline: 'No internet', camera: 'Get a grown-up', 'g/week': 'This week', 'g/children': 'Children', 'g/settings': 'Settings', 'g/data': 'Your data', 'g/account': 'Account', 'g/camera': 'The camera' };
     document.title = (names[h] ? names[h] + ' · ' : '') + 'Nova and friends';
-    if (h !== lastHash) { lastHash = h; var hd = app.querySelector('h1,h2,.play'); if (hd) { if (!hd.hasAttribute('tabindex') && hd.tagName !== 'BUTTON') hd.setAttribute('tabindex', '-1'); try { hd.focus({ preventScroll: true }); } catch (e) { } } }
+    if (h !== lastHash) { lastHash = h; var hd = app.querySelector('.grown .box h2, h1.k, .gate h2, .msg, .play'); if (hd) { if (!hd.hasAttribute('tabindex') && hd.tagName !== 'BUTTON') hd.setAttribute('tabindex', '-1'); try { hd.focus({ preventScroll: true }); } catch (e) { } } }
   }
   var lastHash = null;
   function show() { app.hidden = false; if (first) { first.classList.add('gone'); var f1 = first; first = null; setTimeout(function () { if (f1.parentNode) f1.remove(); }, 300); } }
@@ -400,10 +406,10 @@
 
   /* ================= start ================= */
   var returned = false; if (SY) { try { returned = SY.handleReturn(); } catch (e) { } SY.on('change', function () { if (/^#g\/(account|data)/.test(location.hash) && !(document.activeElement && document.activeElement.matches('input'))) render(); }); SY.autoSync(); }
-  M.dropOpen(); quietOff();
+  M.dropOpen(); quietOff(); gateShut();
   /* the site builder's badge sits at the bottom right of the published page (the owner can switch it off on a paid plan): keep our buttons clear of it */
   setTimeout(function () { var b = document.getElementById('lovable-badge'); if (b && b.getBoundingClientRect().width) document.documentElement.classList.add('has-badge'); }, 1500);
-  fetch('friends.json?v=3').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) {
+  fetch('friends.json?v=4').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) {
     F = j; F.friends.forEach(function (f) { f.games.forEach(function (g) { M.titles[g.page] = g.title + ' with ' + f.name; }); });
     var c = kid(); if (!M.sessions({ childId: c.id }).length && !(c.seen || []).length) M.markSeen(c.id, newThings(), true); /* first visit: nothing is "new", everything just is */
     if (returned) location.hash = 'g/account';

@@ -8,7 +8,7 @@ def grow(d): return 1+.17*ss(-.1,.95,d@LEFT)-.05*ss(.2,1.,d@nm(np.array([-1.,.1,
 def shell(d,k=1.): return C0+d*AX*k*np.asarray(grow(d))[...,None]
 def nrm(p): return nm((p-C0)/AX**2)
 def low(p): x,z=p[0],p[2]; return 1.640-.050*ss(.02,.12,x)*ss(-.09,.05,z)-.036*ss(-.0,-.10,z)+.006*ss(.09,.13,z)*(1-ss(.0,.06,x))
-def tealp(p,k): return (.015+1.0*ss(.045,.078,p[0]+.24*p[2]-.02))*ss(-.03,.045,p[2]+.30*p[0])*(.12 if k<.95 else 1.)
+def tealp(p,k): return (.015+1.0*ss(.062,.084,p[0]+.24*p[2]-.02))*ss(-.03,.045,p[2]+.30*p[0])*(.12 if k<.95 else 1.)
 RAW=[]
 def lock(root,mid,ax,R,W,turns,pitch,teal,loose,small=False,s_curve=False,start=None):
     """a roll whose middle lies at `mid`, turning round `ax`; it leaves the head at `root`. turns in rounds. The tube stays thick and closes in a round end"""
@@ -34,9 +34,10 @@ def scatter(n,rmin,k,ok=lambda p:True,tries=40000):
         if p[1]>low(p) and ok(p) and all(np.linalg.norm(p-q)>rmin for q in P): P.append(p)
         if len(P)>=n: break
     return P
+GP=nm(rng.normal(size=(64,3))); GV=nm(rng.normal(size=(64,3))); GS=rng.choice([-1,1],64)      # neighbours turn the same way: bunches of three to five
 def roll(p,k,R,W,turns,j=.6,flat=None,**o):
     """the axis of a roll leans between "out of the head" (it lies there as a C one can look into) and "along the head" (it stands up as a loop)"""
-    n=nrm(p); t=nm(np.cross(n,nm(rng.normal(size=3)))); f=rng.uniform(.25,.95) if flat is None else flat; ax=nm(n*f*rng.choice([-1,1])+t*np.sqrt(1-f*f)+rng.normal(size=3)*.1); root=C0+(p-C0)*(.80 if k>.95 else .74)+rng.normal(size=3)*.004; lock(root,p,ax,R,W,turns,rng.uniform(-.55,.55),rng.uniform(.8,1.) if rng.random()<tealp(p,k) else 0,**o)
+    n=nrm(p); g=int(np.argmax(GP@nm((p-C0)/AX))); t=nm(np.cross(n,nm(GV[g]+rng.normal(size=3)*.25))); f=rng.uniform(.25,.95) if flat is None else flat; ax=nm(n*f*GS[g]+t*np.sqrt(1-f*f)+rng.normal(size=3)*.1); root=C0+(p-C0)*(.80 if k>.95 else .74)+rng.normal(size=3)*.004; lock(root,p,ax,R,W,turns,rng.uniform(-.55,.55),rng.uniform(.8,1.) if rng.random()<tealp(p,k) else 0,**o)
 def layers(N,Z):
     # under layer: big and dark
     for p in scatter(int(36*N),.040*Z,.86): roll(p,.86,Z*rng.uniform(.0135,.0165),Z*rng.uniform(.0092,.0108),rng.uniform(.8,1.1),loose=.35)

@@ -64,7 +64,7 @@ const MOUTH = `
   vec3 A=te>.5?vec3(.86,.785,.69):tg>.5?vec3(.52,.125,.105):vec3(.30,.060,.055);float deep=smoothstep(.084,.126,vPz.z),side=1.-.62*smoothstep(.016,.040,abs(vPz.x));
   vec3 c=A*(.42+.52*w)*mix(vec3(.22,.08,.07),vec3(1.),deep)*(te>.5?mix(vec3(.62,.42,.35),vec3(1.),side):vec3(side));c*=mix(vec3(.30,.15,.12),vec3(1.),smoothstep(.10,.62,vCo.a));if(vCo.b>.5&&te>.5)c*=vec3(.72,.62,.58);c+=vec3(1.)*pow(nh,30.)*(te>.5?.16:.10)*deep;outgoingLight=shoulder(icy(c));}`;
 const CLOTH = `
- {vec3 A=diffuseColor.rgb*uTint;float wh=smoothstep(.55,.9,min(A.r,min(A.g,A.b)));A*=1.-.20*wh;vec3 N=normal,V=normalize(vViewPosition),L=vdir(uKey);float ao=vCo.r,nl=dot(N,L),w=smoothstep(0.,1.,clamp((nl+.24)/1.24,0.,1.));
+ {vec3 A=diffuseColor.rgb*uTint;float wh=smoothstep(.55,.9,min(A.r,min(A.g,A.b)));A*=1.-.20*wh;vec3 N=normal,V=normalize(vViewPosition),L=vdir(uKey);float ao=vCo.r,nl=dot(N,L),w=smoothstep(0.,1.,clamp((nl+.12)/1.12,0.,1.));
   vec2 q=vMapUv*uWeave;float fw=max(fwidth(q.x),fwidth(q.y)),k=clamp(1.3-fw*2.2,0.,1.);A*=1.+(sin((q.x+q.y)*6.2832)*.5+sin((q.x-q.y)*3.1416)*.2)*.14*k;
   vec3 ac=pow(vec3(max(ao,.02)),vec3(.85,.95,1.));vec3 c=A*(mix(uGround,uSky,N.y*.5+.5)*1.05*ac*mix(.52,1.03,w)+uKeyC*vec3(1.36,1.30,1.22)*w*mix(.40,1.,smoothstep(.1,.7,ao))+uFillC*1.2*clamp(dot(N,vdir(uFill)),0.,1.)*ac);
   float f=1.-clamp(dot(N,V),0.,1.),lit=smoothstep(.004,.03,dot(A,vec3(.33)));c+=(A*1.5+.03*uRimC*lit)*pow(f,2.)*.30*ac;c+=mix(uRimC*lit,A*3.,.6)*rimOf(N,V,4.)*(.32+.22*uBeat)*ac;outgoingLight=shoulder(icy(c));}`;

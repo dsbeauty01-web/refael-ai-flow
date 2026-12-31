@@ -14,7 +14,7 @@ def warp(p):
     p=np.array(p,float); x,y,z=p.T; ax=np.abs(x); fr=ss(-.01,.05,z); x2=x.copy(); y2=y.copy(); z2=z.copy()
     # chin: round and a little wider, not a point; jaw side soft
     c=fr*G_(y,1.398,.020); x2=x2*(1+.05*c*(1-ss(.045,.075,ax))); z2+=c*.004*(1-ss(.0,.05,ax)); y2+=fr*.006*ss(1.425,1.385,y)*(1-ss(.0,.045,ax))
-    x2=x2*(1-.075*fr*G_(y,1.440,.028)*ss(.03,.08,ax)); x2=x2*(1-.030*fr*ss(1.55,1.50,y)*ss(.02,.07,ax))
+    x2=x2*(1-.075*fr*G_(y,1.440,.028)*ss(.03,.08,ax)*1.45); x2=x2*(1-.040*fr*ss(1.55,1.50,y)*ss(.02,.07,ax))
     # cheeks: fuller, higher
     z2+=fr*.0048*G_(ax,.063,.026)*G_(y,1.487,.020); x2+=np.sign(x)*fr*.0025*G_(ax,.082,.02)*G_(y,1.490,.022)
     # nose: smaller wings, round tip, softer bridge
@@ -50,6 +50,13 @@ for it_ in range(45):
 ax_=np.abs(q[:,0]); q[:,2]+=nw_[:,0]*(.0165*np.exp(-(q[:,0]/.0125)**2-((q[:,1]-1.4970)/.0105)**2)+.0075*G_(ax_,.0165,.0060)*G_(q[:,1],1.4915,.0070)+.0050*G_(ax_,0,.0075)*G_(q[:,1],1.516,.014)); base=q
 # ---------------------------------------------------------------- teeth: whiter row with the small gap; a warm dark mouth
 mt=src.j['materials']
+# round 3: a smile bends the cheek in one round form: the hard folds beside the mouth are taken out, the lips stay as they are
+yb_=base[:,1]-1.4558; lipm_=np.exp(-(yb_/.0125)**4)*ss(.050,.036,np.abs(base[:,0])); fw_=(head*(1-lipm_)*(base[:,2]>.02)*ss(1.535,1.515,base[:,1])*ss(.024,.040,np.abs(base[:,0])))[:,None]
+for k_ in [k for k in T if 'mile' in k or 'heek' in k or 'quint' in k]:
+    q=T[k_].copy()
+    for it_ in range(14):
+        S_=np.zeros((iv_.max()+1,3)); C_=np.zeros(iv_.max()+1); np.add.at(S_,iv_[E_[:,0]],q[E_[:,1]]); np.add.at(S_,iv_[E_[:,1]],q[E_[:,0]]); np.add.at(C_,iv_[E_[:,0]],1); np.add.at(C_,iv_[E_[:,1]],1); q=q+((S_/np.maximum(C_,1)[:,None])[iv_]-q)*.6*fw_
+    T[k_]=q
 # ---------------------------------------------------------------- composite shapes the page uses
 S=lambda **k:sum(T[n]*v for n,v in k.items())
 T['smirk']=S(mouthSmileLeft=.62,mouthSmileRight=.02,smileOpen=.46,eyeSquintLeft=.10,eyeSquintRight=.06); q=base+T['smirk']; y=base[:,1]; x=base[:,0]

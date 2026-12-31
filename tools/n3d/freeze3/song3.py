@@ -6,9 +6,9 @@
 import numpy as np, sys, subprocess, json
 from scipy.signal import butter, sosfilt
 OUT, PLAN = sys.argv[1], sys.argv[2]; BPM = 132; SR = 44100; C = 60 / BPM; rg = np.random.default_rng(11)
-G0 = 48                                       # the real game starts here (beat)
+G0 = 52                                       # the real game starts here (beat)
 CUTS = [24, 50, 76, 106, 132, 140, 170, 196]; HOLD = 5.5; LAST = 11; ENDB = G0 + 217
-plan = dict(bpm=BPM, bps=BPM / 60, show=dict(start=2, cut=10, end=16), tryy=dict(start=20, cut=32, end=37.5), game=G0,
+plan = dict(bpm=BPM, bps=BPM / 60, show=dict(start=2, cut=14, end=20), tryy=dict(start=24, cut=36, end=41.5), game=G0,
             rounds=[dict(start=G0 + (0 if i == 0 else CUTS[i - 1] + HOLD), cut=G0 + c, end=G0 + c + (LAST if i == 7 else HOLD)) for i, c in enumerate(CUTS)], out=ENDB, first=0)
 N = int((ENDB + 3) * C * SR); BUS = {k: np.zeros((N, 2)) for k in ('dr', 'ba', 'ch', 'le', 'fx', 'pa')}
 def add(bus, b, x, g, pan=0):
@@ -84,10 +84,10 @@ def slam(b, up=0, big=1, q=0):                 # half a beat of pick-up, then ev
     ch = [x + up for x in CH[3][0]]; add('ch', b, brass([m(x) for x in ch] + [m(ch[0] - 12)], .4), .5 * big); add('dr', b, SN, .5 * big); add('dr', b + .25, SN, .55 * big); add('dr', b + .5, CR, .30 * big, .2)
 BUSH = []; GROW = []                                                                       # the game grows: every round a little fuller than the one before
 soft = dict(clap=.4, shake=.5, mar=.7, bass=.6, wash=.25, glass=.6); S = 2                                       # she shows it: soft
-bar(S, 0, {**soft, 'A': .55, 'kick': .35}); bar(S + 4, 1, {**soft, 'A': .55, 'kick': .35}); cut(10, 6, .45)
-bar(20, 0, {**soft, 'kick': .55, 'A': .6}); bar(24, 1, {**soft, 'kick': .55, 'A': .6}); dip(28, 3, soft=.7); cut(32, 5.5, .55); slam(37.5, big=.5)   # the try together: a little fuller
-for i, q in enumerate((0, 1)): bar(38 + 4 * i, q, dict(shake=.5, mar=.6, bass=.55, clap=.4, kick=.5, wash=.3, glass=.8))                                                  # "now the real game": light, and a climb
-add('fx', 44, riser(4), .5); [add('dr', 46 + i * .25, SN, .12 + .04 * i) for i in range(8)]
+bar(S, 0, {**soft, 'A': .55, 'kick': .35}); bar(S + 4, 1, {**soft, 'A': .55, 'kick': .35}); bar(S + 8, 2, {**soft, 'A': .6, 'kick': .4}); cut(14, 6, .45)
+bar(24, 0, {**soft, 'kick': .55, 'A': .6}); bar(28, 1, {**soft, 'kick': .55, 'A': .6}); dip(32, 3, soft=.7); cut(36, 5.5, .55); slam(41.5, big=.5)   # the try together: a little fuller
+for i, q in enumerate((0, 1)): bar(42 + 4 * i, q, dict(shake=.5, mar=.6, bass=.55, clap=.4, kick=.5, wash=.3, glass=.8))                                                  # "now the real game": light, and a climb
+add('fx', 48, riser(4), .5); [add('dr', 50 + i * .25, SN, .12 + .04 * i) for i in range(8)]
 full = dict(kick=1, clap=1, shake=1, bass=1, mar=.7, wash=.8, drive=1)
 ROUND = [({**full, 'A': 1, 'brass': .5}, 5, 0), ({**full, 'A': 1, 'conga': 1, 'brass': .8, 'W': .5}, 4, 0), ({**full, 'S': 1, 'ch': 2, 'glass': .7, 'mar': .4}, 4, 0), ({**full, 'B': 1, 'Bb': .9, 'ch': 3, 'conga': 1.3, 'mar': .3, 'wash': .5}, 5, 0),
          ({**full, 'D': 1, 'ch': 3, 'conga': .8, 'drive': 1.6}, 4, 0), None, ({**full, 'S': 1.1, 'ch': 2, 'conga': 1, 'brass': .8, 'W': .0, 'glass': .9}, 5, 2), ({**full, 'A': 1, 'W': 1, 'brass': 1, 'conga': 1, 'glass': .8, 'drive': 1.5, 'Db': 0}, 4, 2)]   # every round its own tune, own chords or own band; the last one has everybody

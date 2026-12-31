@@ -308,6 +308,7 @@ body.fzm #scard#scard,body.fzm #uturn#uturn[data-w=me]{visibility:hidden}
   /* ---------- the start: hello, the whole thing once with its two sentences, his place, one together ---------- */
   function* begin_() {
     S.phase = 'show'; yield* K.begin({ today: () => { API.shot = 'game'; API.go(API.mover('groove'), .5); } }); S.helloEnd = API.clock; K.ui.hidden = false; const brief = () => !!(window.LIVE && window.LIVE.brief), W = PLAN.show;
+    if (API.clock - (S.heardAt ?? -99) < 14 && !brief()) { const t = API.clock; API.go(API.mover('groove'), .4); while (API.clock - t < 2.7 && !KS.skip) yield .05; }   /* he asked something in her hello and got an answer: a moment that belongs to him before she goes on */
     if (!brief()) for (; ;) { KS.skip = KS.again = false; K.turn('me'); API.P('show'); API.shot = 'dance'; let on = false; const start = () => { if (on) return; on = true; seek(W.start, .8); API.go(danceFn('hype'), .3); };
       yield* K.line('z_music', { pad: 0, marks: [['plays', start, .1]] }); if (!KS.skip && !KS.again) { start(); const L = API.LINES[K.twin('z_stop') || 'z_stop'], k = (L.k || {}).stops || .2; let inn = false; const tick = () => { if (!inn && W.cut - mt() < C.lead) { inn = true; figIn('star', W.cut); } };
         while (mt() < W.cut - k * BPS - .1 && !KS.skip && !KS.again) { tick(); yield .01; }   /* the word "stops" lies on the stop itself */

@@ -48,7 +48,7 @@ export async function make(API) {
   function cloth(dt) { for (const s of SW) { turnOf(s.on, q3); const g = c1.copy(s.at).applyQuaternion(q3).add(at(s.on, c2)); if (!s.p || s.p.distanceTo(g) > .5) { s.p = g.clone(); s.v = V(); } const n = Math.max(1, Math.round(dt / .008)), h = dt / n; for (let i = 0; i < n; i++) { s.v.addScaledVector(c3.copy(g).sub(s.p), s.k * h).multiplyScalar(Math.exp(-s.c * h)); s.p.addScaledVector(s.v, h); } const o = s.u.value.copy(s.p).sub(g), l = o.length(); if (l > s.m) o.multiplyScalar(s.m / l * (1 + .15 * Math.tanh(l / s.m - 1))); if (s.u === SEC.uSc) { o.applyQuaternion(q1.copy(q3).invert()); o.x = cl(o.x, -.034, .034); o.y = cl(o.y * .35, -.010, .012); o.z = cl(o.z, 0, .04) * .8 + .010; o.applyQuaternion(q3); } } }
 
   /* ---------- paint ---------- */
-  const LOOK = dress(T, root, SEC, O.paint); S.look = LOOK;
+  const LOOK = dress(T, root, SEC, O.paint); S.look = LOOK; const rim0 = LOOK.U.uRimC.value.clone(), rimI = V(1.5, 2.3, 3.4), fill0 = LOOK.U.uFillC.value.clone(), fillI = V(.46, .60, .92);
 
   /* ---------- face: the games and the other add-ons write 70 shapes of today's Nova into a list; here they become hers ---------- */
   const real = API.faces.slice(), her = real.map(f => [{ ...f.morphTargetDictionary }, f.morphTargetInfluences]), D = real[real.length - 1].morphTargetDictionary; for (const k in D) delete D[k]; OLD.forEach((n, i) => { D[n] = i; }); const list = { name: 'list', morphTargetDictionary: D, morphTargetInfluences: new Array(OLD.length).fill(0) }, L = list.morphTargetInfluences, g = n => L[D[n]] || 0; for (const [d, i] of her) i.fill(0); API.faces.length = 0; API.faces.push(list);
@@ -81,5 +81,5 @@ export async function make(API) {
   /* ---------- every picture ---------- */
   const hook = API.poseHook; API.poseHook = (p, dt) => { if (hook) hook(p, dt); feet(p, dt); hand[0] = p[CL]; hand[1] = p[CL + 1]; };
   S.frozen = frozen; S.RP = RP; S.CH = CH;
-  return { after(dt) { dt = Math.min(dt, .1); root.updateMatrixWorld(true); fingers(dt); pony(dt); cloth(dt); face(dt); root.updateMatrixWorld(true); LOOK.U.uIce.value = API.bg.uniforms.ice.value; LOOK.U.uBeat.value = API.song() ? Math.exp(-(API.beat() % 1) * 5) * .7 : 0; } };
+  return { after(dt) { dt = Math.min(dt, .1); root.updateMatrixWorld(true); fingers(dt); pony(dt); cloth(dt); face(dt); root.updateMatrixWorld(true); const ic = LOOK.U.uIce.value = API.bg.uniforms.ice.value; LOOK.U.uRimC.value.copy(rim0).lerp(rimI, ic); LOOK.U.uFillC.value.copy(fill0).lerp(fillI, ic); /* frozen: a cold bright edge, so the figure stands out of the dark room */ LOOK.U.uBeat.value = API.song() ? Math.exp(-(API.beat() % 1) * 5) * .7 : 0; } };
 }

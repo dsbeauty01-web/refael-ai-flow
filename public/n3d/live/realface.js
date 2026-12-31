@@ -4,6 +4,7 @@
 export const K = { key: [-.56, .52, .64], keyC: [1.07, .96, .85], fill: [.75, .12, .65], fillC: [.30, .26, .36], sky: [.50, .46, .54], ground: [.40, .27, .25], rimC: [1.0, .80, .92], hairD: [.090, .005, .028], hairL: [.310, .018, .080], hairT: [.600, .085, .150], exp: 1 };
 const COMMON = `
 uniform vec3 uHairD,uHairL,uHairT;uniform vec3 uKey,uKeyC,uFill,uFillC,uSky,uGround,uRimC;uniform float uIce,uBeat;
+float gRim=1.;   /* [n34] the hole under the arm and the inside of cloth get no bright edge */
 vec3 vdir(vec3 w){return normalize((viewMatrix*vec4(w,0.)).xyz);}
 vec3 shoulder(vec3 c){return mix(c,1.-exp(-(c-.62)/.38)*.38,step(.62,c));}
 vec3 icy(vec3 c){float l=dot(c,vec3(.3,.59,.11));return mix(c,mix(c,l*vec3(.78,.95,1.22),.42),uIce);}
@@ -40,7 +41,7 @@ const CLOTH = `
  {vec3 A=diffuseColor.rgb,N=normal,V=normalize(vViewPosition),L=vdir(uKey);float nl=dot(N,L),w=smoothstep(0.,1.,clamp((nl+.28)/1.28,0.,1.));
   vec2 q=vMapUv*uWeave;float fw=max(fwidth(q.x),fwidth(q.y)),k=clamp(1.3-fw*2.2,0.,1.);float tw=sin((q.x+q.y)*6.2832)*.5+sin((q.x-q.y)*3.1416)*.2;A*=1.+tw*.17*k;
   vec3 c=A*(mix(uGround,uSky,N.y*.5+.5)*1.12+uKeyC*1.22*w+uFillC*clamp(dot(N,vdir(uFill)),0.,1.));vec3 H=normalize(L+V);c+=A*pow(clamp(dot(N,H),0.,1.),9.)*.22;
-  float f=1.-clamp(dot(N,V),0.,1.),lit=smoothstep(.004,.03,dot(diffuseColor.rgb,vec3(.33)));c+=(A*1.5+.05*uRimC*lit)*pow(f,2.2)*.30;c+=mix(uRimC*lit,A*3.,.55)*rimOf(N,V,4.2)*.45;outgoingLight=shoulder(icy(c));}`;
+  float f=1.-clamp(dot(N,V),0.,1.),lit=smoothstep(.004,.03,dot(diffuseColor.rgb,vec3(.33)));if(!gl_FrontFacing)gRim=0.;gRim*=1.-.6*uIce;c+=(A*1.5+.05*uRimC*lit)*pow(f,2.2)*.30*gRim;c+=mix(uRimC*lit,A*3.,.55)*rimOf(N,V,4.2)*.45*gRim;outgoingLight=shoulder(icy(c));}`;
 const MOUTH = `
  {vec3 A=diffuseColor.rgb,N=normal,V=normalize(vViewPosition);float deep=smoothstep(.034,.070,vDeep),w=clamp(dot(N,vdir(uKey))*.5+.5,0.,1.);vec3 c=A*(.66+.52*w)*mix(vec3(.30,.075,.065),vec3(1.),deep);float nh=clamp(dot(N,normalize(vdir(uKey)+V)),0.,1.);c+=pow(nh,40.)*.16*deep*smoothstep(.2,.6,A.g);c*=mix(vec3(1.),mix(vec3(.66,.40,.36),vec3(1.),smoothstep(.0290,.0150,abs(vPx))),smoothstep(.3,.6,A.g));c*=1.-.12*smoothstep(.80,1.,abs(cos(3.1416*vPx/.0066)))*smoothstep(.45,.7,A.g);outgoingLight=shoulder(icy(c));}`;   /* teeth, tongue, lashes: darker the deeper they sit */
 export function dress(T, root, SEC, O = {}) {
@@ -65,7 +66,7 @@ export function dress(T, root, SEC, O = {}) {
  #endif
  vTan=normalMatrix*tn;vShade=.35+.65*color.r;vTip=color.g;}`); }
         if (kind === 'mouth') { pv.push('varying float vDeep;varying float vPx;'); pf.push('varying float vDeep;varying float vPx;'); V = V.replace('#include <begin_vertex>', '#include <begin_vertex>\nvDeep=position.z;vPx=position.x;'); }
-        if (sec) { pv.push('attribute vec4 _sec;uniform vec3 uSc;uniform vec3 uHm;varying vec2 vMk;'); pf.push('varying vec2 vMk;'); V = V.replace('#include <project_vertex>', '#include <project_vertex>\nvMk=_sec.zw;{vec3 ws=uSc*_sec.x+uHm*_sec.y;mvPosition.xyz+=(viewMatrix*vec4(ws,0.)).xyz;gl_Position=projectionMatrix*mvPosition;}'); F = F.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.0999,0.0437,0.1714),vMk.x);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.018,.017,.04),vMk.y);'); }
+        if (sec) { pv.push('attribute vec4 _sec;uniform vec3 uSc;uniform vec3 uHm;varying vec2 vMk;'); pf.push('varying vec2 vMk;'); V = V.replace('#include <project_vertex>', '#include <project_vertex>\nvMk=_sec.zw;{vec3 ws=uSc*_sec.x+uHm*_sec.y;mvPosition.xyz+=(viewMatrix*vec4(ws,0.)).xyz;gl_Position=projectionMatrix*mvPosition;}'); F = F.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.0999,0.0437,0.1714),vMk.x);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.018,.017,.04),vMk.y);gRim=1.-clamp(max(vMk.x,vMk.y)*1.5,0.,1.);'); }
         h.vertexShader = V.replace('#include <common>', '#include <common>\n' + pv.join('\n'));
         h.fragmentShader = F.replace('#include <common>', '#include <common>\n' + pf.join('\n')).replace('#include <lights_lambert_fragment>', '').replace('#include <lights_fragment_begin>', '').replace('#include <lights_fragment_maps>', '').replace('#include <lights_fragment_end>', '').replace('#include <opaque_fragment>', { skin: SKIN, eye: EYE, hair: HAIR, cloth: CLOTH, mouth: MOUTH }[kind] + '\n#include <opaque_fragment>'); };
       m.customProgramCacheKey = () => 'realface-' + kind + sec;

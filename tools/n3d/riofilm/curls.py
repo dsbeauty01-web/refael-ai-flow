@@ -39,11 +39,11 @@ def roll(p,k,R,W,turns,j=.6,flat=None,**o):
     n=nrm(p); t=nm(np.cross(n,nm(rng.normal(size=3)))); f=rng.uniform(.25,.95) if flat is None else flat; ax=nm(n*f*rng.choice([-1,1])+t*np.sqrt(1-f*f)+rng.normal(size=3)*.1); root=C0+(p-C0)*(.80 if k>.95 else .74)+rng.normal(size=3)*.004; lock(root,p,ax,R,W,turns,rng.uniform(-.55,.55),rng.uniform(.8,1.) if rng.random()<tealp(p,k) else 0,**o)
 def layers(N,Z):
     # under layer: big and dark
-    for p in scatter(int(46*N),.036*Z,.86): roll(p,.86,Z*rng.uniform(.0135,.0165),Z*rng.uniform(.0092,.0108),rng.uniform(.8,1.1),loose=.35)
+    for p in scatter(int(36*N),.040*Z,.86): roll(p,.86,Z*rng.uniform(.0135,.0165),Z*rng.uniform(.0092,.0108),rng.uniform(.8,1.1),loose=.35)
     # the main layer: what makes him him
-    for p in scatter(int(98*N),.0245*Z,1.0): e=ss(1.70,1.63,p[1]); big=rng.random(); R=Z*(.0136+.0056*big)*(1-.12*e); roll(p+nrm(p)*rng.uniform(-.004,.006),1.,R,R*rng.uniform(.56,.66),rng.uniform(.80,1.15),loose=.75,s_curve=rng.random()<.10)
+    for p in scatter(int(76*N),.0290*Z,1.0): e=ss(1.70,1.63,p[1]); big=rng.random(); R=Z*(.0162+.0062*big)*(1-.12*e); roll(p+nrm(p)*rng.uniform(-.004,.006),1.,R,R*rng.uniform(.56,.66),rng.uniform(.80,1.15),loose=.75,s_curve=rng.random()<.10)
     # the outer layer stands off: bumps and air in the outline
-    for p in scatter(int(44*N),.040*Z,1.115,lambda p:p[1]>low(p)+.018): R=Z*rng.uniform(.0110,.0150); roll(p,1.1,R,R*rng.uniform(.50,.62),rng.uniform(.70,1.0),flat=rng.uniform(.05,.6),loose=1.)
+    for p in scatter(int(40*N),.043*Z,1.125,lambda p:p[1]>low(p)+.018): R=Z*rng.uniform(.0130,.0172); roll(p,1.1,R,R*rng.uniform(.50,.62),rng.uniform(.70,1.0),flat=rng.uniform(.05,.6),loose=1.)
     # the front edge falls over the forehead, lower to his left
     for row,(y0,z0,m,R0) in enumerate(((1.672,.138,round(10*min(1,N*1.15)),.0150),(1.655,.147,round(11*min(1,N*1.15)),.0140),(1.640,.150,round(8*min(1,N*1.15)),.0125))):
         for i in range(m):
@@ -101,10 +101,10 @@ put('Hair',join(A,cap))
 NEAR=list(RAW); RAW.clear(); print('for the distance:',layers(.60,1.30),'locks'); B=build(11,6,8,4,1.06); V=np.vstack([B[0],cv,hp]); F=np.vstack([B[5],cf+len(B[0]),hi+len(B[0])+len(cv)]); T=BVHTree.FromPolygons([Vector(v) for v in V],[tuple(int(x) for x in f) for f in F]); bo=np.clip((light(B[0],B[1])+.03)/.62,0,1)**.95; B[4][:,0]=bo; KB=cKDTree(B[0]+B[1]*.004); put('HairMid',join(B,cap)); B2=build(6,4,4,3,1.12,False); d,i=KB.query(B2[0]+B2[1]*.004,k=3); B2[4][:,0]=bo[i].mean(1); put('HairFar',join(B2,cap)); RAW[:]=NEAR
 # single hairs
 P=[];Tn=[];U=[];C=[];F=[];NN=[]; M=[q for q in RAW]
-for _ in range(2300):
+for _ in range(4000):
     q=M[rng.integers(len(M))]; sp=q['sp']; a=rng.integers(len(sp)//2,len(sp)-1); p=sp[a]; n=nrm(p)
     if ((p-C0)/(AX*grow(nm(p-C0))))@((p-C0)/(AX*grow(nm(p-C0))))<.9: continue
-    t=nm(sp[a+1]-sp[a]); d=nm(n*rng.uniform(.4,1.2)+t*rng.normal(0,.9)+rng.normal(size=3)*.3); L=rng.uniform(.010,.030); b=nm(np.cross(d,rng.normal(size=3)))*rng.uniform(1.2,4.2); st=6; w=[p+n*q['W']*.6]
+    t=nm(sp[a+1]-sp[a]); d=nm(n*rng.uniform(.4,1.2)+t*rng.normal(0,.9)+rng.normal(size=3)*.3); L=rng.uniform(.010,.030); b=nm(np.cross(d,rng.normal(size=3)))*rng.uniform(1.2,4.2); st=4; w=[p+n*q['W']*.6]
     for i in range(st): d=nm(d+b/st+np.cross(b,d)*.12); w.append(w[-1]+d*L/st)
     w=np.array(w); tg=nm(np.gradient(w,axis=0)); k=len(P); te=float(q['teal']>.3)*.9
     for i in range(st+1):

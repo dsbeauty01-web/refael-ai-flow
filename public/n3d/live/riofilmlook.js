@@ -49,7 +49,7 @@ const HAIR = `
   vec3 c=A*(uSky*(.45+.55*N.y)*1.1*hole+uKeyC*3.3*w+uGround*.55*hole*clamp(-N.y,0.,1.)+uFillC*1.1*clamp(dot(N,vdir(uFill))*.6+.4,0.,1.)*hole)*edge;
   vec3 T1=normalize(T+N*(st*.40-.16)),T2=normalize(T+N*(st*.5+.10)),H=normalize(L+V);float a=dot(T1,H),b=dot(T2,H),s1=pow(max(0.,1.-a*a),34.),s2=pow(max(0.,1.-b*b),8.),vis=smoothstep(.05,.75,nl)*smoothstep(.10,.60,sh);
   c+=mix(vec3(.36,.20,.12),vec3(.22,.66,.70),te)*s1*vis*(.04+.34*st*st)*.8;c+=mix(vec3(.105,.052,.030),vec3(.010,.22,.27),te)*s2*vis*.40;
-  float r=rimOf(N,V,2.4)*smoothstep(.25,.8,sh);c+=mix(uRimC*vec3(.50,.30,.20),vec3(.14,.62,.70),te)*r*(.95+.2*uBeat)*(.5+.8*st);c+=mix(vec3(.0060,.0030,.0022),vec3(.0015,.0085,.0110),te)*(1.-smoothstep(.0,.35,sh));   /* the gaps are dark hair, not black holes */outgoingLight=shoulder(icy(c));}`;
+  float r=rimOf(N,V,2.4)*mix(.30,1.,smoothstep(.72,.96,sh))*smoothstep(.25,.8,sh);c+=mix(uRimC*vec3(.50,.30,.20),vec3(.14,.62,.70),te)*r*(.95+.2*uBeat)*(.5+.8*st);c+=mix(vec3(.0060,.0030,.0022),vec3(.0015,.0085,.0110),te)*(1.-smoothstep(.0,.35,sh));   /* the gaps are dark hair, not black holes */outgoingLight=shoulder(icy(c));}`;
 const WISP = `
  {float te=vHc.g,v=vUv.y;vec3 c=mix(uRimC*vec3(.62,.38,.24),vec3(.05,.50,.58),te)*(.55+.75*v);diffuseColor.a=vTn*(1.-smoothstep(.35,1.,v))*(1.-smoothstep(.55,1.,abs(vUv.x)))*.72*mix(.35,1.,smoothstep(.75,.25,abs(dot(normalize(vTnN),normalize(vViewPosition)))));if(diffuseColor.a<.012)discard;outgoingLight=icy(c);}`;
 const BROW = `
@@ -66,7 +66,7 @@ const MOUTH = `
 const CLOTH = `
  {vec3 A=diffuseColor.rgb*uTint;float wh=smoothstep(.55,.9,min(A.r,min(A.g,A.b)));A*=1.-.20*wh;vec3 N=normal,V=normalize(vViewPosition),L=vdir(uKey);float ao=vCo.r,nl=dot(N,L),w=smoothstep(0.,1.,clamp((nl+.24)/1.24,0.,1.));
   vec2 q=vMapUv*uWeave;float fw=max(fwidth(q.x),fwidth(q.y)),k=clamp(1.3-fw*2.2,0.,1.);A*=1.+(sin((q.x+q.y)*6.2832)*.5+sin((q.x-q.y)*3.1416)*.2)*.14*k;
-  vec3 ac=pow(vec3(max(ao,.02)),vec3(.85,.95,1.));vec3 c=A*(mix(uGround,uSky,N.y*.5+.5)*1.05*ac+uKeyC*1.28*w*mix(.45,1.,smoothstep(.1,.7,ao))+uFillC*1.2*clamp(dot(N,vdir(uFill)),0.,1.)*ac);
+  vec3 ac=pow(vec3(max(ao,.02)),vec3(.85,.95,1.));vec3 c=A*(mix(uGround,uSky,N.y*.5+.5)*1.05*ac*mix(.80,1.03,w)+uKeyC*vec3(1.36,1.30,1.22)*w*mix(.40,1.,smoothstep(.1,.7,ao))+uFillC*1.2*clamp(dot(N,vdir(uFill)),0.,1.)*ac);
   float f=1.-clamp(dot(N,V),0.,1.),lit=smoothstep(.004,.03,dot(A,vec3(.33)));c+=(A*1.5+.03*uRimC*lit)*pow(f,2.)*.30*ac;c+=mix(uRimC*lit,A*3.,.6)*rimOf(N,V,4.)*(.32+.22*uBeat)*ac;outgoingLight=shoulder(icy(c));}`;
 const KIND = { Face: ['skin', ''], Skin: ['skin', ''], Mouth: ['mouth', ''], Brows: ['brow', ''], Eyes: ['eye', ''], Hair: ['hair', ''], HairMid: ['hair', ''], HairFar: ['hair', ''], Wisps: ['wisp', ''], Top: ['cloth', '_A'], Legs: ['cloth', '_B'] };   /* by the name of the part: his old paint may already lie on it */
 export function dress(T, root, O = {}) {

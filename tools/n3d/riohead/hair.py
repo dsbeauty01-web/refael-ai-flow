@@ -58,15 +58,15 @@ def far_pick(P, k, seed=0, w=None):
 def coil(p, a, rng, lid, spt, sides, layer, teal, fat=1.0, tip_out=.42):
     """one curl: a spiral of tube round the line a through p, none like the other (size, turns, how far it is pulled out, a bent middle line, not quite round). Returns points, normals, uv, colour, tangent, triangles."""
     e1 = nm(np.cross(a, [.3, .9, .2] if abs(a[1]) < .9 else [1, 0, 0])); e2 = np.cross(a, e1); kind = rng.random()
-    if kind < .35: Rc = rng.uniform(.0066, .0080); turns = rng.uniform(2.0, 2.7); pitch = rng.uniform(.0085, .0105)         # a small spring
-    elif kind < .88: Rc = rng.uniform(.0080, .0098); turns = rng.uniform(1.8, 2.4); pitch = rng.uniform(.0095, .0125)       # a round spring
-    else: Rc = rng.uniform(.0096, .0115); turns = rng.uniform(1.3, 1.8); pitch = rng.uniform(.011, .014)                     # a larger open one
-    rt = np.clip(Rc * rng.uniform(.36, .42), .0029, .0040) * fat; hand = rng.choice([-1, 1]); ph0 = rng.uniform(0, 6.28); ov = rng.uniform(.90, 1.0); bend = nm(rng.normal(0, 1, 3)) * rng.uniform(0, 1.0); wob = rng.uniform(.0, .13); wf = rng.uniform(1.3, 2.6); wp = rng.uniform(0, 6.28)
+    if kind < .30: Rc = rng.uniform(.0100, .0122); turns = rng.uniform(1.6, 2.1); pitch = rng.uniform(.0125, .0155)         # a medium lock
+    elif kind < .85: Rc = rng.uniform(.0122, .0150); turns = rng.uniform(1.4, 1.9); pitch = rng.uniform(.0145, .0180)       # a large loose lock
+    else: Rc = rng.uniform(.0145, .0170); turns = rng.uniform(1.1, 1.4); pitch = rng.uniform(.016, .020)                     # a big open one
+    rt = np.clip(Rc * rng.uniform(.40, .46), .0046, .0066) * fat; hand = rng.choice([-1, 1]); ph0 = rng.uniform(0, 6.28); ov = rng.uniform(.90, 1.0); bend = nm(rng.normal(0, 1, 3)) * rng.uniform(0, 1.0); wob = rng.uniform(.0, .13); wf = rng.uniform(1.3, 2.6); wp = rng.uniform(0, 6.28)
     n = max(6, int(np.ceil(turns * spt))); s = np.linspace(0, 1, n + 1); th = hand * 2 * np.pi * turns * s + ph0; h = (s - (1 - tip_out)) * turns * pitch; R = Rc * (1 - .34 * ss(.70, 1, s)) * (.78 + .22 * ss(0, .25, s)) * (1 + wob * np.sin(wf * th + wp)); r = rt * (1 - .55 * ss(.78, 1, s)) * (.70 + .30 * ss(0, .2, s))
     rad0 = np.cos(th)[:, None] * e1 + ov * np.sin(th)[:, None] * e2; C = p + a * h[:, None] + bend * (h * h)[:, None] * 22 + rad0 * R[:, None]; T = nm(np.gradient(C, axis=0)); rad = nm(rad0 - T * (rad0 * T).sum(1, keepdims=True)); N2 = nm(np.cross(T, rad)); al = np.linspace(0, 2 * np.pi, sides + 1)
     ring = np.cos(al)[None, :, None] * rad[:, None, :] + np.sin(al)[None, :, None] * N2[:, None, :]; P = C[:, None, :] + ring * r[:, None, None]; L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]
     uv = np.stack([np.broadcast_to(lid + np.linspace(0, 1, sides + 1)[None, :] * .999, (n + 1, sides + 1)), np.broadcast_to((L * 62)[:, None], (n + 1, sides + 1))], 2)
-    shade = (.26 + .74 * ss(-.006, .006, h))[:, None] * (.70 + .30 * np.cos(al))[None, :] * (1.0 if layer == 0 else .46); col = np.stack([shade, np.broadcast_to((teal * ss(.30, .72, s))[:, None], shade.shape), np.full(shade.shape, rng.uniform(.02, .98)), np.broadcast_to(((.20 + .80 * s) * (1.0 if layer == 0 else .5))[:, None], shade.shape)], 2)
+    shade = (.26 + .74 * ss(-.006, .006, h))[:, None] * (.70 + .30 * np.cos(al))[None, :] * (1.0 if layer == 0 else .46); col = np.stack([shade, np.broadcast_to((teal * ss(.05, .30, s))[:, None], shade.shape), np.full(shade.shape, rng.uniform(.02, .98)), np.broadcast_to(((.20 + .80 * s) * (1.0 if layer == 0 else .5))[:, None], shade.shape)], 2)
     tan = np.broadcast_to(T[:, None, :], P.shape); m = sides + 1; I = []
     for i in range(n):
         for j in range(sides): q = i * m + j; I += [[q, q + 1, q + m], [q + 1, q + m + 1, q + m]]
@@ -74,18 +74,18 @@ def coil(p, a, rng, lid, spt, sides, layer, teal, fat=1.0, tip_out=.42):
     I += [[n * m + j + 1, n * m + j, k] for j in range(sides)]
     return P, nor, uv, col, tan, np.array(I)
 
-def build(headP, headN, c, x=None, tall=1.16, seed=7, n_out=150, n_in=30, log=True):
+def build(headP, headN, c, x=None, tall=1.16, seed=7, n_out=88, n_in=34, log=True):
     if x is None: x, iou, _, _ = fit_body(headP, c, log=log)
     else: iou = None
     from scipy.spatial import cKDTree
     x = np.array(x, float); x[4] *= tall; x[1] += x[4] * (1 - 1 / tall) * .6     # by eye: the crown a little taller than the smooth body that was fitted (the curls' own bumps are not in that fit)
-    S, N, _ = body_surface(x); tr = cKDTree(headP); d, i = tr.query(S); outside = ((S - headP[i]) * headN[i]).sum(1) > .004; up = N[:, 1] > -.45; S, N = S[outside & up], N[outside & up]
+    S, N, _ = body_surface(x); tr = cKDTree(headP); d, i = tr.query(S); outside = ((S - headP[i]) * headN[i]).sum(1) > .004; up = N[:, 1] > -.70; S, N = S[outside & up], N[outside & up]
     rng = np.random.default_rng(seed); pick = far_pick(S, n_out, seed); front = ss(-.02, .09, S[:, 2]); left = ss(-.03, .06, S[:, 0]); top = ss(1.24, 1.28, S[:, 1])
-    pteal = np.clip(.03 + .70 * front * left + .26 * top * front + .08 * top, 0, .80)                    # teal at the front and top, most over his left temple; about one curl in four in all
+    pteal = np.clip(.88 * ss(.20, .55, front * left) + .22 * top * front, 0, .88)   # whole teal locks gathered in the fringe over his left brow, a few on top
     inner = S - N * .020; d2, i2 = tr.query(inner); okin = ((inner - headP[i2]) * headN[i2]).sum(1) > .003; pin = np.where(okin)[0][far_pick(inner[okin], n_in, seed + 1)]
-    L = {0: dict(spt=14, sides=6, fat=1.0), 1: dict(spt=9, sides=4, fat=1.06), 2: dict(spt=7, sides=3, fat=1.2)}; out = {}; teal_n = 0; coils = []
+    L = {0: dict(spt=18, sides=8, fat=1.0), 1: dict(spt=11, sides=5, fat=1.04), 2: dict(spt=7, sides=4, fat=1.1)}; out = {}; teal_n = 0; coils = []
     for k, j in enumerate(pick):
-        tl = rng.random() < pteal[j]; teal_n += tl; tilt = rng.normal(0, 1, 3); tilt -= N[j] * (tilt @ N[j]); a = nm(N[j] * .8 + nm(tilt) * rng.uniform(.5, 2.0) + np.array([0, -.30, 0]) * (1 - top[j]));  coils.append((S[j] - N[j] * .010, a, 0, float(tl), int(rng.integers(1 << 30))))
+        tl = rng.random() < pteal[j]; teal_n += tl; tilt = rng.normal(0, 1, 3); tilt -= N[j] * (tilt @ N[j]); a = nm(N[j] * .8 + nm(tilt) * rng.uniform(.5, 2.0) + np.array([0, -.30, 0]) * (1 - top[j]));  coils.append((S[j] - N[j] * .013, a, 0, float(tl), int(rng.integers(1 << 30))))
     for k, j in enumerate(pin):
         tl = rng.random() < pteal[j] * .6; tilt = rng.normal(0, 1, 3); a = nm(N[j] + nm(tilt) * .9); coils.append((inner[j], a, 1, float(tl), int(rng.integers(1 << 30))))
     for lev, o in L.items():
@@ -97,7 +97,7 @@ def build(headP, headN, c, x=None, tall=1.16, seed=7, n_out=150, n_in=30, log=Tr
             A[5].append(q[5] + n0); n0 += len(q[0])
         # the dark core under the curls: the body drawn in by 17 mm
         Sc, Nc, Dc = body_surface(x, 260 if lev < 2 else 120); from scipy.spatial import ConvexHull; hull = ConvexHull(Dc); tri = hull.simplices; cen = Dc[tri].mean(1); flip = (np.cross(Dc[tri[:, 1]] - Dc[tri[:, 0]], Dc[tri[:, 2]] - Dc[tri[:, 0]]) * cen).sum(1) < 0; tri[flip] = tri[flip][:, ::-1]
-        Pc = Sc - Nc * .013; keep = (Nc[:, 1] > -.6); tri = tri[keep[tri].all(1)]; A[0].append(Pc); A[1].append(Nc); A[2].append(np.c_[np.full(len(Pc), len(coils) + 1.5), Pc[:, 1] * 40]); A[3].append(np.c_[np.full(len(Pc), .30), np.zeros(len(Pc)), np.full(len(Pc), .5), np.zeros(len(Pc))]); A[4].append(nm(np.cross(Nc, [0, 1, 0]) + 1e-6)); A[5].append(tri + n0)
+        Pc = Sc - Nc * .010; keep = (Nc[:, 1] > -.6); tri = tri[keep[tri].all(1)]; A[0].append(Pc); A[1].append(Nc); A[2].append(np.c_[np.full(len(Pc), len(coils) + 1.5), Pc[:, 1] * 40]); A[3].append(np.c_[np.full(len(Pc), .30), np.zeros(len(Pc)), np.full(len(Pc), .5), np.zeros(len(Pc))]); A[4].append(nm(np.cross(Nc, [0, 1, 0]) + 1e-6)); A[5].append(tri + n0)
         o_ = dict(pos=np.vstack(A[0]), nor=np.vstack(A[1]), uv=np.vstack(A[2]), col=np.clip(np.vstack(A[3]), 0, 1), tan=np.vstack(A[4])); ix = np.vstack(A[5]); used = np.unique(ix); re = -np.ones(len(o_['pos']), int); re[used] = np.arange(len(used)); out[lev] = {k: v[used] for k, v in o_.items()}; out[lev]['idx'] = re[ix]   # no loose points: the engine sorts the hair into locks at load and a point alone breaks it
     # loose hairs round the outline: thin arcs that leave the body
     nw = 520; pw = far_pick(S, nw, seed + 5); W = [[], [], [], [], [], []]; n0 = 0

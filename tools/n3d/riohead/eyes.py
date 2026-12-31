@@ -71,13 +71,15 @@ def polydist(Q, L):
         a, b = L[k], L[k + 1]; ab = b - a; t = np.clip(((Q - a) @ ab) / (ab @ ab), 0, 1); d = np.linalg.norm(Q - (a + t[:, None] * ab), axis=1); m = d < best; best[m] = d[m]; par[m] = (s[k] + t[m] * (s[k + 1] - s[k])) / s[-1]
     return best, par
 
-def lashes(H, thick=.0068, wing=.0050, off=.00035):
+def lashes(H, thick=.0064, wing=.0015, off=.00035):
     """upper lash line with a wing at the outer corner (uv.x 2..3, the wing tip = 2) and a thin lower line on the outer half (uv.x 4..5).
     The band is a second skin: the triangles of the lid next to its edge, lifted a hair's breadth, so it moves with every lid shape. uv.y = distance from the lid edge in band widths (the paint cuts the band at 1)."""
     F = H.m['Face']; P = F['P']; N = normals(P, H.I, H.iv); o = dict(pos=[], nor=[], uv=[], idx=[], T=[]); n0 = 0
     for sd, sg in (('L', 1), ('R', -1)):
         c = H.pts['eye' + sd]; cu, cl = chains(H, sd); near = np.where(np.linalg.norm(P - c, axis=1) < H.ball * 1.75)[0]; Q = P[near]; XU = P[cu]; XL = P[cl]; dU, tU = polydist(Q, XU); dL, tL = polydist(Q, XL)
-        Bk = F['T'][F['names'].index('eyeBlinkLeft' if sd == 'L' else 'eyeBlinkRight')]; dB, _ = polydist(Q + Bk[near], XU + Bk[cu]); dU = np.maximum(dU, dB * 1.25)   # the closed lid lies unfolded: the band is measured there too, or it would grow to a patch in a blink
+        Bk = F['T'][F['names'].index('eyeBlinkLeft' if sd == 'L' else 'eyeBlinkRight')]; dB, _ = polydist(Q + Bk[near], XU + Bk[cu]); dU = np.maximum(dU, dB * 1.45)
+        for nme in ('eyeHappy', 'eyeSquint'):
+            Hk = F['T'][F['names'].index(nme + ('Left' if sd == 'L' else 'Right'))]; dH, _ = polydist(Q + Hk[near], XU + Hk[cu]); dU = np.maximum(dU, dH * 1.45)   # the same for the happy and the narrowed eye   # the closed lid lies unfolded: the band is measured there too, or it would grow to a patch in a blink
         d0 = nm(XU[0] - XU[2]); up = nm(np.cross(nm(XU[0] - c), d0)); up *= np.sign(up[1]); W = np.array([XU[0] + (d0 * (1 - .30 * f) + up * .62 * f) * wing * f for f in np.linspace(1, 0, 7)]); dW, tW = polydist(Q, W)   # the wing: on from the outer corner, bending up
         for kind in (0, 1):
             if kind == 0:
@@ -94,7 +96,7 @@ def brows(H, c, raise_left=.0030, calm=.0088, grow=1.18, n=22, m=7, off=.0012):
     P = H.m['Face']['P']; N = normals(P, H.I, H.iv); o = dict(pos=[], nor=[], uv=[], idx=[]); n0 = 0; B = K.BROW_R; tr = cKDTree(P)
     top = along(np.array(B['top'], float) * SC, np.linspace(0, 1, n))[::-1]; bot = along(np.array(B['bot'], float) * SC, np.linspace(0, 1, n))[::-1]; mid = (top + bot) / 2; top = mid + (top - mid) * grow; bot = mid + (bot - mid) * grow   # inner end first; a little larger: the paint draws the hair edge inside
     g = np.array([[bot[i] + (top[i] - bot[i]) * j / (m - 1) for j in range(m)] for i in range(n)]); XR, _ = unproject(H, g.reshape(-1, 2), c, P, N); XR = XR.reshape(n, m, 3)
-    s_ = np.linspace(0, 1, n)[:, None, None]; XR = XR - np.array([0, 1, 0]) * calm * (1 - s_) ** 1.3   # the target's brows are lifted in the middle by his look (a feeling, not his form): the rest face gets them calmer
+    s_ = np.linspace(0, 1, n)[:, None, None]; XR = XR - np.array([0, 1, 0]) * calm * (1 - s_) ** 1.3 + np.array([0, 1, 0]) * .0022   # the target's brows are lifted in the middle by his look (a feeling, not his form): the rest face gets them calmer
     XL = XR * MIR + np.array([-.0012, 1, 0]) * raise_left * (1 - s_) ** 1.4 - np.array([0, 1, 0]) * raise_left * .25 * ss(.5, 1, s_)
     for sd, X in (('R', XR), ('L', XL)):
         X = X.reshape(-1, 3); d, i = tr.query(X, k=6); w = 1 / (d + 1e-3) ** 2; w /= w.sum(1, keepdims=True); Nn = nm((N[i] * w[..., None]).sum(1)); Xs = (P[i] * w[..., None]).sum(1); X = X - Nn * ((X - Xs) * Nn).sum(1, keepdims=True) + Nn * off   # back onto the skin
@@ -102,3 +104,13 @@ def brows(H, c, raise_left=.0030, calm=.0088, grow=1.18, n=22, m=7, off=.0012):
             for j in range(m): o['uv'].append([i / (n - 1) * .999, j / (m - 1)])
         o['pos'] += list(X); o['nor'] += list(Nn); I = band([[0] * m] * n); o['idx'].append((I if sd == 'L' else I[:, ::-1]) + n0); n0 += n * m
     return dict(pos=np.array(o['pos']), nor=np.array(o['nor']), uv=np.array(o['uv']), idx=np.vstack(o['idx']))
+
+
+def clean_blink(H):
+    """the closed lid is one calm line: in the blink shapes the edge of the upper lid is smoothed along its length, the lower edge is laid on it, and the skin beside follows"""
+    F = H.m['Face']; P = F['P']
+    for sd in 'LR':
+        k = F['names'].index('eyeBlinkLeft' if sd == 'L' else 'eyeBlinkRight'); cu, cl = chains(H, sd); T = F['T'][k]; Xu = P[cu] + T[cu]; Xs = Xu.copy()
+        for _ in range(8): Xs[1:-1] = (Xs[:-2] + 2 * Xs[1:-1] + Xs[2:]) / 4
+        tl = arc(P[cl] + T[cl]); Xl = along(Xs, tl); X = np.vstack([Xu, (P[cl] + T[cl])[1:-1]]); D = np.vstack([Xs - Xu, (Xl - (P[cl] + T[cl]))[1:-1]]); near = np.where(np.linalg.norm(P - H.pts['eye' + sd], axis=1) < H.ball * 1.6)[0]
+        Q = P[near] + T[near]; w = np.exp(-((Q[:, None, :] - X[None]) ** 2).sum(2) / (2 * .0035 ** 2)); T[near] += (w @ D) / (w.sum(1) + .05)[:, None]

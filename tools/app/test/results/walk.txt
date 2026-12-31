@@ -1,5 +1,5 @@
-PASS phone-384x693 first picture under 1 s (local server)  156 ms
-INFO phone-384x693 first picture 156 ms, home ready 171 ms
+PASS phone-384x693 first picture under 1 s (local server)  122 ms
+INFO phone-384x693 first picture 122 ms, home ready 132 ms
 PASS phone-384x693 first home not wider than the screen
 PASS phone-384x693 first home no red banner
 PASS phone-384x693 first home pictures loaded
@@ -55,7 +55,7 @@ PASS phone-384x693 return: the promise is on the home screen
 PASS phone-384x693 return home not wider than the screen
 PASS phone-384x693 return home no red banner
 PASS phone-384x693 return home pictures loaded
-FAIL phone-384x693 return home buttons fit and have names  small BUTTON:Noam 46x46
+PASS phone-384x693 return home buttons fit and have names
 PASS phone-384x693 return friends not wider than the screen
 PASS phone-384x693 return friends no red banner
 PASS phone-384x693 return friends pictures loaded
@@ -95,7 +95,7 @@ PASS phone-384x693 offline: the app opens from the device
 PASS phone-384x693 offline home not wider than the screen
 PASS phone-384x693 offline home no red banner
 PASS phone-384x693 offline home pictures loaded
-FAIL phone-384x693 offline home buttons fit and have names  small BUTTON:Mika 46x46
+PASS phone-384x693 offline home buttons fit and have names
 PASS phone-384x693 offline book not wider than the screen
 PASS phone-384x693 offline book no red banner
 PASS phone-384x693 offline book pictures loaded
@@ -106,8 +106,8 @@ PASS phone-384x693 offline game no red banner
 PASS phone-384x693 offline game pictures loaded
 PASS phone-384x693 offline game buttons fit and have names
 PASS phone-384x693 no code errors
-PASS phone-390x844 first picture under 1 s (local server)  155 ms
-INFO phone-390x844 first picture 155 ms, home ready 180 ms
+PASS phone-390x844 first picture under 1 s (local server)  142 ms
+INFO phone-390x844 first picture 142 ms, home ready 156 ms
 PASS phone-390x844 first home not wider than the screen
 PASS phone-390x844 first home no red banner
 PASS phone-390x844 first home pictures loaded
@@ -163,7 +163,7 @@ PASS phone-390x844 return: the promise is on the home screen
 PASS phone-390x844 return home not wider than the screen
 PASS phone-390x844 return home no red banner
 PASS phone-390x844 return home pictures loaded
-FAIL phone-390x844 return home buttons fit and have names  small BUTTON:Noam 46x46
+PASS phone-390x844 return home buttons fit and have names
 PASS phone-390x844 return friends not wider than the screen
 PASS phone-390x844 return friends no red banner
 PASS phone-390x844 return friends pictures loaded
@@ -203,7 +203,7 @@ PASS phone-390x844 offline: the app opens from the device
 PASS phone-390x844 offline home not wider than the screen
 PASS phone-390x844 offline home no red banner
 PASS phone-390x844 offline home pictures loaded
-FAIL phone-390x844 offline home buttons fit and have names  small BUTTON:Mika 46x46
+PASS phone-390x844 offline home buttons fit and have names
 PASS phone-390x844 offline book not wider than the screen
 PASS phone-390x844 offline book no red banner
 PASS phone-390x844 offline book pictures loaded
@@ -214,8 +214,8 @@ PASS phone-390x844 offline game no red banner
 PASS phone-390x844 offline game pictures loaded
 PASS phone-390x844 offline game buttons fit and have names
 PASS phone-390x844 no code errors
-PASS laptop-1536x826 first picture under 1 s (local server)  119 ms
-INFO laptop-1536x826 first picture 119 ms, home ready 126 ms
+PASS laptop-1536x826 first picture under 1 s (local server)  116 ms
+INFO laptop-1536x826 first picture 116 ms, home ready 120 ms
 PASS laptop-1536x826 first home not wider than the screen
 PASS laptop-1536x826 first home no red banner
 PASS laptop-1536x826 first home pictures loaded
@@ -271,7 +271,7 @@ PASS laptop-1536x826 return: the promise is on the home screen
 PASS laptop-1536x826 return home not wider than the screen
 PASS laptop-1536x826 return home no red banner
 PASS laptop-1536x826 return home pictures loaded
-FAIL laptop-1536x826 return home buttons fit and have names  small BUTTON:Noam 46x46
+PASS laptop-1536x826 return home buttons fit and have names
 PASS laptop-1536x826 return friends not wider than the screen
 PASS laptop-1536x826 return friends no red banner
 PASS laptop-1536x826 return friends pictures loaded
@@ -311,7 +311,7 @@ PASS laptop-1536x826 offline: the app opens from the device
 PASS laptop-1536x826 offline home not wider than the screen
 PASS laptop-1536x826 offline home no red banner
 PASS laptop-1536x826 offline home pictures loaded
-FAIL laptop-1536x826 offline home buttons fit and have names  small BUTTON:Mika 46x46
+PASS laptop-1536x826 offline home buttons fit and have names
 PASS laptop-1536x826 offline book not wider than the screen
 PASS laptop-1536x826 offline book no red banner
 PASS laptop-1536x826 offline book pictures loaded
@@ -322,8 +322,8 @@ PASS laptop-1536x826 offline game no red banner
 PASS laptop-1536x826 offline game pictures loaded
 PASS laptop-1536x826 offline game buttons fit and have names
 PASS laptop-1536x826 no code errors
-PASS laptop-1366x768 first picture under 1 s (local server)  152 ms
-INFO laptop-1366x768 first picture 152 ms, home ready 164 ms
+PASS laptop-1366x768 first picture under 1 s (local server)  99 ms
+INFO laptop-1366x768 first picture 99 ms, home ready 109 ms
 PASS laptop-1366x768 first home not wider than the screen
 PASS laptop-1366x768 first home no red banner
 PASS laptop-1366x768 first home pictures loaded
@@ -379,7 +379,7 @@ PASS laptop-1366x768 return: the promise is on the home screen
 PASS laptop-1366x768 return home not wider than the screen
 PASS laptop-1366x768 return home no red banner
 PASS laptop-1366x768 return home pictures loaded
-FAIL laptop-1366x768 return home buttons fit and have names  small BUTTON:Noam 46x46
+PASS laptop-1366x768 return home buttons fit and have names
 PASS laptop-1366x768 return friends not wider than the screen
 PASS laptop-1366x768 return friends no red banner
 PASS laptop-1366x768 return friends pictures loaded
@@ -419,7 +419,7 @@ PASS laptop-1366x768 offline: the app opens from the device
 PASS laptop-1366x768 offline home not wider than the screen
 PASS laptop-1366x768 offline home no red banner
 PASS laptop-1366x768 offline home pictures loaded
-FAIL laptop-1366x768 offline home buttons fit and have names  small BUTTON:Mika 46x46
+PASS laptop-1366x768 offline home buttons fit and have names
 PASS laptop-1366x768 offline book not wider than the screen
 PASS laptop-1366x768 offline book no red banner
 PASS laptop-1366x768 offline book pictures loaded
@@ -432,35 +432,35 @@ PASS laptop-1366x768 offline game buttons fit and have names
 PASS laptop-1366x768 no code errors
 PASS game t-up starts inside the app and the app notices  finger
 INFO t-up the app saw the end of the game: false
-PASS game t-up saved a session and shows the after-game screen  {"id":"6cefba1e-7031-4009-acc0-dddfc7db4ca3","childId":"73858933-10f6-443d-a7be-8dbe160018fb","day":"2026-12-31","startedAt":1798718562907,"minutes":1.1,"game":"t-up","friend":"nova","finished":false,
-INFO t-up session {"id":"6cefba1e-7031-4009-acc0-dddfc7db4ca3","childId":"73858933-10f6-443d-a7be-8dbe160018fb","day":"2026-12-31","startedAt":1798718562907,"minutes":1.1,"game":"t-up","friend":"nova","finished":false,"won":false,"stars":1,"practised":[],"counts":{},"unseen":[],"detail":true}
+PASS game t-up saved a session and shows the after-game screen  {"id":"52886dc6-c072-462d-8a2c-251fb7b0d7e6","childId":"98829b3e-d782-4d9f-b521-81e1257098c8","day":"2026-12-31","startedAt":1798720218537,"minutes":1.1,"game":"t-up","friend":"nova","finished":false,
+INFO t-up session {"id":"52886dc6-c072-462d-8a2c-251fb7b0d7e6","childId":"98829b3e-d782-4d9f-b521-81e1257098c8","day":"2026-12-31","startedAt":1798720218537,"minutes":1.1,"game":"t-up","friend":"nova","finished":false,"won":false,"stars":1,"practised":[],"counts":{},"unseen":[],"detail":true}
 PASS after t-up not wider than the screen
 PASS after t-up no red banner
 PASS after t-up pictures loaded
 PASS after t-up buttons fit and have names
 PASS game nn-up starts inside the app and the app notices  finger
 INFO nn-up the app saw the end of the game: false
-PASS game nn-up saved a session and shows the after-game screen  {"id":"ea368420-e0fd-4d74-a93b-9329af1b9b51","childId":"53ec47c3-e5a6-40c2-bb72-e80ec82a6dd6","day":"2026-12-31","startedAt":1798718635526,"minutes":1.1,"game":"nn-up","friend":"newnova","finished":fa
-INFO nn-up session {"id":"ea368420-e0fd-4d74-a93b-9329af1b9b51","childId":"53ec47c3-e5a6-40c2-bb72-e80ec82a6dd6","day":"2026-12-31","startedAt":1798718635526,"minutes":1.1,"game":"nn-up","friend":"newnova","finished":false,"won":false,"stars":1,"practised":[],"counts":{},"unseen":[],"detail":false}
+PASS game nn-up saved a session and shows the after-game screen  {"id":"126c40da-e109-40f1-86f7-7a2699d762a6","childId":"a6add89a-b5d0-4a5d-9f98-e15fb050e813","day":"2026-12-31","startedAt":1798720291492,"minutes":1.1,"game":"nn-up","friend":"newnova","finished":fa
+INFO nn-up session {"id":"126c40da-e109-40f1-86f7-7a2699d762a6","childId":"a6add89a-b5d0-4a5d-9f98-e15fb050e813","day":"2026-12-31","startedAt":1798720291492,"minutes":1.1,"game":"nn-up","friend":"newnova","finished":false,"won":false,"stars":1,"practised":[],"counts":{},"unseen":[],"detail":false}
 PASS after nn-up not wider than the screen
 PASS after nn-up no red banner
 PASS after nn-up pictures loaded
 PASS after nn-up buttons fit and have names
 PASS game rio-up starts inside the app and the app notices  finger
 INFO rio-up the app saw the end of the game: false
-PASS game rio-up saved a session and shows the after-game screen  {"id":"f2ce2c37-2e7e-4022-9ca1-fbbfdf31cd0d","childId":"f031bdde-3d61-4c11-99d3-23bfbcd8670f","day":"2026-12-31","startedAt":1798718706964,"minutes":1.1,"game":"rio-up","friend":"rio","finished":false
-INFO rio-up session {"id":"f2ce2c37-2e7e-4022-9ca1-fbbfdf31cd0d","childId":"f031bdde-3d61-4c11-99d3-23bfbcd8670f","day":"2026-12-31","startedAt":1798718706964,"minutes":1.1,"game":"rio-up","friend":"rio","finished":false,"won":false,"stars":1,"practised":[],"counts":{},"unseen":[],"detail":true}
+PASS game rio-up saved a session and shows the after-game screen  {"id":"1542ae84-a42c-4e86-806f-5ec5765a97ce","childId":"39be0586-1a77-4726-afa5-7a867b47a84b","day":"2026-12-31","startedAt":1798720361995,"minutes":1.1,"game":"rio-up","friend":"rio","finished":false
+INFO rio-up session {"id":"1542ae84-a42c-4e86-806f-5ec5765a97ce","childId":"39be0586-1a77-4726-afa5-7a867b47a84b","day":"2026-12-31","startedAt":1798720361995,"minutes":1.1,"game":"rio-up","friend":"rio","finished":false,"won":false,"stars":1,"practised":[],"counts":{},"unseen":[],"detail":true}
 PASS after rio-up not wider than the screen
 PASS after rio-up no red banner
 PASS after rio-up pictures loaded
 PASS after rio-up buttons fit and have names
 PASS game t-magic starts inside the app and the app notices  finger
 INFO t-magic the app saw the end of the game: false
-PASS game t-magic saved a session and shows the after-game screen  {"id":"b63b969a-da5a-4ffd-8722-981168b1cd58","childId":"dc6f3970-8a48-40fd-979b-34dbf7ebb5ea","day":"2026-12-31","startedAt":1798718785618,"minutes":1.1,"game":"t-magic","friend":"nova","finished":fal
-INFO t-magic session {"id":"b63b969a-da5a-4ffd-8722-981168b1cd58","childId":"dc6f3970-8a48-40fd-979b-34dbf7ebb5ea","day":"2026-12-31","startedAt":1798718785618,"minutes":1.1,"game":"t-magic","friend":"nova","finished":false,"won":false,"stars":1,"practised":[],"counts":{},"unseen":[],"detail":false}
+PASS game t-magic saved a session and shows the after-game screen  {"id":"37fe48e3-4cf2-4356-b3e8-7d3b042fc6c8","childId":"cca6a847-c10c-4137-97fd-c6af8a0dbe3a","day":"2026-12-31","startedAt":1798720436200,"minutes":1.1,"game":"t-magic","friend":"nova","finished":fal
+INFO t-magic session {"id":"37fe48e3-4cf2-4356-b3e8-7d3b042fc6c8","childId":"cca6a847-c10c-4137-97fd-c6af8a0dbe3a","day":"2026-12-31","startedAt":1798720436200,"minutes":1.1,"game":"t-magic","friend":"nova","finished":false,"won":false,"stars":1,"practised":[],"counts":{},"unseen":[],"detail":false}
 PASS after t-magic not wider than the screen
 PASS after t-magic no red banner
 PASS after t-magic pictures loaded
 PASS after t-magic buttons fit and have names
 
-TOTAL 444 passed, 8 failed
+TOTAL 452 passed, 0 failed

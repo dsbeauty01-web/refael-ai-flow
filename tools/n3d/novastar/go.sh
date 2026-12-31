@@ -1,0 +1,1 @@
+cd /dev/shm/w; set -eo pipefail; python3 s/star.py | grep -v "^brow\|braid"; [ "$1" = fast ] || PYTHONPATH=bl python3 s/bake.py 2>&1 | grep "ao skin\|Error\|error"; [ "$1" = fast ] || python3 s/star.py --ao | tail -1; node npm/pack.mjs m/star.glb r/public/n3d/puppet/nova-star.glb | grep -v "prune\|quantize" || true; ls -la r/public/n3d/puppet/nova-star.glb | awk '{print $5}'

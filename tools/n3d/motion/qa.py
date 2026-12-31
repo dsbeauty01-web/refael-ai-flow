@@ -20,7 +20,7 @@ JOINTS = ['elbow L', 'elbow R', 'wrist L', 'wrist R', 'knee L', 'knee R', 'ankle
 def places(b, f):
     """every joint from its own anchor, in its own limb length, then in the FILM's shoulder widths: so a character with other proportions is asked for the same pose, not the same pixels"""
     xy = b['xy']; s = lambda k, i=None: (f[k][i] if i is not None else f[k]) / f['sw']; o = []
-    for i, (a, e, w) in enumerate(((5, 7, 9), (6, 8, 10))): o += [(xy[:, e] - xy[:, a]) / b['arm'][i] * s('arm', i), (xy[:, w] - b['sh']) / b['torso'] * s('torso')]   # elbow: the arm's shape, in arm lengths. wrist: where the hand lands on the BODY, from the middle of the shoulders in trunk lengths
+    for i, (a, e, w) in enumerate(((5, 7, 9), (6, 8, 10))): o += [(xy[:, e] - xy[:, a]) / b['arm'][i] * s('arm', i), (xy[:, w] - xy[:, a]) / b['arm'][i] * s('arm', i)]
     for i, (a, k, n) in enumerate(((11, 13, 15), (12, 14, 16))): o += [(xy[:, k] - xy[:, a]) / b['leg'][i] * s('leg', i), (xy[:, n] - xy[:, a]) / b['leg'][i] * s('leg', i)]
     o = [o[0], o[2], o[1], o[3], o[4], o[6], o[5], o[7]]
     o += [(xy[:, 0] - b['sh']) / b['head'] * s('head'), (xy[:, 5] - b['sh']) / b['sw'], (xy[:, 6] - b['sh']) / b['sw'], (b['sh'] - b['hip']) / b['torso'] * s('torso'), (b['hip'] - np.median(b['hip'], 0)) / b['torso'] * s('torso')]   # each shoulder from the middle of the shoulders in shoulder widths (lift, roll), the chest from the hips in trunk lengths (lean, shrug), the hips on the floor
@@ -29,6 +29,9 @@ LINES = [('upper arm L', 5, 7), ('upper arm R', 6, 8), ('forearm L', 7, 9), ('fo
 def lines(b):
     g = lambda k: b[k] if isinstance(k, str) else b['xy'][:, k]; V = np.stack([g(q) - g(p) for _, p, q in LINES], 1); return np.arctan2(V[..., 1], V[..., 0]), nrm(V)
 vel = lambda P, fps: np.gradient(P, axis=0) * fps
+def landing(b, f):
+    """where each hand lands on the BODY: wrist from the middle of the shoulders, in trunk lengths (in the film's shoulder widths)"""
+    return np.stack([(b['xy'][:, w] - b['sh']) / b['torso'] * f['torso'] / f['sw'] for w in (9, 10)], 1)
 def lag(a, b, mx=6):
     """how many frames b comes after a (positive = late), finer than a frame; a, b = [frames, dims]"""
     a = a - a.mean(0); b = b - b.mean(0); d = np.sqrt((a * a).sum() * (b * b).sum()) + 1e-12; c = []
@@ -106,7 +109,8 @@ def run(film, char, bj, out, label=''):
     Kf, Kc = np.load(cf), np.load(cc); fps = float(Kf['fps']); n = min(len(Kf['k']), len(Kc['k'])); bf, bc = body(Kf['k'][:n]), body(Kc['k'][:n]); F = 30 / fps
     #, Kc = np.load(cf), np.load(cc); fps = float(Kf['fps']); n = min(len(Kf['k']), len(Kc['k'])); bf, bc = body(Kf['k'][:n]), body(Kc['k'][:n]); F = 30 / fps
     Pf, Pc = places(bf, bf), places(bc, bf); R = dict(label=label, frames=n, fps=fps, tracker=dict(film=float(Kf['k'][:, :23, 3].mean()), char=float(Kc['k'][:, :23, 3].mean())))
-    e = nrm(Pf - Pc); R['position'] = dict(mean=float(e.mean()), joint=dict(zip(JOINTS, e.mean(0).round(3).tolist())), p95=float(np.percentile(e, 95)))
+    e = nrm(Pf - Pc); e[:, 2:4] = np.minimum(e[:, 2:4], nrm(landing(bf, bf) - landing(bc, bf)))   # a hand is right when it is right as the arm's shape (arm lengths) OR as the place on the body (trunk lengths): a character with longer arms cannot have both
+    R['position'] = dict(mean=float(e.mean()), joint=dict(zip(JOINTS, e.mean(0).round(3).tolist())), p95=float(np.percentile(e, 95)))
     af, lf = lines(bf); ac, _ = lines(bc); d = np.degrees(np.abs((af - ac + np.pi) % (2 * np.pi) - np.pi)); w = np.clip(lf / (.3 * np.percentile(lf, 95, axis=0) + 1e-9), 0, 1); R['angle'] = dict(mean=float((d * w).sum() / w.sum()), line={LINES[i][0]: round(float((d[:, i] * w[:, i]).sum() / (w[:, i].sum() + 1e-9)), 1) for i in range(len(LINES))})
     Vf, Vc = vel(Pf, fps), vel(Pc, fps); tl = {}
     for j, nm in enumerate(JOINTS):

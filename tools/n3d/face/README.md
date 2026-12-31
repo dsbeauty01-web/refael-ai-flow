@@ -25,7 +25,7 @@ Needs: node with @gltf-transform/core, extensions, meshoptimizer (a `node_module
 ## Shapes
 New on both: `laugh`, `wow`, `grit` (oops), `mouthSide` (thinking), `eyeHappyLeft/Right` (laughing eye). Rebuilt: `mouthSmileLeft/Right`, `smileOpen`, `cheekSquint*`, `eyeSquint*` (clean lower lid), `eyeWide*`, `eyeBlink*`; Rio also `smile`, `smirk`, brows outer; Nova also all brows (x1.55: her brows are paint on the skin).
 Base: Rio under the eyes and mouth corners relaxed, eyes a little more open, upper teeth as an arc that tapers into the corners. Nova: upper lid rests on the iris, lower lid a little higher, start of a smile, tooth row bent back into the corners.
-Speed: nothing new is active at rest; the acting file never drives two whole mouths at full. Size: nova-film.glb 3.24 MB, rio-star.glb 3.47 MB (limit 4).
+Speed: nothing new is active at rest; the acting file never drives two whole mouths at full. Size: nova-film.glb 3.24 MB, rio-star.glb 3.47 MB (limit 4). Triangles are not changed by this job.
 
 ## Acting: `public/n3d/live/life.js` version 2 (before: `life-old.js`)
 Whole mouths never add up; lower lid rises with the smile and lets go in a blink; lids part at once and land softly; sticky lids on slow blinks; a fast blink BEFORE the wide eyes of a surprise; anticipation before big acts; lips two film frames before the sound, M B P held two frames; moving holds; thinking looks away with the eyes; Rio's small smile keeps his lips closed; a running act is let go when the next starts. New acts: `laugh`, `oops` (`LIFE.tell('oops')`). On a model without the new shapes the file behaves as before, with the new timing.

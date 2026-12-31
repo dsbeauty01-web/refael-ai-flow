@@ -1,5 +1,5 @@
 // first pictures of a page: node first.cjs OUT URLBASE page...   (stills at 0.4, 1.2, 2.5, 5 s and the button text over time)
-const {chromium}=require('/opt/node22/lib/node_modules/playwright'),fs=require('fs');const [out,base,...pages]=process.argv.slice(2);
+const {chromium}=require('./lib.cjs'),fs=require('fs');const [out,base,...pages]=process.argv.slice(2);
 (async()=>{const b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--mute-audio'],proxy:process.env.HTTPS_PROXY&&/^https/.test(base)?{server:process.env.HTTPS_PROXY}:undefined});
 for(const pg of pages){const ctx=await b.newContext({viewport:{width:384,height:693},deviceScaleFactor:1}),p=await ctx.newPage();
 if(!/^https/.test(base))await p.route('**/npm/three@0.188.0/**',r=>r.fulfill({contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:fs.readFileSync('/dev/shm/t/package/'+r.request().url().split('three@0.188.0/')[1])}));

@@ -28,6 +28,7 @@ node tools/n3d/test/all.cjs --md t.md --json t.json
 | `live.html?c=greeter` | waits, answers a tap | both |
 | older tools as they are | `uppulse/robot.cjs cam`, `wave/robot.cjs cam`, `alive/desk.cjs good, still`, `games/robot.cjs` x3, `extra/x.cjs robot` x4 | phone |
 | Freeze proof run (`freeze/prove.cjs`) | 24 pretend players, whole games: holds 8 of 8 (three shapes, far, late stopper, slow phone, half in the picture), movers caught, one arm waving, never dances, leaves, nobody, finger | both |
+| every game: `rio-up, t-up, nn-up, t-wave3, nn-wave, t-freeze, nn-freeze, t-energy, nn-energy` | **empty room with a moving picture** (`test/empty.cjs`, n46, 31 Dec): the REAL tracker on the real clock, the camera shows Chromium's moving test pattern and a drawn empty room (swinging lamp, running television, noise). Nothing may be praised, counted, added or won; the picture may not be taken for a body; Rio must wait and invite. Needs the internet (tracker). `EMPTY=0` leaves it out | 384x693 |
 | page guard | a missing code file and a missing voice file must give a red banner | phone |
 | she hears (`listen/robot.cjs`, a pretend speech recognizer) | the door by voice · chat intents by voice in a game, nonsense, her own speech, music words · no recognition, refused microphone, hidden tab · the live-text bubble in pixels | both, and 320x568 for the door and the bubble |
 
@@ -44,6 +45,7 @@ tracked films of `tools/n3d/games/lm` (through `games/bench_page.js`).
 The longest quiet stretch (no new word, sound, big text or count) is printed as a note, not judged.
 
 ## Other tools here
+- `empty.cjs [pages] [--live] [--cam pattern|room] [--sec n] [--film DIR]` the empty room test, also against the PUBLISHED site (`--live`). `first.cjs OUT URLBASE page...` the first pictures of a page and every text of the loading button with its time (no page may show another character or name). `poster.cjs PORT OUT` makes Rio's own first picture from his page.
 - `one.cjs <page> <player> [WxH] [play.html|live.html] [stills every n s | t1,t2,]` one game, prints everything as JSON.
 - `walk.cjs <scene> <page> [WxH]` plays like a person and takes stills: `well badly nothing nobody desk away buttons resize finger slow door doorsilent chatall nocam`, and `clip` (a short mp4 from page frames).
 - `pub.cjs` the PUBLISHED site: every file 200, time to ready, the camera path with Chromium's pretend camera, every request listed.

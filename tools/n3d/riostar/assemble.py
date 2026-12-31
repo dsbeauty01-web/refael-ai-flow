@@ -51,7 +51,7 @@ def ao(P,N,n,R,bias=.0012,pw=1.):
             if h[3] is not None: s+=1-(h[3]/R)**.7
         o[i]=1-s/n
     return o**pw
-import time; t0=time.time(); a=ao(sk['POSITION'],sk['NORMAL'],56,.13,.0020); a[NF:NF+NS]=a[S]; sk['COLOR_0']=np.stack([a,a,a,np.ones(len(a))],1)
+import time; t0=time.time(); a=ao(sk['POSITION'],sk['NORMAL'],56,.13,.0020); a[NF:NF+NS]=a[S]; lb=np.maximum(-sk['T']['eyeBlinkLeft'][:,1],-sk['T']['eyeBlinkRight'][:,1]); a=np.maximum(a,.72*ss(.0008,.004,lb)); sk['COLOR_0']=np.stack([a,a,a,np.ones(len(a))],1)
 ha=ao(hair['POSITION'],hair['NORMAL'],40,.075,.0010); hair['COLOR_0'][:,0]=np.clip(ha*1.05,0,1)
 # how thin is the flesh here (ears, nose wings): a short ray inward
 for d in(tp,lg,hands): a=ao(d['POSITION'],d['NORMAL'],40,.20,.0030); d['COLOR_0']=np.stack([a,a,a,np.ones(len(a))],1)
@@ -61,9 +61,10 @@ def thick(P,N):
         h=bvh.ray_cast(Vector(p-n*.0008),Vector(-n),.03)
         if h[3] is not None: o[i]=h[3]/.03
     return o
-sk['COLOR_0'][:,1]=1-np.clip(thick(sk['POSITION'],sk['NORMAL']),0,1); hands['COLOR_0'][:,1]=1-np.clip(thick(hands['POSITION'],hands['NORMAL']),0,1); print('shade by rays',round(time.time()-t0,1),'s, face',sk['COLOR_0'][:,0].min().round(2),'hair mean',hair['COLOR_0'][:,0].mean().round(2))
+sk['COLOR_0'][:,1]=1-np.clip(thick(sk['POSITION'],sk['NORMAL']),0,1); sx,sy,sz=sk['POSITION'].T; sk['COLOR_0'][:,1]*=np.maximum(ss(.098,.106,np.abs(sx))*(sz<.05)*(sz>-.09)*ss(1.60,1.57,sy),ss(.128,.136,sz)*ss(.018,.026,np.abs(sx))*(sy>1.482)*(sy<1.512)); sk['COLOR_0'][NF:,1]=0; hands['COLOR_0'][:,1]=1-np.clip(thick(hands['POSITION'],hands['NORMAL']),0,1); print('shade by rays',round(time.time()-t0,1),'s, face',sk['COLOR_0'][:,0].min().round(2),'hair mean',hair['COLOR_0'][:,0].mean().round(2))
 def lod(m): 
     V=np.vstack([m['V'],HR['cap']['V']]); d,i=cKDTree(HR['V']).query(V,k=3); o=dict(POSITION=V,NORMAL=np.vstack([m['N'],HR['cap']['N']]),TEXCOORD_0=np.vstack([m['U'],HR['cap']['U']]),_TAN=np.vstack([m['T'],HR['cap']['T']]),COLOR_0=np.vstack([m['C'],HR['cap']['C']]),I=np.vstack([m['I'],HR['cap']['I']+len(m['V'])]),T={}); o['COLOR_0'][:,0]=np.r_[hair['COLOR_0'][:len(HR['V']),0][i[:len(m['V'])]].mean(1),hair['COLOR_0'][len(HR['V']):,0]]; return rig(o)
+hair['COLOR_0'][len(HR['V']):,0]*=.12
 hmid,hfar=lod(HR['mid']),lod(HR['far'])
 # ---------------------------------------------------------------- pictures
 im=D['im'].copy(); hm=np.zeros(im.shape[:2],bool); old=src.tex('rio_skin_color')**2.2; ok=D['ok']; g_=(~ok); sat=old[...,0]**(1/2.2)-old[...,2]**(1/2.2); yy=np.mgrid[:2048,:2048][0]; region=(yy>1490); hk=gf((region&g_&(sat>.18)).astype(float),1.2); tone=D['ref']/np.median(old[region&g_&(sat>.18)],0); im=np.where(g_[...,None]&region[...,None],old*(1+(tone-1)*hk[...,None]),im)

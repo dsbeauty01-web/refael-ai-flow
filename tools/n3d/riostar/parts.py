@@ -49,17 +49,26 @@ P=outk(P.copy()); sk['T']={k:outk(sk['POSITION']+v)-P for k,v in sk['T'].items()
 # ---------------------------------------------------------------- lashes: one thick soft band with volume on the rim of the upper lid
 def lashes(s):
     ids=[i for i in D['RIM'][s][0]]; tr=cKDTree(P).query(base[ids])[1]; X=P[tr]; u=np.r_[0,np.cumsum(np.linalg.norm(np.diff(X,axis=0),axis=1))]; n=26; v=np.linspace(0,u[-1],n); at=lambda V:np.stack([np.interp(v,u,V[tr][:,k]) for k in range(3)],1)
-    sm=lambda V:gf(V,(1.1,0),mode='nearest'); C=sm(at(P)); q=(C-eyec(s)); t=v/u[-1]; o=nm(q*[1,1,0]); up=nm(o*.75+[0,.30,.55]); dn=nm(np.stack([o[:,0]*.35,-.75+0*t,.75+0*t],1)); L=.0043*(.42+.58*ss(1.,.72,t))*(.72+.28*ss(.0,.10,t)); L=L*(1+.55*ss(.16,.0,t)); out=nm(q)
-    rows=((-.42,.0002),(-.05,.0011),(.42,.0012),(1.,.0003)); V=[];U=[];Tb={k:[] for k in KEYS}; bl='eyeBlink'+('Left' if s>0 else 'Right')
+    sm=lambda V:gf(V,(1.1,0),mode='nearest'); C=sm(at(P)); q=(C-eyec(s)); t=v/u[-1]; o=nm(q*[1,1,0]); up=nm(o*.75+[0,.30,.55]); dn=nm(np.stack([o[:,0]*.35,-.75+0*t,.75+0*t],1)); L=.0046*(.42+.58*ss(1.,.72,t))*(.72+.28*ss(.0,.10,t)); L=L*(1+.55*ss(.16,.0,t)); out=nm(q)
+    rows=((-.40,.0006),(-.02,.0022),(.45,.0026),(1.,.0016)); V=[];U=[];Tb={k:[] for k in KEYS}; bl='eyeBlink'+('Left' if s>0 else 'Right')
+    lo=base[D['RIM'][s][1]]; u2=np.r_[0,np.cumsum(np.linalg.norm(np.diff(lo,axis=0),axis=1))]; LO=sm(np.stack([np.interp(t*u2[-1],u2,lo[:,k]) for k in range(3)],1)); LO=np.stack([gf(LO[:,k],3.2,mode='nearest') for k in range(3)],1); LO=eyec(s)+nm(LO-eyec(s))*(BR+.0022)
     ext=np.zeros((n,3)); ext[:,0]=s*.0030*ss(.13,0,t); ext[:,1]=.0006*ss(.13,0,t)
     for h,b in rows:
         V.append(C+up*(L*h)[:,None]+out*b+ext); U.append(np.stack([2+t,np.full(n,(h+.42)/1.42)],1))
         for k in KEYS:
-            C2=sm(at(P+TT[k])); d=C2-C
+            C2=LO if k==bl else sm(at(P+TT[k])); d=C2-C
             if k==bl: d=C2-C+(dn-up)*(L*h)[:,None]+(nm(C2-eyec(s))-out)*b
             Tb[k].append(d)
+    # a liner that lies on the lid itself: the line stays thick while the lashes turn over
+    tan=lambda Z:nm(np.tile([0,1.,0],(n,1))-nm(Z-eyec(s))*nm(Z-eyec(s))[:,1:2]); w2=.0030*(.55+.45*ss(1.,.75,t))
+    for h_,b in((-.15,.0009),(1.,.0014)):
+        V.append(C+nm(o*.8+tan(C)*.3)*(w2*h_)[:,None]+out*b+ext*.6); U.append(np.stack([2+t,np.full(n,.30 if h_<0 else .62)],1))
+        for k in KEYS:
+            C2=LO if k==bl else sm(at(P+TT[k])); d=C2-C
+            if k==bl: d=C2-C+tan(C2)*(w2*h_)[:,None]-nm(o*.8+tan(C)*.3)*(w2*h_)[:,None]
+            Tb[k].append(d)
     f=[]
-    for j in range(3):
+    for j in(0,1,2,4):
         for i in range(n-1): a=j*n+i; f+=[[a,a+1,a+n],[a+1,a+n+1,a+n]]
     f=np.array(f); V=np.vstack(V); fn=np.cross(V[f[:,1]]-V[f[:,0]],V[f[:,2]]-V[f[:,0]]).sum(0); f=f if fn[2]>0 else f[:,::-1]; return dict(POSITION=V,TEXCOORD_0=np.vstack(U),I=f,T={k:np.vstack(v) for k,v in Tb.items()},NORMAL=np.tile([0,0,1.],(len(V),1)))
 # ---------------------------------------------------------------- brows: from the picture onto the skin, the same for both sides when the face is at rest

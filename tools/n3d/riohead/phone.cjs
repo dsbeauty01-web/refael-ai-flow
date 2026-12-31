@@ -1,0 +1,7 @@
+/* RIO-HEAD: the live page as his phone shows it (384x693 at 2.81). node phone.cjs URL OUT.png [seconds] [x,y tap ...] ; prints page errors, triangles, draw calls */
+const {chromium}=require('playwright'),fs=require('fs');const [url,out,sec]=process.argv.slice(2),W=process.env.W||'/dev/shm/rh/';
+(async()=>{const b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--autoplay-policy=no-user-gesture-required']});const p=await b.newPage({viewport:{width:384,height:693},deviceScaleFactor:2.81,isMobile:true,hasTouch:true});const errs=[];p.on('pageerror',e=>errs.push('PAGE '+e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text().slice(0,300))});
+ if(/127\.0\.0\.1/.test(url))await p.route('**/npm/three@0.188.0/**',r=>r.fulfill({contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:fs.readFileSync(W+'npm/node_modules/three/'+r.request().url().split('three@0.188.0/')[1])}));
+ await p.goto(url,{waitUntil:'load',timeout:120000});await p.waitForTimeout((+sec||12)*1000);for(const t of process.argv.slice(5)){const [x,y]=t.split(',').map(Number);await p.touchscreen.tap(x,y);await p.waitForTimeout(2500)}
+ const info=await p.evaluate(()=>{const n=window.__n;if(!n)return null;const i=n.renderer.info.render;return {tri:i.triangles,calls:i.calls,level:window.RIOSTAR&&RIOSTAR.level,dots:window.RIOSTAR&&Math.round(RIOSTAR.dots)}}).catch(()=>null);
+ await p.screenshot({path:out});console.log(JSON.stringify({info,errs:errs.slice(0,8)}));await b.close()})();

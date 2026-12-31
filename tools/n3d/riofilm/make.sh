@@ -1,0 +1,3 @@
+# rio-star.glb -> rio-film.glb (the same boy, dark places baked in Cycles, cloth without white outlines). W = work folder with rio/ (node_modules) and py/bpy
+set -e; W=${W:-/dev/shm/w}; H="$(cd "$(dirname "$0")" && pwd)"; P=$H/../../../public/n3d/puppet; export HOME=$W/home TMPDIR=$W/tmp; for f in unpack build; do cp $H/$f.mjs $W/rio/rf_$f.mjs; done; cd $W/rio
+node rf_unpack.mjs ${STAR:-$P/rio-star.glb} $W/tmp/star_raw.glb; PYTHONPATH=$W/py/bpy python3 $H/bake.py $W/tmp/star_raw.glb $W/tmp/ao.npz ${SMP:-256} 2>&1 | grep "ao mean"; cp $H/../riofilm/tex.mjs $W/rio/rf_tex.mjs; node rf_tex.mjs ${STAR:-$P/rio-star.glb} $W/tmp; python3 $H/paint.py $W/tmp; node rf_build.mjs ${STAR:-$P/rio-star.glb} $W/tmp $P/rio-film.glb

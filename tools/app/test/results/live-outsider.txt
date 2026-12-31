@@ -1,0 +1,11 @@
+Live database, 31 Dec 2026, with the public key only (no account was made):
+outsider rpc nova_app_status -> 401 {"code":"42501","details":null,"hint":null,"message":"permission denied for function nova_app_status"}
+outsider rpc nova_app_export -> 401 {"code":"42501","details":null,"hint":null,"message":"permission denied for function nova_app_export"}
+outsider rpc nova_app_delete_everything -> 401 {"code":"42501","details":null,"hint":null,"message":"permission denied for function nova_app_delete_everythin
+outsider rpc nova_app_pull -> 401 {"code":"42501","details":null,"hint":null,"message":"permission denied for function nova_app_pull"}
+outsider rpc nova_app_push -> 401 {"code":"42501","details":null,"hint":null,"message":"permission denied for function nova_app_push"}
+outsider rpc nova_app_consent -> 401 {"code":"42501","details":null,"hint":null,"message":"permission denied for function nova_app_consent"}
+outsider table nova_app.family -> 406 {"code":"PGRST106","details":null,"hint":"Only the following schemas are exposed: public, graphql_public","mes
+outsider table nova_app.child -> 406 {"code":"PGRST106","details":null,"hint":"Only the following schemas are exposed: public, graphql_public","mes
+outsider table nova_app.session -> 406 {"code":"PGRST106","details":null,"hint":"Only the following schemas are exposed: public, graphql_public","mes
+auth settings -> 200 {"email":true,"disable_signup":false,"mailer_autoconfirm":false,"providers":["email"]}

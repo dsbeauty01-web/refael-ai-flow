@@ -140,3 +140,4 @@ pre.data{margin:0;background:var(--soft);border-radius:12px;padding:10px;font:12
 .gate .help{min-height:20px;font-weight:700;font-size:15px;color:#5b3fa6}
 
 .box details summary{font-weight:700;font-size:14px;color:#5b3fa6;cursor:pointer;min-height:44px;display:flex;align-items:center}
+.has-badge .kid{padding-bottom:max(48px,var(--sab))}.has-badge .grown .body{padding-bottom:56px}

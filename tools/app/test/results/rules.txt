@@ -1,4 +1,4 @@
-# rules: who may read and write what   2026-12-31T10:15:50.485Z
+# rules: who may read and write what   2026-12-31T11:11:22.682Z
 
 ## setting up
 PASS  the .sql files ran twice in a row without an error (safe to run twice)
@@ -172,4 +172,4 @@ PASS  the account delete called straight by B deletes B only (rows go with it), 
 PASS  the account delete with an id that has no account deletes nothing
 PASS  a signed-in role with no id in the token is refused by every door
 
-RESULT: all passed   passed 146, failed 0   (1.1 s)
+RESULT: all passed   passed 146, failed 0   (1.2 s)

@@ -4,7 +4,8 @@
    (child side 48 px, grown-up side 44 px), every picture loaded, every button has a name. Exit code 1 when a check fails. */
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
 const BASE = process.argv[2] || 'http://127.0.0.1:8765', OUT = process.argv[3] || path.join(__dirname, '../shots');
-const SIZES = [{ n: 'phone-384x693', w: 384, h: 693, s: 2.81, touch: true }, { n: 'phone-390x844', w: 390, h: 844, s: 3, touch: true }, { n: 'laptop-1536x826', w: 1536, h: 826, s: 1 }, { n: 'laptop-1366x768', w: 1366, h: 768, s: 1 }];
+const ONLY = process.env.ONLY || '';
+const SIZES = ONLY === 'games' ? [] : [{ n: 'phone-384x693', w: 384, h: 693, s: 2.81, touch: true }, { n: 'phone-390x844', w: 390, h: 844, s: 3, touch: true }, { n: 'laptop-1536x826', w: 1536, h: 826, s: 1 }, { n: 'laptop-1366x768', w: 1366, h: 768, s: 1 }];
 const KID = ['home', 'friends', 'games', 'book'], GROWN = ['g/week', 'g/children', 'g/settings', 'g/data'];
 let pass = 0, fail = 0; const lines = [];
 function ok(c, name, extra) { if (c) pass++; else fail++; const l = (c ? 'PASS ' : 'FAIL ') + name + (extra ? '  ' + extra : ''); lines.push(l); if (!c) console.log(l); }

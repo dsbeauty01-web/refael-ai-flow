@@ -9,7 +9,7 @@
 (function (root) {
   'use strict';
   var KEY = 'nova.app.v1';
-  var ADDON_KEYS = ['nova.guard.v1', 'nova.friends.v1', 'nova.door.v1', 'nova.magic.v1', 'nova.listen.v1', 'nova.log.v1', 'nova.rec.v1', 'nova.brain.v1', 'nova.voice.ok', 'nova.voice.ok2', 'nova.voice.dev', 'nova.voice.no', 'nova.live.v1', 'nova.app.gate', 'nova.app.keep'];
+  var ADDON_KEYS = ['nova.guard.v1', 'nova.friends.v1', 'nova.door.v1', 'nova.magic.v1', 'nova.listen.v1', 'nova.log.v1', 'nova.rec.v1', 'nova.brain.v1', 'nova.voice.ok', 'nova.voice.ok2', 'nova.voice.dev', 'nova.voice.no', 'nova.live.v1', 'nova.app.keep'];
   var COLORS = ['sun', 'mint', 'sky', 'rose', 'plum', 'leaf'];
   var MAX_CHILDREN = 6, MAX_SESSIONS = 5000, MAX_NICK = 20;
   var WORDS = { /* a game's part name -> plain words for the grown-up */
@@ -125,7 +125,7 @@
           return Object.assign({}, x, { at: got[x.id] || 0, got: !!got[x.id], isNew: !!got[x.id] && (c.seen || []).indexOf(x.id) < 0 });
         });
       },
-      markSeen: function (childId, ids) { load(); var c = S.children[childId]; if (!c) return; var n = 0; (ids || []).forEach(function (id) { if (c.seen.indexOf(id) < 0) { c.seen.push(id); n++; } }); if (n) { c.updatedAt = now(); save(); } },
+      markSeen: function (childId, ids, quiet) { /* quiet = the first visit's own housekeeping: not a change of the family */ load(); var c = S.children[childId]; if (!c) return; var n = 0; (ids || []).forEach(function (id) { if (c.seen.indexOf(id) < 0) { c.seen.push(id); n++; } }); if (n) { if (!quiet) c.updatedAt = now(); save(!!quiet); } },
       promise: function (childId) { load(); var c = S.children[childId]; return c && c.promise ? { text: c.promise, game: c.promiseGame, madeAt: c.promiseAt, keptAt: c.promiseKept } : null; },
       setPromise: function (childId, p) { load(); var c = S.children[childId]; if (!c) return; c.promise = clean(p.text, 120); c.promiseGame = idc(p.game, 40); c.promiseAt = now(); c.promiseKept = 0; c.updatedAt = now(); save(); },
 

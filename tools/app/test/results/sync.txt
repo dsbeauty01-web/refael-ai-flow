@@ -1,4 +1,4 @@
-# sync: two devices, one account   2026-12-31T10:15:51.572Z
+# sync: two devices, one account   2026-12-31T11:11:23.900Z
 
 ## 1. nothing is sent before a grown-up signs in
 PASS  play, rename, settings, autoSync on, "online" event, syncNow: 0 requests left the device
@@ -123,4 +123,4 @@ PASS  "gone" is still known after the app is opened again; forget() clears it
 PASS  the third device (token run out) is refused by the sign-in service: ended: true, signed out, sync off, play kept
 PASS  signing in again with the deleted account is refused
 
-RESULT: all passed   passed 91, failed 0   (4.7 s)
+RESULT: all passed   passed 91, failed 0   (5.2 s)

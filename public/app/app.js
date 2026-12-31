@@ -3,7 +3,7 @@
    Saved play goes only through NovaMemory (memory.js). This file sends nothing; the account code (sync.js) is loaded only for a grown-up (index.html). */
 (function () {
   'use strict';
-  var M = window.NovaMemory, SY = window.NOVA_ACCOUNT ? window.NovaSync : null, BUILD = 'n42-app 2026-12-31 b3';
+  var M = window.NovaMemory, SY = window.NOVA_ACCOUNT ? window.NovaSync : null, BUILD = 'n42-app 2026-12-31 b5';
   var app = document.getElementById('app'), stage = document.getElementById('stage'), first = document.getElementById('first');
   var F = null, lastAfter = null, deferredInstall = null, swWaiting = false, CONSENT = '2026-12-31';
   var Q = new URLSearchParams(location.search);
@@ -224,7 +224,7 @@
 
   /* ================= grown-up side ================= */
   var TABS = [['week', 'This week'], ['children', 'Children'], ['settings', 'Settings'], ['data', 'Your data']];
-  var weekOff = 0, gKid = null, gMsg = '';
+  var weekOff = 0, gKid = null, gMsg = '', typedEmail = '';
   function monday(off) { var d = new Date(); d.setHours(12, 0, 0, 0); var wd = (d.getDay() + 6) % 7; d = new Date(d.getTime() - wd * 864e5 + off * 7 * 864e5); return M.dayOf(d.getTime()); }
   function shell(tab, body) {
     var tabs = TABS.slice(); if (SY) tabs.push(['account', 'Account']);
@@ -294,7 +294,7 @@
     var what = '<div class="box"><h2>What an account stores</h2><ul><li>Your email address, to sign in.</li><li>The nickname you chose for each child, and a colour.</li><li>The friend and game picks.</li><li>Each game played: the day, minutes, game, stars, what was practised, what the camera could not see.</li><li>The promise for next time, and your settings.</li></ul>' +
       '<p><b>Never stored:</b> camera pictures, voice, birth date, age, photo, location, real names.</p><p>It is stored in the database of this app so a second device shows the same. You can download or delete all of it at any time in "Your data". Without an account everything still works on this device.</p><p><a href="privacy.html">Privacy (draft)</a></p></div>';
     if (s.gone || s.ended) h = '<div class="box"><h2>' + (s.gone ? 'This account was deleted' : 'You were signed out') + '</h2><p>' + (s.gone ? 'The account was deleted, perhaps on another device. The play on this device is still here.' : 'The sign-in ran out or the account was deleted on another device. The play on this device is still here.') + '</p><div class="btns"><button class="btn" data-acc="forget">OK</button></div></div>';
-    else if (!s.signedIn) h = what + '<div class="box"><h2>Sign in or make an account</h2><p class="muted">For a grown-up. Test feature: the first account is the owner\'s own.</p><label>Email<input type="email" autocomplete="email" data-f="email"></label><label>Password (8 or more)<input type="password" autocomplete="current-password" data-f="pw"></label>' +
+    else if (!s.signedIn) h = what + '<div class="box"><h2>Sign in or make an account</h2><p class="muted">For a grown-up. Test feature: the first account is the owner\'s own.</p><label>Email<input type="email" autocomplete="email" data-f="email" value="' + esc(typedEmail) + '"></label><label>Password (8 or more)<input type="password" autocomplete="current-password" data-f="pw"></label>' +
       '<div class="btns"><button class="btn" data-acc="in">Sign in</button><button class="btn s" data-acc="up">Make an account</button><button class="btn s" data-acc="link">Send me an email link instead</button></div>' +
       '<p class="muted">Making an account means you agree that the things in the list above are stored. You are asked once more after signing in.</p><p data-accmsg class="' + (s.error ? 'err' : 'ok') + '">' + esc(s.waiting === 'confirm_email' ? 'Check your email and tap the link to confirm.' : s.waiting === 'link_sent' ? 'Check your email and tap the link.' : s.errorText || '') + '</p></div>';
     else if (!s.consent) h = what + '<div class="box"><h2>Store saved play in your account?</h2><p>Signed in as ' + esc(s.email) + '.</p><div class="btns"><button class="btn y" data-acc="yes">Yes, store it</button><button class="btn s" data-acc="out">No, sign out</button></div><p data-accmsg class="err">' + esc(s.errorText || '') + '</p></div>';
@@ -327,14 +327,14 @@
     on('[data-del]', function (el) {
       var kind = el.getAttribute('data-del'), msg = $('[data-delmsg]');
       if (!el.getAttribute('data-sure')) { el.setAttribute('data-sure', 1); el.textContent = kind === 'all' ? 'Tap again: delete device and account for good' : 'Tap again: delete for good'; msg.textContent = 'This can not be undone.'; return; }
-      function wipe(text) { M.deleteAll(); if (window.NovaSync) window.NovaSync.forget(); try { sessionStorage.removeItem('nova.door.v1'); } catch (e) { } gMsg = text; gKid = null; render(); gMsg = ''; }
+      function wipe(text) { M.deleteAll(); if (window.NovaSync) window.NovaSync.forget(); try { sessionStorage.removeItem('nova.door.v1'); } catch (e) { } gMsg = text; gKid = null; render(); }
       if (kind === 'all' && SY) { el.disabled = true; msg.textContent = 'Deleting…'; SY.deleteEverything().then(function (r) { if (r.ok) wipe('Deleted: this device and the account.'); else { el.disabled = false; msg.textContent = 'The account could not be deleted now (' + (r.message || r.error) + '). Nothing was deleted. Try again when the internet is on.'; } }); }
       else wipe('Deleted everything on this device.' + (SY && SY.state().signedIn ? '' : ''));
     });
     on('[data-acc]', function (el) {
-      var k = el.getAttribute('data-acc'), em = $('[data-f=email]'), pw = $('[data-f=pw]'), msg = $('[data-accmsg]'), p = null;
+      var k = el.getAttribute('data-acc'), em = $('[data-f=email]'), pw = $('[data-f=pw]'), msg = $('[data-accmsg]'), p = null; if (em) typedEmail = em.value.trim();
       function say(r) { if (msg && r && !r.ok) { msg.className = 'err'; msg.textContent = r.message || r.error; } else render(); }
-      if (k === 'in') p = SY.signIn(em.value.trim(), pw.value); else if (k === 'up') p = SY.signUp(em.value.trim(), pw.value); else if (k === 'link') p = SY.sendLink(em.value.trim());
+      if (k === 'in') p = SY.signIn(em.value.trim(), pw.value).then(function (r) { if (r.ok) SY.whenReady().then(function () { var st = SY.state(); if (st.consent && !st.needsMergeChoice) SY.syncNow().then(render); else render(); }); return r; }); else if (k === 'up') p = SY.signUp(em.value.trim(), pw.value); else if (k === 'link') p = SY.sendLink(em.value.trim());
       else if (k === 'yes') p = SY.consent(CONSENT).then(function (r) { if (r.ok && !SY.needsMergeChoice()) SY.syncNow().then(render); return r; });
       else if (k === 'merge1' || k === 'merge0') p = SY.chooseMerge(k === 'merge1').then(function (r) { if (k === 'merge1') SY.syncNow().then(render); return r; });
       else if (k === 'sync') p = SY.syncNow(); else if (k === 'out') p = SY.signOut(); else if (k === 'forget') p = SY.forget();
@@ -363,16 +363,18 @@
     app.hidden = false; if (first) { first.classList.add('gone'); setTimeout(function () { if (first && first.parentNode) first.remove(); first = null; }, 300); }
   }
   function openGameAgain(page) { openGame(page); if (G) G.again = true; }
-  addEventListener('hashchange', render);
+  addEventListener('hashchange', function () { gMsg = ''; render(); });
   addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferredInstall = e; });
   addEventListener('pagehide', function () { if (G && G.sid) { var r = G.res || { detail: false }; r.minutes = G.active / 60000; M.endSession(G.sid, r); G.sid = null; } if (G) quietOff(); });
 
   /* ================= start ================= */
-  var returned = false; if (SY) { try { returned = SY.handleReturn(); } catch (e) { } SY.on('change', function () { if (/^#g\/account/.test(location.hash) && !document.activeElement.matches('input')) render(); }); SY.autoSync(); }
+  var returned = false; if (SY) { try { returned = SY.handleReturn(); } catch (e) { } SY.on('change', function () { if (/^#g\/(account|data)/.test(location.hash) && !(document.activeElement && document.activeElement.matches('input'))) render(); }); SY.autoSync(); }
   M.dropOpen(); quietOff();
-  fetch('friends.json?v=1').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) {
+  /* the site builder's badge sits at the bottom right of the published page (the owner can switch it off on a paid plan): keep our buttons clear of it */
+  setTimeout(function () { var b = document.getElementById('lovable-badge'); if (b && b.getBoundingClientRect().width) document.documentElement.classList.add('has-badge'); }, 1500);
+  fetch('friends.json?v=2').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) {
     F = j; F.friends.forEach(function (f) { f.games.forEach(function (g) { M.titles[g.page] = g.title + ' with ' + f.name; }); });
-    var c = kid(); if (!M.sessions({ childId: c.id }).length && !(c.seen || []).length) M.markSeen(c.id, newThings()); /* first visit: nothing is "new", everything just is */
+    var c = kid(); if (!M.sessions({ childId: c.id }).length && !(c.seen || []).length) M.markSeen(c.id, newThings(), true); /* first visit: nothing is "new", everything just is */
     if (returned) location.hash = 'g/account';
     render();
   }).catch(function (e) { window.NovaBanner('For a grown-up: the list of games did not load (friends.json). Check the internet and open the app again.'); });

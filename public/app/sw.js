@@ -3,8 +3,8 @@
      in the background, so the next start has the newest shell. A new version of this file takes over at the next start, never in the middle of a game.
    - Game pages and their files (/n3d/...) are NEVER answered from here: a game frame is outside this scope and always asks the network,
      so nobody plays an old game after an update. Nothing is sent anywhere by this file. */
-const V = 'nova-app-b4';
-const SHELL = ['./', 'index.html', 'app.css?v=1', 'app.js?v=1', 'memory.js?v=1', 'friends.json?v=1', 'manifest.webmanifest', 'privacy.html', 'terms.html',
+const V = 'nova-app-b5';
+const SHELL = ['./', 'index.html', 'app.css?v=2', 'app.js?v=2', 'memory.js?v=2', 'friends.json?v=2', 'manifest.webmanifest', 'privacy.html', 'terms.html',
   'img/hero.webp', 'img/nova.webp', 'img/newnova.webp', 'img/rio.webp', 'img/nova-face.webp', 'img/newnova-face.webp', 'img/rio-face.webp', 'img/icon-192.png'];
 const SCOPE = new URL('./', self.location).pathname;
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' }))))); });

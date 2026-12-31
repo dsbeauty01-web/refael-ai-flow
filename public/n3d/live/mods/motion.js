@@ -5,7 +5,7 @@
    The body of the page's own add-on (REAL or RIO) is used, so legs come from hips and ankles and a standing foot stays. Debug: window.MOTION. */
 const NC = 109;
 export async function make(API) {
-  const { T, CFG } = API, O = Object.assign({ bin: 'motion/nova' }, CFG.motion), host = window.REAL || window.RIO;
+  const { T, CFG } = API, O = Object.assign({ bin: 'motion/nova' }, CFG.motion, API.Q.get('mbin') ? { bin: API.Q.get('mbin').replace(/[^a-z0-9_\/-]/gi, '') } : null), host = window.REAL || window.RIO;
   const banner = t => { const d = document.createElement('div'); d.textContent = t; d.setAttribute('role', 'alert'); d.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99;background:#c81e1e;color:#fff;font:700 15px/1.3 system-ui,sans-serif;padding:10px 14px;text-align:center'; document.body.append(d); console.error(t); };
   if (!host || !host.api || !host.api.BD) { banner('Motion test: the character body did not load.'); return {}; }
   let META, BIN; try { const u = f => new URL('../' + O.bin + f, import.meta.url).href, [m, b] = await Promise.all([fetch(u('.json')).then(r => { if (!r.ok) throw Error(r.status); return r.json(); }), fetch(u('.bin')).then(r => { if (!r.ok) throw Error(r.status); return r.arrayBuffer(); })]); META = m; BIN = new Int16Array(b); } catch (e) { banner('Motion clips did not load (' + O.bin + '). ' + e.message); return {}; }
@@ -22,6 +22,7 @@ export async function make(API) {
   const bar = document.createElement('div'); bar.id = 'mo'; bar.style.cssText = 'position:fixed;left:6px;right:6px;bottom:max(26px,env(safe-area-inset-bottom));z-index:20;display:flex;flex-wrap:wrap;gap:6px;justify-content:center';
   const mk = (t, fn) => { const b = document.createElement('button'); b.textContent = t; b.style.cssText = 'font:700 14px system-ui,sans-serif;border:0;border-radius:999px;padding:9px 13px;background:#ffffffe6;color:#34205f;cursor:pointer'; b.onclick = fn; bar.append(b); return b; };
   const BT = {}; for (const n of S.names) BT[n] = mk(META[n].label || n, () => S.play(n)); mk('Stop', () => S.stop()); if (!API.FILM || API.Q.get('ui')) document.body.append(bar);
+  /* the page's own test buttons (New Nova's Dance, Groove..., Old Nova switch) would lie under ours: this page shows only the transferred clips */ { const st = document.createElement('style'); st.textContent = '#rb,#rt,#rn,#ab,#old{display:none!important}'; document.head.append(st); }
   function mark() { for (const n in BT) BT[n].style.background = n === S.cur ? '#ffd23f' : '#ffffffe6'; }
   if (O.start && META[O.start]) S.play(O.start);
   return { before(dt) { if (S.cur && !S.hold) { const m = META[S.cur], d = m.n / m.rate; S.t += Math.min(dt, .1) * S.speed; if (S.t >= d) S.t = S.loop ? S.t % d : d; } },

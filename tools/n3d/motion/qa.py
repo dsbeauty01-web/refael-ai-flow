@@ -16,15 +16,15 @@ def fill(K, thr=.25):                                                  # points 
 def body(K):
     xy, c = fill(K); hip = (xy[:, 11] + xy[:, 12]) / 2; sh = (xy[:, 5] + xy[:, 6]) / 2; L = lambda a, b: np.percentile(nrm(xy[:, a] - xy[:, b]), 95)
     return dict(xy=xy, c=c, hip=hip, sh=sh, torso=np.median(nrm(sh - hip)), sw=np.percentile(nrm(xy[:, 5] - xy[:, 6]), 90), arm=[L(5, 7) + L(7, 9), L(6, 8) + L(8, 10)], leg=[L(11, 13) + L(13, 15), L(12, 14) + L(14, 16)], head=np.percentile(nrm(xy[:, 0] - sh), 95))
-JOINTS = ['elbow L', 'elbow R', 'wrist L', 'wrist R', 'knee L', 'knee R', 'ankle L', 'ankle R', 'head', 'shoulder L', 'shoulder R', 'hips']
+JOINTS = ['elbow L', 'elbow R', 'wrist L', 'wrist R', 'knee L', 'knee R', 'ankle L', 'ankle R', 'head', 'shoulder L', 'shoulder R', 'chest', 'hips']
 def places(b, f):
     """every joint from its own anchor, in its own limb length, then in the FILM's shoulder widths: so a character with other proportions is asked for the same pose, not the same pixels"""
     xy = b['xy']; s = lambda k, i=None: (f[k][i] if i is not None else f[k]) / f['sw']; o = []
     for i, (a, e, w) in enumerate(((5, 7, 9), (6, 8, 10))): o += [(xy[:, e] - xy[:, a]) / b['arm'][i] * s('arm', i), (xy[:, w] - xy[:, a]) / b['arm'][i] * s('arm', i)]
     for i, (a, k, n) in enumerate(((11, 13, 15), (12, 14, 16))): o += [(xy[:, k] - xy[:, a]) / b['leg'][i] * s('leg', i), (xy[:, n] - xy[:, a]) / b['leg'][i] * s('leg', i)]
     o = [o[0], o[2], o[1], o[3], o[4], o[6], o[5], o[7]]
-    o += [(xy[:, 0] - b['sh']) / b['head'] * s('head'), (xy[:, 5] - b['hip']) / b['torso'] * s('torso'), (xy[:, 6] - b['hip']) / b['torso'] * s('torso'), (b['hip'] - np.median(b['hip'], 0)) / b['torso'] * s('torso')]
-    return np.stack(o, 1)                                              # [frames, 12, 2]
+    o += [(xy[:, 0] - b['sh']) / b['head'] * s('head'), (xy[:, 5] - b['sh']) / b['sw'], (xy[:, 6] - b['sh']) / b['sw'], (b['sh'] - b['hip']) / b['torso'] * s('torso'), (b['hip'] - np.median(b['hip'], 0)) / b['torso'] * s('torso')]   # each shoulder from the middle of the shoulders in shoulder widths (lift, roll), the chest from the hips in trunk lengths (lean, shrug), the hips on the floor
+    return np.stack(o, 1)                                              # [frames, 13, 2]
 LINES = [('upper arm L', 5, 7), ('upper arm R', 6, 8), ('forearm L', 7, 9), ('forearm R', 8, 10), ('thigh L', 11, 13), ('thigh R', 12, 14), ('shin L', 13, 15), ('shin R', 14, 16), ('trunk', 'hip', 'sh'), ('shoulder line', 6, 5), ('hip line', 12, 11), ('neck and head', 'sh', 0), ('head tilt', 4, 3), ('hand L', 9, 100), ('hand R', 10, 121), ('foot L', 19, 17), ('foot R', 22, 20)]
 def lines(b):
     g = lambda k: b[k] if isinstance(k, str) else b['xy'][:, k]; V = np.stack([g(q) - g(p) for _, p, q in LINES], 1); return np.arctan2(V[..., 1], V[..., 0]), nrm(V)
@@ -39,7 +39,7 @@ def lag(a, b, mx=6):
 def hits(Pf, Pc, fps):
     """sharp stops of the film: a peak of slowing down after real speed. Is it on the character, when, how big?"""
     out = []; names = []
-    for j in (2, 3, 0, 1, 8, 9, 10, 11):
+    for j in (2, 3, 0, 1, 8, 9, 10, 11, 12):
         sf = nrm(vel(Pf[:, j], fps)); sc = nrm(vel(Pc[:, j], fps)); df = -np.gradient(sf) * fps; dc = -np.gradient(sc) * fps; thr = 10.; n = len(df)                    # a fixed size: 10 sw a second, each second
         for t in range(4, n - 4):
             if df[t] >= thr and df[t] == df[t - 2:t + 3].max() and sf[t - 3:t + 1].max() > 1.0:
@@ -47,7 +47,7 @@ def hits(Pf, Pc, fps):
     return out
 def held(Pf, Pc, fps):
     """isolation: where the film holds a part still (inside a small limit for 0.3 s) while another part moves, the character must hold it too"""
-    G = {'arm L': 2, 'arm R': 3, 'head': 8, 'chest': (9, 10), 'hips': 11, 'leg L': 6, 'leg R': 7}; W = max(3, int(round(fps * .15)))
+    G = {'arm L': 2, 'arm R': 3, 'head': 8, 'chest': 11, 'hips': 12, 'leg L': 6, 'leg R': 7}; W = max(3, int(round(fps * .15)))
     def rng(P):
         o = []
         for g, j in G.items():
@@ -59,9 +59,10 @@ def held(Pf, Pc, fps):
     return n, float(ok.mean()) if n else None, {g: (int(still[:, i].sum()), float((Rc[:, i][still[:, i]] < .09).mean()) if still[:, i].any() else None) for i, g in enumerate(G)}
 def waves(bf, bc, fps):
     """order and delay between neighbours of a chain, where the film shows one (clear link, delay of half a frame or more)"""
-    def chain(b, ks, ax): return [((b[k] if isinstance(k, str) else b['xy'][:, k] if isinstance(k, int) else b['xy'][:, list(k)].mean(1)) - np.median(b['hip'], 0))[:, ax] / b['torso'] for k in ks]
+    xy = lambda b, k: b[k] if isinstance(k, str) else b['xy'][:, k] if isinstance(k, int) else b['xy'][:, list(k)].mean(1)
+    def chain(b, ks, ax): return [(xy(b, k) - xy(b, a))[:, ax] / b['torso'] for k, a in ks]            # every link from its own parent, so the whole body's sway is not counted as a wave
     res = []
-    for name, ks, ax in (('arms', (9, 7, 5, 6, 8, 10), 1), ('body', (0, 'sh', 'hip', (13, 14)), 0)):
+    for name, ks, ax in (('arms', ((9, 7), (7, 5), (5, 'sh'), (6, 'sh'), (8, 6), (10, 8)), 1), ('body', ((0, 'sh'), ('sh', 'hip'), ('hip', (15, 16)), ((13, 14), (15, 16))), 0)):
         F, C = chain(bf, ks, ax), chain(bc, ks, ax)
         for i in range(len(ks) - 1):
             vf = [np.gradient(F[i])[:, None], np.gradient(F[i + 1])[:, None]]; vc = [np.gradient(C[i])[:, None], np.gradient(C[i + 1])[:, None]]

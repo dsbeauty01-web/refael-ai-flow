@@ -6,5 +6,5 @@ def run(p):
     d = np.load(p); n = os.path.basename(p).split('.')[0]; K = np.load(os.path.join(os.path.dirname(p), n + '.w.npz'))['k'][:len(d['uv'])].astype(np.float64)
     ki = [5, 7, 9, 11, 13, 15, 17, 18, 19, 3, 1, 96, 100, 104, 108, 6, 8, 10, 12, 14, 16, 20, 21, 22, 4, 2, 117, 121, 125, 129, 0]; Kc = K.copy(); Kc[:, ki, :2] = d['uv']; fps = float(d['fps'])
     bf, bc = qa.body(K), qa.body(Kc); Pf, Pc = qa.places(bf, bf), qa.places(bc, bf); e = qa.nrm(Pf - Pc); H = qa.hits(Pf, Pc, fps); sc = [(1. if abs(h[3]) <= 1 else 0.) * min(1., h[4] / .7) for h in H]
-    print(f"{p[-40:]:40s} position {e.mean():.3f} sw  hits {len(H)} kept {np.mean([s >= .999 for s in sc]) if H else 0:.2f} size {np.median([h[4] for h in H]) if H else 0:.2f} score {np.mean(sc) if H else 0:.2f}", {qa.JOINTS[j]: round(float(e[:, j].mean()), 3) for j in (2, 3, 9, 10, 11)})
+    print(f"{p[-40:]:40s} position {e.mean():.3f} sw  hits {len(H)} kept {np.mean([s >= .999 for s in sc]) if H else 0:.2f} size {np.median([h[4] for h in H]) if H else 0:.2f} score {np.mean(sc) if H else 0:.2f}", {qa.JOINTS[j]: round(float(e[:, j].mean()), 3) for j in (2, 3, 9, 10, 11, 12)})
 for p in sys.argv[1:]: run(p)

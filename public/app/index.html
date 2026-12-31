@@ -30,7 +30,7 @@ html,body{margin:0;height:100%;background:#4a3a78;color:#fff;font-family:ui-roun
 @keyframes fp{50%{transform:scale(1.07)}}@media (prefers-reduced-motion:reduce){#first i{animation:none}}
 #app[hidden],[hidden]{display:none!important}
 </style>
-<link rel="stylesheet" href="app.css?v=3">
+<link rel="stylesheet" href="app.css?v=4">
 </head>
 <body>
 <div id="first" aria-hidden="true"><img src="img/nova.webp" alt="" width="480" height="640"><i></i></div>
@@ -41,14 +41,14 @@ html,body{margin:0;height:100%;background:#4a3a78;color:#fff;font-family:ui-roun
 <script>
 /* missing file = red banner for the grown-up (no silent fallbacks) */
 window.NovaBanner=function(t){var b=document.getElementById('banners');if(!b||b.children.length>=3)return;for(var i=0;i<b.children.length;i++)if(b.children[i].textContent===t)return;var d=document.createElement('div');d.textContent=t;b.appendChild(d)};
-addEventListener('error',function(e){var t=e.target;if(t&&t!==window&&t.tagName){var u=String(t.src||t.href||'').split('?')[0].split('/').pop();NovaBanner('For a grown-up: a file did not load'+(u?' ('+u+')':'')+'. Check the internet and open the app again.')}else if(e.message&&!/^Script error/.test(e.message))NovaBanner('For a grown-up: the app hit a problem ('+String(e.message).slice(0,90)+').')},true);
+addEventListener('error',function(e){var t=e.target;if(t&&t!==window&&t.tagName){if(/\/__l5e\//.test(String(t.src||t.href||'')))return;/* the hosting's own visitor script, refused on purpose by the content rule above: not a missing file of ours */var u=String(t.src||t.href||'').split('?')[0].split('/').pop();NovaBanner('For a grown-up: a file did not load'+(u?' ('+u+')':'')+'. Check the internet and open the app again.')}else if(e.message&&!/^Script error/.test(e.message))NovaBanner('For a grown-up: the app hit a problem ('+String(e.message).slice(0,90)+').')},true);
 </script>
-<script src="memory.js?v=3"></script>
+<script src="memory.js?v=4"></script>
 <script>
 /* account code is loaded only on the grown-up's test address (?account=1) or when a grown-up has signed in on this device. Without it nothing can be sent. */
 (function(){var on=/[?&]account=1/.test(location.search)||/access_token=|error_description=/.test(location.hash);try{on=on||!!localStorage.getItem('nova.app.auth.v1')||localStorage.getItem('nova.app.flag')==='1'}catch(e){}
-window.NOVA_ACCOUNT=on;if(on){document.write('<script src="config.js?v=3"><\/script><script src="sync.js?v=3"><\/script>')}})();
+window.NOVA_ACCOUNT=on;if(on){document.write('<script src="config.js?v=4"><\/script><script src="sync.js?v=4"><\/script>')}})();
 </script>
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

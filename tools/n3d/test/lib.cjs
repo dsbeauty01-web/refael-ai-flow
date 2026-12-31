@@ -41,7 +41,7 @@ async function open(o) {
   if (o.init) await p.addInitScript(o.init);
   if (!o.cdn) await p.route('**/npm/three@0.188.0/**', r => r.fulfill({ contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(THREE + r.request().url().split('three@0.188.0/')[1]) }));
   if (o.route) await o.route(p);
-  const url = o.url || `http://127.0.0.1:${port}/site/${page}?${film ? 'film=1&' : ''}${bot ? 'bot=1&' : ''}${voice ? 'voice=' + voice + '&' : ''}c=${c}${wb ? '&wb=' + wb : ''}${process.env.LESSON === '1' && /^t-(up|wave)$/.test(c) ? '&lesson=1' : ''}${extra}`;   /* [n27 iso] LESSON=1 = the older lesson, for the tools that check it */
+  const url = o.url || `http://127.0.0.1:${port}/site/${page}?${film ? 'film=1&' : ''}${bot ? 'bot=1&' : ''}${voice ? 'voice=' + voice + '&' : ''}c=${c}${wb ? '&wb=' + wb : ''}${process.env.LESSON === '1' && /^t-(up|wave)$/.test(c) ? '&lesson=1' : ''}${process.env.NOVA_OWNER === '1' && !/[?&]test=/.test(extra) ? '&test=1' : ''}${extra}`;   /* [n41 SCREEN] NOVA_OWNER=1 = the owner's view ("&test=1": Log, microphone, live voice) on a page with the key "ui"; without it the test sees what a family sees */   /* [n27 iso] LESSON=1 = the older lesson, for the tools that check it */
   await p.goto(url); const P = { p, ctx, log, url, size, w, h, close: () => ctx.close().catch(() => { }) };
   if (!o.noReady) { await p.waitForFunction('window.ready === true', null, { timeout: o.timeout || 120000 }); await hooks(p); }
   return P;

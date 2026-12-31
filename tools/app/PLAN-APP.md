@@ -256,6 +256,8 @@ Play, friends, games, stars, stickers, promise, dashboard, cap, export, delete: 
 | 10 | Lawyer, store account, store listing, closed test with real families | needs money and Refael |
 | 11 | Payments (one family plan), only after real children came back by themselves | later |
 | 12 | The two code libraries of the games served from our own address; anonymous error and speed report with no child data | later |
+| 13 | With the game lanes: a game takes the grown-up's camera answer from the app and starts at once (no second question, no text menu); a "quiet" key the game page reads itself (no test tools, no visitor script) instead of the app closing them from outside; a session report line at the end of each game | later, needs the game lanes |
+| 14 | A real name for "New Nova"; recorded hello and well-done lines for the friends in the shell; pictures of the moves on the game cards | later (voice lines cost money) |
 
 ## 13. Needs money or Refael
 
@@ -266,6 +268,7 @@ Prices are what is publicly listed as far as known on 31 Dec 2026. "About" = not
 | Google Play developer account | to put the Android app in the store | 25 USD once. Needs the owner's identity check. New personal accounts must run a closed test (about 12 testers, 14 days) before the first public release |
 | Apple developer account | only for a real iPhone store app | 99 USD a year. Not needed for now (web app works from Safari) |
 | Own domain | a name parents trust, and the Android package is tied to the address | about 10 to 20 USD a year for a .com or .app; connecting it to the Lovable site needs a paid Lovable plan |
+| The hosting's own visitor script and cookie | found on the live address: the site builder's hosting adds a script that reports page views and taps, to every page, also the games. The app blocks it on its own pages and mutes it inside games opened from the app; game pages opened directly are still counted | 0 USD if the project has a switch for it (look in the project's settings for analytics); otherwise a host that adds nothing (for example the app's files on the owner's own domain at a plain file host, often free). Must be solved before a store or a lawyer sees it |
 | Removing the site builder's badge | the "Edit with Lovable" badge shows on the published site; a store reviewer and a parent will see it | part of a paid Lovable plan (about 25 USD a month, check the current plan page). One switch in the project settings. Not changed by us |
 | Legal texts | privacy policy, terms, parental consent wording for children's data; needed before real accounts of families | a lawyer who knows children's privacy (COPPA in the US, GDPR in Europe, the Israeli privacy law). A few hours. Ask for a fixed price |
 | Email sending for sign-in | the built-in sender of the sign-in service allows only a few emails an hour and comes from a foreign-looking address | own sender (for example Resend or similar): free small plan, then about 20 USD a month. Needs the domain |
@@ -288,9 +291,13 @@ Written out in `tools/app/OWNER-CLICKS.md` with the exact places. Seen from outs
 
 APP owns: `public/app/*`, `tools/app/*`, database schema `nova_app` and the `public.nova_app_*` doors, and one file `public/.well-known/assetlinks.json` (only when the Android package is used). APP never edits the games, the characters, loading or ending (jobs n34 to n41). APP links to live pages and reads their names from main.
 
+## 15a. State at the end of the first day (31 Dec 2026)
+Live at `/app/` (build b7), linked nowhere. Account behind `?account=1`, tables live and empty, first real account not made. Android package built with a test key, not run on a phone. A strict tester scored three rounds; lowest score 3, then 5, then 5; not one person reached 8 on everything, so the app is NOT called commercial ready. What holds the scores now is mostly outside the app's own code: the hosting's badge and visitor script, legal pages, the games' own start menu, no voice. Details: `claude/REPORT-APP-2026-12-31.md` and `tools/app/review/`.
+
 ## 16. How it is tested
 
 - `tools/app/test/account.cjs`: the Account screens in a real browser against the local stand-in (make an account by email link, the yes, the question about adding this phone's play, a second device, delete everything). Requests to the live service are blocked and counted: 0.
+- `tools/app/test/live.cjs`: the LIVE address, read only: no red banner, the host script refused, nothing sent from the app or from a game opened in it, no test buttons in the game.
 - `tools/app/test/walk.cjs`: every screen at 384x693 (x2.81), 390x844, 1536x826, 1366x768; offline and online; first visit and return; pictures in `tools/app/shots/`.
 - Install check: manifest fields, icons, service worker answers offline, the start address is inside the scope.
 - "Never an old game after an update": a test changes a game file on the test server and the app must serve the new one.

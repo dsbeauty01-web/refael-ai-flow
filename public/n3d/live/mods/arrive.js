@@ -42,7 +42,12 @@ export async function make(API) {
   /* ---------- 1. her body comes in ---------- */
   const back = k => { const c = 1.70158 * 1.25; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); }, out = k => 1 - Math.pow(1 - k, 3), io = k => k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
   let ent = A.visual && A.state !== 'here' ? { ph: 'hide', k: 0 } : null, leaving = null;
-  function place() { const e = leaving || ent; if (!e) return; const w = leaving ? leaving.way : A.way, k = e.k; let s = 1, sy = 1, y = 0, z = 0;
+  /* [n48 INTRO] the longer entrances of live/arrive/intro.js: it gives the numbers (INTRO.body), this puts them on her real body */
+  const r0 = R.rotation.clone(); let iMove = '';
+  const intro = () => A.introOn && !A.calm && !A.simple && window.INTRO && INTRO.body;
+  function placeIntro(e) { const o = INTRO.body(e.ph, e.k); R.scale.set(s0.x * o.s, s0.y * o.sy, s0.z * o.s); R.position.x += o.x; R.position.y += o.y; R.position.z += o.z; R.rotation.y = r0.y + o.ry; R.rotation.z = r0.z + o.rz;
+    if (o.move && o.move !== iMove) { iMove = o.move; try { API.go(API.mover(o.move), .16); } catch (err) { } if (o.move === 'idle') API.smile = 1; } }
+  function place() { const e = leaving || ent; if (!e) return; if (!leaving && intro()) return placeIntro(e); const w = leaving ? leaving.way : A.way, k = e.k; let s = 1, sy = 1, y = 0, z = 0;
     if (e.ph === 'hide' || e.ph === 'ant') s = sy = .0001;
     else if (e.ph === 'in') { if (A.simple || A.calm) { s = sy = 1; } else if (w === 'b') { s = sy = Math.max(.0001, back(k)); z = (1 - out(k)) * -.8; y = (1 - Math.min(1, s)) * 1.0; /* she grows around her chest, which is where the ring's middle is: out of the ring, not up from the floor */ } else if (w === 'a') { s = sy = k < .04 ? .0001 : 1; z = (1 - io(k)) * -2.3; y = Math.abs(Math.sin(k * Math.PI * 2)) * .045 * (1 - k); } else { s = .45 + .55 * out(k); sy = Math.max(.0001, back(k)); } }
     R.scale.set(s0.x * s, s0.y * sy, s0.z * s); R.position.y += y; R.position.z += z; }
@@ -68,8 +73,8 @@ export async function make(API) {
       MEM.keep(); MEM.set('moves', [...new Set([...(MEM.get('moves', [])), prom.id])]); MEM.stick('move'); MEM.stat('promiseKept'); API.fire('log', { k: 'magic.kept', text: 'secret move ' + prom.id }); }
     else if (prom && prom.kind === 'spot') { await wait(await V.say('a_kept_spot')); MEM.keep(); MEM.stat('promiseKept'); }
     else if (prom) MEM.keep(); }
-  function here() { ent = null; R.scale.copy(s0); API.smile = 1; setTimeout(() => body.classList.add('arvgo'), 600);   /* buttons 2.0 s after "ready": .4 + .7 + .3 + .6 (plan 3.1) */ words(); MEM.stat('arrive.' + A.way); }
-  if (A.visual) { const go = () => { if (A.state === 'ready') A.enter((ph, k) => { if (ent) { ent.ph = ph === 'settle' ? 'in' : ph; ent.k = ph === 'settle' ? 1 : k; } }); }; A.on('ready', go); go(); A.on('here', here); if (A.state === 'here') here(); }
+  function here() { if (!intro()) { ent = null; R.scale.copy(s0); } API.smile = 1; setTimeout(() => body.classList.add('arvgo'), 600);   /* buttons 2.0 s after "ready": .4 + .7 + .3 + .6 (plan 3.1) */ words(); MEM.stat('arrive.' + A.way); }
+  if (A.visual) { const go = () => { if (A.state === 'ready') A.enter((ph, k) => { if (!ent) return; if (intro()) { ent.ph = ph; ent.k = k; if (ph === 'settle' && k >= 1) { ent = null; R.scale.copy(s0); R.rotation.copy(r0); } return; } ent.ph = ph === 'settle' ? 'in' : ph; ent.k = ph === 'settle' ? 1 : k; }); }; A.on('ready', go); go(); A.on('here', here); if (A.state === 'here') here(); }
   else if (A.demo) words();
 
   /* the first tap anywhere wakes the engine's sound too, so her hello can be heard before the play button */

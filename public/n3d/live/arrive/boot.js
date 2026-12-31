@@ -8,6 +8,8 @@
    5. loading that stands still for 8 s says so in one plain line; loading that fails gives the child a kind line and the grown-up a red banner.
    Simple version (weak device, "save data", ?arrive=simple): no spark flight. "Reduce motion": nothing flies, shakes or flashes.
    Page json: "arrive": { "who": "nova" | "nn" | "rio", "in": "a" | "b" | "c", "bye": true, "say": true }. Address bar: &arrive=a|b|c|simple|off.
+   [n48 INTRO] "arrive": { "intro": 1, "tips": "body" | "finger" | "talk", "in": 1 | 2 | 3 } (or &intro=1, &in=1|2|3; &intro=0 = off) also loads live/arrive/intro.js:
+   two animals get the room ready, helping tips stand in the ring, and she comes in by one of three longer entrances. Without that key nothing changes.
    For the other two files and for tests: window.ARRIVE (see the end of this file). */
 (function () {
   'use strict';
@@ -44,13 +46,15 @@
       try { if (mem) localStorage.setItem(KEY, JSON.stringify(mem)); else localStorage.removeItem(KEY); } catch (e) { } }
     var visits = mem && mem.sessions ? mem.sessions.length : 0, stickers = mem && mem.stickers || [];
     var WAYS = ['b', 'a', 'c'], way = /^[abc]$/.test(QA_) ? QA_ : /^[abc]$/.test(O.in || '') ? O.in : WAYS[visits % 3];
+    var inQ = Q.get('in') || '', introOn = Q.get('intro') !== '0' && (!!O.intro || Q.get('intro') === '1' || /^[123]$/.test(inQ)), inN = /^[123]$/.test(inQ) ? +inQ : /^[123]$/.test(String(O.in)) ? +O.in : 1 + visits % 3;   /* [n48 INTRO] */
+    if (introOn) way = 'b';   /* the approved concept: the ring of light fills while she loads */
     var calm = W.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches, cn = navigator.connection || {};
     var simple = QA_ === 'simple' || Q.get('lite') === '1' || Q.get('simple') !== '0' && ((navigator.hardwareConcurrency || 4) <= 2 || (navigator.deviceMemory || 4) <= 2 || !!cn.saveData);
     var visual = show && !ROBOT && !STAGED;   /* robots and a page made ready under the door's talk get no loading room; the ending still comes */
     var T0 = now(), ev = {}, fire = function (n, d) { (ev[n] || []).forEach(function (f) { try { f(d); } catch (e) { console.warn('arrive', n, e); } }); };
     A = W.ARRIVE = { who: who, way: way, cfg: O, demo: demo, visual: visual, simple: simple, calm: calm, visits: visits, state: visual ? 'load' : 'off', p: 0, taps: 0, tapped: false, t: {}, STK: null, rect: null,
       on: function (n, f) { (ev[n] = ev[n] || []).push(f); }, fire: fire };
-    A.t.boot = Math.round(T0);
+    A.t.boot = Math.round(T0); A.introOn = introOn && visual; A.inN = inN;
 
     /* ---- stickers: the pictures of the collection (the loading shelf here, the card in bye.js) ---- */
     var ST = function (bg, d, name) { return { name: name, svg: '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="' + bg + '" stroke="#fff" stroke-width="3"/>' + d + '</svg>' }; }, w = 'fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"';
@@ -67,6 +71,7 @@
     function tone(f, at, len, vol, type) { if (!AC || mute) return; try { var o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime + (at || 0); o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol || .12, t + .012); g.gain.exponentialRampToValueAtTime(.0008, t + (len || .5)); o.connect(g).connect(AC.destination); o.start(t); o.stop(t + (len || .5) + .05); } catch (e) { } }
     A.chime = function (n) { var S = [1318, 1568, 1760, 2093, 2349]; tone(S[(n || 0) % S.length], 0, .5, .1); tone(S[(n || 0) % S.length] * 2, .02, .3, .04); };
     A.chord = function (big) { [523, 659, 784, 1047, 1319].slice(0, big ? 5 : 3).forEach(function (f, i) { tone(f, i * .07, big ? 1.5 : .9, .1); tone(f * 2, i * .07 + .01, .6, .03); }); };
+    A.ac = function () { return mute ? null : AC; };
     A.whoosh = function (up) { if (!AC || mute) return; try { var o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime; o.type = 'triangle'; o.frequency.setValueAtTime(up ? 220 : 880, t); o.frequency.exponentialRampToValueAtTime(up ? 1320 : 180, t + .45); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.07, t + .1); g.gain.exponentialRampToValueAtTime(.0008, t + .55); o.connect(g).connect(AC.destination); o.start(t); o.stop(t + .6); } catch (e) { } };
     function wake() { if (A.tapped) return; A.tapped = true; try { AC = AC || new (W.AudioContext || W.webkitAudioContext)(); if (AC.state !== 'running') AC.resume(); } catch (e) { } fire('tap1'); var s = D.getElementById('arvsnd'); if (s) s.remove(); }
     W.addEventListener('pointerdown', wake, { capture: true, passive: true });
@@ -106,7 +111,7 @@
     var root = D.createElement('div'); root.id = 'arv'; root.setAttribute('aria-hidden', 'true');
     root.innerHTML = '<i id="arvroom"></i><i id="arvroom2"></i><i id="arvdim"></i><div id="arvprop"></div><canvas id="arvfx"></canvas><div id="arvrim"></div><div id="arvshelf"></div><div id="arvline" role="status"></div>';
     var flash = D.createElement('div'); flash.id = 'arvflash';
-    var $ = function (i) { return root.querySelector('#' + i); }, put = function () { if (!D.body) return requestAnimationFrame(put); D.body.classList.add('arv'); D.body.appendChild(root); D.body.appendChild(flash); if (!A.tapped && !mute) { var s = D.createElement('div'); s.id = 'arvsnd'; s.textContent = 'Tap for sound'; D.body.appendChild(s); setTimeout(function () { s.style.opacity = 1; }, 1200); } layout(); A.t.css = Math.round(now()); };
+    var $ = function (i) { return root.querySelector('#' + i); }, put = function () { if (!D.body) return requestAnimationFrame(put); D.body.classList.add('arv'); D.body.appendChild(root); D.body.appendChild(flash); if (!A.tapped && !mute && !A.introOn) { var s = D.createElement('div'); s.id = 'arvsnd'; s.textContent = 'Tap for sound'; D.body.appendChild(s); setTimeout(function () { s.style.opacity = 1; }, 1200); } layout(); A.t.css = Math.round(now()); };
     var base = 'puppet/', room = (CFG.assets ? 'live/' + CFG.assets : '../puppet/').replace(/^live\/\.\.\//, '').replace(/^\.\.\//, '') + (CFG.room || 'plate_w.jpg');
     function pic(el, src, mark) { var im = new Image(); im.onload = function () { el.style.backgroundImage = 'url(' + src + ')'; el.style.opacity = 1; if (!A.t[mark]) A.t[mark] = Math.round(now()); fire('pic', mark); }; im.src = src; }
 
@@ -166,7 +171,8 @@
     pic($('arvroom'), 'live/arrive/room-s.webp', 'pic'); setTimeout(function () { pic($('arvroom2'), room, 'room'); }, 60);
     D.head.appendChild(css); if (hold) { hold.remove(); hold = null; }
     build(); put(); root.addEventListener('pointerdown', tapAt); W.addEventListener('resize', function () { if (root.parentNode) layout(); });
-    A.sparks(way === 'c' ? 9 : 14, 'to'); requestAnimationFrame(frame);
+    A.sparks(A.introOn ? 6 : way === 'c' ? 9 : 14, 'to'); requestAnimationFrame(frame);
+    if (A.introOn) { A.root = root; A.flashEl = flash; var is = D.createElement('script'); is.src = 'live/arrive/intro.js'; is.async = true; is.onerror = function () { A.introOn = false; banner('Intro did not load: live/arrive/intro.js'); }; D.head.appendChild(is); }   /* [n48 INTRO] the animals and the tips; the room above is already on the screen */
 
     /* ---- real progress ---- */
     var STAGE = [['ready', 1], ['parts', .88], ['body', .74], ['game files', .3], ['settings', .2], ['engine', .13]], real = 0, shown = 0, lastUp = now(), stalled = false, failed = false, line = $('arvline');
@@ -183,7 +189,7 @@
     var tick = setInterval(function () { if (A.state !== 'load') { clearInterval(tick); return; }
       if (/cannot show/.test((D.getElementById('cam') || {}).textContent || '')) return fail('the engine stopped');
       var p = measure(), t = now(); if (p > real + .004) { real = p; lastUp = t; if (stalled) { stalled = false; fx.hang = 0; say(''); } }
-      if (!stalled && t - lastUp > 8000 && real < 1) { stalled = true; fx.hang = 0; say('Still coming. Tap the sparks while we wait!'); stat('stalled'); fire('stall'); }   /* 8 s: skill part 2.2 */
+      if (!stalled && t - lastUp > 8000 && real < 1) { stalled = true; fx.hang = 0; if (!A.introOn) say('Still coming. Tap the sparks while we wait!'); stat('stalled'); fire('stall'); }   /* 8 s: skill part 2.2 */
       shown += (real - shown) * .35; if (real - shown < .01) shown = real; A.p = real; show_(shown);
       if (W.ready && real >= 1) { clearInterval(tick); A.t.ready = Math.round(now()); A.state = 'ready'; fire('ready'); var mk = false; mods().then(function () { mk = true; }); setTimeout(function () { if (A.state === 'ready') A.enter(); }, 1500); }
     }, 90);
@@ -192,7 +198,11 @@
     /* ---- the entrance: anticipation .4 s, light opens from the prop and uncovers the live picture .7 s. mods/arrive.js moves her body to the same clock.
           enter(cb): cb(phase, k) is called every picture with phase 'ant' | 'in' | 'settle' and k 0..1 ---- */
     var SLOW = Math.min(8, Math.max(1, +Q.get('slowmo') || 1)) /* &slowmo=4: the entrance four times slower, for filming it */, ANT = 400 * SLOW, IN = 700 * SLOW, SET = 300 * SLOW;   /* skill part 2.4: anticipation 0.4 s, entrance, settle 0.3 s. IN [CLI-FILL] */
-    A.enter = function (cb) { if (A.state === 'in' || A.state === 'here') return; A.state = 'in'; A.t.enter = Math.round(now()); say(''); fx.hang = 0; var t0 = now(), rim = $('arvrim'), at = A.at, R = Math.hypot(Math.max(at[0], innerWidth - at[0]), Math.max(at[1], innerHeight - at[1])) + 40, done = false;
+    A.slow = SLOW;
+    /* [n48 INTRO] intro.js plays its own, longer entrance with these two: begin() when it starts, done() at her landing */
+    A.begin = function () { A.state = 'in'; A.t.enter = Math.round(now()); say(''); fx.hang = 0; $('arvshelf').style.opacity = 0; W.removeEventListener('pagehide', leftT); };
+    A.done = function () { if (A.state === 'here') return; root.remove(); flash.style.opacity = 0; A.state = 'here'; A.t.here = Math.round(now()); A.sparks(0); fire('here'); setTimeout(function () { D.body.classList.add('arvgo'); }, 900); };
+    A.enter = function (cb) { if (A.state === 'in' || A.state === 'here') return; if (A.introOn && A.introEnter && !calm && !simple) return A.introEnter(cb); A.state = 'in'; A.t.enter = Math.round(now()); say(''); fx.hang = 0; var t0 = now(), rim = $('arvrim'), at = A.at, R = Math.hypot(Math.max(at[0], innerWidth - at[0]), Math.max(at[1], innerHeight - at[1])) + 40, done = false;
       $('arvshelf').style.opacity = 0; W.removeEventListener('pagehide', leftT);
       if (calm || simple) { root.style.transition = 'opacity ' + (calm ? .4 : .5) + 's'; root.style.opacity = 0; setTimeout(fin, calm ? 420 : 520); var c0 = now(); (function f() { var k = Math.min(1, (now() - c0) / 500); if (cb) cb('in', k); if (k < 1) requestAnimationFrame(f); else if (cb) cb('settle', 1); })(); return; }
       if (way === 'a') { prop.style.animation = 'arvsh .4s ease-in-out'; } else if (way === 'b') { $('arvring').style.transition = 'transform .4s cubic-bezier(.5,0,.5,1)'; $('arvring').style.transform = 'scale(.86)'; }

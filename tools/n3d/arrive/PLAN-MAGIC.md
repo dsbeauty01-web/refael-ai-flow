@@ -44,7 +44,7 @@ Times are from the tap on the link. "Ready" = the engine has her body on the car
 | 0.0 | tap on the link | |
 | 0.1 to 0.3 | the room's colours, twinkling stars, a soft ring (drawn by code, no file needed) | boot.js runs from the head of the page, before the engine starts loading |
 | 0.3 to 0.9 | the room picture fades in over it (portrait 28 KB, wide 34 KB) | one small picture; the old first picture with a girl in it is never shown on a page with the key |
-| 0.5 on | entrance prop wakes: (a) a door of light with a thin crack, (b) the ring starts to fill, (c) a star far away in the window | |
+| 0.3 on | entrance prop wakes: (a) a door of light with a thin crack, (b) the ring starts to fill, (c) a star far away in the window | |
 | 0.5 to ready | REAL progress drives it: the crack widens, the ring fills clockwise, the star grows. Sparks drift to the prop. The child can tap sparks: each pops with a small chime and three little stars; the first tap also wakes the sound | progress = the engine's own marks (settings, game files, body file percent, body, parts, ready). No timer fakes it |
 | ready (about 3 to 5 s) | 0.4 s the prop gathers itself (ring shrinks a little, door shakes, star hangs) | anticipation [skill 2.4] |
 | +0.4 | ENTRANCE 0.7 s: she comes in. Light opens from the prop over the whole screen and her real 3D body is in it | the live picture is uncovered; her body comes with overshoot |
@@ -110,9 +110,9 @@ Starts when the game says it is over (the engine's own `done`). The game's own l
 | 17.0 | the room goes to sleep: lights down, stars up, the card stays | a real stopping point [skill 3.5] |
 | 18.0 to 20.0 | small buttons: "Again" (one, small), "All games", and a small "For grown-ups" | "Again" is never said aloud and never repeated |
 
-**Session cap.** If the minutes played today reach the page's cap (`guard.capMin`, 15 where a page sets none [guard default]), there is no "Again": she says "That was a lot of dancing. Time for a rest. Bye!" and the buttons are "All games" off, only "For grown-ups". The guard's own break screen stays as it is.
+**Session cap.** If the minutes played today reach the page's cap (`guard.capMin`, 15 where a page sets none [guard default]), there is no "Again": she says "That was a lot of dancing. Time for a rest. Bye!" and only "For grown-ups" stays. The guard's own break screen stays as it is.
 
-**Leaving in the middle.** Closing the page or the app is always fine. What was played is saved quietly (minutes, what was counted so far). No ending plays, no promise is broken, nothing is lost. Next time she may say "Last time we started the wave."
+**Leaving in the middle.** Closing the page or the app is always fine. What was played is saved quietly (minutes, what was counted so far). No ending plays, no promise is broken, nothing is lost. Next time she says "Last time we played together." or, when something was already counted, that counted thing.
 
 ## 6. The true thing: where it comes from
 
@@ -124,8 +124,8 @@ bye.js listens to what the games already announce (the event contract in live/mo
 | Up Groove (t-up) | lifts on the beat, the longest row | "I counted 14 lifts on the beat!" · a row of 4 or more: "6 lifts in a row!" | "Last time I counted 14 lifts." |
 | Energy (t-energy) | levels filled | "You filled 2 energy levels!" · all: "You filled the whole room with energy!" | "Last time you filled 2 energy levels." |
 | Freeze | freezes held | "You held 3 freezes!" | "Last time you held 3 freezes." |
-| Magic moments (t-magic) | which animal the child became | "You danced as the tiger!" | "Last time you were the tiger." |
-| Anything, nothing counted (finger play, no camera, camera saw nobody) | only that the game was played to its end | "You danced with me to the end!" | "Last time we danced together." |
+| Magic moments (t-magic) | LATER: the game does not announce the animal yet, so today it gets the plain line below | | |
+| Anything, nothing counted (finger play, no camera, camera saw nobody) | only that the game was played to its end | "Thanks for playing with me!" (thanks, not praise: it is true even for a child who only watched) | "Last time we played together." |
 
 Stars on the card = things counted (one star per joint, level or held freeze, at most 3 a picture). A child who did little gets a card with what is true (the heart "You came to dance") and no empty stars. Nothing is ever shown as missing.
 
@@ -133,7 +133,7 @@ Stars on the card = things counted (one star per joint, level or held freeze, at
 
 | Reason | Use it? | Why |
 |---|---|---|
-| A wrapped secret move she shows next time | YES, first | curiosity; she keeps it herself, visibly, in the first seconds of the next visit. Five moves ready: the star, the sky reach, the roll, the disco, the cross |
+| A wrapped secret move she shows next time | YES, first | curiosity; she keeps it herself, visibly, in the first seconds of the next visit. Five moves ready, tried on Nova, New Nova and Rio: the star, the disco, the sky reach, the cross, the roll |
 | A sticker spot still empty | YES | a collection that only grows. Eight spots: hello, wave, up groove, freeze, energy, magic, secret move, back again. A spot is never taken away |
 | "New since last time" on the card | YES | own progress, compared only with the child's own last visit |
 | A friend who wants to learn (Pom the rabbit) | LATER | needs the friends add-on of another lane; one key, see part 11 |
@@ -223,7 +223,7 @@ Demo: `play.html?c=magic-demo` (40 s, no camera). `&arrive=a | b | c` picks the 
 | The loading room and the live picture do not line up | the entrance opens through a bright rim of light, never a plain cross-fade (except "reduce motion", where it is a soft one) |
 | The first picture with old Nova flashes before my room on a first visit | boot.js is in the head and covers the page before the body is drawn |
 | Arrival makes loading slower | boot.js is small and uses no 3D; sparks stop when the device is slow; measured in the test with a 4 times slowed processor |
-| She says something untrue about last time | only saved counts are used; a visit with nothing counted gets the plain "we danced together" |
+| She says something untrue about last time | only saved counts are used; a visit with nothing counted gets the plain "we played together" |
 | Two voices | everything through `API.say`; quiet while live voice talks |
 | The game's own end buttons and mine both on screen | bye.js takes over the end screen on pages with the key and uses the game's own buttons underneath (their clicks) |
 | A child in a loop of "Again" | one small button, never spoken, gone at the cap |

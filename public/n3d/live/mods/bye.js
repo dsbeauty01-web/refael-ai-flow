@@ -13,16 +13,18 @@
    Never: streaks that can be lost, countdowns, sad faces, "don't go", rewards for more minutes, surprise boxes. Leaving in the middle is always fine: what was played is saved, nothing is lost.
    Settings (page json "arrive": {...}): cap (minutes a day, default guard.capMin or 15), game ('wave' | 'up' | 'energy' | 'freeze' | 'magic'; default from the page name). Debug: window.BYE. */
 import { MEM } from '../memory.js';
-import { best, line as factLine, tiles, grownUp, gameOf, counted, GAMES } from '../arrive/facts.js';
+import { best, line as factLine, factId, tiles, grownUp, gameOf, counted, GAMES } from '../arrive/facts.js';
 import { makeVoice } from './arrive.js';
 let made = null;
 const CSS = `
 body.byeon #go>#cam,body.byeon #go>#nocam,body.byeon #go>.dgo,body.byeon #go>.dhi,body.byeon #go>#mggo,body.byeon #kcard,body.byeon #big{display:none!important}body.byeon #say{z-index:8}
+/* the way back to all games is the door add-on's own button (live/mods/door.js, #go .dgo): it comes back, small, under the card, when the ending has been seen */
+body.byeend #go{z-index:5;pointer-events:none;gap:6px;padding-bottom:max(8px,env(safe-area-inset-bottom))}body.byeend #go>*{pointer-events:auto}body.byeend #go>.dgo{display:block!important;min-width:0!important;font-size:16px!important;padding:10px 22px!important;background:#efe9ff!important;color:#34205f!important}
 #byesleep{position:fixed;inset:0;z-index:4;background:linear-gradient(#10164ad9,#241a5cc7 60%,#2a1b52b8);opacity:0;transition:opacity 1.2s;pointer-events:none}#byesleep.on{opacity:1}
 #byesleep i{position:absolute;width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 10px 3px #fff9;animation:byetw 3s ease-in-out infinite}@keyframes byetw{0%,100%{opacity:.2}50%{opacity:1}}
 #byec{position:fixed;z-index:6;left:50%;bottom:max(12px,env(safe-area-inset-bottom));width:min(94vw,420px);transform:translate(-50%,120%);transition:transform .55s cubic-bezier(.34,1.3,.64,1);background:#fff;color:#34205f;border:4px solid #ffd23f;border-radius:24px;padding:10px 12px 12px;box-sizing:border-box;font-family:"Baloo 2","Nunito",system-ui,sans-serif;text-align:center}
 #byec.on{transform:translate(-50%,0)}
-@media (min-aspect-ratio:1/1){#byec{left:auto;right:max(3vw,14px);bottom:50%;width:min(40vw,400px);transform:translate(130%,50%)}#byec.on{transform:translate(0,50%)}}
+@media (min-aspect-ratio:1/1){#byec{left:auto;right:max(3vw,14px);bottom:50%;width:min(40vw,460px);transform:translate(130%,50%)}#byec.on{transform:translate(0,50%)}}
 #byec h2{margin:0 0 6px;font-size:clamp(18px,min(5.2vw,3.2vh),24px);line-height:1.12;font-weight:800}
 #byet{display:flex;justify-content:center;gap:8px;min-height:104px}
 .byet{position:relative;flex:1;max-width:118px;background:#f3edff;border-radius:16px;padding:6px 4px 5px;transform:scale(0);transition:transform .4s cubic-bezier(.34,1.7,.64,1)}.byet.on{transform:scale(1)}
@@ -94,19 +96,19 @@ export async function make(API) {
     const prom = promise(res); S.prom = prom;
     seq = [
       [0, 'peak', () => { if (big) { if (API.party) API.party(7); if (API.cheer) API.cheer('party'); API.go(API.mover('cheer'), .25); API.burst(70, 0, 1.0, .2, 1.7); API.snd('win', .8); A.chord(true); API.gold = 1; } else { API.go(API.mover('wave'), .3); A.chord(false); } API.smile = 1; if (!A.calm) { A.fxLayer(); A.sparks(big ? 12 : 6, 'up'); } }],
-      [1.6, 'true', () => { say({ id: 'b_true_' + res.b.id, t: res.said }, { pr: 1 }); }],
+      [1.6, 'true', () => { say({ id: 'b_true_' + factId(res.b), t: res.said }, { pr: 1 }); }],
       [4.2, 'card', () => { buildCard(res); requestAnimationFrame(() => requestAnimationFrame(() => card.classList.add('on'))); [...card.querySelectorAll('.byet')].forEach((d, i) => setTimeout(() => { d.classList.add('on'); A.chime(i + 1); }, 450 + i * 280)); if (API.started !== undefined && big) API.go(API.mover('idle'), .6); }],
       [6.6, 'sticker', () => { for (const id of res.newStk) { MEM.stick(id); const i = card && card.querySelector(`#byes i[data-id="${id}"]`); if (i) { i.innerHTML = A.STK[id].svg; i.className = 'on pop'; } } if (res.newStk.length) { A.chime(4); if (res.anyNew) say('b_new', { pr: 0 }); } else if (res.anyNew) say('b_new', { pr: 0 }); }],
       [10, 'promise', () => { MEM.promise({ kind: prom.kind, id: prom.id, text: V ? V.text(prom.line) : '', game }); const i = card && prom.slot && card.querySelector(`#byes i[data-id="${prom.slot}"]:not(.on)`); if (i) { i.innerHTML = ICON.gift; i.className = 'gift pop'; } const p = card && card.querySelector('#byep'); if (p) { p.innerHTML = ICON.gift + '<span></span>'; p.querySelector('span').textContent = prom.kind === 'move' ? 'Next time: my secret move' : prom.kind === 'spot' ? 'Next time: the ' + A.STK[prom.id].name + ' sticker' : 'Next time: Pom dances too'; p.classList.add('on'); } A.chime(2); say(prom.line); }],
       [13.2, 'bye', () => { API.go(API.mover('wave'), .3); say(res.capped ? 'b_cap' : S.won && who !== 'rio' ? 'b_bye_win' : 'b_bye'); }],
       [15.8, 'exit', () => { A.sparks(0); A.leave(at()); if (A.bodyLeave) A.bodyLeave(A.way, .9); }],
-      [17, 'sleep', () => { buildSleep(); requestAnimationFrame(() => requestAnimationFrame(() => sleep.classList.add('on'))); API.gold = 0; }],
+      [17, 'sleep', () => { if ((A.calm || A.simple) && A.bodyHide) A.bodyHide(); buildSleep(); requestAnimationFrame(() => requestAnimationFrame(() => sleep.classList.add('on'))); API.gold = 0; }],
       [18, 'buttons', () => { buttons(res); MEM.end({ min: res.min }); S.sess = null; playing = false; MEM.stat('endingSeen'); API.fire('log', { k: 'magic.end', text: `ending seen to the end · said "${res.said}" · promise ${prom.kind} ${prom.id} · stickers new ${res.newStk.join(',') || 'none'}${res.capped ? ' · play cap reached' : ''}` }); }]];
     if (A.calm) seq = seq.filter(x => x[1] !== 'exit');
     si = 0; tEnd = 0; armed = 1; MEM.stat('endings'); }
   function buttons(res) { const b = card.querySelector('#byeb'), mk = (c, t, f) => { const x = el('button'); x.className = c; x.textContent = t; x.onclick = e => { e.stopPropagation(); f(); }; b.append(x); return x; }, dgo = $('go') && $('go').querySelector('.dgo');
-    if (!res.capped && S.again < 1) mk('a', 'Again', again); if (dgo && !res.capped) mk('g', 'All games', () => dgo.click()); mk('p', 'For grown-ups', () => grown(res)); if (A.demo) { const d = el('small', '', 'Demo: pretend play'); d.style.cssText = 'font:600 11px/1 system-ui,sans-serif;color:#8a7bb5'; b.append(d); } b.classList.add('on'); }
-  function closeEnd() { S.on = false; armed = 0; body.classList.remove('byeon'); if (card) card.remove(); if (sleep) sleep.remove(); if (gate) gate.remove(); card = sleep = gate = null; A.fxOff(); if (A.bodyBack) A.bodyBack(); const s = $('say'); if (s) s.style.opacity = 0; }
+    if (!res.capped && S.again < 1) mk('a', 'Again', again); mk('p', 'For grown-ups', () => grown(res)); body.classList.add('byeend'); if (dgo) dgo.textContent = 'All games'; /* whatever stands in the bottom strip (the way back, the test builds' Send log) keeps its place: on a tall screen the card moves up above it */ if (innerWidth <= innerHeight) { let top = innerHeight; for (const c of $('go') ? $('go').children : []) { const r = c.getBoundingClientRect(); if (r.height > 0 && r.top < top) top = r.top; } if (top < innerHeight) card.style.bottom = (innerHeight - top + 6) + 'px'; } if (A.demo) { const d = el('small', '', 'Demo: pretend play'); d.style.cssText = 'font:600 11px/1 system-ui,sans-serif;color:#8a7bb5'; b.append(d); } b.classList.add('on'); }
+  function closeEnd() { S.on = false; armed = 0; body.classList.remove('byeon', 'byeend'); if (card) card.remove(); if (sleep) sleep.remove(); if (gate) gate.remove(); card = sleep = gate = null; A.fxOff(); if (A.bodyBack) A.bodyBack(); const s = $('say'); if (s) s.style.opacity = 0; }
   function again() { S.again++; MEM.stat('again'); const cam = S.facts && S.facts.src === 'cam'; closeEnd(); A.chord(false); A.pop && A.pop(...at(), 20, 1.4); (cam ? $('cam') : $('nocam') || $('cam')).click(); }
   function grown(res) { const g = grownUp(res.sess, S.prev), today = MEM.minutesToday(), t = MEM.get('times', null); gate = gate || el('div', 'byeg'); gate.hidden = false;
     gate.innerHTML = `<div role="dialog" aria-label="For grown-ups"><h3>For grown-ups</h3><p><b>Today:</b> ${Math.max(1, Math.round(res.min))} min of ${GAMES[game] || 'play'} with ${who === 'rio' ? 'Rio' : 'Nova'}. Play time today: ${Math.round(today)} of ${CAP} min.</p><p><b>Practised:</b> ${g.practised.join(' ')}</p><p><b>Compared with last time:</b> ${g.better}</p><p><b>What the camera cannot see:</b> ${g.blind}</p>

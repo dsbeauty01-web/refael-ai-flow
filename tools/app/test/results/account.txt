@@ -1,0 +1,21 @@
+PASS A: play without an account sends nothing
+PASS A: the words about what is stored come before the form
+PASS A: after "Make an account" the app asks to confirm by email  Check your email and tap the link to confirm.
+PASS A: the email link is asked to return to /app/?account=1  http://127.0.0.1:8765/app/?account=1
+PASS A: the sign-in token is taken out of the address bar  http://127.0.0.1:8765/app/?account=1#g/account
+PASS A: back from the link, the app asks for the yes before anything is stored
+PASS A: no play was sent before the yes  POST /rest/v1/rpc/nova_app_status
+PASS A: a device that already has play is asked before it is added
+PASS A: still nothing sent before that answer
+PASS A: "Saved to your account" after the yes  Your accountSigned in as grownup1798715467678@example.test.Saved to your account just now.Save nowSign outSigning out ke
+PASS B: a wrong password is refused with plain words  The email or the password is not right.
+PASS B: the second device shows the same child and games  {"n":2,"kids":["Mika"]}
+PASS A and B: after both played and synced, both have all 4 games  4 / 4
+PASS B: the download from the account holds everything  {"s":4}
+PASS B: delete everything empties the device and signs out  {"msg":"Deleted: this device and the account.","n":0,"auth":null,"sync":null,"signed":false}
+PASS the deleted account can not sign in again  {"ok":false,"error":"wrong_login","message":"The email or the password is not right."}
+PASS A: is told the account is gone and keeps the play on the device  This account was deletedThe account was deleted, perhaps on another device. The play on th | 4
+PASS no request reached the live service  0
+
+TOTAL 18 passed, 0 failed
+Not tested here: the live sign-in service, real email, a real phone.

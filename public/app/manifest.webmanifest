@@ -1,0 +1,20 @@
+{
+  "name": "Nova and friends",
+  "short_name": "Nova",
+  "description": "Move games with Nova, New Nova and Rio. The camera picture stays on the device.",
+  "id": "/app/",
+  "start_url": "/app/?src=installed",
+  "scope": "/app/",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "portrait",
+  "background_color": "#4a3a78",
+  "theme_color": "#4a3a78",
+  "lang": "en",
+  "categories": ["kids", "games", "education"],
+  "icons": [
+    { "src": "img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "img/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

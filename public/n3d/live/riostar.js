@@ -2,8 +2,8 @@
    skin (soft light that goes in, red in the thin parts, shade from rays baked in the points), eyes (worked out per pixel, lid shade, wet line), locks (strands in colour and in the relief, dark gaps, teal with dark roots, late swing in groups), loose hairs (never thinner than a dot, so they do not flicker), brows and lashes, mouth, cloth.
    dress(T, root, o) -> { U, mats, lod(dist, pixelsPerMetre) }. The uniforms have the names of riolook.js, so his acting (mods/rio.js, live/life.js) can turn them. */
 /* where the eyeballs sit in the head bone, written by tools/n3d/riostar/build.mjs */
-export const EYEBALL = {"L":[0.034005,0.082366,0.052937],"R":[-0.034005,0.082366,0.052937],"r":0.030538,"iris":0.3663};
-export const K = { key: [-.60, .52, .62], keyC: [1.10, .95, .79], fill: [.85, .05, .52], fillC: [.095, .080, .115], sky: [.36, .325, .345], ground: [.27, .165, .12], rimC: [1.0, .80, .66], hairD: [.0030, .0017, .0014], hairL: [.0175, .0088, .0056], tealD: [.000, .050, .070], tealL: [.012, .36, .43] };
+export const EYEBALL = {"L":[0.034007,0.082365,0.052938],"R":[-0.034007,0.082365,0.052938],"r":0.030538,"iris":0.3663};
+export const K = { key: [-.60, .52, .62], keyC: [1.26, 1.08, .88], fill: [.85, .05, .52], fillC: [.060, .055, .095], sky: [.285, .260, .290], ground: [.215, .125, .09], rimC: [1.0, .80, .66], hairD: [.0030, .0017, .0014], hairL: [.0175, .0088, .0056], tealD: [.000, .050, .070], tealL: [.012, .36, .43] };
 const COMMON = `
 uniform vec3 uKey,uKeyC,uFill,uFillC,uSky,uGround,uRimC,uHairD,uHairL,uTealD,uTealL;uniform float uIce,uBeat,uGold,uLid,uPupil,uIr;uniform vec4 uGaze;
 vec3 vdir(vec3 w){return normalize((viewMatrix*vec4(w,0.)).xyz);}
@@ -45,9 +45,9 @@ const HAIR = `
   vec3 c=A*(uSky*.85+uKeyC*2.1*w+uFillC*1.1*clamp(dot(N,vdir(uFill))*.6+.4,0.,1.));
   vec3 T1=normalize(T+N*(st*.40-.16)),T2=normalize(T+N*(st*.5+.10)),H=normalize(L+vec3(0.,.12,0.)+V);float a=dot(T1,H),b=dot(T2,H),s1=pow(max(0.,1.-a*a),30.),s2=pow(max(0.,1.-b*b),7.),vis=smoothstep(-.10,.65,nl)*sh;
   c+=mix(vec3(.42,.235,.145),vec3(.26,.74,.78),te)*s1*vis*(.02+.34*st*st);c+=mix(vec3(.105,.052,.030),vec3(.012,.26,.31),te)*s2*vis*.42;
-  float r=rimOf(N,V,2.2);c+=mix(uRimC*vec3(.52,.32,.22),vec3(.16,.72,.80),te)*r*(.52+.2*uBeat)*mix(.05,1.,sh)*(.4+.9*st);outgoingLight=shoulder(icy(c));}`;
+  float r=rimOf(N,V,2.2);c+=mix(uRimC*vec3(.52,.32,.22),vec3(.16,.72,.80),te)*r*(.95+.2*uBeat)*mix(.05,1.,sh)*(.4+.9*st);outgoingLight=shoulder(icy(c));}`;
 const WISP = `
- {float te=vHc.g,v=vUv.y;vec3 c=mix(uRimC*vec3(.40,.235,.150),vec3(.05,.50,.58),te)*(.55+.75*v);diffuseColor.a=vTn*(1.-smoothstep(.35,1.,v))*(1.-smoothstep(.55,1.,abs(vUv.x)))*.75;if(diffuseColor.a<.012)discard;outgoingLight=icy(c);}`;
+ {float te=vHc.g,v=vUv.y;vec3 c=mix(uRimC*vec3(.62,.38,.24),vec3(.05,.50,.58),te)*(.55+.75*v);diffuseColor.a=vTn*(1.-smoothstep(.35,1.,v))*(1.-smoothstep(.55,1.,abs(vUv.x)))*.75;if(diffuseColor.a<.012)discard;outgoingLight=icy(c);}`;
 const BROW = `
  {vec3 V=normalize(vViewPosition);float u=vUv.x,v=vUv.y*2.-1.,al;vec3 c;
   if(u>1.5){u-=2.;v=vUv.y;float fu=clamp(1.5-fwidth(u)*46.,0.,1.),s=ln1(u*62.+v*3.,v),e=mix(.84,.80+.12*s,fu*.9);al=smoothstep(0.,.16,v)*(1.-smoothstep(e-.16,e+.06,v))*smoothstep(1.,.95,u);c=vec3(.0085,.0042,.0035)+vec3(.05,.03,.022)*pow(clamp(dot(normal,normalize(vdir(uKey)+V)),0.,1.),10.)*.25;}
@@ -57,7 +57,7 @@ const BROW = `
   if(al<.02)discard;diffuseColor.a=al;outgoingLight=icy(c);}`;
 const MOUTH = `
  {vec3 N=normal,V=normalize(vViewPosition);float w=clamp(dot(N,vdir(uKey))*.45+.6,0.,1.),nh=clamp(dot(N,normalize(vdir(uKey)+V)),0.,1.),te=step(.5,vCo.r),tg=step(.5,vCo.g);
-  vec3 A=te>.5?vec3(.93,.86,.77):tg>.5?vec3(.52,.125,.105):vec3(.30,.060,.055);float deep=smoothstep(.084,.126,vPz.z),side=1.-.62*smoothstep(.016,.040,abs(vPz.x));
+  vec3 A=te>.5?vec3(.86,.785,.69):tg>.5?vec3(.52,.125,.105):vec3(.30,.060,.055);float deep=smoothstep(.084,.126,vPz.z),side=1.-.62*smoothstep(.016,.040,abs(vPz.x));
   vec3 c=A*(.42+.52*w)*mix(vec3(.22,.08,.07),vec3(1.),deep)*(te>.5?mix(vec3(.62,.42,.35),vec3(1.),side):vec3(side));c*=mix(vec3(.30,.15,.12),vec3(1.),smoothstep(.10,.62,vCo.a));if(vCo.b>.5&&te>.5)c*=vec3(.72,.62,.58);c+=vec3(1.)*pow(nh,30.)*(te>.5?.16:.10)*deep;outgoingLight=shoulder(icy(c));}`;
 const CLOTH = `
  {vec3 A=diffuseColor.rgb*uTint;float wh=smoothstep(.55,.9,min(A.r,min(A.g,A.b)));A*=1.-.20*wh;vec3 N=normal,V=normalize(vViewPosition),L=vdir(uKey);float ao=vCo.r,nl=dot(N,L),w=smoothstep(0.,1.,clamp((nl+.24)/1.24,0.,1.));

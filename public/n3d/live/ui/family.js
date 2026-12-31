@@ -7,7 +7,7 @@
    With the key or "&test=1" the page is exactly as before. The old tests run in that view (tools/n3d/test/all.cjs sets NOVA_OWNER=1; FAMILY=1 runs them as a family).
    engine.js calls early() right after the page json is read, before anything of the page is loaded. */
 const CUT = ['log', 'brain', 'listen'];
-export const owner = Q => { let q = window.__qa || ''; try { q = localStorage.getItem('nova.qa.v1') || q; } catch (e) { } return !!q || Q.get('test') === '1'; };
+export const owner = Q => { let q = window.__qa || ''; try { q = localStorage.getItem('nova.qa.v1') || q; } catch (e) { } return !!q || Q.get('test') === '1' || ['brainws', 'brainlog', 'sock', 'log'].some(k => Q.has(k)) /* the test tools of the live voice (a pretend voice service on this computer) are the owner's view too */; };
 export function early(CFG, Q) {
   if (owner(Q)) return false;
   document.body.classList.add('fam');

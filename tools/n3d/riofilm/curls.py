@@ -8,7 +8,7 @@ def grow(d): return 1+.17*ss(-.1,.95,d@LEFT)-.05*ss(.2,1.,d@nm(np.array([-1.,.1,
 def shell(d,k=1.): return C0+d*AX*k*np.asarray(grow(d))[...,None]
 def nrm(p): return nm((p-C0)/AX**2)
 def low(p): x,z=p[0],p[2]; return 1.640-.050*ss(.02,.12,x)*ss(-.09,.05,z)-.036*ss(-.0,-.10,z)+.006*ss(.09,.13,z)*(1-ss(.0,.06,x))
-def tealp(p,k): return (.03+.80*ss(.0,.080,p[0]+.22*p[2]))*ss(-.085,.0,p[2]+.35*p[0])*(.12 if k<.95 else 1.)
+def tealp(p,k): return (.02+.60*ss(.012,.095,p[0]+.20*p[2]))*ss(-.085,.0,p[2]+.35*p[0])*(.12 if k<.95 else 1.)
 RAW=[]
 def lock(root,mid,ax,R,W,turns,pitch,teal,loose,small=False,s_curve=False,start=None):
     """a roll whose middle lies at `mid`, turning round `ax`; it leaves the head at `root`. turns in rounds. The tube stays thick and closes in a round end"""
@@ -23,9 +23,9 @@ def lock(root,mid,ax,R,W,turns,pitch,teal,loose,small=False,s_curve=False,start=
 def tube(q,seg,side,fat=1.):
     sp,al,W=q['sp'],q['al'],q['W']; L=al[-1]; cap=min(.30*L,1.15*W); m=max(2,seg//5); s=np.r_[np.linspace(0,L-cap,seg+1-m),L-cap+cap*np.sin(np.linspace(0,1,m+1)[1:]*PI/2)*.999]; P=np.stack([np.interp(s,al,sp[:,c]) for c in range(3)],1)
     if seg>6: P[1:-1]=P[1:-1]*.6+(P[:-2]+P[2:])*.2 if False else P[1:-1]
-    x=s/L; w=W*(.55+.45*ss(0,.30,x))*(1-.16*ss(.45,1,x))*(1-.35*x if q['small'] else 1); e=np.clip((s-(L-cap))/cap,0,1); w=w*np.sqrt(np.clip(1-e**2,.0004,1))*fat; tg=nm(np.gradient(P,axis=0)); a0=q['ax']; V=[];N=[];T=[];an=np.arange(side+1)/side*2*PI; dw=np.gradient(w)/np.maximum(np.gradient(s),1e-5)
+    x=s/L; w=W*(.60+.46*ss(0,.28,x))*(1-.52*ss(.38,1,x)**1.25)*(1-.35*x if q['small'] else 1); e=np.clip((s-(L-cap))/cap,0,1); w=w*np.sqrt(np.clip(1-e**2,.0004,1))*fat; tg=nm(np.gradient(P,axis=0)); a0=q['ax']; V=[];N=[];T=[];an=np.arange(side+1)/side*2*PI; dw=np.gradient(w)/np.maximum(np.gradient(s),1e-5)
     for i in range(seg+1): a=nm(a0-tg[i]*(a0@tg[i])); b=np.cross(tg[i],a); d=np.outer(np.cos(an),a)*1.0+np.outer(np.sin(an),b); V.append(P[i]+d*w[i]); N.append(nm(d-tg[i]*np.clip(dw[i],-6,1.))); T.append(np.tile(tg[i],(side+1,1)))
-    r=np.repeat(x,side+1); g=q['teal']*ss(.22,.62,r); C=np.stack([np.ones(len(r)),g,np.full(len(r),q['id']),np.clip(q['loose']*ss(.0,.9,r),0,1)],1); U=np.stack([np.tile(np.arange(side+1)/side,seg+1)+np.floor(q['id']*64),np.repeat(s,side+1)*60],1)
+    r=np.repeat(x,side+1); g=q['teal']*ss(.20,.80,r); C=np.stack([np.ones(len(r)),g,np.full(len(r),q['id']),np.clip(q['loose']*ss(.0,.9,r),0,1)],1); U=np.stack([np.tile(np.arange(side+1)/side,seg+1)+np.floor(q['id']*64),np.repeat(s,side+1)*60],1)
     I=np.array([[p,p+1,p+side+1] if k else [p+1,p+side+2,p+side+1] for i in range(seg) for j in range(side) for p in[i*(side+1)+j] for k in(1,0)]); return np.vstack(V),np.vstack(N),np.vstack(T),U,C,I
 def scatter(n,rmin,k,ok=lambda p:True,tries=40000):
     P=[]
@@ -48,7 +48,7 @@ for row,(y0,z0,m,R0) in enumerate(((1.672,.138,10,.0150),(1.655,.147,11,.0140),(
     for i in range(m):
         a=(i+.5*(row%2)+rng.uniform(-.2,.2))/(m-1); x=-.098+.226*a
         if row==2 and x<-.035: continue
-        z=z0*np.sqrt(max(.06,1-(abs(x-.012)/.150)**2.4)); y=y0-.042*ss(.03,.125,x)+rng.uniform(-.004,.004); p=np.array([x,y,z]); n=nrm(p); R=R0*rng.uniform(.9,1.12); te=rng.random()<.03+.72*ss(.020,.085,x); ax=nm(np.array([rng.uniform(-.5,.5),rng.uniform(-.35,.35),1.])*[1,1,rng.choice([-1,1])]+n*.3); lock(np.array([x*.92,y+.024,z-.020]),p,ax,R,R*rng.uniform(.60,.70),rng.uniform(.78,1.05),rng.uniform(-.4,.4),rng.uniform(.8,1.) if te else 0,.85)
+        z=z0*np.sqrt(max(.06,1-(abs(x-.012)/.150)**2.4)); y=y0-.042*ss(.03,.125,x)+rng.uniform(-.004,.004); p=np.array([x,y,z]); n=nrm(p); R=R0*rng.uniform(.9,1.12); te=rng.random()<.03+.62*ss(.025,.095,x); ax=nm(np.array([rng.uniform(-.5,.5),rng.uniform(-.35,.35),1.])*[1,1,rng.choice([-1,1])]+n*.3); lock(np.array([x*.92,y+.024,z-.020]),p,ax,R,R*rng.uniform(.60,.70),rng.uniform(.78,1.05),rng.uniform(-.4,.4),rng.uniform(.8,1.) if te else 0,.85)
 # his left side: a full bunch beside the brow
 for x,y,z in((.118,1.612,.100),(.137,1.628,.078),(.146,1.606,.062),(.130,1.590,.084),(.150,1.632,.040),(.147,1.604,.028)): p=np.array([x,y,z])+rng.normal(size=3)*.002; R=rng.uniform(.0125,.0150); lock(np.array([x*.86,y+.020,z*.86]),p,nm(nrm(p)+rng.normal(size=3)*.45),R,R*.58,rng.uniform(.75,1.),rng.uniform(-.4,.4),1. if rng.random()<.85 else 0,.9)
 # the lower edge round the back and his right side
@@ -98,10 +98,10 @@ put('Hair',join(A,cap))
 for n,g in(('HairMid',(12,6,9,4,1.03)),('HairFar',(6,4,4,3,1.08,False))): B=build(*g); d,i=KT.query(B[0]+B[1]*.004,k=3); B[4][:,0]=r_[i].mean(1); put(n,join(B,cap))
 # single hairs
 P=[];Tn=[];U=[];C=[];F=[]; M=[q for q in RAW]
-for _ in range(900):
+for _ in range(1500):
     q=M[rng.integers(len(M))]; sp=q['sp']; a=rng.integers(len(sp)//2,len(sp)-1); p=sp[a]; n=nrm(p)
     if ((p-C0)/(AX*grow(nm(p-C0))))@((p-C0)/(AX*grow(nm(p-C0))))<.9: continue
-    t=nm(sp[a+1]-sp[a]); d=nm(n*rng.uniform(.4,1.2)+t*rng.normal(0,.9)+rng.normal(size=3)*.3); L=rng.uniform(.012,.034); b=nm(np.cross(d,rng.normal(size=3)))*rng.uniform(1.2,4.2); st=6; w=[p+n*q['W']*.6]
+    t=nm(sp[a+1]-sp[a]); d=nm(n*rng.uniform(.4,1.2)+t*rng.normal(0,.9)+rng.normal(size=3)*.3); L=rng.uniform(.010,.030); b=nm(np.cross(d,rng.normal(size=3)))*rng.uniform(1.2,4.2); st=6; w=[p+n*q['W']*.6]
     for i in range(st): d=nm(d+b/st+np.cross(b,d)*.12); w.append(w[-1]+d*L/st)
     w=np.array(w); tg=nm(np.gradient(w,axis=0)); k=len(P); te=float(q['teal']>.3)*.9
     for i in range(st+1):

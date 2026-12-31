@@ -3,7 +3,7 @@
    dress(T, root, o) -> { U, mats, lod(dist, pixelsPerMetre) }. The uniforms have the names of riolook.js, so his acting (mods/rio.js, live/life.js) can turn them. */
 /* where the eyeballs sit in the head bone, written by tools/n3d/riostar/build.mjs */
 export const EYEBALL = {"L":[0.034008,0.082364,0.052939],"R":[-0.034008,0.082364,0.052939],"r":0.030538,"iris":0.3663};
-export const K = { key: [-.60, .52, .62], keyC: [1.34, 1.14, .92], fill: [.85, .05, .52], fillC: [.050, .046, .085], sky: [.285, .260, .290], ground: [.215, .125, .09], rimC: [1.0, .80, .66], hairD: [.0030, .0017, .0014], hairL: [.0175, .0088, .0056], tealD: [.000, .030, .044], tealL: [.007, .215, .270] };
+export const K = { key: [-.60, .52, .62], keyC: [1.34, 1.14, .92], fill: [.85, .05, .52], fillC: [.050, .046, .085], sky: [.285, .260, .290], ground: [.215, .125, .09], rimC: [1.0, .80, .66], hairD: [.0030, .0017, .0014], hairL: [.0175, .0088, .0056], tealD: [.0015, .018, .025], tealL: [.007, .185, .232] };
 const COMMON = `
 uniform vec3 uKey,uKeyC,uFill,uFillC,uSky,uGround,uRimC,uHairD,uHairL,uTealD,uTealL;uniform float uIce,uBeat,uGold,uLid,uPupil,uIr;uniform vec4 uGaze;
 vec3 vdir(vec3 w){return normalize((viewMatrix*vec4(w,0.)).xyz);}
@@ -25,7 +25,7 @@ const EYE = `
  {vec3 n=normalize(vNormal),A=normalize(vAx),Y=normalize(vUp-A*dot(vUp,A)),X=cross(Y,A),V=normalize(vViewPosition),F=normalize(vFw);vec2 q=vec2(dot(n,X),dot(n,Y))*(dot(n,A)>0.?1.:9.);
   vec2 v2=vec2(dot(V,X),dot(V,Y));float R=uIr,r=length(q)/R;vec2 p=q-v2*.085*(1.-smoothstep(.5,1.02,r));float f=length(p)/R,an=atan(p.y,p.x),px=fwidth(r)*1.1+.008;   /* the iris lies deeper than the clear front */
   float fk=clamp(1.-fwidth(an)*12.,0.,1.),fib=(sin(an*29.+sin(an*7.)*2.)*.5+sin(an*51.+2.)*.3+sin(an*17.+1.)*.45)*fk;
-  float lo=clamp(.50-.80*p.y/R+.06*fib,0.,1.);vec3 g=mix(vec3(.095,.024,.002),vec3(.72,.235,.012),lo);
+  float lo=clamp(.50-.80*p.y/R+.06*fib,0.,1.);vec3 g=mix(vec3(.080,.018,.001),vec3(.62,.180,.006),lo);
   g=mix(g,vec3(.98,.40,.030),exp(-pow((f-.70)/.11,2.))*(.03+.62*smoothstep(.1,-.75,p.y/R))*(1.+.12*fib));      /* light caught in the lower half */
   g*=mix(1.,.42,smoothstep(.70,.985,f));g=mix(g,vec3(.020,.006,.003),smoothstep(.80,1.,f)*.80);
   float pu=.50*uPupil;g=mix(vec3(.0035,.0025,.0025),g,smoothstep(pu-px*1.5,pu+px*2.+.03,f));
@@ -38,16 +38,16 @@ const EYE = `
   float wl=exp(-pow((e.y+.335-.10*e.x*e.x)/.022,2.));c+=vec3(.40,.34,.30)*wl*.55*smoothstep(.6,.2,abs(e.x));outgoingLight=icy(c);}`;
 const HAIR = `
  {vec3 N=normalize(normal),V=normalize(vViewPosition),L=vdir(uKey),T=normalize(vTan);float u=fract(vUv.x)*22.+floor(vUv.x)*17.,y=vUv.y,fw=fwidth(vUv.y)+length(fwidth(N))*.35+1e-5,k1=clamp(1.7-fw*5.,0.,1.),k2=clamp(1.5-fw*11.,0.,1.);
-  float tw=u+y*1.5+.8*sin(y*2.+vHc.b*40.),n1=ln1(tw*.42,y*.35),n2=ln1(tw*1.2+7.,y*.45),n3=ln1(tw*4.6+3.,y*.6),st=clamp(.5+(n1-.5)*.46+(n2-.5)*.22*k1+(n3-.5)*.30*k2,0.,1.);
-  vec3 B=normalize(cross(N,T));N=normalize(N+B*((ln1(tw*1.2+7.4,y*.45)-n2)*.26*k1+(ln1(tw*.42+.3,y*.35)-n1)*.42));                       /* the strands bend the light, softly */
+  float tw=u+y*1.5+.8*sin(y*2.+vHc.b*40.),n1=ln1(tw*.42,y*.35),n2=ln1(tw*1.35+7.,y*.45),n3=ln1(tw*4.6+3.,y*.6),st=clamp(.5+(n1-.5)*.50+(n2-.5)*.46*k1+(n3-.5)*.44*k2,0.,1.);
+  vec3 B=normalize(cross(N,T));N=normalize(N+B*((ln1(tw*1.2+7.4,y*.45)-n2)*.52*k1+(ln1(tw*.42+.3,y*.35)-n1)*.46));                       /* the strands bend the light, softly */
   float te=smoothstep(.16,.74,vHc.g+((n2-.5)*.40*k1+(n1-.5)*.40)*smoothstep(0.,.3,vHc.g)),sh=vHc.r,nv=clamp(dot(N,V),0.,1.),nl=dot(N,L);
   vec3 D=mix(uHairD,uTealD,te),G=mix(uHairL*(.70+.6*vHc.b),uTealL*(.60+.50*vHc.b),te),A=mix(D,G,smoothstep(.12,.95,st));
   float w=clamp((nl+.22)/1.22,0.,1.);w=pow(w,1.6)*smoothstep(.02,.62,sh);                                         /* every roll has a light and a dark side */
-  float hole=mix(.10,1.,smoothstep(.0,.55,sh)),edge=mix(.42,1.,smoothstep(.04,.60,nv));
+  float hole=mix(.34,1.,smoothstep(.0,.55,sh)),edge=mix(.42,1.,smoothstep(.04,.60,nv));
   vec3 c=A*(uSky*(.45+.55*N.y)*1.1*hole+uKeyC*3.3*w+uGround*.55*hole*clamp(-N.y,0.,1.)+uFillC*1.1*clamp(dot(N,vdir(uFill))*.6+.4,0.,1.)*hole)*edge;
   vec3 T1=normalize(T+N*(st*.40-.16)),T2=normalize(T+N*(st*.5+.10)),H=normalize(L+V);float a=dot(T1,H),b=dot(T2,H),s1=pow(max(0.,1.-a*a),34.),s2=pow(max(0.,1.-b*b),8.),vis=smoothstep(.05,.75,nl)*smoothstep(.10,.60,sh);
   c+=mix(vec3(.36,.20,.12),vec3(.22,.66,.70),te)*s1*vis*(.04+.34*st*st)*.8;c+=mix(vec3(.105,.052,.030),vec3(.010,.22,.27),te)*s2*vis*.40;
-  float r=rimOf(N,V,2.4)*smoothstep(.25,.8,sh);c+=mix(uRimC*vec3(.50,.30,.20),vec3(.14,.62,.70),te)*r*(.62+.2*uBeat)*(.4+.9*st);outgoingLight=shoulder(icy(c));}`;
+  float r=rimOf(N,V,2.4)*smoothstep(.25,.8,sh);c+=mix(uRimC*vec3(.50,.30,.20),vec3(.14,.62,.70),te)*r*(.62+.2*uBeat)*(.4+.9*st);c+=mix(vec3(.0060,.0030,.0022),vec3(.0015,.0085,.0110),te)*(1.-smoothstep(.0,.35,sh));   /* the gaps are dark hair, not black holes */outgoingLight=shoulder(icy(c));}`;
 const WISP = `
  {float te=vHc.g,v=vUv.y;vec3 c=mix(uRimC*vec3(.62,.38,.24),vec3(.05,.50,.58),te)*(.55+.75*v);diffuseColor.a=vTn*(1.-smoothstep(.35,1.,v))*(1.-smoothstep(.55,1.,abs(vUv.x)))*.75;if(diffuseColor.a<.012)discard;outgoingLight=icy(c);}`;
 const BROW = `
@@ -68,14 +68,14 @@ const CLOTH = `
   float f=1.-clamp(dot(N,V),0.,1.),lit=smoothstep(.004,.03,dot(A,vec3(.33)));c+=(A*1.5+.03*uRimC*lit)*pow(f,2.)*.30*ac;c+=mix(uRimC*lit,A*3.,.6)*rimOf(N,V,4.)*(.32+.22*uBeat)*ac;outgoingLight=shoulder(icy(c));}`;
 const KIND = { Face: ['skin', ''], Skin: ['skin', ''], Mouth: ['mouth', ''], Brows: ['brow', ''], Eyes: ['eye', ''], Hair: ['hair', ''], HairMid: ['hair', ''], HairFar: ['hair', ''], Wisps: ['wisp', ''], Top: ['cloth', '_A'], Legs: ['cloth', '_B'] };   /* by the name of the part: his old paint may already lie on it */
 export function dress(T, root, O = {}) {
-  const k = { ...K, ...O }, v = a => ({ value: new T.Vector3(...a) }), f = x => ({ value: x }), U = { uKey: v(k.key), uKeyC: v(k.keyC), uFill: v(k.fill), uFillC: v(k.fillC), uSky: v(k.sky), uGround: v(k.ground), uRimC: v(k.rimC), uHairD: v(k.hairD), uHairL: v(k.hairL), uTealD: v(k.tealD), uTealL: v(k.tealL), uIce: f(0), uBeat: f(0), uGold: f(0), uLid: f(0), uPupil: f(1), uIr: f(EYEBALL.iris * 1.09), uEyeL: v(EYEBALL.L), uEyeR: v(EYEBALL.R), uBall: f(EYEBALL.r), uGaze: { value: new T.Vector4(0, 0, 0, 0) }, uSw: v([0, 0, 0]), uSw2: v([0, 0, 0]), uJk: v([0, 0, 0]), uView: { value: new T.Vector2(1, 1) }, uTime: f(0) };
+  const k = { ...K, ...O }, v = a => ({ value: new T.Vector3(...a) }), f = x => ({ value: x }), U = { uKey: v(k.key), uKeyC: v(k.keyC), uFill: v(k.fill), uFillC: v(k.fillC), uSky: v(k.sky), uGround: v(k.ground), uRimC: v(k.rimC), uHairD: v(k.hairD), uHairL: v(k.hairL), uTealD: v(k.tealD), uTealL: v(k.tealL), uIce: f(0), uBeat: f(0), uGold: f(0), uLid: f(0), uPupil: f(1), uIr: f(EYEBALL.iris * 1.22), uEyeL: v(EYEBALL.L), uEyeR: v(EYEBALL.R), uBall: f(EYEBALL.r), uGaze: { value: new T.Vector4(0, 0, 0, 0) }, uSw: v([0, 0, 0]), uSw2: v([0, 0, 0]), uJk: v([0, 0, 0]), uView: { value: new T.Vector2(1, 1) }, uTime: f(0) };
   U.uKey.value.normalize(); U.uFill.value.normalize(); const mats = {}, hair = {};
   root.traverse(o => {
     if (!o.isMesh || !(o.name in KIND)) return; const m0 = o.material, [kind, n] = KIND[o.name], key = n + (o.name || ''); o.receiveShadow = false; o.castShadow = false; if (kind === 'hair' || kind === 'wisp') hair[o.name] = o;
     const m = mats[key] = new T.MeshLambertMaterial({ map: m0.map || null, normalMap: kind === 'cloth' ? m0.normalMap : null, side: kind === 'cloth' || kind === 'mouth' || kind === 'brow' || kind === 'wisp' ? T.DoubleSide : T.FrontSide, toneMapped: false, transparent: kind === 'brow' || kind === 'wisp', depthWrite: kind !== 'brow' && kind !== 'wisp' }); m.name = 'rs_' + kind; m.forceSinglePass = true; if (m.normalMap) { m.normalScale.copy(m0.normalScale); m.normalMap.anisotropy = 4; } if (m.map) { m.map.anisotropy = 8; m.map.needsUpdate = true; }
     if (kind === 'brow') { o.renderOrder = 2; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -1; } if (kind === 'wisp') o.renderOrder = 3;
     if (kind === 'hair' || kind === 'brow' || kind === 'wisp') m.defines = { USE_UV: '' };
-    const cu = { ...U, uGloss: f(/Skin/.test(o.name) ? .35 : 1), uWeave: f(/_A/.test(n) ? 300 : 260), uTint: v(/_A/.test(n) ? [1.0, 1.04, 1.04] : [1.05, 1.02, .98]), uZk: f(k.zk || 1) };
+    const cu = { ...U, uGloss: f(/Skin/.test(o.name) ? .35 : 1), uWeave: f(/_A/.test(n) ? 300 : 260), uTint: v(/_A/.test(n) ? [1.0, 1.04, 1.04] : [.90, .915, .93]), uZk: f(k.zk || 1) };
     m.onBeforeCompile = h => { Object.assign(h.uniforms, cu); let Vs = h.vertexShader, F = h.fragmentShader; const pv = [], pf = [COMMON, 'uniform float uGloss,uWeave;uniform vec3 uTint;'];
       if (kind === 'eye') { pv.push('uniform vec4 uGaze;varying vec3 vAx;varying vec3 vUp;varying vec3 vFw;'); pf.push('varying vec3 vAx;varying vec3 vUp;varying vec3 vFw;'); Vs = Vs.replace('#include <uv_vertex>', '#include <uv_vertex>\nfloat eSd=uv.x>.5?1.:-1.;').replace('#include <skinnormal_vertex>', `#include <skinnormal_vertex>
  {vec2 gz=eSd>0.?uGaze.xy:uGaze.zw;gz.x+=.036*eSd;vec3 ax=normalize(vec3(tan(gz.x),tan(gz.y),1.)),uy=vec3(0.,1.,0.),fw=vec3(0.,0.,1.);

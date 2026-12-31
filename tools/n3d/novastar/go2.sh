@@ -1,0 +1,1 @@
+cd /dev/shm/w; python3 s/star.py --ao | grep "mouth\|all\|Error"; node npm/pack.mjs m/star.glb r/public/n3d/puppet/nova-star.glb >/dev/null; ls -la r/public/n3d/puppet/nova-star.glb | awk '{print $5}'

@@ -9,7 +9,7 @@ from PIL import Image, ImageDraw
 from geo import *
 import marks as K, eyes, hair
 SC = 384 / 1398.; WH = (384, 406); NIT = int(os.environ.get('NIT', 10))
-P_ = dict(iris=.47, sx=float(os.environ.get('SX', .87)), yaw=float(os.environ.get('YAW', -33.)), eye_open=1.22, ear=1.36, ear_out=22., forehead=.012, chin_back=.011, log=1)   # the few numbers chosen by eye; all else is measured
+P_ = dict(iris=.405, sx=float(os.environ.get('SX', .87)), yaw=float(os.environ.get('YAW', -33.)), eye_open=1.22, ear=1.36, ear_out=22., forehead=.012, chin_back=.011, log=1)   # the few numbers chosen by eye; all else is measured
 
 class Head:
     def __init__(s, d):

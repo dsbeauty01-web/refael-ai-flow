@@ -35,9 +35,9 @@ def seat_ball(H, k=.705):
         l = H.ix[sd + 'loop']; c = H.pts['eye' + sd]; q = P[l] - c; d = np.linalg.norm(q, axis=1, keepdims=True); X += list(P[l]); D += list(q / d * (r - d))
     H.warp(field(np.array(X), np.array(D), sigma=.005, floor=.02, sym=False)); return r
 
-def ride(H, Q, k=4):
+def ride(H, Q, k=10):
     """shapes for points that lie on the skin: they take the moves of the skin under them"""
-    F = H.m['Face']; d, i = cKDTree(F['P']).query(Q, k=k); w = 1 / (d + 2e-4) ** 2; w /= w.sum(1, keepdims=True); return np.einsum('tqkc,qk->tqc', F['T'][:, i, :], w)
+    F = H.m['Face']; d, i = cKDTree(F['P']).query(Q, k=k); w = 1 / (d + 2e-3) ** 2; w /= w.sum(1, keepdims=True); return np.einsum('tqkc,qk->tqc', F['T'][:, i, :], w)
 
 def unproject(H, u, c, P=None, N=None):
     """the places on the skin that lie under picture points u"""
@@ -71,13 +71,13 @@ def polydist(Q, L):
         a, b = L[k], L[k + 1]; ab = b - a; t = np.clip(((Q - a) @ ab) / (ab @ ab), 0, 1); d = np.linalg.norm(Q - (a + t[:, None] * ab), axis=1); m = d < best; best[m] = d[m]; par[m] = (s[k] + t[m] * (s[k + 1] - s[k])) / s[-1]
     return best, par
 
-def lashes(H, thick=.0046, wing=.0090, off=.00035):
+def lashes(H, thick=.0066, wing=.0095, off=.00035):
     """upper lash line with a wing at the outer corner (uv.x 2..3, the wing tip = 2) and a thin lower line on the outer half (uv.x 4..5).
     The band is a second skin: the triangles of the lid next to its edge, lifted a hair's breadth, so it moves with every lid shape. uv.y = distance from the lid edge in band widths (the paint cuts the band at 1)."""
     F = H.m['Face']; P = F['P']; N = normals(P, H.I, H.iv); o = dict(pos=[], nor=[], uv=[], idx=[], T=[]); n0 = 0
     for sd, sg in (('L', 1), ('R', -1)):
         c = H.pts['eye' + sd]; cu, cl = chains(H, sd); near = np.where(np.linalg.norm(P - c, axis=1) < H.ball * 1.75)[0]; Q = P[near]; XU = P[cu]; XL = P[cl]; dU, tU = polydist(Q, XU); dL, tL = polydist(Q, XL)
-        Bk = F['T'][F['names'].index('eyeBlinkLeft' if sd == 'L' else 'eyeBlinkRight')]; dB, _ = polydist(Q + Bk[near], XU + Bk[cu]); dU = np.maximum(dU, dB * .85)   # the closed lid lies unfolded: the band is measured there too, or it would grow to a patch in a blink
+        Bk = F['T'][F['names'].index('eyeBlinkLeft' if sd == 'L' else 'eyeBlinkRight')]; dB, _ = polydist(Q + Bk[near], XU + Bk[cu]); dU = np.maximum(dU, dB * .62)   # the closed lid lies unfolded: the band is measured there too, or it would grow to a patch in a blink
         d0 = nm(XU[0] - XU[2]); up = nm(np.cross(nm(XU[0] - c), d0)); up *= np.sign(up[1]); W = np.array([XU[0] + (d0 * (1 - .30 * f) + up * .62 * f) * wing * f for f in np.linspace(1, 0, 7)]); dW, tW = polydist(Q, W)   # the wing: on from the outer corner, bending up
         for kind in (0, 1):
             if kind == 0:
@@ -88,7 +88,7 @@ def lashes(H, thick=.0046, wing=.0090, off=.00035):
             o['pos'].append(P[used] + N[used] * off); o['nor'].append(N[used]); o['uv'].append(np.c_[uu[used], np.clip(vv[used], 0, 3)]); o['T'].append(F['T'][:, used, :]); o['idx'].append(re[tri] + n0); n0 += len(used)
     return dict(pos=np.vstack(o['pos']), nor=np.vstack(o['nor']), uv=np.vstack(o['uv']), idx=np.vstack(o['idx']), T=np.concatenate(o['T'], 1))
 
-def brows(H, c, raise_left=.0042, calm=.0042, grow=1.18, n=18, m=5, off=.0007):
+def brows(H, c, raise_left=.0028, calm=.0042, grow=1.18, n=22, m=7, off=.0012):
     """both brows as bands on the skin. His right brow = the target's near brow, read through the target's camera. His left brow = its mirror with the inner end raised (the target's raised brow; the picture shows that one too flat an angle to read it).
     uv.x 0..1 from the inner end to the tail, uv.y across."""
     P = H.m['Face']['P']; N = normals(P, H.I, H.iv); o = dict(pos=[], nor=[], uv=[], idx=[]); n0 = 0; B = K.BROW_R; tr = cKDTree(P)

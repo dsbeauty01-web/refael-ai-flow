@@ -55,14 +55,17 @@ def far_pick(P, k, seed=0, w=None):
         j = int(np.argmax(d if w is None else d * w)); i.append(j); d = np.minimum(d, np.linalg.norm(P - P[j], axis=1))
     return np.array(i)
 
-def coil(p, a, rng, lid, spt, sides, layer, teal, fat=1.0, tip_out=.40):
-    """one curl: a spiral of tube round the line a through p. Returns points, normals, uv, colour, tangent, triangles."""
-    e1 = nm(np.cross(a, [.3, .9, .2] if abs(a[1]) < .9 else [1, 0, 0])); e2 = np.cross(a, e1); Rc = np.clip(rng.normal(.0098, .0014), .0078, .0128); rt = Rc * rng.uniform(.37, .44) * fat; turns = rng.uniform(1.25, 2.1); pitch = rng.uniform(.0080, .0135); hand = rng.choice([-1, 1]); ph0 = rng.uniform(0, 6.28)
-    n = max(6, int(np.ceil(turns * spt))); s = np.linspace(0, 1, n + 1); th = hand * 2 * np.pi * turns * s + ph0; h = (s - (1 - tip_out)) * turns * pitch; R = Rc * (1 - .30 * ss(.72, 1, s)) * (.80 + .20 * ss(0, .25, s)); r = rt * (1 - .48 * ss(.80, 1, s)) * (.70 + .30 * ss(0, .2, s))
-    rad = np.cos(th)[:, None] * e1 + np.sin(th)[:, None] * e2; C = p + a * h[:, None] + rad * R[:, None]; T = nm(np.gradient(C, axis=0)); N2 = nm(np.cross(T, rad)); al = np.linspace(0, 2 * np.pi, sides + 1)
+def coil(p, a, rng, lid, spt, sides, layer, teal, fat=1.0, tip_out=.42):
+    """one curl: a spiral of tube round the line a through p, none like the other (size, turns, how far it is pulled out, a bent middle line, not quite round). Returns points, normals, uv, colour, tangent, triangles."""
+    e1 = nm(np.cross(a, [.3, .9, .2] if abs(a[1]) < .9 else [1, 0, 0])); e2 = np.cross(a, e1); kind = rng.random()
+    if kind < .74: Rc = rng.uniform(.0088, .0120); turns = rng.uniform(1.3, 2.05); pitch = rng.uniform(.0080, .0120)       # a round curl
+    else: Rc = rng.uniform(.0108, .0138); turns = rng.uniform(.80, 1.25); pitch = rng.uniform(.010, .015)                    # an open C
+    rt = np.clip(Rc * rng.uniform(.36, .43), .0034, .0050) * fat; hand = rng.choice([-1, 1]); ph0 = rng.uniform(0, 6.28); ov = rng.uniform(.74, 1.0); bend = nm(rng.normal(0, 1, 3)) * rng.uniform(0, 1.0); wob = rng.uniform(.0, .13); wf = rng.uniform(1.3, 2.6); wp = rng.uniform(0, 6.28)
+    n = max(6, int(np.ceil(turns * spt))); s = np.linspace(0, 1, n + 1); th = hand * 2 * np.pi * turns * s + ph0; h = (s - (1 - tip_out)) * turns * pitch; R = Rc * (1 - .34 * ss(.70, 1, s)) * (.78 + .22 * ss(0, .25, s)) * (1 + wob * np.sin(wf * th + wp)); r = rt * (1 - .55 * ss(.78, 1, s)) * (.70 + .30 * ss(0, .2, s))
+    rad0 = np.cos(th)[:, None] * e1 + ov * np.sin(th)[:, None] * e2; C = p + a * h[:, None] + bend * (h * h)[:, None] * 22 + rad0 * R[:, None]; T = nm(np.gradient(C, axis=0)); rad = nm(rad0 - T * (rad0 * T).sum(1, keepdims=True)); N2 = nm(np.cross(T, rad)); al = np.linspace(0, 2 * np.pi, sides + 1)
     ring = np.cos(al)[None, :, None] * rad[:, None, :] + np.sin(al)[None, :, None] * N2[:, None, :]; P = C[:, None, :] + ring * r[:, None, None]; L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]
     uv = np.stack([np.broadcast_to(lid + np.linspace(0, 1, sides + 1)[None, :] * .999, (n + 1, sides + 1)), np.broadcast_to((L * 62)[:, None], (n + 1, sides + 1))], 2)
-    shade = (.30 + .70 * ss(-.004, .006, h))[:, None] * (.74 + .26 * np.cos(al))[None, :] * (1.0 if layer == 0 else .50); col = np.stack([shade, np.broadcast_to((teal * ss(.06, .42, s))[:, None], shade.shape), np.full(shade.shape, rng.uniform(.02, .98)), np.broadcast_to(((.20 + .80 * s) * (1.0 if layer == 0 else .5))[:, None], shade.shape)], 2)
+    shade = (.26 + .74 * ss(-.006, .006, h))[:, None] * (.70 + .30 * np.cos(al))[None, :] * (1.0 if layer == 0 else .46); col = np.stack([shade, np.broadcast_to((teal * ss(.06, .42, s))[:, None], shade.shape), np.full(shade.shape, rng.uniform(.02, .98)), np.broadcast_to(((.20 + .80 * s) * (1.0 if layer == 0 else .5))[:, None], shade.shape)], 2)
     tan = np.broadcast_to(T[:, None, :], P.shape); m = sides + 1; I = []
     for i in range(n):
         for j in range(sides): q = i * m + j; I += [[q, q + 1, q + m], [q + 1, q + m + 1, q + m]]
@@ -70,7 +73,7 @@ def coil(p, a, rng, lid, spt, sides, layer, teal, fat=1.0, tip_out=.40):
     I += [[n * m + j + 1, n * m + j, k] for j in range(sides)]
     return P, nor, uv, col, tan, np.array(I)
 
-def build(headP, headN, c, x=None, seed=7, n_out=150, n_in=48, log=True):
+def build(headP, headN, c, x=None, seed=7, n_out=165, n_in=50, log=True):
     if x is None: x, iou, _, _ = fit_body(headP, c, log=log)
     else: iou = None
     from scipy.spatial import cKDTree
@@ -95,11 +98,11 @@ def build(headP, headN, c, x=None, seed=7, n_out=150, n_in=48, log=True):
         Pc = Sc - Nc * .024; keep = (Nc[:, 1] > -.6); tri = tri[keep[tri].all(1)]; A[0].append(Pc); A[1].append(Nc); A[2].append(np.c_[np.full(len(Pc), len(coils) + 1.5), Pc[:, 1] * 40]); A[3].append(np.c_[np.full(len(Pc), .30), np.zeros(len(Pc)), np.full(len(Pc), .5), np.zeros(len(Pc))]); A[4].append(nm(np.cross(Nc, [0, 1, 0]) + 1e-6)); A[5].append(tri + n0)
         o_ = dict(pos=np.vstack(A[0]), nor=np.vstack(A[1]), uv=np.vstack(A[2]), col=np.clip(np.vstack(A[3]), 0, 1), tan=np.vstack(A[4])); ix = np.vstack(A[5]); used = np.unique(ix); re = -np.ones(len(o_['pos']), int); re[used] = np.arange(len(used)); out[lev] = {k: v[used] for k, v in o_.items()}; out[lev]['idx'] = re[ix]   # no loose points: the engine sorts the hair into locks at load and a point alone breaks it
     # loose hairs round the outline: thin arcs that leave the body
-    nw = 420; pw = far_pick(S, nw, seed + 5); W = [[], [], [], [], [], []]; n0 = 0
+    nw = 260; pw = far_pick(S, nw, seed + 5); W = [[], [], [], [], [], []]; n0 = 0
     for j in pw:
-        t0 = rng.normal(0, 1, 3); t0 = nm(t0 - N[j] * (t0 @ N[j])); L_ = rng.uniform(.012, .030); curl = rng.uniform(-60, 60); s = np.linspace(0, 1, 6); d0 = nm(N[j] + t0 * rng.uniform(.2, 1.1)); bend = np.cross(d0, nm(rng.normal(0, 1, 3)))
-        pts = [S[j] + N[j] * .004]; dr = d0
-        for k in range(5): dr = nm(dr + bend * .45 + N[j] * .05); pts.append(pts[-1] + dr * L_ / 5)
+        t0 = rng.normal(0, 1, 3); t0 = nm(t0 - N[j] * (t0 @ N[j])); L_ = rng.uniform(.007, .016); s = np.linspace(0, 1, 6); d0 = nm(N[j] * .8 + t0 * rng.uniform(.3, 1.2)); ax = nm(rng.normal(0, 1, 3)); ang = rng.uniform(.5, 1.1) * rng.choice([-1, 1])
+        pts = [S[j] + N[j] * .006]; dr = d0
+        for k in range(5): dr = nm(dr * np.cos(ang) + np.cross(ax, dr) * np.sin(ang) + ax * (ax @ dr) * (1 - np.cos(ang))); pts.append(pts[-1] + dr * L_ / 5)       # a small curl, not a spike
         pts = np.array(pts); T = nm(np.gradient(pts, axis=0)); tl = float(rng.random() < pteal[j])
         for k in range(6):
             for sgn in (-1, 1): W[0].append(pts[k]); W[1].append(N[j]); W[2].append([sgn, s[k]]); W[3].append([1, tl, rng.random(), .9]); W[4].append(T[k])

@@ -32,7 +32,7 @@ def rio(M):
     # ---------- smile: corners up and back, cheeks rise, lower lids rise and flatten, soft line only
     def smile(P, s, k=1.):
         ck = mx(CK, s); P.grab(M.w_geo(ck, .034), V(.0008 * s, .0045, .0015) * k).puff(M.w_geo(mx(V(.040, 1.070, .088), s), .026), .0022 * k)
-        P.relax(M.w_ball(mx(V(.037, 1.083, .087), s), .015), it=4, k=.4 * min(k, 1))   # the lower lid is NOT in here: the acting file raises it with the smile and lets it go in a blink
+        P.relax(M.w_ball(mx(V(.037, 1.083, .087), s), .015), it=4, k=.4 * min(k, 1)).relax(M.w_ball(mx(V(.031, 1.060, .093), s), .022), it=8, k=.5 * min(k, 1))   # the lower lid is NOT in here: the acting file raises it with the smile and lets it go in a blink
         P.relax(M.w_ball(mx(V(.030, 1.058, .094), s), .016), it=4, k=.35 * k)
         return P
     jw = M.jw
@@ -66,7 +66,7 @@ def rio(M):
 
 
 def nova(M):
-    X = M.X0; fp = M.sl['FaceParts']; w = np.zeros(M.n, bool); w[fp] = X[fp, 1] > 1.16; M.set_wrap(w)   # lashes ride on the lids; teeth and tongue do not
+    X = M.X0; fp = M.sl['FaceParts']; w = np.zeros(M.n, bool); w[fp] = X[fp, 1] > 1.148; M.set_wrap(w)   # upper AND lower lashes   # lashes ride on the lids; teeth and tongue do not
     C, CK, LL = V(.0241, 1.130, .0771), V(.0412, 1.1497, .0812), V(.0361, 1.1608, .0734); jw = M.jw
     EC = V(.0357, 1.178, .0502); LW = {s: M.lid(mx(EC, s), True, .016) for s in (1, -1)}
     lowlid = lambda P, s, up: P.grab(LW[s], V(0, up, up * .1)).soften(M.w_ball(M.Pw[LW[s].argmax()], .03), it=3, k=.5)   # the lower lid rises as one arc and gets flatter
@@ -75,7 +75,7 @@ def nova(M):
     B = Pose(M)
     for s, n in ((1, 'Left'), (-1, 'Right')): B.add('eyeBlink' + n, .12).add('mouthSmile' + n, .16); lowlid(B, s, .0020)
     # upper teeth: the ends of the row bend back and up into the corners, so no white point stands in a wide mouth
-    jo = np.linalg.norm(M.old['jawOpen'], axis=1); ut = np.zeros(M.n, bool); ut[fp] = (X[fp, 1] > 1.123) & (X[fp, 1] < 1.142) & (X[fp, 2] > .056) & (jo[fp] < .0004); ax = np.abs(X[:, 0]); e = np.clip((ax - .016) / .014, 0, 1.4) ** 1.5; D = np.zeros((M.n, 3)); D[ut, 2] = -.0045 * e[ut]; D[ut, 1] = .0022 * e[ut]; D[ut, 0] = -np.sign(X[ut, 0]) * .0020 * e[ut]; B.part(None, D=D); print('nova upper teeth points', int(ut.sum()))
+    jo = np.linalg.norm(M.old['jawOpen'], axis=1); ut = np.zeros(M.n, bool); ut[fp] = (X[fp, 1] > 1.123) & (X[fp, 1] < 1.142) & (X[fp, 2] > .056) & (jo[fp] < .0004); ax = np.abs(X[:, 0]); e = np.clip((ax - .012) / .016, 0, 1.4) ** 1.4; D = np.zeros((M.n, 3)); D[ut, 2] = -.0075 * e[ut]; D[ut, 1] = .0030 * e[ut]; D[ut, 0] = -np.sign(X[ut, 0]) * .0030 * e[ut]; B.part(None, D=D); print('nova upper teeth points', int(ut.sum()))
     base = (B.delta(), B.normals()); bs = B.E.copy()
     S = {n: (M.old[n], M.oldN[n]) for n in M.names}; order = list(M.names)
     def put(n, P):
@@ -98,5 +98,5 @@ def nova(M):
     P = Pose(M).add('mouthSmileLeft', .6).add('mouthSmileRight', .6); P.grab(M.w_ball(V(0, 1.137, .086), .022, scale=(1.6, 1, 1)) * (1 - jw), V(0, .0018, 0)).grab(M.w_ball(V(0, 1.128, .086), .024, scale=(1.6, 1, 1)) * jw, V(0, -.0034, 0))
     for s in (1, -1): P.grab(M.w_geo(mx(C, s), .013), V(.001 * s, -.0014, 0))
     put('grit', P)
-    P = Pose(M).add('viseme_PP', .6); P.grab(M.w_ball(V(0, 1.131, .080), .034), V(.013, .001, 0)).grab(M.w_geo(C, .02), V(.003, .004, -.002)).grab(M.w_geo(mx(C, -1), .016), V(.002, -.0008, 0)); put('mouthSide', P)
+    P = Pose(M).add('viseme_PP', .6); P.grab(M.w_ball(V(0, 1.131, .080), .034), V(.013, .001, 0)).grab(M.w_geo(C, .02), V(.003, .004, -.002)).grab(M.w_geo(mx(C, -1), .016), V(.002, -.0008, 0)); mp = np.zeros(M.n, bool); mp[fp] = X[fp, 1] < 1.148; P.part(mp, v=V(.0075, 0, 0)); put('mouthSide', P)   # teeth and tongue go along, or a tooth comes through the cheek
     return base, S, order

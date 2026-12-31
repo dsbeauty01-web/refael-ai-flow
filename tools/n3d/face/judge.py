@@ -2,7 +2,7 @@
 (a) every key expression at phone size, front and 3/4, through the real acting; (b) film strips at 60 pictures a second of blink, look change, smile, wow, talk, and the films themselves, also 4 times slower; speech mouths."""
 import json, os, sys, subprocess, random
 R = sys.argv[1]; W = os.environ.get('W', '/dev/shm/face/'); O = f'{W}out/r{R}/'; os.makedirs(O, exist_ok=True); H = os.path.dirname(os.path.abspath(__file__)); only = sys.argv[2:] or ['nova', 'rio']
-HOLD = "LIFE.noBlink=1e9;LIFE.mAt=1e9;"
+HOLD = "LIFE.noBlink=1e9;LIFE.mAt=1e9;LIFE.noAway=1e9;"   # a still shows the feeling: no blink in it and no chance look away (thinking still looks away by itself)
 EXP = [('rest', "LIFE.mood('rest')", 2.6), ('warm smile', "LIFE.mood('warm')", 2.6), ('proud', "LIFE.mood('proud')", 2.6), ('listening', "LIFE.mood('listening')", 2.6), ('calm sleepy', "LIFE.mood('sleepy')", 4.5),
        ('big open smile', "LIFE.mood('warm');LIFE.act('joy',3)", 1.0), ('laugh', "LIFE.act(LIFE.W.mood.laugh?'laugh':'joy',3)", 1.0), ('surprised wow', "LIFE.act('surprised',3)", .9), ('thinking', "LIFE.act('thinking',3)", 1.3),
        ('encouraging', "LIFE.act('encouraging',3)", 1.1), ('playful doubt', "LIFE.act('doubt',3)", 1.3), ('nearly', "LIFE.act('nearly',3)", .8), ('oops', "LIFE.act(LIFE.W.mood.oops?'oops':'nearly',3)", .6)]

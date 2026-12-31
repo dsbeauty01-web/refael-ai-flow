@@ -48,6 +48,7 @@ def rio(M):
         P = Pose(M).add('mouthSmile' + n, 1); smile(P, s, .6); put('mouthSmile' + n, P)
         P = Pose(M).add('cheekSquint' + n, .45); P.relax(M.w_ball(mx(V(.036, 1.086, .086), s), .018), it=8, k=.5); put('cheekSquint' + n, P)
         P = Pose(M).add('eyeWide' + n, 1).add('eyeBlink' + n, -.08); put('eyeWide' + n, P)
+        P = Pose(M).add('eyeBlink' + n, 1); P.relax(M.w_ball(mx(V(.013, 1.104, .098), s), .017), it=6, k=.5); put('eyeBlink' + n, P)   # a blink is not a wince: no creases at the root of the nose
         P = Pose(M); lowlid(P, s, .0046); put('eyeSquint' + n, P)
         P = Pose(M).add('eyeBlink' + n, .22); lowlid(P, s, .0074); P.grab(M.w_geo(mx(CK, s), .03), V(0, .003, .001)).relax(M.w_ball(mx(V(.037, 1.085, .087), s), .014), it=5, k=.5); put('eyeHappy' + n, P)
     # ---------- new whole mouths

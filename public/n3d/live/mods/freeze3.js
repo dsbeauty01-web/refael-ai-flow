@@ -16,9 +16,9 @@ export async function make(API) {
   const { CFG, pl, part, $, clamp } = API, Q = API.Q, T3 = API.T, K = makeTalk(API), KS = K.S;
   const C = Object.assign({ cardBeats: 8, cueBeats: 4, ticks: [-4, -3, -2, -1, -.5] /* the sounds are in the song, here only the card jumps with them */, lead: 1.7 /* beats of her way into the figure (.77 s) */, lostS: 1, fireFrom: 3,
     danceS: 1, danceK: 1, smallK: .85 /* a small, shy dance: between .85 of the bar and the bar it fills at half speed */, wait: 2.2, idle: 4.5, closeS: 45 /* a wide screen: s after the card until she plays close by herself */,
-    tried: .62 /* "so close" only when the hold was calmer than this part of his own dance */, talk: [1, 2, 4, 7] /* after which freezes she may say a line [old: freeze4.html:761] */ }, CFG.fz);
+    tried: .62 /* "so close" only when the hold was calmer than this part of his own dance */, talk: [1, 2, 3, 4, 7] /* after which freezes she may say a line [old: freeze4.html:761] */ }, CFG.fz);
   let PLAN = null, dance3 = null; try { [PLAN, dance3] = await Promise.all([fetch(new URL('../freeze3/plan.json', import.meta.url)).then(r => { if (!r.ok) throw 0; return r.json(); }), loadMoves(API)]); } catch (e) { banner('Freeze: the plan of the song or her dances are missing (live/freeze3)'); return { name: 'freeze3', *step() { yield 1; } }; }
-  const BPS = PLAN.bps, FIG = makeFigures(API), ORDER = ['star', 'bear', 'flamingo', 'frog', 'star', 'statue', 'flamingo', 'star'];   /* the order of the old game [old: music-engine.js:48-51] */
+  const BPS = PLAN.bps, FIG = makeFigures(API), ORDER = ['star', 'bear', 'flamingo', 'frog', 'bear', 'statue', 'flamingo', 'star'];   /* the order of the old game [old: music-engine.js:48-51]; the fifth was a star again, here the bear comes back: the star is already the first, the last and the one in the lesson */
   const R = PLAN.rounds.map((r, i) => ({ ...r, i: i + 1, s: ORDER[i], trick: i === 5, final: i === 7 }));
   const MV = API.MV, own = (n, b0) => () => dance3(n, API.beat() - b0), DANCES = ['hype', 'funk', 'flow', 'big', 'knees', 'funkM', 'jam', 'hypeM'];   /* a different one each round, the best first */
   const danceFn = n => /^(funk|flow|march)M?$/.test(n) ? own(n, Math.round(API.beat() / 4) * 4) : API.mover(n);
@@ -36,7 +36,9 @@ export async function make(API) {
     const o = API.AC.createBuffer(b.numberOfChannels, b.length - off, sr); for (let c = 0; c < b.numberOfChannels; c++) o.copyToChannel(b.getChannelData(c).subarray(off), c); API.putBuf('song', o); fixed = o; }
   const unSting = () => { if (sting) { try { sting.stop(); } catch (e) { } sting = null; } };
   const seek = (b, v = 1) => { unSting(); fix(); API.useSong({ ...SG0, off: b / BPS, len: Math.max(1, LEN - b / BPS) }); API.play(); if (v !== 1) API.songGain(v, .01); S.vol = v; };
+  const bed = v => { unSting(); fix(); API.useSong({ ...SG0, off: PLAN.show.start / BPS, len: (PLAN.show.cut - PLAN.show.start) / BPS }); API.play(); API.songGain(v, .01); };   /* the first eight beats of the song, very soft, round and round: a wait is never dead */
   const hush = () => { unSting(); API.halt(); };
+  const sayL = n => { if (/^t_/.test(n) && live) { const b = window.__brain, l = 'l_' + n; return API.LINES[l] && b && b.file && !API.talking && !b.kid && !b.line ? b.file(l) : 0; } return K.say(n, 0); };
   const mt = () => API.beat() - (API.AC && !API.FILM ? clamp(API.AC.outputLatency || API.AC.baseLatency || 0, 0, .25) * BPS : 0);   /* the beat he hears now: a bluetooth speaker is late, the picture waits for it */
   /* her "Freeze!", laid on the cut on the sound clock itself, never by a picture. With live voice the same word in her live voice */
   const call = () => live && API.LINES.l_freeze ? 'l_freeze' : 'freeze';
@@ -58,12 +60,12 @@ export async function make(API) {
 
   /* ---------- the screen ---------- */
   const css = document.createElement('style'); css.textContent = `
-#fzs{position:fixed;z-index:4;display:flex;gap:clamp(4px,1.3vw,9px);align-items:center;left:calc((var(--nw,100vw) + var(--fzc,112px))/2);top:calc(max(7px,env(safe-area-inset-top)) + 46px);transform:translateX(-50%);opacity:0;pointer-events:none;transition:opacity .3s;--d:clamp(20px,min(6.1vw,4.4vh),38px);background:#1b123866;border-radius:999px;padding:4px 9px}
+#fzs{position:fixed;z-index:4;display:flex;gap:clamp(4px,1.3vw,9px);align-items:center;left:calc((var(--nw,100vw) + var(--fzc,118px))/2);top:calc(max(7px,env(safe-area-inset-top)) + 46px);transform:translateX(-50%);opacity:0;pointer-events:none;transition:opacity .3s;--d:clamp(20px,min(6.1vw,4.4vh),38px);background:#1b123866;border-radius:999px;padding:4px 9px}
 #fzs i{width:var(--d);height:var(--d);display:block;color:#ffffff3a}#fzs i svg{width:100%;height:100%;display:block;overflow:visible}
 #fzs i.now{color:#7df0ff;filter:drop-shadow(0 0 5px #7df0ff)}#fzs i.star{color:#ffd23f;filter:drop-shadow(0 0 6px #ffb52e);animation:fzpop .6s ease-out}#fzs i.silver{color:#dfe6f2;filter:drop-shadow(0 0 5px #fff)}#fzs i.next{color:#ffffff70}#fzs i.skip{color:#ffffff30}
 @keyframes fzpop{0%{transform:scale(.2)}60%{transform:scale(2)}100%{transform:scale(1)}}
-#fzcard{position:fixed;z-index:3;left:8px;top:calc(max(7px,env(safe-area-inset-top)) + 50px);display:flex;flex-direction:column;align-items:center;background:#231546e6;border:3px solid #fff;border-radius:20px;padding:4px 8px 6px;color:#fff;font:800 clamp(13px,3.7vw,19px)/1 "Baloo 2","Nunito",system-ui,sans-serif;letter-spacing:.04em;opacity:0;transform:scale(.6);transition:opacity .15s,transform .15s cubic-bezier(.34,1.56,.64,1);pointer-events:none}
-#fzcard.on{opacity:1;transform:scale(1)}#fzcard img{width:clamp(78px,min(23vw,14vh),150px);height:auto;aspect-ratio:1;display:block;margin:0 0 2px}
+#fzcard{position:fixed;z-index:3;left:8px;top:calc(max(7px,env(safe-area-inset-top)) + 50px);display:flex;flex-direction:column;align-items:center;background:#fff6dcf5;border:3px solid #ffd23f;border-radius:20px;padding:4px 8px 6px;color:#34205f;font:800 clamp(13px,3.7vw,19px)/1 "Baloo 2","Nunito",system-ui,sans-serif;letter-spacing:.04em;opacity:0;transform:scale(.6);transition:opacity .15s,transform .15s cubic-bezier(.34,1.56,.64,1);pointer-events:none}
+#fzcard.on{opacity:1;transform:scale(1)}#fzcard img{width:clamp(80px,min(24vw,14.5vh),170px);height:auto;aspect-ratio:1;display:block;margin:0 0 2px}
 #fzcard.tick{animation:fztick .32s cubic-bezier(.33,1,.68,1)}@keyframes fztick{0%{transform:scale(1.16);box-shadow:0 0 34px #ffd65af2}100%{transform:scale(1);box-shadow:0 0 0 #ffd65a00}}
 #fzcard.ice{background:#bfe6fff0;color:#1d3f6e}
 #fzn{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none}body.split #fzn{width:var(--nw);height:var(--nh)}
@@ -151,7 +153,7 @@ body.fzm #scard#scard,body.fzm #uturn#uturn[data-w=me]{visibility:hidden}
   /* ---------- HIS half: drawn on the camera picture by the cue add-on's canvas (same units, 240 x 320 in the middle) ---------- */
   const BONES = [['lShoulder', 'rShoulder'], ['lShoulder', 'lElbow'], ['lElbow', 'lWrist'], ['rShoulder', 'rElbow'], ['rElbow', 'rWrist'], ['lShoulder', 'lHip'], ['rShoulder', 'rHip'], ['lHip', 'rHip'], ['lHip', 'lKnee'], ['lKnee', 'lAnkle'], ['rHip', 'rKnee'], ['rKnee', 'rAnkle']];
   const ICEJ = ['lAnkle', 'rAnkle', 'lKnee', 'rKnee', 'lHip', 'rHip', 'lWrist', 'rWrist', 'lElbow', 'rElbow', 'lShoulder', 'rShoulder'], JUDGED = ['lShoulder', 'rShoulder', 'lElbow', 'rElbow', 'lWrist', 'rWrist'];
-  const YP = {}, YV = {}, still = {}; let FY = null, ydT = 0, crack = null, flashY = -9, starFx = -9, starPos = null, sc = 30;
+  const YP = {}, YV = {}, YS = {}, still = {}; let FY = null, ydT = 0, crack = null, flashY = -9, starFx = -9, starPos = null, sc = 30;
   function points(g, vid) {                                                 // named points of the player in the box's units (through the engine's camera crop), smoothed a little
     const c = g.__cam, k = pl.pts; if (!c || !k || !pl.seen || pl.src !== 'cam') { for (const n in YP) delete YP[n]; return false; }
     const vw = vid.videoWidth, vh = vid.videoHeight, e = TJ.edge;
@@ -165,6 +167,7 @@ body.fzm #scard#scard,body.fzm #uturn#uturn[data-w=me]{visibility:hidden}
   function youDraw(g, K, I) {
     const t = API.clock, dt = clamp(t - ydT, 0, .1); ydT = t; const m = g.__m || { x: 0, y: 0 }, w = I.w, h = I.h, x0 = -m.x, y0 = -m.y, W = w + 2 * m.x, H = h + 2 * m.y, has = points(g, I.vid), head = YP.nose ? [YP.nose[0], YP.nose[1], Math.max(sc * .75, 22)] : null;
     if (!FY || Math.abs(FY.W - W) > 1 || Math.abs(FY.H - H) > 1) FY = makeFrost(W, H, 7);
+    for (const n in YV) YS[n] = (YS[n] || 0) + ((dt > 0 ? YV[n] / sc / dt : 0) - (YS[n] || 0)) * Math.min(1, dt * 5);
     const hp = S.hold ? clamp((t - S.holdT0) / S.holdDur) : 0, since = t - S.cutAt, rs = t - S.resT;
     /* dancing: gold light on the parts that move (bigger and brighter the faster) [old: nova-lights.js:127] */
     if (S.phase === 'dance' && has && !calm) { g.save(); noFace(g, head, x0, y0, W, H); g.globalCompositeOperation = 'lighter'; for (const n of ICEJ) if (YP[n]) { const e = clamp((YV[n] || 0) / (sc * .22)); if (e > .08) glow(g, YP[n][0], YP[n][1], sc * (.22 + .5 * e), GOLDC, (.12 + .5 * e).toFixed(3)); } g.restore(); }
@@ -181,12 +184,12 @@ body.fzm #scard#scard,body.fzm #uturn#uturn[data-w=me]{visibility:hidden}
         /* ice on his body: a soft band and a bright thin rim on every bone, climbing from the lowest part up in .45 s, deeper as the hold goes on; never on the face [old: nova-lights.js:191-208] */
         let low = -1e9, top = 1e9; for (const n of ICEJ) if (YP[n]) { low = Math.max(low, YP[n][1]); top = Math.min(top, YP[n][1]); } const climb = low - (low - top + sc) * eOC(since / .45), sI = Math.min(sc, 38), jm = J.st.joint, bar = J.st.thr.move;
         g.save(); noFace(g, head, x0, y0, W, H); g.lineCap = 'round'; g.globalCompositeOperation = 'lighter';
-        for (const pass of [0, 1]) { g.beginPath(); for (const [a, b] of BONES) { const A = YP[a], Bp = YP[b]; if (!A || !Bp || Math.min(A[1], Bp[1]) < climb - sc && Math.max(A[1], Bp[1]) < climb) continue; if (Math.hypot(A[0] - Bp[0], A[1] - Bp[1]) > sc * 3.2) continue; g.moveTo(A[0], A[1]); g.lineTo(Bp[0], Bp[1]); }
+        for (const pass of [0, 1]) { g.beginPath(); for (const [a, b] of BONES) { const A = YP[a], Bp = YP[b]; if (S.hold && since > .7 && ((still[a] ?? 1) <= 0 || (still[b] ?? 1) <= 0)) continue; /* a moving arm or leg wears no ice */ if (!A || !Bp || Math.min(A[1], Bp[1]) < climb - sc && Math.max(A[1], Bp[1]) < climb) continue; if (Math.hypot(A[0] - Bp[0], A[1] - Bp[1]) > sc * 3.2) continue; g.moveTo(A[0], A[1]); g.lineTo(Bp[0], Bp[1]); }
           if (pass) { g.strokeStyle = `rgba(${WHITE},${((.45 + .45 * deep + .5 * pulse) * fade).toFixed(3)})`; g.lineWidth = 1.3 + deep; } else { g.strokeStyle = `rgba(${ICE},${((.16 + .26 * deep) * fade).toFixed(3)})`; g.lineWidth = sI * (.2 + .1 * deep); } g.stroke(); }
         /* frost that grows on every part while it is still; a part that moves loses it and glows warm (never red) */
-        for (const n of ICEJ) { const P = YP[n]; if (!P || P[1] < climb) continue; const key = JUDGED.includes(n) ? n : null, mv = key && S.hold && t > S.holdT0 + TJ.stopGraceS ? (jm[key] || 0) : 0, hot = clamp((mv - bar * .7) / (bar * .9));
-          still[n] = S.hold ? clamp((still[n] || 0) + (hot > .05 ? -dt * 3 : dt / Math.max(.8, S.holdDur * .55))) : (still[n] || 0);
-          if (hot > .05) glow(g, P[0], P[1], sI * (.5 + .5 * hot), WARM, (.5 * hot * fade).toFixed(3)); else { glow(g, P[0], P[1], sI * .34, ICE, ((.14 + .2 * deep) * fade).toFixed(3)); if (still[n] > .12) flake(g, P[0], P[1], sI * (.12 + .26 * still[n]), (.85 * fade).toFixed(3)); } }
+        for (const n of ICEJ) { const P = YP[n]; if (!P || P[1] < climb) continue; const key = JUDGED.includes(n) ? n : null, mv = key && S.hold && t > S.holdT0 + TJ.stopGraceS ? (jm[key] || 0) : 0, hot = S.hold && t > S.holdT0 + .5 ? Math.max(clamp((mv - bar * .7) / (bar * .9)), key ? 0 : clamp(((YS[n] || 0) - 1.1) / .8)) : 0;
+          still[n] = S.hold ? hot > .05 ? Math.max(0, (still[n] || 0) - dt * 4) : clamp((still[n] || 0) + dt / Math.max(.8, S.holdDur * .55), .01) : (still[n] || 0);
+          if (hot > .05) { if (rp() < .35 && !calm) PY.add(P[0] + (rp() - .5) * sI * .3, P[1], (rp() - .5) * 18, 10 + rp() * 20, .5 + rp() * .3, 1.2 + rp() * 1.6, ICE, 260, 1); } else { glow(g, P[0], P[1], sI * .34, ICE, ((.14 + .2 * deep) * fade).toFixed(3)); if (still[n] > .12) flake(g, P[0], P[1], sI * (.12 + .26 * still[n]), (.85 * fade).toFixed(3)); } }
         g.restore();
         /* the crack: where he moved, the moment the judge counts it */
         if (crack && t - crack.t < .5 && YP[crack.n]) { const a = 1 - (t - crack.t) / .5, P = YP[crack.n], r = sI * (.5 + 1.3 * eOE((t - crack.t) / .25)); g.save(); g.strokeStyle = `rgba(${WHITE},${a.toFixed(3)})`; g.lineWidth = 1.6; g.lineJoin = 'miter'; g.beginPath(); for (let i = 0; i < 5; i++) { const an = crack.a + i * 1.26, mx = P[0] + Math.cos(an + .3) * r * .5, my = P[1] + Math.sin(an + .3) * r * .5; g.moveTo(P[0], P[1]); g.lineTo(mx, my); g.lineTo(P[0] + Math.cos(an) * r, P[1] + Math.sin(an) * r); } g.stroke(); g.restore(); }
@@ -226,7 +229,8 @@ body.fzm #scard#scard,body.fzm #uturn#uturn[data-w=me]{visibility:hidden}
     const res = hold.finish(), st = J.st, e = { i, shape: s, res, why: hold.why, maxE: +hold.maxE.toFixed(2), bar: +st.thr.move.toFixed(2), gold: +st.thr.tight.toFixed(2), seen: hold.totS ? +(hold.seenS / hold.totS).toFixed(2) : 0, mean: +hold.meanE.toFixed(2), frames: hold.frames, danced, dancedS: +S.dancedS.toFixed(1), danceE: +(S.danceN ? S.danceE / S.danceN : 0).toFixed(2), trace: hold.trace.filter((_, k) => k % 3 === 0) };
     let out = o.skip ? 'skip' : res === 'noshow' ? 'skip' : res === 'held' ? 'star' : res === 'almost' ? 'almost' : 'notyet';
     if ((out === 'star' || out === 'almost') && !danced) out = 'nodance';
-    if (out === 'almost' && !(e.mean < C.tried * Math.max(e.danceE, e.bar))) { out = 'notyet'; e.why += ', never slowed down'; }   /* [n31] his fault (b): "so close" only for a real try */
+    e.calmS = +(o.calmS || 0).toFixed(2); if (out === 'notyet' && danced && e.calmS >= .55) { out = 'almost'; e.late = true; }   /* [n31] he stopped late and then stood still to the end: that was a real try, it is "so close" */
+    if (out === 'almost' && !e.late && !(e.mean < C.tried * Math.max(e.danceE, e.bar))) { out = 'notyet'; e.why += ', never slowed down'; }   /* [n31] his fault (b): "so close" only for a real try */
     e.out = out; if (i) S.holds[i - 1] = e; ev('verdict', e); return e;
   }
   /* what she sees of him, for the start and for a player who walks away. A wide screen (laptop) asks for the hips, a phone for a knee; head and shoulders alone are never "ok" [n31, his fault (a)] */
@@ -256,6 +260,7 @@ body.fzm #scard#scard,body.fzm #uturn#uturn[data-w=me]{visibility:hidden}
       if (!dn && mt() >= d0) { dn = true; API.go(danceFn(DANCES[i - 1]), .3); }
       if (S.dancedS > md + .15) { md = S.dancedS; moved = API.clock; } if (API.clock - moved > C.idle && B && left > C.cueBeats + 2 && nJoin < 2) { moved = API.clock; nJoin++; K.join(); }
       if (pl.src === 'cam' && !B) { lostT = lostT || API.clock; if (API.clock - lostT > C.wait) { hush(); card(null); S.phase = 'look'; API.go(API.mover('idle'), .4); ev('lost'); const w = yield* K.place(() => { const v = seeNow(); return v === 'close' ? 'ok' : v; }, true); if (w === 'along' && !B) return 'gone'; KS.skip = false; S.lost = false; seek(Math.ceil(seg.start), vol); arm(); dn = true; lostT = 0; API.go(danceFn(DANCES[Math.max(0, i - 1)]), .3); K.turn('both', 'DANCE!'); continue; } } else lostT = 0;
+      { const q = look(), nr = q && S.base && !KS.desk && q.w > S.base.w * 1.75 && q.w > .2; if (nr && !S.near) S.near = API.clock; if (!nr) { if (S.nearOn && S.phase === 'dance') K.turn('both', 'DANCE!'); S.near = 0; S.nearOn = false; } else if (!S.nearOn && API.clock - S.near > .7 && S.phase === 'dance') { S.nearOn = true; K.turn('both', 'STEP BACK!'); if (API.cheer) API.cheer('wave'); } }
       if (!didCard && left <= C.cardBeats) { didCard = true; card(seg.s); ev('card', { shape: seg.s }); }
       if (!didCue && left <= C.cueBeats) { didCue = true; S.phase = 'cue'; S.cueAt = API.clock; K.turn('both', 'GET READY…'); fire('cue', { part: 'hips', parts: [], at: API.clock + left / BPS, mode: 'freeze' }); ev('cue', { left: +left.toFixed(2) }); }
       if (didCue && !seg.trick && tk < C.ticks.length && left <= -C.ticks[tk]) { tk++; cardTick(); }
@@ -268,13 +273,13 @@ body.fzm #scard#scard,body.fzm #uturn#uturn[data-w=me]{visibility:hidden}
   /* the hold with the judge. Gives the verdict, or 'again' */
   function* holdIt(seg, i, prev) {
     const dur = (seg.end - seg.cut) / BPS, danced = seg.trick ? !!prev || S.dancedS > .3 : S.dancedS >= C.danceS; S.danced = danced; API.P('hold', i); S.phase = 'hold'; stingAt(seg.cut); cutNow(dur); K.turn('ice', 'HOLD IT');
-    const hold = S.hold = new Hold(J, API.clock, dur, TJ); fire('freeze', { i, try: !i }); ev('cut', { i, danced, dancedS: +S.dancedS.toFixed(1), late: S.late }); let cracked = false, pulsed = false, like = 0, seenN = 0, skip = false; S.crackN = ''; KS.skip = KS.again = false;
+    const hold = S.hold = new Hold(J, API.clock, dur, TJ); fire('freeze', { i, try: !i }); ev('cut', { i, danced, dancedS: +S.dancedS.toFixed(1), late: S.late }); let cracked = false, pulsed = false, like = 0, seenN = 0, skip = false, calmAt = 0; S.crackN = ''; KS.skip = KS.again = false;
     while (mt() < seg.end && API.clock - hold.t0 < dur + 1) { const t = API.clock - hold.t0; if (KS.skip) { KS.skip = false; skip = true; seek(seg.end); break; } if (KS.again) { KS.again = false; S.hold = null; S.res = null; thaw(); card(null); return 'again'; }
       if (!pulsed && t >= TJ.stopGraceS) { pulsed = true; ev('judging', { i }); if (!i) J.startSample(); }
-      if (!cracked && hold.broke) { cracked = true; let n = '', m = 0; for (const j in J.st.joint) if (j !== 'head' && J.st.joint[j] > m) { m = J.st.joint[j]; n = j; } S.crackN = n; crack = { t: API.clock, n: n || 'lWrist', a: rp() * 6 }; sfx('snap', .7); ev('crack', { part: n, at: +t.toFixed(2) }); } if (pulsed) { seenN++; if (FIG.like(seg.s, B, S.base)) like++; } yield .01; }
+      if (!cracked && hold.broke) { cracked = true; let n = '', m = 0; for (const j in J.st.joint) if (j !== 'head' && J.st.joint[j] > m) { m = J.st.joint[j]; n = j; } S.crackN = n; crack = { t: API.clock, n: n || 'lWrist', a: rp() * 6 }; sfx('snap', .7); ev('crack', { part: n, at: +t.toFixed(2) }); } if (!B || J.st.energy > J.st.thr.move * .6) calmAt = 0; else calmAt = calmAt || API.clock; if (pulsed) { seenN++; if (FIG.like(seg.s, B, S.base)) like++; } yield .01; }
     /* the try together is also the measure of his own stillness (the old game's 2 s of standing still, without the waiting) */
     if (!i && pl.src === 'cam' && J.st.sample) { if (hold.brokeAt == null && J.st.sample.length > 8) { S.calib = J.finishCalibration(); ev('calib', { still: +S.calib.still.toFixed(2), bar: +S.calib.move.toFixed(2), gold: +S.calib.tight.toFixed(2), pictures: S.calib.n }); } else J.st.sample = null; }
-    const v = verdict(i, seg.s, hold, danced, { skip }); v.like = seenN > 10 && like > seenN * .5; S.hold = null; S.res = v.out === 'nodance' ? 'skip' : v.out; S.resT = API.clock; S.phase = 'result'; card(null); thaw(); return v;
+    const v = verdict(i, seg.s, hold, danced, { skip, calmS: calmAt ? API.clock - calmAt : 0 }); v.like = seenN > 10 && like > seenN * .5; S.hold = null; S.res = v.out === 'nodance' ? 'skip' : v.out; S.resT = API.clock; S.phase = 'result'; card(null); thaw(); return v;
   }
   /* what he sees at once for each answer, and which line may follow. Never a verdict against him */
   function answer(v, seg, i) {
@@ -284,9 +289,9 @@ body.fzm #scard#scard,body.fzm #uturn#uturn[data-w=me]{visibility:hidden}
       sfx('shatter', .8); sfx('ding' + Math.max(0, Math.min(S.streak - 1, 7)), .5, API.AC ? API.AC.currentTime + .06 : 0); API.gold = 1; API.burst(46, 0, 1.0, .35, 1.25); big(seg.trick ? 'TRICK HELD!' : v.like ? 'JUST LIKE ME!' : 'YOU HELD IT!', '#ffd23f', 1.2);
       if (FY && !calm) { const m0 = FY, x0 = -(m0.W - 240) / 2, y0 = -(m0.H - 320) / 2; shards(PY, m0, x0, y0, GOLDC, 1); if (YP.nose) { starPos = [YP.nose[0], YP.nose[1] - sc * 1.75]; starFx = API.clock + .06; burstAt(PY, starPos[0], starPos[1], 26, 150, GOLDC, 1, 130); burstAt(PY, starPos[0], starPos[1], 20, 100, '125,240,255', .8, 60); } } if (FN && !calm) shards(PN, FN, 0, 0, GOLDC, ux * 2);
       if (v.like && !calm) { sfx('spark', .35, API.AC ? API.AC.currentTime + .22 : 0); for (const n of ['lWrist', 'rWrist', 'lElbow', 'rElbow']) if (YP[n]) burstAt(PY, YP[n][0], YP[n][1], 7, 70, '255,240,190', .7, 40); }   /* the copy: a small extra sparkle on his hands */
-      if (g) S.line = seg.trick ? 'z_ptrick' : S.streak === 3 ? 'z_row' : v.like && (S.nLike = (S.nLike || 0) + 1) < 3 ? 'z_like' : perfect ? ['z_p1', 'z_p2'][nPraise++ % 2] : 'z_p3'; if (S.streak >= C.fireFrom && !S.fire) { S.fire = true; ev('fire', { on: true }); } return; }
-    if (g) { S.streak = 0; if (S.fire) { S.fire = false; ev('fire', { on: false }); } fire('streak', { n: 0 }); } const once = n => { nHelp[n] = (nHelp[n] || 0) + 1; return nHelp[n] <= 1 ? n : ''; };
-    if (v.out === 'almost') { if (g) S.silvers++; fire('held', { ...base, good: false, almost: true, why: v.why }); fire('miss', { part: 'freeze', why: 'almost' }); sfx('shatter', .4); sfx('chime', .3); big('SO CLOSE!', '#e6ecf7', 1.2); if (g) S.line = once('z_close'); if (FY && !calm) shards(PY, FY, -(FY.W - 240) / 2, -(FY.H - 320) / 2, SILV, .8); if (FN && !calm) shards(PN, FN, 0, 0, SILV, ux * 1.5); }
+      if (g) S.line = seg.trick ? 'z_ptrick' : S.streak === 3 ? 'z_row' : !v.like && !S.told && i < 4 && B && !KS.desk ? (S.told = 1, 'z_copy') /* once: "So still! Now copy my shape, too." The star is for the stillness */ : v.like && (S.nLike = (S.nLike || 0) + 1) % 3 === 1 ? 'z_like' : perfect ? ['z_p1', 'z_p2'][nPraise++ % 2] : 'z_p3'; if (S.streak >= C.fireFrom && !S.fire) { S.fire = true; ev('fire', { on: true }); } return; }
+    if (g) { S.streak = 0; if (S.fire) { S.fire = false; ev('fire', { on: false }); } fire('streak', { n: 0 }); } const once = n => { nHelp[n] = (nHelp[n] || 0) + 1; return nHelp[n] <= (/^z_(arms|feet)/.test(n) ? 2 : 1) ? n : ''; };
+    if (v.out === 'almost') { if (g) S.silvers++; fire('held', { ...base, good: false, almost: true, why: v.why }); fire('miss', { part: 'freeze', why: 'almost' }); sfx('shatter', .4); sfx('chime', .3); big('SO CLOSE!', '#e6ecf7', 1.2); if (g) S.line = v.late ? once('t_stop') || once('t_stop2') : once('z_close'); if (FY && !calm) shards(PY, FY, -(FY.W - 240) / 2, -(FY.H - 320) / 2, SILV, .8); if (FN && !calm) shards(PN, FN, 0, 0, SILV, ux * 1.5); }
     else if (v.out === 'notyet') { fire('held', { ...base, good: false }); fire('miss', { part: 'freeze', why: 'moved' }); if (g && !seg.final) { big('NEXT ONE!', '#fff3d6', 1.2); S.line = once(/Wrist|Elbow/.test(S.crackN) ? 'z_arms' : 'z_feet'); } }
     else if (v.out === 'nodance') { if (g) S.nodance++; fire('held', { ...base, good: null, danced: false }); fire('miss', { part: 'freeze', why: 'nodance' }); if (g && !seg.final) { S.line = (nHelp.nd = (nHelp.nd || 0) + 1) < 3 ? 'z_dance' : ''; if (S.line) big('DANCE!', '#ffd23f', 1.2); } }
     else { if (g) S.skips++; fire('held', { ...base, good: null, m: null }); fire('miss', { part: 'freeze', why: 'gone' }); }
@@ -309,14 +314,14 @@ body.fzm #scard#scard,body.fzm #uturn#uturn[data-w=me]{visibility:hidden}
     KS.again = false;
   }
   function* step() {
-    Object.assign(S, { on: true, phase: 'look', round: 0, stars: 0, silvers: 0, skips: 0, nodance: 0, streak: 0, fire: false, holds: [], dancedS: 0, danced: false, danceE: 0, danceN: 0, hold: null, show: null, res: null, resT: -9, cutAt: -9, cueAt: -9, medal: null, end: null, lostT: API.clock, lost: false, calT: 0, base: null, nLike: 0, first: 0, shape: '', fig: '', line: '', micOff: false, micLate: false });
+    Object.assign(S, { on: true, phase: 'look', round: 0, stars: 0, silvers: 0, skips: 0, nodance: 0, streak: 0, fire: false, holds: [], dancedS: 0, danced: false, danceE: 0, danceN: 0, hold: null, show: null, res: null, resT: -9, cutAt: -9, cueAt: -9, medal: null, end: null, lostT: API.clock, lost: false, calT: 0, base: null, nLike: 0, told: 0, first: 0, shape: '', fig: '', line: '', micOff: false, micLate: false });
     card(null); paintRow(); rowE.style.opacity = 0; sounds(); J.reset(); nPraise = 0; nHelp = {}; KS.desk = false; upT = 0; for (const n in still) delete still[n];
     let gone = (yield* begin_()) === 'gone', prev = false; if (!gone) { rowE.style.opacity = 1; document.body.classList.add('fzr'); K.ui.hidden = false; micSign(false);
       if (!API.song() || API.beat() > PLAN.game + 1) seek(PLAN.game - .02); KS.again = false; while (mt() < PLAN.game - .02 && !KS.skip) yield .01; if (KS.skip) { KS.skip = false; seek(PLAN.game - .02); } API.songGain(1, .05); S.gameAt = API.clock; }
     for (let i = 0; i < R.length && !gone; i++) {
       const r = R[i]; S.round = i + 1; paintRow(); fire('step', { id: 'freeze ' + (i + 1), i, of: R.length }); ev('round', { i: i + 1, shape: r.s, trick: r.trick });
       const g = toCut(r, i + 1); let res, sayAt = S.line && C.talk.includes(i) || S.line && i === 6 ? API.clock + .55 : 0; const word = S.line, last = r.final && !nHelp.last; let lastAt = last ? API.clock + .7 : 0; if (last) sayAt = 0;   /* after the slam, over the music; before the last round only "Last one", one line, never two */
-      for (; ;) { const q = g.next(); if (q.done) { res = q.value; break; } if (sayAt && API.clock > sayAt) { if (K.say(word, 0) || API.clock > sayAt + 1.2) sayAt = 0; } if (lastAt && API.clock > lastAt) { if (K.say('z_last', 0)) { lastAt = 0; nHelp.last = 1; } else if (API.clock > lastAt + 2) lastAt = 0; } yield q.value; }
+      for (; ;) { const q = g.next(); if (q.done) { res = q.value; break; } if (sayAt && API.clock > sayAt) { if (sayL(word) || API.clock > sayAt + 1.2) sayAt = 0; } if (lastAt && API.clock > lastAt) { if (K.say('z_last', 0)) { lastAt = 0; nHelp.last = 1; } else if (API.clock > lastAt + 2) lastAt = 0; } yield q.value; }
       S.line = ''; if (res === 'gone') { gone = true; break; }
       const v = yield* holdIt(r, i + 1, prev); if (v === 'again') { seek(Math.ceil(r.start)); i--; continue; } if (!r.trick) prev = v.danced; answer(v, r, i + 1); paintRow(); API.youLive = false;
     }
@@ -328,15 +333,15 @@ body.fzm #scard#scard,body.fzm #uturn#uturn[data-w=me]{visibility:hidden}
     const head = m === 'gold' ? 'GOLD!' : m === 'silver' ? 'SILVER!' : m === 'bronze' ? 'BRONZE!' : '', MC = { gold: ['#ffd23f', '#e8a400'], silver: ['#dfe6f2', '#9aa7c0'], bronze: ['#f0a868', '#b86c2c'] }[m];
     if (m) { K.card(MEDAL(MC[0], MC[1]), head, (API.LINES[word] || {}).t || '', head + ' Gold stars: ' + S.stars); API.gold = m === 'gold' ? 1 : .6; API.smile = 1; API.burst(m === 'gold' ? 70 : 40, 0, 1.03, .38, 1.4); if (!calm) for (let i = 0; i < 40; i++) PN.add(rp() * nc.clientWidth, -10 - rp() * 60, (rp() - .5) * 40, 60 + rp() * 120, 1.6 + rp(), 2 + rp() * 3, rp() < .5 ? GOLDC : '125,240,255', 60, 1); } else API.smile = .8;
     { let k = 0; for (let i = 0; i < R.length; i++) if (S.holds[i] && S.holds[i].out === 'star') { yield .16; const d = dots[i]; d.classList.remove('star'); void d.offsetWidth; d.classList.add('star'); sfx('ding' + Math.min(k++, 7), .35); } }
-    if (!gone) while (API.song() && mt() < PLAN.out - 1) yield .02; hush(); yield .15; yield* K.finish(word); S.on = false; S.phase = '';
+    if (!gone) while (API.song() && mt() < PLAN.out - 1) yield .02; bed(.3); yield* K.finish(word); hush(); S.on = false; S.phase = '';
   }
   const reset = () => { S.on = false; S.phase = ''; S.round = 0; S.hold = null; S.res = null; S.fire = false; S.show = null; S.fig = ''; API.youLive = false; unSting(); card(null); micSign(false); rowE.style.opacity = 0; document.body.classList.remove('fzr'); PY.a.length = PN.a.length = 0; lastK = null; B = null; fingP = null; lastSee = API.clock; };
   API.on('start', reset); API.on('done', unSting); API.on('pause', unSting);
   { const b = document.querySelector('#scard button'); if (b && b.firstChild) b.firstChild.textContent = 'Play close'; }
-  const place3 = () => { const s = window.START; if (!s || s.step !== 'place') { S.placeT = 0; return; } if (!S.placeT) S.placeT = S.waveT = API.clock; if (API.clock - S.waveT > 6) { S.waveT = API.clock; if (API.cheer) API.cheer('wave'); API.snd('win', .12); } /* a long wait is not a dead one: the friends wave him back */ if (!wide()) return; const p = document.querySelector('#scard p'), t = s.see === 'nobody' ? 'Come into the picture!' : 'Stand up and step back, so I see your legs.'; if (p && p.textContent !== t && !/dark/.test(p.textContent)) p.textContent = t; if (S.on && !S.round && B && !s.stay && API.clock - S.placeT > C.closeS && !API.talking) s.stay = true; };   /* her words for a wide screen; after a long quiet wait she plays close by herself */
+  const place3 = () => { const s = window.START; if (!s || s.step !== 'place') { if (S.bed) { S.bed = false; hush(); } S.placeT = 0; return; } if (!S.bed && S.on && S.placeT && API.clock - S.placeT > 3.2 && !API.song() && !API.talking) { S.bed = true; bed(.32); } if (!S.placeT) S.placeT = S.waveT = API.clock; if (API.clock - S.waveT > 6) { S.waveT = API.clock; if (API.cheer) API.cheer('wave'); API.snd('win', .12); } /* a long wait is not a dead one: the friends wave him back */ if (!wide()) return; const p = document.querySelector('#scard p'), t = s.see === 'nobody' ? 'Come into the picture!' : 'Stand up and step back, so I see your legs.'; if (p && p.textContent !== t && !/dark/.test(p.textContent)) p.textContent = t; if (S.on && !S.round && B && !s.stay && API.clock - S.placeT > C.closeS && !API.talking) s.stay = true; };   /* her words for a wide screen; after a long quiet wait she plays close by herself */
   return {
     name: 'freeze3', step,
     before(dt) { see(dt); K.tick(); place3(); if (!micE.hidden && API.clock - micT > 15) micSign(false); },
-    after() { if (S.fig && (S.hold || S.show) && S.fig !== 'statue') { const t = API.clock - S.figT; FIG.live(S.fig, t); if (S.fig === 'bear' && API.mo) { API.mo('jawOpen', .55 * clamp(1 - (t - 1.2) / .8) * clamp(t / .1 + .3)); API.mo('browInnerUp', 0); } } novaDraw(); }
+    after() { if (S.fig && (S.hold || S.show) && S.fig !== 'statue') { const t = API.clock - S.figT; FIG.live(S.fig, t); if (S.fig === 'bear' && API.mo) { const k = clamp(1 - (t - 1.5) / .6); for (const [n, v] of [['jawOpen', .5], ['viseme_aa', .9], ['mouthOpen', .8], ['eyeBlinkLeft', .55], ['eyeBlinkRight', .55], ['browDownLeft', .9], ['browDownRight', .9]]) API.mo(n, v * k); API.mo('browInnerUp', 0); API.mo('smileSoft', .2 * (1 - k)); API.mo('eyeWideLeft', 0); API.mo('eyeWideRight', 0); } } novaDraw(); }
   };
 }

@@ -45,8 +45,15 @@ K, CL, SN, SH, OH, WB, CR = kick(), clap(), snare(), shaker(), ohat(), wood(), c
 CH = [([67, 71, 74], 31), ([65, 69, 72], 29), ([64, 67, 72], 36), ([66, 69, 74], 38)]      # G F C D
 HA = [(0, 79, .5), (.75, 79, .25), (1, 76, .5), (1.5, 74, .75), (2.5, 71, .5), (3, 74, .75), (4, 77, .5), (4.75, 77, .25), (5, 76, .5), (5.5, 72, .75), (6.5, 69, .5), (7, 72, .75), (8, 76, .5), (8.5, 79, .5), (9, 84, .75), (10, 83, .5), (10.5, 79, .5), (11, 76, .75), (12, 78, .5), (12.5, 81, .5), (13, 86, .75), (14, 81, .25), (14.5, 78, .5), (15, 74, .75)]
 HB = [(0, 74, .5), (.75, 71, .5), (1.5, 67, .5), (2, 71, .5), (2.75, 74, .25), (3, 79, .75), (4, 72, .5), (4.75, 69, .5), (5.5, 65, .5), (6, 69, .5), (6.75, 72, .25), (7, 77, .75), (8, 79, .5), (8.75, 76, .5), (9.5, 72, .5), (10, 76, .5), (11, 84, .75), (12, 81, .25), (12.5, 81, .25), (13, 78, .5), (13.5, 74, .5), (14.5, 78, .25), (14.75, 79, .25), (15, 81, .75)]
+HC = [(0, 72, .75), (1, 76, .5), (1.5, 79, 1), (3, 77, .5), (3.5, 76, .5), (4, 74, .75), (5, 76, .5), (5.5, 71, 1.2), (8, 69, .75), (9, 72, .5), (9.5, 77, 1), (11, 76, .5), (11.5, 74, .5), (12, 74, .5), (12.5, 78, .5), (13, 81, .5), (13.5, 86, .5), (14.25, 81, .75), (15.25, 78, .5)]     # the singing one, over C Em F D
+CH2 = [([64, 67, 72], 36), ([64, 67, 71], 28), ([65, 69, 72], 29), ([66, 69, 74], 38)]
+CH3 = [([64, 69, 72], 33), ([65, 69, 72], 29), ([64, 67, 72], 36), ([67, 71, 74], 31)]     # Am F C G: a darker, driving one
+HD = [(0, 81, .25), (.5, 81, .25), (1, 84, .5), (1.75, 81, .5), (2.5, 79, .5), (3.25, 76, .5), (4, 77, .25), (4.5, 77, .25), (5, 81, .5), (5.75, 77, .5), (6.5, 76, .5), (7.25, 72, .5), (8, 76, .25), (8.5, 76, .25), (9, 79, .5), (9.75, 84, .5), (10.5, 83, .5), (11.25, 79, .5), (12, 83, .25), (12.5, 83, .25), (13, 86, .5), (13.75, 83, .5), (14.5, 79, .5), (15.25, 81, .5)]
+def sing(f, d):                                # a synth that opens its mouth: "wah"
+    t = T(d * C + .08); e = np.minimum(1, t * 40) * np.minimum(1, np.maximum(0, t[-1] - t) * 18); ph = np.cumsum(f * (1 + .007 * np.sin(2 * np.pi * 5.6 * t) * np.minimum(1, t * 5))) / SR; x = sum(np.sin(2 * np.pi * h * ph) / h for h in range(1, min(20, int(8000 / f)) + 1)); o = np.minimum(1, t * 9)
+    a = filt(x, [350, 900], 'band') * (1 - .5 * o) + filt(x, [850, 1500], 'band') * (.3 + .9 * o) + filt(x, [2300, 3300], 'band') * .45 * o; return (a + .25 * np.sin(2 * np.pi * ph)) * e
 def bar(b, q, o, up=0):                        # one bar. o: how much is on: kick, clap, shake, conga, bass, mar, brass, hookA, hookB, whis
-    ch, ro = CH[q % 4]; ch = [x + up for x in ch]; ro += up
+    ch, ro = {2: CH2, 3: CH3}.get(o.get('ch'), CH)[q % 4]; ch = [x + up for x in ch]; ro += up
     if o.get('kick'): [add('dr', b + i, K, .95 * o['kick']) for i in range(4)]
     if o.get('clap'): [add('dr', b + i, CL, .62 * o['clap']) for i in (1, 3)]; add('dr', b + 3.75, SN, .22 * o['clap'], .2)
     if o.get('shake'): [add('dr', b + i * .25, SH, (.13, .30, .16, .34)[i % 4] * o['shake'], -.35) for i in range(16)]; [add('dr', b + i + .5, OH, .30 * o['shake'], .3) for i in range(4)]
@@ -57,11 +64,11 @@ def bar(b, q, o, up=0):                        # one bar. o: how much is on: kic
     if o.get('glass'): [add('le', b + p, glass(m(ch[k % 3] + 24 + 12 * (k > 2))), .13 * o['glass'], (-.6, .6)[i % 2]) for i, (p, k) in enumerate(((0, 0), (.5, 1), (1.5, 2), (2, 3), (2.75, 2), (3.25, 4)))]
     if o.get('mar'): [add('ch', b + p, marimba(m(ch[i % 3] + 12 * (i % 2))), .20 * o['mar'], (-.5, 0, .5)[i % 3]) for i, p in enumerate((.5, .75, 1.25, 1.5, 2.25, 2.5, 3.0, 3.5, 3.75))]
     if o.get('brass'): [add('ch', b + p, brass([m(x) for x in ch] + [m(ch[0] - 12)], d), .34 * o['brass'], .12) for p, d in (((0, .35), (.75, .25), (1.5, .6)) if q % 2 == 0 else ((0, .35), (1.5, .3), (2.5, .3), (3.25, .3)))]
-    for key, H, f, g, pn in (('A', HA, pan_, .30, -.12), ('B', HB, pan_, .30, .12), ('W', HA, None, .13, .25), ('Bb', HB, 'br', .30, -.05)):
+    for key, H, f, g, pn in (('A', HA, pan_, .30, -.12), ('B', HB, pan_, .30, .12), ('W', HA, None, .13, .25), ('Bb', HB, 'br', .30, -.05), ('S', HC, 'si', .30, .05), ('D', HD, pan_, .30, .1), ('Db', HD, 'br', .26, -.1)):
         if o.get(key):
             for p, n, d in H:
                 if q % 4 * 4 <= p < q % 4 * 4 + 4:
-                    pos = b + p - q % 4 * 4; x = whistle(m(n + 12 + up), d) if f is None else brass([m(n - 12 + up), m(n + up)], d, 2600) if f == 'br' else f(m(n + up)); add('le', pos, x, g * o[key], pn)
+                    pos = b + p - q % 4 * 4; x = whistle(m(n + 12 + up), d) if f is None else brass([m(n - 12 + up), m(n + up)], d, 2600) if f == 'br' else sing(m(n + up), d) if f == 'si' else f(m(n + up)); add('le', pos, x, g * o[key], pn)
                     if f is pan_: add('le', pos + .75, x, g * .22 * o[key], -pn * 4)
 def dip(b, q, up=0, soft=1):                   # the four beats before a stop: the drums drop out, the roll and the ticks climb, the melody dips
     ch, ro = CH[q % 4]
@@ -82,8 +89,8 @@ bar(20, 0, {**soft, 'kick': .55, 'A': .6}); bar(24, 1, {**soft, 'kick': .55, 'A'
 for i, q in enumerate((0, 1)): bar(38 + 4 * i, q, dict(shake=.5, mar=.6, bass=.55, clap=.4, kick=.5, wash=.3, glass=.8))                                                  # "now the real game": light, and a climb
 add('fx', 44, riser(4), .5); [add('dr', 46 + i * .25, SN, .12 + .04 * i) for i in range(8)]
 full = dict(kick=1, clap=1, shake=1, bass=1, mar=.7, wash=.8, drive=1)
-ROUND = [({**full, 'A': 1, 'brass': .5}, 5, 0), ({**full, 'A': 1, 'conga': 1, 'brass': .8}, 4, 0), ({**full, 'B': 1, 'conga': 1}, 4, 0), ({**full, 'Bb': 1, 'mar': 1.2, 'conga': .7, 'W': .8}, 5, 0),
-         ({**full, 'A': 1, 'brass': 1, 'conga': 1}, 4, 0), None, ({**full, 'B': 1, 'Bb': .8, 'conga': 1}, 5, 2), ({**full, 'A': 1, 'W': 1, 'brass': 1, 'conga': 1}, 4, 2)]
+ROUND = [({**full, 'A': 1, 'brass': .5}, 5, 0), ({**full, 'A': 1, 'conga': 1, 'brass': .8, 'W': .5}, 4, 0), ({**full, 'S': 1, 'ch': 2, 'glass': .7, 'mar': .4}, 4, 0), ({**full, 'B': 1, 'Bb': .7, 'conga': 1}, 5, 0),
+         ({**full, 'D': 1, 'ch': 3, 'conga': .8, 'drive': 1.6}, 4, 0), None, ({**full, 'S': 1.1, 'ch': 2, 'conga': 1, 'brass': .8, 'W': .0, 'glass': .9}, 5, 2), ({**full, 'A': 1, 'W': 1, 'brass': 1, 'conga': 1, 'glass': .8, 'drive': 1.5, 'Db': 0}, 4, 2)]   # every round its own tune, own chords or own band; the last one has everybody
 for i, c in enumerate(CUTS):
     c += G0; n = LAST if i == 7 else HOLD
     if i == 5: slam(c - 2.5); bar(c - 2, 0, {**full, 'A': 1, 'brass': 1}); cut(c, n)       # the trick: two beats, no warning. What rings over the cut is muted below
@@ -105,7 +112,7 @@ pump = 1 - .85 * np.exp(-((t % 1) * C) * 7.5)
 mix = (BUS['dr'] + (BUS['ba'] * .95 + BUS['ch']) * duck[:, None] + BUS['pa'] * pump[:, None] + BUS['le'] * (.6 + .4 * duck[:, None])) * gate + BUS['fx'] * .8
 BUS['dr'][:] = 0
 for b, x, g in BUSH: add('dr', b, x, g)
-mix += BUS['dr']; full_ = mix[int((G0 + 4) * C * SR):int((G0 + 20) * C * SR)]; rms = np.sqrt(np.mean(full_ ** 2)); mix = np.tanh(mix * (.19 / rms)) * .92
+mix += BUS['dr']; full_ = mix[int((G0 + 4) * C * SR):int((G0 + 20) * C * SR)]; rms = np.sqrt(np.mean(full_ ** 2)); mix = np.tanh(mix * (.25 / rms)) * .92
 mix[-int(SR * 1.2):] *= np.linspace(1, 0, int(SR * 1.2))[:, None]
 plan['first'] = 2                                                                         # the first sound of the file stands on this beat: the page measures it and takes the delay of the mp3 out
 plan['first_s'] = round(int(np.argmax(np.abs(mix[:, 0]) > .02)) / SR, 5)

@@ -37,7 +37,7 @@ export function makeFigures(API) {
     if (name === 'star') return ok('lWrist', 'rWrist') && out('lWrist') > 1 && out('rWrist') > 1 && up('lWrist') > -.35 && up('rWrist') > -.35 && Math.sign(k.lWrist.x - s.x) !== Math.sign(k.rWrist.x - s.x);
     if (name === 'bear') return ok('lWrist', 'rWrist') && up('lWrist') > .45 && up('rWrist') > .45 && out('lWrist') < 1.35 && out('rWrist') < 1.35;
     if (name === 'flamingo') return ok('lKnee', 'rKnee') && Math.abs(k.lKnee.y - k.rKnee.y) / w > .38 || ok('lAnkle', 'rAnkle') && Math.abs(k.lAnkle.y - k.rAnkle.y) / w > .5;
-    if (name === 'frog') return !!base && (s.y - base.y) / w > .6; return false; }
+    if (name === 'frog') return !!base && (s.y - base.y) / w > .4 || ['l', 'r'].every(i => ok(i + 'Hip', i + 'Knee') && (k[i + 'Knee'].y - k[i + 'Hip'].y) / w < .55); return false; }
   return { F, IN, OUT, live, like };
 }
 /* the dances that were filmed for the old games (Refael through Kling) and moved onto her body with tools/n3d/mocap/motion.py: 69 numbers a row, 16 rows a beat, the lift is on the beat */

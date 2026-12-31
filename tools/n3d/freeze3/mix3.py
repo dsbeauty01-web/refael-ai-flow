@@ -23,7 +23,7 @@ def stop(t):
     global cur
     if cur: o, t0 = cur; a = song[int(o * SR):int((o + t - t0) * SR)].copy(); f = min(len(a), int(.05 * SR)); a[len(a) - f:] *= np.linspace(1, 0, f)[:, None]; put(mus, a, t0, vol); cur = None
 seen = {}
-for e in sorted(R['log'] + [[t, n, g, 's'] for t, n, g in R['snds']], key=lambda e: e[0]):
+for e in sorted(R['log'] + [[x[0] + R['dt'], x[1], 1] for x in R['say']] + [[t, n, g, 's'] for t, n, g in R['snds']], key=lambda e: e[0]):
     t, n = e[0], e[1]; g = e[2] if len(e) > 2 and isinstance(e[2], (int, float)) else 1
     if n == 'song+': stop(t); cur = (e[2] or 0, t); continue
     if n == 'song-': stop(t); continue

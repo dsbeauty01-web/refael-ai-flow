@@ -11,6 +11,7 @@ Files: `live/wave3.js` (the script, her voice, her body), `live/wave3see.js` (wh
 | WRIST, ELBOW, SHOULDER | she shows it twice, then SHE COPIES HIM: his joint and hers glow, a thread of light between them | he moves it well for 3.7 s (quick child), else 5 to 8 s |
 | ALL THREE | she runs it once (quick) or twice, then copies him; the light runs up both arms | 2 waves, or 9 to 11.5 s |
 | PLAY | he stands beside her, she sends the light, he waves it back. Every pass: bigger ball, one more layer of music, brighter room | 6 passes and one big one together, 50 s at most |
+| LAST WAVE | the room goes darker, 3 2 1 with both hands lit, one very large wave together. His light goes only as far as his own arm. Not yet: NOW YOU!, then once more with its own count (three at most) | counted, or three tries |
 | END | one true thing ("You made a wave!"), "Again, or a new game?" | |
 
 He uses the other arm: in the lesson that is the arm from then on; in the game they change places. He walks off: the part waits, up to 40 s.

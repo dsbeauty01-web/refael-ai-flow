@@ -12,9 +12,9 @@ svg{display:block}
 #first.gone{opacity:0;pointer-events:none;transition:opacity .25s}
 
 /* ---------- child side ---------- */
-.kid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding:max(12px,var(--sat)) 16px max(16px,var(--sab));gap:12px;
+.kid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding:max(26px,calc(var(--sat) + 14px)) 16px max(16px,var(--sab));gap:12px;
   background:radial-gradient(120% 80% at 50% 28%,#7a62c0 0,#4a3a78 60%,#34205f 100%);overflow:hidden}
-.kid .lights{position:absolute;left:0;right:0;top:0;height:18px;pointer-events:none;background:radial-gradient(circle,#fff 0 5px,#fff0 6px) 0 4px/64px 18px repeat-x;opacity:.9}
+.kid .lights{position:absolute;left:0;right:0;top:max(0px,calc(var(--sat) - 6px));height:18px;pointer-events:none;background:radial-gradient(circle,#fff 0 5px,#fff0 6px) 0 4px/64px 18px repeat-x;opacity:.9}
 .top{width:100%;display:flex;align-items:center;justify-content:space-between;min-height:48px;z-index:2;flex:none}
 .gbtn{font:700 14px/1 system-ui,sans-serif;color:#fff;background:#ffffff26;border:1px solid #ffffff59;border-radius:999px;padding:0 14px;min-height:48px;display:flex;align-items:center;gap:6px}
 .gbtn svg{width:16px;height:16px;fill:#fff}
@@ -23,7 +23,8 @@ svg{display:block}
 .round.back{background:#ffffffe6}
 .round .dot{position:absolute;right:-2px;top:-2px;width:22px;height:22px;border-radius:50%;background:#ff4f8b;border:3px solid #fff}
 .who{display:flex;gap:8px}
-.who button{width:48px;height:48px;border-radius:50%;border:3px solid #fff;font:800 20px/1 inherit;color:var(--ink);opacity:.55}
+.who button{width:54px;height:54px;border-radius:50%;border:4px solid #fff;font-weight:900;font-size:24px;line-height:1;color:var(--ink);opacity:.85;transform:scale(.9)}
+.who button[aria-pressed=true]{transform:none}
 .who button[aria-pressed=true]{opacity:1;box-shadow:0 0 0 4px var(--sun)}
 .c-sun{background:#ffd23f}.c-mint{background:#8df5c8}.c-sky{background:#bfe6ff}.c-rose{background:#ffb3d0}.c-plum{background:#d9c2ff}.c-leaf{background:#c5ee8f}
 
@@ -65,12 +66,12 @@ h1.k{margin:0;font-weight:800;font-size:clamp(24px,6.5vw,34px);text-align:center
 .stick{width:92px;height:92px;border-radius:50%;display:grid;place-items:center;border:5px solid #fff;box-shadow:0 5px 0 #2a1b5299;position:relative;flex:none}
 .stick svg{width:50px;height:50px;fill:var(--ink)}
 .stick.empty{background:#ffffff1f!important;border:4px dashed #ffffff80;box-shadow:none}.stick.empty svg{fill:#ffffff66}
-.stick.isnew{animation:glow 1.2s ease-in-out 3}@keyframes glow{50%{box-shadow:0 0 0 10px #ffd23f99,0 5px 0 #2a1b5299}}
+.stick.isnew{animation:glow 1.2s ease-in-out 3}@keyframes glow{50%{box-shadow:0 0 0 7px #ffffffb3,0 5px 0 #2a1b5299;transform:scale(1.08)}}
 .stick img{position:absolute;right:-8px;bottom:-8px;width:36px;height:36px;border-radius:50%;border:3px solid #fff;object-fit:cover}
 .book{flex:1;min-height:0;width:100%;max-width:760px;overflow:auto;display:flex;flex-direction:column;gap:14px;padding:4px 4px 16px}
 .page{background:#ffffff1f;border-radius:26px;padding:14px;display:flex;align-items:center;gap:14px}
 .page>img{width:72px;height:72px;border-radius:50%;border:4px solid #fff;object-fit:cover;flex:none}
-.page div{display:flex;flex-wrap:wrap;gap:14px}
+.page div{display:flex;flex-wrap:wrap;gap:18px}
 .small-again{background:#ffffff2e;border:1px solid #ffffff66;color:#fff;border-radius:999px;font-weight:700;font-size:16px;min-height:48px;padding:0 20px}
 .msg{font-weight:800;font-size:clamp(22px,6vw,32px);line-height:1.2;max-width:18em;margin:0}
 .msg small{display:block;font-weight:600;font-size:.62em;opacity:.9;margin-top:8px}
@@ -89,7 +90,7 @@ h1.k{margin:0;font-weight:800;font-size:clamp(24px,6.5vw,34px);text-align:center
 /* ---------- the game stage ---------- */
 #stage{position:fixed;inset:0;background:var(--room);z-index:20}
 #stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
-#stage .home-btn{position:absolute;left:max(8px,env(safe-area-inset-left));top:max(8px,var(--sat));z-index:2;width:48px;height:48px;border-radius:50%;background:#ffffffd9;display:grid;place-items:center;box-shadow:0 3px 0 #2a1b5266}
+#stage .home-btn{position:absolute;left:max(6px,env(safe-area-inset-left));top:42%;z-index:2;width:48px;height:48px;border-radius:50%;background:#ffffffd9;display:grid;place-items:center;box-shadow:0 3px 0 #2a1b5266}
 #stage .home-btn svg{width:26px;height:26px;fill:var(--ink)}
 #stage .home-btn.done{width:64px;height:64px;background:var(--sun);animation:fp 1.2s ease-in-out infinite}
 #stage .wait{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
@@ -100,8 +101,8 @@ h1.k{margin:0;font-weight:800;font-size:clamp(24px,6.5vw,34px);text-align:center
 .grown header{flex:none;background:#fff;border-bottom:1px solid var(--line);padding:max(10px,var(--sat)) 14px 0;display:flex;flex-direction:column;gap:8px}
 .grown header .h{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .grown header h1{margin:0;font-size:20px;font-weight:800}
-.grown nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
-.grown nav button{flex:none;background:none;font:700 15px/1 inherit;color:#5d4c86;padding:12px 12px;border-bottom:3px solid transparent;min-height:44px}
+.grown nav{display:flex;gap:2px;flex-wrap:wrap}
+.grown nav button{flex:none;background:none;font:700 16px/1 inherit;color:#5d4c86;padding:12px 12px;border-bottom:3px solid transparent;min-height:44px}
 .grown nav button[aria-current=page]{color:#241544;border-color:#7b5cd6}
 .grown .body{flex:1;overflow:auto;padding:16px 14px max(24px,var(--sab))}
 .grown .wrap{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
@@ -141,3 +142,14 @@ pre.data{margin:0;background:var(--soft);border-radius:12px;padding:10px;font:12
 
 .box details summary{font-weight:700;font-size:14px;color:#5b3fa6;cursor:pointer;min-height:44px;display:flex;align-items:center}
 .has-badge .kid{padding-bottom:max(48px,var(--sab))}.has-badge .grown .body{padding-bottom:56px}
+
+/* the friend on the home screen is alive: a slow breath, the ring glows, and a tap gets an answer */
+.pic{cursor:pointer}.pic img{animation:breath 4.2s ease-in-out infinite;transform-origin:50% 100%}
+@keyframes breath{50%{transform:scale(1.025) translateY(-1.2%)}}
+.pic:after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 42%,#fff6 0,#fff0 46%);mix-blend-mode:soft-light;animation:ring 3.1s ease-in-out infinite;pointer-events:none}
+@keyframes ring{50%{opacity:.25}}
+.pic.hi img{animation:hi .7s cubic-bezier(.3,1.5,.5,1)}@keyframes hi{20%{transform:scale(1.07) rotate(-2.5deg)}55%{transform:scale(1.05) rotate(2.5deg)}}
+.pic.hi{box-shadow:0 0 0 6px var(--sun),0 10px 0 var(--dark)}
+.play{animation:nudge 2.6s ease-in-out infinite}@keyframes nudge{8%{transform:scale(1.045)}16%{transform:none}}
+@media (prefers-reduced-motion:reduce){.pic img,.pic:after,.pic.hi img,.play{animation:none}}
+.gate h2:focus,.grown h1:focus,.grown h2:focus,h1.k:focus{outline:none}

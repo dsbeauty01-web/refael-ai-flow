@@ -12,6 +12,8 @@ export function best(s) { const f = s && s.facts || {}, g = s && s.game, p = (f.
   if (g === 'freeze') { if (f.held >= 2) return { id: 'freeze_n', o: { n: f.held } }; if (f.held === 1) return { id: 'freeze_one', o: {} }; }
   return { id: 'played', o: {} }; }
 export const line = (F, b, which) => fill(F[b.id][which], b.o);
+/* the name of that line for a recording: wave_part_elbow, up_lifts_14, played */
+export const factId = b => b.id + (b.o.part ? '_' + b.o.part : b.o.n != null ? '_' + b.o.n : '');
 /* was anything really counted? (a sticker, a cheer and stars need it) */
 export const counted = s => best(s).id !== 'played';
 /* the card: at most 3 tiles { icon, label, stars (0 = none drawn), n (a number shown big), isNew } */

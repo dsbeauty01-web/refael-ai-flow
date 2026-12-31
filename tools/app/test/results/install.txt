@@ -1,0 +1,19 @@
+PASS manifest has a name and a short name
+PASS start address is inside the scope  /app/ in /app/
+PASS start address answers
+PASS opens without the browser bars  fullscreen
+PASS portrait on phones  portrait
+PASS splash colours set
+PASS icon 192x192 is a real PNG of that size  192x192
+PASS icon 512x512 is a real PNG of that size  512x512
+PASS a maskable icon (Android adaptive icons)
+PASS service worker is registered for /app/ only  http://127.0.0.1:8765/app/
+PASS the page is controlled by the service worker after a reload
+PASS offline: the start address opens (installable needs this)
+PASS offline: the installed start address (with ?src=installed) answers
+PASS the device cache holds only files of /app/ (no game file)
+PASS a game file is asked from the network every time (new file after an update)  [{"version":1},{"version":2}]
+PASS the shell asks no other company for anything
+PASS no cookies
+
+TOTAL 17 passed, 0 failed

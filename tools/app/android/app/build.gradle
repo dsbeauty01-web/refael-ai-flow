@@ -1,0 +1,83 @@
+// The whole app is one library activity that opens the web app in the phone's own Chrome, full screen.
+// There is no code of our own in here, and no library but the one below (and what it needs itself).
+plugins {
+    id 'com.android.application'
+}
+
+// One place for every value that names the app. The package id is FINAL once the app is in a store.
+def twa = [
+    packageId : 'app.lovable.refaelaiflow.nova',
+    host      : 'refael-ai-flow.lovable.app',
+    startPath : '/app/?src=installed',
+    scopePath : '/app/',
+    name      : 'Nova and friends',
+    shortName : 'Nova',
+    colour    : '#4A3A78',
+]
+
+// The signing key is never in the repo. Give it from outside, by environment or by -P on the command line:
+//   NOVA_KEYSTORE (path of the file), NOVA_KEYSTORE_PASSWORD, NOVA_KEY_ALIAS, NOVA_KEY_PASSWORD
+def sign = { String k -> (project.findProperty(k) ?: System.getenv(k)) as String }
+def hasKey = sign('NOVA_KEYSTORE') && file(sign('NOVA_KEYSTORE')).exists()
+
+android {
+    namespace twa.packageId
+    compileSdk 36
+
+    defaultConfig {
+        applicationId twa.packageId
+        minSdk 24            // the lowest the helper library allows (Android 7)
+        targetSdk 36
+        versionCode 1
+        versionName '1.0.0'
+
+        resValue 'string', 'app_name', twa.name
+        resValue 'string', 'short_name', twa.shortName
+        resValue 'string', 'host_name', twa.host
+        resValue 'string', 'launch_url', 'https://' + twa.host + twa.startPath
+        resValue 'string', 'provider_authority', twa.packageId + '.fileprovider'
+        resValue 'color', 'nova_colour', twa.colour
+        // tells Android and Chrome which site this app says it belongs to. The site answers in
+        // https://<host>/.well-known/assetlinks.json with the fingerprint of the signing key.
+        resValue 'string', 'asset_statements',
+            '[{ \\"relation\\": [\\"delegate_permission/common.handle_all_urls\\"],' +
+            ' \\"target\\": { \\"namespace\\": \\"web\\", \\"site\\": \\"https://' + twa.host + '\\" } }]'
+        manifestPlaceholders = [hostName: twa.host, scopePath: twa.scopePath]
+    }
+
+    signingConfigs {
+        if (hasKey) {
+            nova {
+                storeFile file(sign('NOVA_KEYSTORE'))
+                storePassword sign('NOVA_KEYSTORE_PASSWORD')
+                keyAlias sign('NOVA_KEY_ALIAS')
+                keyPassword sign('NOVA_KEY_PASSWORD') ?: sign('NOVA_KEYSTORE_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            // with a key given, the debug package is signed with it too, so that assetlinks.json can match it
+            if (hasKey) signingConfig signingConfigs.nova
+        }
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            if (hasKey) signingConfig signingConfigs.nova   // without a key the release package is left unsigned
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    lint { checkReleaseBuilds false }
+    dependenciesInfo { includeInApk false; includeInBundle false }
+}
+
+dependencies {
+    // Google's helper for Trusted Web Activities. Nothing else: no analytics, no ads, no Firebase.
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+}

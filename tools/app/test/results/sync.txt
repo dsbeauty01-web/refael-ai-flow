@@ -1,0 +1,126 @@
+# sync: two devices, one account   2026-12-31T11:11:23.900Z
+
+## 1. nothing is sent before a grown-up signs in
+PASS  play, rename, settings, autoSync on, "online" event, syncNow: 0 requests left the device
+PASS  the stand-in saw 0 requests
+PASS  syncNow says quietly why (signed_out) and state() shows no error pop-up text
+PASS  exportAll, deleteEverything and consent without sign-in send nothing
+
+## 2. making an account: sign up, the email link, the yes, the merge question
+PASS  a bad email or a short password is stopped on the device (0 requests)
+PASS  signUp answers: a link was mailed (waiting: confirm_email), not signed in yet
+PASS  the sign-up request carried the email and the password and nothing else
+PASS  signIn before the link was opened: refused in plain words (confirm_email)
+PASS  the link returns to the app's own address /app/?account=1
+PASS  handleReturn leaves a normal app address alone (returns false, hash kept)
+PASS  handleReturn took the tokens from the address (returns true) and cleaned it; ?account=1 stays
+PASS  state: signed in with the email, no yes yet, sync off
+PASS  the token is kept in localStorage["nova.app.auth.v1"] and the password is nowhere in storage
+PASS  signed in but no yes: syncNow sends no play (no_consent); only the question "is there a yes" was asked
+PASS  the database holds no row at all so far
+PASS  consent("2026-12-31") makes the family row with the date of the yes
+PASS  the device already has play: needsMergeChoice() is true and sync does not start by itself
+PASS  even with autoSync on, nothing of the play is sent before the choice
+PASS  chooseMerge(true) then syncNow: 2 children and 3 sessions are in the account
+PASS  state after sync: lastSync set, nothing pending, no error
+PASS  a push carries only the fields of the plan (no extra field of a child or a session)
+PASS  every request of the device went to the account service address and nowhere else
+
+## 3. a second device joins
+PASS  a wrong password: plain words, not signed in
+PASS  signIn on a device with no play: the yes of the account is known, no merge question
+PASS  the second device gets the children, the sessions and the settings
+PASS  its own empty first player is not sent and not kept next to the real children
+PASS  every field of a child crosses over exactly (promise, its time, seen stickers, picks, stamps)
+PASS  every field of a session crosses over exactly (day, start, minutes, stars, counts, not seen)
+PASS  exportAll gives the account and everything in the database
+
+## 4. the token
+PASS  an expired token is renewed quietly and the sync goes through
+PASS  a token that is old by the device clock is renewed before it is used
+PASS  after the app is opened again the device is still signed in and syncs
+PASS  after signOut: play stays on the device, nothing is sent
+PASS  signing in again with the same account goes on where it stopped (no new question, 1 new session sent)
+
+## 5. the email link
+PASS  sendLink: one request, waiting: link_sent
+PASS  opening the link signs the device in
+PASS  a link that was used already: handleReturn takes the error, cleans the address, says link_expired, not signed in
+PASS  TRAP shown: a return address that is not on the allow list is replaced by the main site (so the owner must add /app/)
+
+## 6. offline play on both devices, then sync in both orders
+PASS  order A,B,A: both devices end with the same 2 children and all 6 sessions
+PASS  order A,B,A: syncing again sends nothing new and nothing doubles (6 sessions in the account)
+PASS  the same session id sent twice is one row: 6 sessions sent again, still 6 in the account and 6 on the device
+PASS  order B,A,B: both devices end with the same 2 children and all 6 sessions
+PASS  order B,A,B: syncing again sends nothing new and nothing doubles (6 sessions in the account)
+
+## 7. rename on one device, play on the other
+PASS  order A,B,A: both have the new name AND the session
+PASS  order B,A,B: both have the new name AND the session
+
+## 8. a child is removed on one device while the other added a session for it
+PASS  order A,B,A: the child stays removed on both devices and in the account (only an empty mark is left)
+PASS  order A,B,A: no session of the removed child is left anywhere; the other child's session is kept
+PASS  order A,B,A: both devices are quiet afterwards (no error, nothing pending)
+PASS  order B,A,B: the child stays removed on both devices and in the account (only an empty mark is left)
+PASS  order B,A,B: no session of the removed child is left anywhere; the other child's session is kept
+PASS  order B,A,B: both devices are quiet afterwards (no error, nothing pending)
+
+## 9. settings: the newer change wins
+PASS  order A,B,A, A changed later: both devices have the later settings (cap 30, rest 20)
+PASS  order A,B,A, B changed later: both devices have the later settings (cap 30, rest 20)
+PASS  order B,A,B, A changed later: both devices have the later settings (cap 30, rest 20)
+PASS  order B,A,B, B changed later: both devices have the later settings (cap 30, rest 20)
+PASS  the same child renamed on both devices: the later rename wins on both, also when the later one synced first
+
+## 10. device clocks that are wrong
+PASS  a device 3 days behind: its play arrives, and it gets the other device's play (the cursor is the database's time)
+PASS  clocks 2 and 3 days ahead: after the change that the account accepted last, all devices agree
+PASS  and the device with the wrong clock comes to rest (it does not push for ever)
+
+## 11. the first player with no name
+PASS  play of the nameless first player is saved and shows on the second device as ONE player with 2 sessions
+PASS  an account with no play at all stores no child row (an untouched first player is not data)
+
+## 12. a device that already has play signs in and says no to merging
+PASS  after sign-in the device asks first: needsMergeChoice() is true, sync is off
+PASS  up to the question only 2 requests were made: the sign-in and "is there a yes". No play.
+PASS  after "no": play, settings, autoSync, "online", syncNow: 0 more requests
+PASS  the account is exactly as before and the device kept all its own play
+PASS  the "no" is remembered when the app is opened again
+PASS  the other answer, "yes": the play of the device is added to the account and reaches the first device
+
+## 13. a network that fails in the middle of a sync
+PASS  the wire breaks at the second of three push requests: syncNow fails quietly (offline), state().error says so
+PASS  nothing is lost on the device (450 sessions), 200 are already in the account, 250 still wait
+PASS  the next sync repairs: all 451 sessions in the account, none doubled, the other device's play arrived
+PASS  the answer of a push gets lost after the database stored it: the device sends again and still nothing doubles
+PASS  the wire breaks between send and fetch: the next sync fetches what was missed (the cursor did not move)
+PASS  no internet at all: quiet failure, and when the browser says "offline" no request is even tried
+PASS  the stand-in answers with an error (500): quiet failure, no loss
+
+## 14. sync by itself
+PASS  after a change of saved play the device syncs by itself a moment later
+PASS  "internet is back" makes the other device fetch
+PASS  then both devices are quiet (no loop of syncs)
+PASS  autoSync with no internet: state().error is set, nothing is thrown, the play is still there
+PASS  when the internet is back the waiting play is sent
+
+## 15. two devices with many children (the limit of 6)
+PASS  4 + 3 children on two devices: the account takes 6, the device is told quietly (warning child_limit), nothing is deleted on it
+PASS  after a child is removed, the waiting child and its session are saved at the next sync
+
+## 16. delete everything on one device, the other notices
+PASS  deleteEverything: the account and every row are gone from the database
+PASS  the device forgot the sign-in and its sync notes; its saved play waits for the caller's memory.deleteAll()
+PASS  after memory.deleteAll() the device holds no play and no account key
+PASS  another family is untouched
+PASS  the second device (token still good) notices at its next sync: gone: true, signed out, sync off
+PASS  its local play is still there (the grown-up decides), and nothing came back into the database
+PASS  sync has turned itself off: 0 more requests, also with autoSync
+PASS  "gone" is still known after the app is opened again; forget() clears it
+PASS  the third device (token run out) is refused by the sign-in service: ended: true, signed out, sync off, play kept
+PASS  signing in again with the deleted account is refused
+
+RESULT: all passed   passed 91, failed 0   (5.2 s)

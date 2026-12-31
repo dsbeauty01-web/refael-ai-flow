@@ -22,10 +22,11 @@ def clear(o):
     '''lids never touch the ball, open, half closed or closed'''
     for n in('eyeBlinkLeft','eyeBlinkRight'):
         c=np.array([.02886*(1 if 'Left' in n else -1),1.17963,.04507]); t=o['T'][n]; mv=np.linalg.norm(t,axis=1)>.002; q=o['POSITION']+t; d=q-c; l=np.linalg.norm(d,axis=1); k=mv&(l<.0305)&(d[:,2]>.005); t[k]+=d[k]*((.0305-l[k])/l[k])[:,None]
-LID=.145; LOW=.42; SM=.0
+LID=.055; LOW=.30; SM=.0
 def reshape(o):
     P=o['POSITION']; T=o['T']; z0=np.zeros_like(P); g=lambda n:T.get(n,z0)
     lid=LID*(g('eyeBlinkLeft')+g('eyeBlinkRight')); up=np.minimum(lid[:,1],0)[:,None]; lid=lid+LOW*(g('eyeSquintLeft')+g('eyeSquintRight'))*(1+0*up)
+    t=T.get('smileOpen'); v=(Y0-P[:,1])/U; T['smileOpen']=t*(1-.72*(1-ss(.18,.42,v)))[:,None] if t is not None else z0   # her eyes stay open in the big smile
     b=warp(P+lid); o['T']={n:warp(P+(0 if n.startswith('eyeBlink') else 1)*lid+(lid*(np.sign(P[:,:1])!=(1 if 'Left' in n else -1)) if n.startswith('eyeBlink') else 0)+t)-b for n,t in T.items()}; o['POSITION']=b; clear(o)
 # ---------- UV: the middle of the old layout is blown up
 UU=Pc([0,.30,.36,.5,.64,.70,1],[0,.05,.13,.5,.87,.95,1]); UVV=Pc([0,.36,.43,.60,.77,.84,1],[0,.07,.15,.53,.88,.94,1])
@@ -55,14 +56,14 @@ def paint(o,uv0,old,S=2048):
     ins=(ou[:,1]<.27)&(ou[:,0]>.36)&(ou[:,0]<.64)                                            # inside of the mouth
     scal=soft(((sp[:,0]<.78)&(sp[:,0]-sp[:,2]<.36)&(sp[:,0]-sp[:,1]>.30)&((v<-.75)|(z<.02))&~ins)*1.,3)
     n1,n2=vn(np.c_[x+z*.4,y+z*.3]*55,1),vn(np.c_[x+z*.4,y+z*.3]*190,2)
-    c=np.tile(rgb(246,196,158),(len(r),1)); c*=1+.020*n1[:,None]*[.5,1,1.2]+.016*n2[:,None]*[.4,1,1.1]
+    c=np.tile(rgb(244,186,145),(len(r),1)); c*=1+.020*n1[:,None]*[.5,1,1.2]+.016*n2[:,None]*[.4,1,1.1]
     c=mix(c,rgb(252,214,178),G_(ax,0,.55)*G_(v,-.85,.35)*fr*.55); c=mix(c,rgb(252,212,176),G_(ax,0,.07)*G_(v,.15,.30)*fr*.5)      # light forehead, bridge
     c=mix(c,rgb(236,168,130),fr*np.clip(ss(.75,1.0,ax)*.55+ss(1.02,1.25,v)*.5,0,1)*.6)                                                  # edge of the face warmer
     # blush: big and soft over the cheeks, a touch over the nose
     bl=np.exp(-(((ax-.68)/.31)**2+((v-.45)/.22)**2))*fr; c=mix(c,rgb(242,136,112),np.clip(bl*(.66+.10*n1),0,1)); c=mix(c,rgb(240,140,112),G_(ax,0,.20)*G_(v,.40,.10)*fr*.55); c=mix(c,rgb(238,146,116),np.exp(-((ax/.45)**2+((v-.30)/.09)**2))*fr*.22)
     c=mix(c,rgb(240,150,124),((np.abs(x)>.074)&(z<.03)&(v>-.6)&(v<.6))*.45)
     # eyelids: warm shade over the eye, light rim line
-    ex=ax-.52; c=mix(c,rgb(206,128,104),np.exp(-((ex/.36)**4+((v+.285+.10*ex*ex)/.085)**2))*fr*.60); c=mix(c,rgb(214,132,112),np.exp(-((ex/.34)**4+((v-.215)/.045)**2))*fr*.30); c=mix(c,rgb(228,160,128),np.exp(-(((ax-.17)/.10)**2+((v+.18)/.16)**2))*fr*.45)
+    ex=ax-.52; c=mix(c,rgb(216,146,112),np.exp(-((ex/.34)**4+((v+.30+.10*ex*ex)/.060)**2))*fr*.38); c=mix(c,rgb(214,132,112),np.exp(-((ex/.34)**4+((v-.215)/.045)**2))*fr*.30); c=mix(c,rgb(228,160,128),np.exp(-(((ax-.17)/.10)**2+((v+.18)/.16)**2))*fr*.45)
     # nostrils, wing line, shade under nose and lip
     for sx in(-1,1): c=mix(c,rgb(120,48,40),np.exp(-(((x/U-sx*.115)/.036)**2+((v-.507-.25*(ax-.115))/.0165)**2))*(z>.05)*.85)
     c=mix(c,rgb(214,132,106),np.exp(-(((ax-.205)/.022)**2+((v-.455)/.05)**2))*(z>.05)*.45); c=mix(c,rgb(222,146,116),G_(ax,0,.16)*G_(v,.575,.028)*fr*.35); c=mix(c,rgb(222,140,112),G_(ax,0,.20)*G_(v,.905,.035)*fr*.55)
@@ -77,16 +78,17 @@ def paint(o,uv0,old,S=2048):
     # lips: mask found in the old picture, our own colour
     rg=sp[:,0]-sp[:,1]; near=(ax<.55)&(v>.55)&(v<.98)&(z>.05)&~ins; lip=soft(ss(.27,.40,rg)*near*(sp[:,2]<.62),2.0); lm=.715; cr=vn(np.c_[x*2600,y*260],4); L=np.where((v<lm)[:,None],rgb(206,92,88),rgb(232,118,112))*(1+.05*cr[:,None]); L=mix(L,rgb(252,176,164),G_(v,.79,.022)*G_(ax,0,.17)*.6); L=mix(L,rgb(150,52,58),G_(v,lm,.012)*.55); c=mix(c,L,np.clip(lip*1.35,0,1)*.94)
     # brows: thick, dark, made of fine strokes
-    bx=np.array([.165,.22,.32,.48,.64,.78,.90]); bv=Pc(bx,[-.425,-.452,-.500,-.553,-.545,-.470,-.350]); bh=Pc(bx,[.030,.052,.056,.050,.040,.026,.006]); q=np.clip(ax,.165,.90); d=(v-bv(q))/bh(q); st=vn(np.c_[(ax*.75+v*.65)*95,(v-bv(q)-(ax-.16)*.10)*70*1.0],7)*.5+vn(np.c_[ax*40,(v-bv(q)+ax*.25)*210],8)*.5
-    bm=(1-ss(.70,1.18,np.abs(d)+.20*st))*ss(.150,.205,ax+.018*st)*(1-ss(.86,.905,ax))*fr; c=mix(c,rgb(96,48,48)*(1+.22*st[:,None]),soft(bm,.7)*.95)
+    bx=np.array([.165,.22,.32,.48,.64,.78,.90]); bv=Pc(bx,[-.445,-.462,-.495,-.530,-.525,-.465,-.365]); bh=Pc(bx,[.040,.060,.064,.058,.046,.030,.006]); q=np.clip(ax,.165,.90); d=(v-bv(q))/bh(q); st=vn(np.c_[(ax*.75+v*.65)*95,(v-bv(q)-(ax-.16)*.10)*70*1.0],7)*.5+vn(np.c_[ax*40,(v-bv(q)+ax*.25)*210],8)*.5
+    bm=(1-ss(.70,1.18,np.abs(d)+.20*st))*ss(.150,.205,ax+.018*st)*(1-ss(.86,.905,ax))*fr; c=mix(c,rgb(84,38,42)*(1+.22*st[:,None]),soft(bm,.7)*.95)
     # lash line painted soft along the lid rim (where the lash mesh sits)
     hd=HAIRTREE.query(r,distance_upper_bound=.03)[0]; hd=np.where(np.isfinite(hd),hd,.03); c=mix(c,rgb(206,128,96),soft(1-ss(.002,.017,hd),5)*fr*(v<.1)*.50)
+    ny=at(o['NORMAL'].astype(float))[:,1]; c=mix(c,rgb(204,130,98),np.clip(ss(.35,.95,-ny)*(v>.95)*(fr>0)*.75+ss(1.32,1.5,v)*.5,0,1)*(v<3))
     c=mix(c,rgb(170,46,92),np.clip(scal*1.3,0,1)*.97)
     c=np.where(ins[:,None],rgb(84,20,24)*np.ones((len(r),1))*(.7+.6*sp[:,:1]),c)
     im=np.zeros((S,S,3)); im[m]=c; ii=distance_transform_edt(~m,return_distances=False,return_indices=True); return im[ii[0],ii[1]],dict(m=m,r=r,lip=lip,ins=ins)
 def make(g):
     global HAIRTREE; from scipy.spatial import cKDTree; HAIRTREE=cKDTree(g.get('Hair')['POSITION']); M={}; F=g.get('Face'); uv0=F['TEXCOORD_0'].astype(float); old=g.tex('skin_color'); reshape(F); F['TEXCOORD_0']=newuv(uv0); F['NORMAL']=normals(F['POSITION'],F['I']); tex,info=paint(F,uv0,old); M['Face']=F
-    N=g.get('Neck'); k=int(.985*2048); tex[k:,k:]=rgb(246,190,152); N['TEXCOORD_0'][:]=.995; M['Neck']=N
+    N=g.get('Neck'); k=int(.985*2048); tex[k:,k:]=rgb(226,158,120); N['TEXCOORD_0'][:]=.995; M['Neck']=N
     P=lashes(g.get('FaceParts')); isl=islands(P['POSITION'],P['I']); u=P['TEXCOORD_0'].round(3); brow=np.abs(u[:,0]-.967)<.004; keep=~brow[P['I']].any(1); used=np.unique(P['I'][keep]); re=np.full(len(brow),-1); re[used]=np.arange(len(used)); P['I']=re[P['I'][keep]]
     for a in list(P):
         if a not in('I','T','mat'): P[a]=P[a][used]
@@ -138,4 +140,4 @@ def hair(g):
     for k in range(3): np.add.at(T,I[:,k],t)
     T/=np.linalg.norm(T,axis=1,keepdims=True)+1e-12; o['_TAN']=T; return o
 if __name__=='__main__':
-    g=G('m/base.glb'); M,TX=make(g); M['Eyes']=eyes(g); M['Hair']=hair(g); write(g,'m/e.glb',M,TX); Image.fromarray((np.clip(TX['skin_color'],0,1)*255).astype(np.uint8)).resize((1000,1000)).save('out/skin.jpg'); print('ok')
+    g=G('m/base.glb'); M,TX=make(g); M['Eyes']=eyes(g); import hair2; M['Hair']=hair2.build(g,M['Face']); import cloth; TX.update(cloth.run(g)); write(g,'m/e.glb',M,TX); Image.fromarray((np.clip(TX['skin_color'],0,1)*255).astype(np.uint8)).resize((1000,1000)).save('out/skin.jpg'); print('ok')

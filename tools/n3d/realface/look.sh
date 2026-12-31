@@ -1,0 +1,1 @@
+cd /home/claude/w; bash go.sh; node sh.cjs out/f2.jpg "f|0|0|.24|900x1000|mouthSmileLeft=.6,mouthSmileRight=.6;f|0|-3|.62|900x1000|smileOpen=.9;b|40|0|.62|900x1000|;b|170|0|.62|900x1000|"; bash ph.sh out/p2.jpg "${1:-}" ${2:-1.5} "&px=2.5";bash cmp.sh out/p2.jpg out/c2.jpg

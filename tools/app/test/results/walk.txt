@@ -1,5 +1,5 @@
-PASS phone-384x693 first picture under 1 s (local server)  132 ms
-INFO phone-384x693 first picture 132 ms, home ready 145 ms
+PASS phone-384x693 first picture under 1 s (local server)  148 ms
+INFO phone-384x693 first picture 148 ms, home ready 157 ms
 PASS phone-384x693 first home not wider than the screen
 PASS phone-384x693 first home no red banner
 PASS phone-384x693 first home pictures loaded
@@ -16,6 +16,16 @@ PASS phone-384x693 first book not wider than the screen
 PASS phone-384x693 first book no red banner
 PASS phone-384x693 first book pictures loaded
 PASS phone-384x693 first book buttons fit and have names
+PASS phone-384x693 first game: asks for a grown-up before any camera
+PASS phone-384x693 first camera (child) not wider than the screen
+PASS phone-384x693 first camera (child) no red banner
+PASS phone-384x693 first camera (child) pictures loaded
+PASS phone-384x693 first camera (child) buttons fit and have names
+PASS phone-384x693 first camera (grown-up) not wider than the screen
+PASS phone-384x693 first camera (grown-up) no red banner
+PASS phone-384x693 first camera (grown-up) pictures loaded
+PASS phone-384x693 first camera (grown-up) buttons fit and have names
+PASS phone-384x693 after "no camera": the game frame can open neither camera nor microphone
 PASS phone-384x693 gate not wider than the screen
 PASS phone-384x693 gate no red banner
 PASS phone-384x693 gate pictures loaded
@@ -38,7 +48,7 @@ PASS phone-384x693 first g/data no red banner
 PASS phone-384x693 first g/data pictures loaded
 PASS phone-384x693 first g/data buttons fit and have names
 PASS phone-384x693 no account tab without the flag
-PASS phone-384x693 first visit asks only our own address
+PASS phone-384x693 first visit asks only our own address (and the games' two code libraries)  https://cdn.jsdelivr.net
 PASS phone-384x693 return: the promise is on the home screen
 PASS phone-384x693 return home not wider than the screen
 PASS phone-384x693 return home no red banner
@@ -93,8 +103,8 @@ PASS phone-384x693 offline game no red banner
 PASS phone-384x693 offline game pictures loaded
 PASS phone-384x693 offline game buttons fit and have names
 PASS phone-384x693 no code errors
-PASS phone-390x844 first picture under 1 s (local server)  104 ms
-INFO phone-390x844 first picture 104 ms, home ready 123 ms
+PASS phone-390x844 first picture under 1 s (local server)  103 ms
+INFO phone-390x844 first picture 103 ms, home ready 109 ms
 PASS phone-390x844 first home not wider than the screen
 PASS phone-390x844 first home no red banner
 PASS phone-390x844 first home pictures loaded
@@ -111,6 +121,16 @@ PASS phone-390x844 first book not wider than the screen
 PASS phone-390x844 first book no red banner
 PASS phone-390x844 first book pictures loaded
 PASS phone-390x844 first book buttons fit and have names
+PASS phone-390x844 first game: asks for a grown-up before any camera
+PASS phone-390x844 first camera (child) not wider than the screen
+PASS phone-390x844 first camera (child) no red banner
+PASS phone-390x844 first camera (child) pictures loaded
+PASS phone-390x844 first camera (child) buttons fit and have names
+PASS phone-390x844 first camera (grown-up) not wider than the screen
+PASS phone-390x844 first camera (grown-up) no red banner
+PASS phone-390x844 first camera (grown-up) pictures loaded
+PASS phone-390x844 first camera (grown-up) buttons fit and have names
+PASS phone-390x844 after "no camera": the game frame can open neither camera nor microphone
 PASS phone-390x844 gate not wider than the screen
 PASS phone-390x844 gate no red banner
 PASS phone-390x844 gate pictures loaded
@@ -133,7 +153,7 @@ PASS phone-390x844 first g/data no red banner
 PASS phone-390x844 first g/data pictures loaded
 PASS phone-390x844 first g/data buttons fit and have names
 PASS phone-390x844 no account tab without the flag
-PASS phone-390x844 first visit asks only our own address
+PASS phone-390x844 first visit asks only our own address (and the games' two code libraries)  https://cdn.jsdelivr.net
 PASS phone-390x844 return: the promise is on the home screen
 PASS phone-390x844 return home not wider than the screen
 PASS phone-390x844 return home no red banner
@@ -188,8 +208,8 @@ PASS phone-390x844 offline game no red banner
 PASS phone-390x844 offline game pictures loaded
 PASS phone-390x844 offline game buttons fit and have names
 PASS phone-390x844 no code errors
-PASS laptop-1536x826 first picture under 1 s (local server)  133 ms
-INFO laptop-1536x826 first picture 133 ms, home ready 142 ms
+PASS laptop-1536x826 first picture under 1 s (local server)  146 ms
+INFO laptop-1536x826 first picture 146 ms, home ready 163 ms
 PASS laptop-1536x826 first home not wider than the screen
 PASS laptop-1536x826 first home no red banner
 PASS laptop-1536x826 first home pictures loaded
@@ -206,6 +226,16 @@ PASS laptop-1536x826 first book not wider than the screen
 PASS laptop-1536x826 first book no red banner
 PASS laptop-1536x826 first book pictures loaded
 PASS laptop-1536x826 first book buttons fit and have names
+PASS laptop-1536x826 first game: asks for a grown-up before any camera
+PASS laptop-1536x826 first camera (child) not wider than the screen
+PASS laptop-1536x826 first camera (child) no red banner
+PASS laptop-1536x826 first camera (child) pictures loaded
+PASS laptop-1536x826 first camera (child) buttons fit and have names
+PASS laptop-1536x826 first camera (grown-up) not wider than the screen
+PASS laptop-1536x826 first camera (grown-up) no red banner
+PASS laptop-1536x826 first camera (grown-up) pictures loaded
+PASS laptop-1536x826 first camera (grown-up) buttons fit and have names
+PASS laptop-1536x826 after "no camera": the game frame can open neither camera nor microphone
 PASS laptop-1536x826 gate not wider than the screen
 PASS laptop-1536x826 gate no red banner
 PASS laptop-1536x826 gate pictures loaded
@@ -228,7 +258,7 @@ PASS laptop-1536x826 first g/data no red banner
 PASS laptop-1536x826 first g/data pictures loaded
 PASS laptop-1536x826 first g/data buttons fit and have names
 PASS laptop-1536x826 no account tab without the flag
-PASS laptop-1536x826 first visit asks only our own address
+PASS laptop-1536x826 first visit asks only our own address (and the games' two code libraries)  https://cdn.jsdelivr.net
 PASS laptop-1536x826 return: the promise is on the home screen
 PASS laptop-1536x826 return home not wider than the screen
 PASS laptop-1536x826 return home no red banner
@@ -283,8 +313,8 @@ PASS laptop-1536x826 offline game no red banner
 PASS laptop-1536x826 offline game pictures loaded
 PASS laptop-1536x826 offline game buttons fit and have names
 PASS laptop-1536x826 no code errors
-PASS laptop-1366x768 first picture under 1 s (local server)  128 ms
-INFO laptop-1366x768 first picture 128 ms, home ready 136 ms
+PASS laptop-1366x768 first picture under 1 s (local server)  124 ms
+INFO laptop-1366x768 first picture 124 ms, home ready 130 ms
 PASS laptop-1366x768 first home not wider than the screen
 PASS laptop-1366x768 first home no red banner
 PASS laptop-1366x768 first home pictures loaded
@@ -301,6 +331,16 @@ PASS laptop-1366x768 first book not wider than the screen
 PASS laptop-1366x768 first book no red banner
 PASS laptop-1366x768 first book pictures loaded
 PASS laptop-1366x768 first book buttons fit and have names
+PASS laptop-1366x768 first game: asks for a grown-up before any camera
+PASS laptop-1366x768 first camera (child) not wider than the screen
+PASS laptop-1366x768 first camera (child) no red banner
+PASS laptop-1366x768 first camera (child) pictures loaded
+PASS laptop-1366x768 first camera (child) buttons fit and have names
+PASS laptop-1366x768 first camera (grown-up) not wider than the screen
+PASS laptop-1366x768 first camera (grown-up) no red banner
+PASS laptop-1366x768 first camera (grown-up) pictures loaded
+PASS laptop-1366x768 first camera (grown-up) buttons fit and have names
+PASS laptop-1366x768 after "no camera": the game frame can open neither camera nor microphone
 PASS laptop-1366x768 gate not wider than the screen
 PASS laptop-1366x768 gate no red banner
 PASS laptop-1366x768 gate pictures loaded
@@ -323,7 +363,7 @@ PASS laptop-1366x768 first g/data no red banner
 PASS laptop-1366x768 first g/data pictures loaded
 PASS laptop-1366x768 first g/data buttons fit and have names
 PASS laptop-1366x768 no account tab without the flag
-PASS laptop-1366x768 first visit asks only our own address
+PASS laptop-1366x768 first visit asks only our own address (and the games' two code libraries)  https://cdn.jsdelivr.net
 PASS laptop-1366x768 return: the promise is on the home screen
 PASS laptop-1366x768 return home not wider than the screen
 PASS laptop-1366x768 return home no red banner
@@ -379,22 +419,22 @@ PASS laptop-1366x768 offline game pictures loaded
 PASS laptop-1366x768 offline game buttons fit and have names
 PASS laptop-1366x768 no code errors
 PASS game t-up starts inside the app and the app notices  finger
-PASS game t-up saved a session and shows the after-game screen  {"id":"b5f56024-c7a2-4d74-8aa0-a69aedb4eeb1","childId":"e475a100-877d-4044-a9d6-d420f6802d70","day":"2026-12-31","startedAt":1798713036924,"minutes":1.1,"game":"t-up","friend":"nova","finished":false,
-INFO t-up session {"id":"b5f56024-c7a2-4d74-8aa0-a69aedb4eeb1","childId":"e475a100-877d-4044-a9d6-d420f6802d70","day":"2026-12-31","startedAt":1798713036924,"minutes":1.1,"game":"t-up","friend":"nova","finished":false,"won":false,"stars":1,"practised":[],"counts":{},"unseen":[],"detail":true}
+PASS game t-up saved a session and shows the after-game screen  {"id":"a3ba12a3-d34f-4823-bfe7-ce7215849a90","childId":"2a19b88a-31db-4a37-8a7c-47e19187545c","day":"2026-12-31","startedAt":1798713782650,"minutes":1.1,"game":"t-up","friend":"nova","finished":false,
+INFO t-up session {"id":"a3ba12a3-d34f-4823-bfe7-ce7215849a90","childId":"2a19b88a-31db-4a37-8a7c-47e19187545c","day":"2026-12-31","startedAt":1798713782650,"minutes":1.1,"game":"t-up","friend":"nova","finished":false,"won":false,"stars":1,"practised":[],"counts":{},"unseen":[],"detail":true}
 PASS after t-up not wider than the screen
 PASS after t-up no red banner
 PASS after t-up pictures loaded
 PASS after t-up buttons fit and have names
 PASS game nn-up starts inside the app and the app notices  finger
-PASS game nn-up saved a session and shows the after-game screen  {"id":"14396fee-3a18-4cd6-9c26-be5a324412ac","childId":"ce197782-fcfb-42f6-8863-035e4293cfaf","day":"2026-12-31","startedAt":1798713108700,"minutes":1.1,"game":"nn-up","friend":"newnova","finished":fa
-INFO nn-up session {"id":"14396fee-3a18-4cd6-9c26-be5a324412ac","childId":"ce197782-fcfb-42f6-8863-035e4293cfaf","day":"2026-12-31","startedAt":1798713108700,"minutes":1.1,"game":"nn-up","friend":"newnova","finished":false,"won":false,"stars":1,"practised":[],"counts":{},"unseen":[],"detail":false}
+PASS game nn-up saved a session and shows the after-game screen  {"id":"ed1213f4-40fd-42bd-b450-9a08af6dde41","childId":"e76f63b2-2259-4cb7-8036-4cab6715b758","day":"2026-12-31","startedAt":1798713854501,"minutes":1.1,"game":"nn-up","friend":"newnova","finished":fa
+INFO nn-up session {"id":"ed1213f4-40fd-42bd-b450-9a08af6dde41","childId":"e76f63b2-2259-4cb7-8036-4cab6715b758","day":"2026-12-31","startedAt":1798713854501,"minutes":1.1,"game":"nn-up","friend":"newnova","finished":false,"won":false,"stars":1,"practised":[],"counts":{},"unseen":[],"detail":false}
 PASS after nn-up not wider than the screen
 PASS after nn-up no red banner
 PASS after nn-up pictures loaded
 PASS after nn-up buttons fit and have names
 PASS game rio-up starts inside the app and the app notices  finger
-PASS game rio-up saved a session and shows the after-game screen  {"id":"b7fca004-53d7-4fd8-ac8a-321c43b4791c","childId":"97b69f42-2d46-4c9b-8a1e-720e5ed9fa61","day":"2026-12-31","startedAt":1798713180685,"minutes":1.1,"game":"rio-up","friend":"rio","finished":false
-INFO rio-up session {"id":"b7fca004-53d7-4fd8-ac8a-321c43b4791c","childId":"97b69f42-2d46-4c9b-8a1e-720e5ed9fa61","day":"2026-12-31","startedAt":1798713180685,"minutes":1.1,"game":"rio-up","friend":"rio","finished":false,"won":false,"stars":1,"practised":[],"counts":{},"unseen":[],"detail":true}
+PASS game rio-up saved a session and shows the after-game screen  {"id":"f1e3ddac-8d1b-41d0-aec0-c8158ca692e6","childId":"309b2b64-9d75-438f-bb0b-b38a38324545","day":"2026-12-31","startedAt":1798713925537,"minutes":1.1,"game":"rio-up","friend":"rio","finished":false
+INFO rio-up session {"id":"f1e3ddac-8d1b-41d0-aec0-c8158ca692e6","childId":"309b2b64-9d75-438f-bb0b-b38a38324545","day":"2026-12-31","startedAt":1798713925537,"minutes":1.1,"game":"rio-up","friend":"rio","finished":false,"won":false,"stars":1,"practised":[],"counts":{},"unseen":[],"detail":true}
 PASS after rio-up not wider than the screen
 PASS after rio-up no red banner
 PASS after rio-up pictures loaded
@@ -403,4 +443,4 @@ FAIL game t-magic starts inside the app and the app notices   TimeoutError: loca
 Call log:
 [2m  - waiting
 
-TOTAL 394 passed, 1 failed
+TOTAL 434 passed, 1 failed

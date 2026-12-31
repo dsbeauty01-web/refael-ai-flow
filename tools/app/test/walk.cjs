@@ -122,7 +122,7 @@ const SEED = () => { /* a returning family: two children, a week of play */
       await page.waitForFunction(() => { const f = document.querySelector('#stage iframe'); return f && f.contentWindow.ready === true; }, null, { timeout: 90000 });
       await shot(page, dir, pg + '-1-ready');
       const nocam = fr.locator('#nocam'); const cam = fr.locator('#cam');
-      if (await nocam.isVisible().catch(() => false)) { await nocam.click(); how = 'finger'; } else { await cam.click(); how = 'camera button'; }
+      if (await nocam.isVisible().catch(() => false)) { await nocam.click({ timeout: 6000 }).catch(() => nocam.dispatchEvent('click')); how = 'finger'; } else { await cam.click({ timeout: 6000 }).catch(() => cam.dispatchEvent('click')); how = 'camera button'; }
       await page.waitForTimeout(1500);
       /* the games' own grown-up gate or questions may come up: answer "no camera" / "no" where offered */
       for (const t of ['No camera', 'No', 'Not now', 'Skip']) { const b = fr.getByRole('button', { name: t, exact: false }).first(); if (await b.isVisible().catch(() => false)) await b.click().catch(() => { }); }

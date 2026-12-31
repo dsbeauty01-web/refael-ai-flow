@@ -51,10 +51,10 @@ ax_=np.abs(q[:,0]); q[:,2]+=nw_[:,0]*(.0165*np.exp(-(q[:,0]/.0125)**2-((q[:,1]-1
 # ---------------------------------------------------------------- teeth: whiter row with the small gap; a warm dark mouth
 mt=src.j['materials']
 # round 3: a smile bends the cheek in one round form: the hard folds beside the mouth are taken out, the lips stay as they are
-yb_=base[:,1]-1.4558; lipm_=np.exp(-(yb_/.0125)**4)*ss(.050,.036,np.abs(base[:,0])); fw_=(head*(1-lipm_)*(base[:,2]>.02)*ss(1.535,1.515,base[:,1])*ss(.024,.040,np.abs(base[:,0])))[:,None]
+yb_=base[:,1]-1.4558; lipm_=np.exp(-(yb_/.0125)**4)*ss(.043,.031,np.abs(base[:,0])); fw_=(head*(1-lipm_)*(base[:,2]>.02)*ss(1.535,1.515,base[:,1])*ss(.024,.040,np.abs(base[:,0])))[:,None]
 for k_ in [k for k in T if 'mile' in k or 'heek' in k or 'quint' in k]:
     q=T[k_].copy()
-    for it_ in range(14):
+    for it_ in range(20):
         S_=np.zeros((iv_.max()+1,3)); C_=np.zeros(iv_.max()+1); np.add.at(S_,iv_[E_[:,0]],q[E_[:,1]]); np.add.at(S_,iv_[E_[:,1]],q[E_[:,0]]); np.add.at(C_,iv_[E_[:,0]],1); np.add.at(C_,iv_[E_[:,1]],1); q=q+((S_/np.maximum(C_,1)[:,None])[iv_]-q)*.6*fw_
     T[k_]=q
 # ---------------------------------------------------------------- composite shapes the page uses
@@ -186,7 +186,7 @@ while len(fq)<150:
     if rng.random()<np.exp(-((abs(fx)-.052)/.026)**2)+.45*np.exp(-(fx/.022)**2)-.05 and fy<1.514: fq.append((fx,fy,rng.uniform(.0007,.0014)*(1 if rng.random()<.8 else 1.35),rng.uniform(.45,.95)))
 Ff=np.where((z>.05)&(y>1.44)&(y<1.53))[0]; amt=np.zeros(len(X)); XY=X[Ff][:,:2]
 for fx,fy,fr_,fa in fq: d=np.hypot((XY[:,0]-fx)*(1-.25*(abs(fx)>.07)),XY[:,1]-fy); amt[Ff]=np.maximum(amt[Ff],fa*ss(1.35*fr_,.25*fr_,d))
-col=mix(col,rgb(122,62,36),.62*amt)
+col=mix(col,rgb(122,62,36),.48*amt)
 # faded sides: short hair, dark on top, melting into skin
 ZF=np.interp(y,[1.49,1.515,1.54,1.565,1.59,1.612,1.63],[.008,.026,.044,.058,.074,.092,.16]); YB=np.interp(z,[-.12,-.075,-.055,-.03,0,.03,.05],[1.437,1.440,1.455,1.490,1.520,1.510,1.515]); edge=ss(-.0025,.0025,ZF-z)*ss(-.012,.004,1.6-1.6+y-YB); dens=np.clip((y-YB)/.105,0,1)**.85; dens=np.maximum(dens,ss(1.608,1.618,y)); st=vn(X*[950,420,950],9); st2=vn(X*[420,200,420],10); h=edge*np.clip(dens*1.12+(st-.5)*.75*(1-dens*.8)+(st2-.5)*.25,0,1)*(1-ear); hc=mix(rgb(66,40,30),rgb(34,22,20),dens); col=col+(hc-col)*(h*.96)[:,None]
 neck=ss(1.40,1.37,y)*ss(.12,.03,z); col=mix(col,col*rgb(222,205,200),.6*neck)

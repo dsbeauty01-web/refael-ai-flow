@@ -16,3 +16,7 @@ The helper who played both children (6 and 9) said: "he waits for me, I wait for
 | 3 child / mother / popper / artist | 8 7 7 6 | 8 7 7 6 | 8 8 7 6 | 7 7 6 7 | 8 8 8 7 | 8 7 6 7 |
 
 Round 3 said: the full song comes on his smallest dancing; when he copies his arms hang; hard creases beside the big smile; straight on still wider and more plastic than the picture; Log buttons on the end screen.
+| 4 (31 Dec) mean | 7.0 | 7.0 | 7.25 | 7.5 | 7.75 | 7.5 |
+| 4 child / mother / popper / artist | 8 7 7 6 | 8 7 7 6 | 8 8 7 6 | 8 8 7 7 | 8 8 7 8 | 8 8 7 7 |
+
+Round 4 said: folds beside the big smile and lids too low in the grin; "Arms up!" too late; a dip just before the last eight; jaw, shine and curls straight on.

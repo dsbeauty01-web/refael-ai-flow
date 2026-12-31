@@ -46,6 +46,7 @@ def outk(q):
     for s in(1,-1): d=q-eyec(s); l=np.linalg.norm(d,axis=1); k=(l<BR+D['GAP'])&(d[:,2]>-.004)&(np.hypot(d[:,0],d[:,1])<.046); q[k]+=d[k]*((BR+D['GAP']-l[k])/l[k])[:,None]
     return q
 P=outk(P.copy()); sk['T']={k:outk(sk['POSITION']+v)-P for k,v in sk['T'].items()}; sk['POSITION']=P; TT=sk['T']; KEYS=list(TT)
+from mouth import newmouth; sk,CURV=newmouth(sk,F,T,base,head,cam); P,I,TT=sk['POSITION'],sk['I'],sk['T']
 # ---------------------------------------------------------------- lashes: one thick soft band with volume on the rim of the upper lid
 def lashes(s):
     ids=[i for i in D['RIM'][s][0]]; tr=cKDTree(P).query(base[ids])[1]; X=P[tr]; u=np.r_[0,np.cumsum(np.linalg.norm(np.diff(X,axis=0),axis=1))]; n=26; v=np.linspace(0,u[-1],n); at=lambda V:np.stack([np.interp(v,u,V[tr][:,k]) for k in range(3)],1)
@@ -105,7 +106,6 @@ def ball(s):
         for i in range(nu): a=1+j*nu+i;b=1+j*nu+(i+1)%nu; f+=[[a,a+nu,b],[b,a+nu,b+nu]]
     return dict(POSITION=np.array(v),NORMAL=np.array(n,float),TEXCOORD_0=np.tile([1. if s>0 else 0,0],(len(v),1)),I=np.array(f))
 e1,e2=ball(1),ball(-1); eyes={k:(np.vstack([e1['I'],e2['I']+len(e1['POSITION'])]) if k=='I' else np.concatenate([e1[k],e2[k]])) for k in e1}
-mo=pick(np.isin(isl,[k for k in range(33) if k not in(0,1,23)])); mi=isl[np.isin(isl,[k for k in range(33) if k not in(0,1,23)])]; te=~np.isin(mi,[2,3,10]); low=np.abs(mo['T']['jawOpen']).max(1)>.002; mo['COLOR_0']=np.stack([te*1.,(mi==10)*1.,low*1.,np.ones(len(mi))],1)
-xx=mo['POSITION'][:,0]; k=te&~low&(np.abs(xx)<.016)&(np.abs(xx)>1e-5); mid=[q for q in set(mi[k]) if np.abs(xx[mi==q]).max()<.0165]; 
-for q in mid: m=mi==q; mo['POSITION'][m,0]+=np.sign(xx[m].mean())*.0004
+mo=pick(np.isin(isl,[k for k in range(33) if k not in(0,1,23)])); mi=isl[np.isin(isl,[k for k in range(33) if k not in(0,1,23)])]; te=~np.isin(mi,[2,3,10]); low=(np.abs(F['T']['jawOpen']).max(1)>.002)[np.isin(isl,[k for k in range(33) if k not in(0,1,23)])]; mo['COLOR_0']=np.stack([te*1.,(mi==10)*1.,low*1.,np.ones(len(mi))],1)
+from mouth import newteeth; newteeth(mo,te,low,CURV)
 print({k:len(v['I']) for k,v in dict(face=sk,brows=bro,eyes=eyes,mouth=mo).items()}); pickle.dump(dict(face=sk,brows=bro,eyes=eyes,mouth=mo),open(sys.argv[3],'wb'))

@@ -2,7 +2,7 @@
    skin (soft light that goes in, red in the thin parts, shade from rays baked in the points), eyes (worked out per pixel, lid shade, wet line), locks (strands in colour and in the relief, dark gaps, teal with dark roots, late swing in groups), loose hairs (never thinner than a dot, so they do not flicker), brows and lashes, mouth, cloth.
    dress(T, root, o) -> { U, mats, lod(dist, pixelsPerMetre) }. The uniforms have the names of riolook.js, so his acting (mods/rio.js, live/life.js) can turn them. */
 /* where the eyeballs sit in the head bone, written by tools/n3d/riostar/build.mjs */
-export const EYEBALL = {"L":[0.034005,0.082366,0.052937],"R":[-0.034005,0.082366,0.052937],"r":0.030538,"iris":0.3663};
+export const EYEBALL = {"L":[0.034006,0.082366,0.052938],"R":[-0.034006,0.082366,0.052938],"r":0.030538,"iris":0.3663};
 export const K = { key: [-.60, .52, .62], keyC: [1.10, .95, .79], fill: [.85, .05, .52], fillC: [.095, .080, .115], sky: [.36, .325, .345], ground: [.27, .165, .12], rimC: [1.0, .80, .66], hairD: [.0030, .0017, .0014], hairL: [.0175, .0088, .0056], tealD: [.000, .050, .070], tealL: [.012, .36, .43] };
 const COMMON = `
 uniform vec3 uKey,uKeyC,uFill,uFillC,uSky,uGround,uRimC,uHairD,uHairL,uTealD,uTealL;uniform float uIce,uBeat,uGold,uLid,uPupil,uIr;uniform vec4 uGaze;
@@ -57,7 +57,7 @@ const BROW = `
   if(al<.02)discard;diffuseColor.a=al;outgoingLight=icy(c);}`;
 const MOUTH = `
  {vec3 N=normal,V=normalize(vViewPosition);float w=clamp(dot(N,vdir(uKey))*.45+.6,0.,1.),nh=clamp(dot(N,normalize(vdir(uKey)+V)),0.,1.),te=step(.5,vCo.r),tg=step(.5,vCo.g);
-  vec3 A=te>.5?vec3(.93,.86,.77):tg>.5?vec3(.52,.125,.105):vec3(.30,.060,.055);float deep=smoothstep(.084,.126,vPz.z),side=1.-.62*smoothstep(.016,.040,abs(vPz.x));
+  vec3 A=te>.5?vec3(.86,.785,.69):tg>.5?vec3(.52,.125,.105):vec3(.30,.060,.055);float deep=smoothstep(.084,.126,vPz.z),side=1.-.62*smoothstep(.016,.040,abs(vPz.x));
   vec3 c=A*(.42+.52*w)*mix(vec3(.22,.08,.07),vec3(1.),deep)*(te>.5?mix(vec3(.62,.42,.35),vec3(1.),side):vec3(side));c*=mix(vec3(.30,.15,.12),vec3(1.),smoothstep(.10,.62,vCo.a));if(vCo.b>.5&&te>.5)c*=vec3(.72,.62,.58);c+=vec3(1.)*pow(nh,30.)*(te>.5?.16:.10)*deep;outgoingLight=shoulder(icy(c));}`;
 const CLOTH = `
  {vec3 A=diffuseColor.rgb*uTint;float wh=smoothstep(.55,.9,min(A.r,min(A.g,A.b)));A*=1.-.20*wh;vec3 N=normal,V=normalize(vViewPosition),L=vdir(uKey);float ao=vCo.r,nl=dot(N,L),w=smoothstep(0.,1.,clamp((nl+.24)/1.24,0.,1.));

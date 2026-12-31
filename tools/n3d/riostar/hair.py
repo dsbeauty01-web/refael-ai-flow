@@ -1,7 +1,7 @@
 """Rio's curls from new: about 100 open C and S locks, thick at the root, thin at the tip, laid from the crown outward by rules read off the target; a dark cap under them; loose hairs. python3 hair.py OUT.pkl
 Colour: r ambient shade (filled by ao.py), g teal, b own number, a how loose it swings. Rings of SIDE+1 points, SEG+1 rings a lock (riostar.js makes the coarser levels from that)."""
 import sys,pickle,numpy as np
-SEG,SIDE=13,7; rng=np.random.default_rng(int(sys.argv[2]) if len(sys.argv)>2 else 5); nm=lambda v:v/(np.linalg.norm(v,axis=-1,keepdims=True)+1e-12); ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((np.asarray(x,float)-a)/(b-a),0,1))
+SEG,SIDE=12,7; rng=np.random.default_rng(int(sys.argv[2]) if len(sys.argv)>2 else 5); nm=lambda v:v/(np.linalg.norm(v,axis=-1,keepdims=True)+1e-12); ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((np.asarray(x,float)-a)/(b-a),0,1))
 C0=np.array([.008,1.662,.012]); AX=np.array([.143,.120,.145]); CROWN=np.array([-.035,1.76,-.045]); shell=lambda d,k=1.:C0+d*AX*k
 def low(p): # how far down the hair goes, by side: his left and the front of it hang lower
     x,z=p[0],p[2]; a=1.630-.040*ss(.03,.12,x)*ss(-.10,.03,z)-.030*ss(-.02,-.10,z)+.010*ss(.09,.13,z)*(1-ss(.0,.06,x)); return a
@@ -53,9 +53,9 @@ for row,(k_,nn_) in enumerate(((1.0,17),(.97,15))):
         a=np.radians(np.interp(k+.5*(row%2)+rng.uniform(-.2,.2),[0,nn_-1],[-195,8])); q=np.array([np.cos(a),0,np.sin(a)]); y=1.626+.021*row+rng.uniform(-.004,.004); hh=(y-C0[1])/AX[1]; r_=np.sqrt(max(.1,1-hh*hh)); p=np.array([C0[0]+AX[0]*r_*q[0]*.97,y,C0[2]+AX[2]*r_*q[2]*.97]); n=nm(norm_at(p)*[1,.3,1]+[0,.35,0]); te=p[0]>.05 and p[2]>-.04 and rng.random()<.6; lock(p*np.array([1,1,1]),n,nm(np.array([q[0]*.3+rng.normal(0,.4),-.9,q[2]*.3+rng.normal(0,.4)])),rng.uniform(.0095,.0125),rng.uniform(.0072,.0088),rng.uniform(230,280),rng.uniform(-.7,.7),.9 if te else 0,.012,.7,lay=rng.uniform(.3,.7) if rng.random()<.6 else 0)
 # two locks with a teal turn in the front of the dark side, like the picture
 for x,y,z in((-.030,1.712,.131),(-.045,1.775,.055),(-.005,1.781,.060)): p=np.array([x,y,z]); n=norm_at(p); lock(p+n*.004,n,np.array([.9,-.5,.2]),.0150,.0088,222,.9,.95,.022,.9)
-for _ in range(44): # where a hole is left, one more
+for _ in range(66): # where a hole is left, one more
     ce=np.vstack([c[0][3:-2] for c in CUR]); ce=ce[np.linalg.norm((ce-C0)/AX,axis=1)>.90]; g=np.array([shell(d,1.) for d in nm(rng.normal(size=(1500,3)))]); g=np.array([q for q in g if q[1]>low(q)+.012]); dd=np.sqrt(((g[:,None]-ce[None])**2).sum(-1)).min(1); w_=dd*1.; i=w_.argmax()
-    if dd[i]<.0185: break
+    if dd[i]<.0165: break
     p=g[i]; n=norm_at(p); R=rng.uniform(.0110,.0140); lock(p,n,flow(p,n,.6),R,rng.uniform(.0084,.0102),rng.uniform(225,300),rng.uniform(-.7,.7),rng.uniform(.75,1.) if rng.random()<tealp(p) else 0,.024,.8,lay=rng.uniform(.5,.8) if rng.random()<.6 else 0)
 print('filled up to',len(L))
 V=np.vstack([l['V'] for l in L]); N=np.vstack([l['N'] for l in L]); U=np.vstack([l['U'] for l in L]); T=np.vstack([l['T'] for l in L]); C=np.vstack([l['C'] for l in L]); I=np.vstack([IDX+i*(SEG+1)*(SIDE+1) for i in range(len(L))])

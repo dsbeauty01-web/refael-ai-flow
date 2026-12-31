@@ -76,6 +76,19 @@ No streaks that can be lost, no "don't leave", no sad friend, no countdown offer
 - A service worker with the scope `/app/` does not see `/n3d/` requests of a game frame. Do not widen the scope to "fix" that: a wider scope can serve old game files.
 - The published site shows the site builder's badge until the owner turns it off (paid plan). Test pictures should say so, not hide it.
 
+## 12. Learned on the first build day (31 Dec 2026), paid for already
+- **The site builder's hosting adds its own things to every published HTML page**: a visitor script (`/__l5e/events...`, reports page views and taps), a cookie, and the "Edit with Lovable" badge (a link out that a child can tap). Local tests never show this: test the LIVE address with `node tools/app/test/live.cjs` after every publish.
+- What the app does about it: the app page writes its own content rule before any file loads (code only from `/app/`, talk only to `/app/`, `/n3d/` and, for a grown-up with the account on, the database). The host script is refused there. Inside a game frame the app closes fetch, beacon and XHR for that script's address as soon as the frame exists. That is a mitigation with a small race, not a guarantee. The real fix is the owner's: switch it off in the project, or a host that adds nothing. The badge is never hidden by us.
+- The page's "missing file" banner must ignore the refused host script, or every start shows a false red banner.
+- The `csp` attribute on a frame does not work here: the browser refuses the frame unless the server agrees with a header we do not control.
+- The game pages carry test tools (film a game, send a log, the owner's upload link, a typing box, a microphone button, a name question, the live-voice question). Inside the app they are answered "no" in the games' own keys for the time of the game and put back after, their buttons are hidden by a style the app adds to the frame, and the frame gets `microphone 'none'` (and `camera 'none'` when the grown-up said no). When a game lane adds a new tool or key, add it to `quietOn()` in `app.js` and to the hidden list.
+- The camera is the app's own grown-up question (once, behind the gate), not only the game's. A child is never stuck: "Play without the camera" always works.
+- The grown-up side closes when it is left, when the page is hidden, after 5 minutes without a touch, and on reload. Wrong answers are counted on the device across reopening, with a growing rest.
+- The break is for the device, not for a child, or a second child skips it.
+- "Delete everything" removes every key that starts with `nova.` in both storages, the games' log store, and the two account keys through `NovaSync.forget()`.
+- A fixed element has no `offsetParent`: never use it to ask "is the game's start button gone".
+- A strict tester who did not build it found 21 faults in round 1 that 430 green checks had not. Keep that round.
+
 ## Sources
 - UK ICO Children's code (standards 3, 7, 8, 13: least data, defaults, nudges): ico.org.uk
 - Google Play Families policy and Data safety form: support.google.com/googleplay/android-developer (check on the day)

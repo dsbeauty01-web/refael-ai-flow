@@ -1,6 +1,7 @@
-Live address https://refael-ai-flow.lovable.app, 2026-12-31T12:15:30.514Z
-PASS live app opens  n42-app 2026-12-31 b6
-PASS app pages: the host's visitor script is refused by the page's content rule (it does not run)   Loading the script 'https://refael-ai-flow.lovable.app/__l5e/events.1aaeb38f4bee2c20.js' violates the following Content Security Policy directive: "script-src '
+Live address https://refael-ai-flow.lovable.app, 2026-12-31T12:43:21.937Z
+PASS live app opens  n42-app 2026-12-31 b7
+PASS live home: no red banner
+PASS app pages: the host's visitor script is refused by the page's content rule (it does not run)  GET /__l5e/events.1aaeb38f4bee2c20.js from app Loading the script 'https://refael-ai-flow.lovable.app/__l5e/events.1aaeb38f4bee2c20.js' violates the following Content Security Policy directive: "script-src '
 PASS app pages: nothing is sent (no request other than plain GET) while tapping around
 INFO the site builder's badge is shown on the app page: true (the owner can switch it off on a paid plan; we do not hide it)
 INFO cookies on the live address: __dpl
@@ -10,4 +11,4 @@ INFO host script requests seen from the game frame (a GET of the script file its
 PASS inside the game: no log, film, typing or microphone button is shown
 PASS no other company is asked for anything (besides the two code libraries of the games)
 
-TOTAL 7 passed, 0 failed
+TOTAL 8 passed, 0 failed

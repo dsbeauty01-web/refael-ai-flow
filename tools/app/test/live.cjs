@@ -16,6 +16,7 @@ function ok(c, n, x) { c ? pass++ : fail++; const l = (c ? 'PASS ' : 'FAIL ') + 
   const p = await ctx.newPage(); p.on('console', m => { if (/Content Security Policy|Refused/.test(m.text())) refused.push(m.text().slice(0, 160)); });
   await p.goto(BASE + '/app/', { waitUntil: 'load', timeout: 60000 }); await p.waitForSelector('.kid.home', { timeout: 30000 });
   ok(/b\d+/.test(await p.evaluate(() => window.NovaApp.BUILD)), 'live app opens', await p.evaluate(() => window.NovaApp.BUILD));
+  await p.waitForTimeout(2500); const ban = await p.evaluate(() => [...document.getElementById('banners').children].map(d => d.textContent)); ok(!ban.length, 'live home: no red banner', ban.join(' | ')); await p.screenshot({ path: path.join(__dirname, '../shots/live-home.jpg'), type: 'jpeg', quality: 75 });
   for (const h of ['friends', 'home', 'games', 'book', 'home']) { await p.evaluate(x => { location.hash = x; }, h); await p.waitForTimeout(500); await p.mouse.click(195, 300); }
   await p.waitForTimeout(6000);
   const kitApp = kit.filter(k => / from app$/.test(k)); const sent = posts.filter(k => / from app$/.test(k));

@@ -13,7 +13,20 @@ def pick(o,m): ix=np.where(m)[0]; re=-np.ones(len(m),int); re[ix]=np.arange(len(
 scalp=pick(SK,sc); scalp['POSITION']=D['scp'].copy(); d_,_=cKDTree(face['POSITION']).query(scalp['POSITION']); scalp['POSITION']-=normals(scalp['POSITION'],scalp['I'])*(.0042*(1-ss(.002,.010,d_)))[:,None]; from collections import Counter as C_; Is=scalp['I']; _,vs=np.unique(np.round(scalp['POSITION'],5),axis=0,return_inverse=True); vs=vs.ravel(); ec=C_()
 for t in vs[Is]:
     for a_,b_ in((0,1),(1,2),(2,0)): ec[(min(t[a_],t[b_]),max(t[a_],t[b_]))]+=1
-ed_=np.isin(vs,[q for k,v in ec.items() if v==1 for q in k])&(scalp['POSITION'][:,1]<1.60); scalp['POSITION'][ed_]-=normals(scalp['POSITION'],Is)[ed_]*.0014; print('edge of the scalp tucked in',ed_.sum()); scalp['T']={k:np.zeros_like(scalp['POSITION']) for k in KEYS}
+ed_=np.isin(vs,[q for k,v in ec.items() if v==1 for q in k])&(scalp['POSITION'][:,1]<1.60); scalp['POSITION'][ed_]-=normals(scalp['POSITION'],Is)[ed_]*.0004; print('edge of the scalp tucked in',ed_.sum()); scalp['T']={k:np.zeros_like(scalp['POSITION']) for k in KEYS}
+# a plate behind each ear closes the hole in the scalp
+from scipy.interpolate import RBFInterpolator
+for s in(1,-1):
+    SP=scalp['POSITION']; m=(SP[:,0]*s>.055)&(SP[:,1]>1.43)&(SP[:,1]<1.63)&(SP[:,2]<.075)&(SP[:,2]>-.105); FP=face['POSITION']; m2=(FP[:,0]*s>.06)&(FP[:,0]*s<.1)&(FP[:,1]>1.44)&(FP[:,1]<1.60)&(FP[:,2]<.075)&(FP[:,2]>.030); A_=np.vstack([SP[m],FP[m2]]); r_=RBFInterpolator(A_[:,1:],A_[:,0]*s,neighbors=24,smoothing=2e-5,kernel='thin_plate_spline'); n1,n2=13,13; yy,zz=np.meshgrid(np.linspace(1.452,1.592,n1),np.linspace(-.074,.034,n2),indexing='ij'); q=np.stack([yy.ravel(),zz.ravel()],1); xx=r_(q)-.0022; V_=np.stack([xx*s,q[:,0],q[:,1]],1); ix=cKDTree(SP).query(V_)[1]
+    # everything flat round the ear lies on one smooth surface: no ring, no ridges (the ear itself keeps its form)
+    for D_,off in((face,.0008),(scalp,-.0012)):
+        Q_=D_['POSITION']; uvf=np.minimum(D_['TEXCOORD_0'][:,0],1-D_['TEXCOORD_0'][:,0]); isear=(uvf<.22)&(D_['TEXCOORD_0'][:,1]<.37)&(D_ is face); w0=(Q_[:,0]*s>.05)&(Q_[:,1]>1.466)&(Q_[:,1]<1.61)&(Q_[:,2]<.060)&(Q_[:,2]>-.085)&~isear; jx=np.where(w0)[0]; t_=r_(Q_[jx,1:])+off; dx=t_-Q_[jx,0]*s; k_=ss(.016,.010,np.abs(dx))*ss(1.466,1.480,Q_[jx,1])*ss(1.61,1.592,Q_[jx,1])*ss(.060,.044,Q_[jx,2])*ss(-.085,-.068,Q_[jx,2]); Q_[jx,0]+=s*dx*k_
+    f=[]
+    for a in range(n1-1):
+        for b in range(n2-1): p=a*n2+b; f+=[[p,p+1,p+n2],[p+1,p+n2+1,p+n2]]
+    f=np.array(f); keep=(V_[:,1]>1.462+.95*np.maximum(0,-V_[:,2]-.020))&(V_[:,1]>1.462+.8*np.maximum(0,V_[:,2]-.022)); f=f[keep[f].all(1)]; fn=np.cross(V_[f[:,1]]-V_[f[:,0]],V_[f[:,2]]-V_[f[:,0]])[:,0].sum()*s; f=f if fn>0 else f[:,::-1]; n0=len(SP); scalp['I']=np.vstack([scalp['I'],f+n0])
+    for k in('NORMAL','TEXCOORD_0','JOINTS_0','WEIGHTS_0'): scalp[k]=np.concatenate([scalp[k],scalp[k][ix]])
+    scalp['POSITION']=np.vstack([SP,V_]); scalp['T']={k:np.zeros_like(scalp['POSITION']) for k in KEYS}
 P,I=face['POSITION'],face['I']; NF=len(P); _,ix,inv=np.unique(np.round(P,5),axis=0,return_index=True,return_inverse=True); inv=inv.ravel(); W=inv[I]; from collections import Counter; e=Counter(); dr={}
 for t in range(len(W)):
     for j,(x,y) in enumerate(((0,1),(1,2),(2,0))): k=(min(W[t,x],W[t,y]),max(W[t,x],W[t,y])); e[k]+=1; dr[k]=(I[t,x],I[t,y],t)
@@ -36,7 +49,14 @@ def snorm(Pn):
     N0=N.copy()
     for p,q in((a,b),(b,a)): dd,i=cKDTree(Pn[q]).query(Pn[p]); w=.5*(1-ss(.002,.016,dd)); N[p]=nm(N[p]*(1-w[:,None])+N0[q][i]*w[:,None])
     N[NF:NF+NS]=N[S]; return N
-sk['NORMAL']=snorm(sk['POSITION']); sk['TN']={k:snorm(sk['POSITION']+v)-sk['NORMAL'] for k,v in sk['T'].items()}
+def meanN(P,V,r): t=cKDTree(P); o=np.zeros_like(V); L=t.query_ball_point(P,r); return nm(np.array([V[l].mean(0) for l in L]))
+sk['NORMAL']=snorm(sk['POSITION']); raw=sk['NORMAL'].copy(); sk['TN']={k:snorm(sk['POSITION']+v)-raw for k,v in sk['T'].items()}
+px,py,pz=sk['POSITION'].T; axx=np.abs(px); de=np.minimum(*[np.linalg.norm(sk['POSITION']-eyec(s),axis=1) for s in(1,-1)]); EB=D['BR']
+RG=ss(.066,.078,axx)*ss(1.42,1.44,py)*ss(1.62,1.58,py)*ss(.075,.05,pz)*ss(.113,.106,axx); N1=meanN(sk['POSITION'],raw,.017)                      # round the ear and over the temple: one surface to the light
+NS_=(pz>.075)*np.exp(-(((axx-.024)/.012)**2+((py-1.503)/.022)**2)**2)*ss(EB+.004,EB+.010,de)*ss(1.482,1.490,py)*(1-np.exp(-((axx/.017)**2+((py-1.491)/.011)**2)**2)); N2=meanN(sk['POSITION'],raw,.0105)    # nose side into the cheek
+sk['NORMAL']=nm(raw+(N1-raw)*RG[:,None]); sk['NORMAL']=nm(sk['NORMAL']+(N2-sk['NORMAL'])*(.9*NS_)[:,None])
+for s,n in((1,'Left'),(-1,'Right')): # the closed lid is one dome
+    t_=sk['T']['eyeBlink'+n]; w_=ss(.0015,.006,-t_[:,1])*(de<EB+.012); Q_=sk['POSITION']+t_; dome=nm((Q_-eyec(s))*[1,1,1.0]); full=nm(raw+sk['TN']['eyeBlink'+n]); near_=(de<EB+.022)&(px*s>0)&(pz>.05); mn=meanN(Q_[near_],full[near_],.0075); full[near_]=nm(full[near_]*.25+mn*.75); sk['TN']['eyeBlink'+n]=nm(full+(dome-full)*w_[:,None])-sk['NORMAL']
 # ---------------------------------------------------------------- clothes: as in riohd, the shirt ends just under the jacket
 hands=pick(SK,~np.isin(islands(SK['POSITION'],SK['I']),[1,2])); tp,lg=src.get('Top'),src.get('Legs'); ti=islands(tp['POSITION'],tp['I']); tk=[k for k in set(ti) if 340<(ti==k).sum()<420 and tp['POSITION'][ti==k][:,1].max()>1.3 and tp['POSITION'][ti==k][:,1].min()<.88][0]; q=tp['POSITION'][ti==tk]
 sd=np.maximum(ss(.058,.082,np.abs(q[:,0])),ss(.055,.02,q[:,2]))[:,None]; q=q*(1-sd*np.stack([.06+.11*ss(.90,.97,q[:,1]),0*q[:,1],.20+0*q[:,1]],1)); y=q[:,1]; q[:,1]=np.where(y<1.02,.905+(y-y.min())*(1.02-.905)/(1.02-y.min()),y); tp['POSITION'][ti==tk]=q
@@ -58,9 +78,17 @@ def ao(P,N,n,R,bias=.0012,pw=1.):
             if h[3] is not None: s+=1-(h[3]/R)**.7
         o[i]=1-s/n
     return o**pw
-import time; t0=time.time(); sx,sy,sz=sk['POSITION'].T; a=ao(sk['POSITION'],sk['NORMAL'],56,.13,.0020); a2=ao(sk['POSITION'],sk['NORMAL'],40,.13,.0075); w_=ss(1.47,1.50,sy)*ss(.055,.075,np.abs(sx))*(np.minimum(*[np.linalg.norm(sk['POSITION']-eyec(s),axis=1) for s in(1,-1)])>.05)*(np.abs(sx)<.112); a=a+(np.maximum(a,a2)-a)*w_; zf=np.interp(np.abs(sx),[0,.012,.024,.034,.046],[.146,.144,.136,.124,.108]); inn=np.array([0. if not(abs(p[0])<.055 and 1.424<p[1]<1.495 and p[2]>.0) else np.mean([bvh.ray_cast(Vector(p+np.array([0,0,.0012])),Vector((dx,dy,1)).normalized(),.2)[3] is not None for dx,dy in((0,0),(.25,0),(-.25,0),(0,.3),(0,-.3))]) for p in sk['POSITION']]); inn=ss(.35,.9,inn); a[NF:NF+NS]=a[S]; lb=np.maximum(-sk['T']['eyeBlinkLeft'][:,1],-sk['T']['eyeBlinkRight'][:,1]); a=np.maximum(a,.72*ss(.0008,.004,lb)); sk['COLOR_0']=np.stack([a,a,a,np.ones(len(a))],1)
+KD=nm(np.array([-.46,.52,.72])); kt_=nm(np.cross(KD,[0,1,0])); kb_=np.cross(KD,kt_); CO=[nm(KD+.30*r_*(np.cos(a_)*kt_+np.sin(a_)*kb_)) for r_ in(.35,.7,1.) for a_ in np.linspace(0,2*np.pi,6,endpoint=False)]
+def keylight(P,N,R=.30): # soft shadow of the key light, for the head at rest
+    o=np.ones(len(P))
+    for i,(p,n) in enumerate(zip(P,N)):
+        q=Vector(p+n*.0035); o[i]=1-np.mean([bvh.ray_cast(q,Vector(d),R)[3] is not None for d in CO])
+    return o
+import time; t0=time.time(); sx,sy,sz=sk['POSITION'].T; a=ao(sk['POSITION'],sk['NORMAL'],56,.13,.0020); a2=ao(sk['POSITION'],sk['NORMAL'],40,.13,.0075); w_=ss(1.47,1.50,sy)*ss(.055,.075,np.abs(sx))*(np.minimum(*[np.linalg.norm(sk['POSITION']-eyec(s),axis=1) for s in(1,-1)])>.05)*(np.abs(sx)<.112); a=a+(np.maximum(a,a2)-a)*w_; zf=np.interp(np.abs(sx),[0,.012,.024,.034,.046],[.146,.144,.136,.124,.108]); a=a+(np.array([a[l].mean() for l in cKDTree(sk['POSITION']).query_ball_point(sk['POSITION'],.015)])-a)*RG; inn=np.array([0. if not(abs(p[0])<.055 and 1.424<p[1]<1.495 and p[2]>.0) else np.mean([bvh.ray_cast(Vector(p+np.array([0,0,.0012])),Vector((dx,dy,1)).normalized(),.2)[3] is not None for dx,dy in((0,0),(.25,0),(-.25,0),(0,.3),(0,-.3))]) for p in sk['POSITION']]); inn=ss(.35,.9,inn); a[NF:NF+NS]=a[S]; lb=np.maximum(-sk['T']['eyeBlinkLeft'][:,1],-sk['T']['eyeBlinkRight'][:,1]); a=np.maximum(a,.72*ss(.0008,.004,lb)); sk['COLOR_0']=np.stack([a,a,a,np.ones(len(a))],1)
 ha=ao(hair['POSITION'],hair['NORMAL'],40,.075,.0010); hair['COLOR_0'][:,0]=np.clip(ha*1.05,0,1)
 # how thin is the flesh here (ears, nose wings): a short ray inward
+sh_=keylight(sk['POSITION'],sk['NORMAL']); nz_=np.minimum(1,.35+1.3*np.clip(sk['NORMAL']@KD+.1,0,1)); sh_=1-(1-sh_)*np.clip((sk['NORMAL']@KD+.15)*2,0,1); lbk=np.maximum(-sk['T']['eyeBlinkLeft'][:,1],-sk['T']['eyeBlinkRight'][:,1]); sh_=np.maximum(sh_,ss(.0008,.004,lbk)); a3=ao(sk['POSITION'],sk['NORMAL'],40,.030,.0014); a3=np.maximum(a3,ss(.0008,.004,lbk)*.9); mu_=(.52+.48*sh_)*(.60+.40*a3); mu_=mu_+(np.maximum(mu_,.86)-mu_)*RG; sk['COLOR_0'][:,0]=np.maximum(sk['COLOR_0'][:,0],.62*RG)*mu_; hs_=keylight(hair['POSITION'],hair['NORMAL'],.12); hair['COLOR_0'][:len(HR['V']),0]*=(.62+.38*hs_[:len(HR['V'])])
+sk['COLOR_0'][:,3]=np.maximum(ss(.060,.088,np.abs(sk['POSITION'][:,0])),np.maximum(ss(.070,.040,sk['POSITION'][:,2]),ss(1.425,1.405,sk['POSITION'][:,1]))); sx,sy,sz=sk['POSITION'].T; sk['COLOR_0'][:,3]*=1-.85*ss(.062,.074,np.abs(sx))*ss(1.490,1.505,sy)*ss(.112,.104,np.abs(sx)); uu_=np.minimum(sk['TEXCOORD_0'][:,0],1-sk['TEXCOORD_0'][:,0]); ne_=~((uu_<.22)&(sk['TEXCOORD_0'][:,1]<.37)); sk['COLOR_0'][:,3]*=np.where(ne_,1-.93*ss(.064,.076,np.abs(sx))*ss(1.485,1.505,sy)*ss(1.66,1.64,sy),1); sk['COLOR_0'][NF:,3]*=np.where(sy[NF:]<1.66,.08,1)      # where the light edge may lie: the outline, never round the nose
 for d in(tp,lg,hands): a=ao(d['POSITION'],d['NORMAL'],40,.20,.0030); d['COLOR_0']=np.stack([a,a,a,np.ones(len(a))],1)
 def thick(P,N):
     o=np.ones(len(P))
@@ -77,7 +105,7 @@ hmid,hfar=lod(HR['mid']),lod(HR['far'])
 im=D['im'].copy(); hm=np.zeros(im.shape[:2],bool); old=src.tex('rio_skin_color')**2.2; ok=D['ok']; g_=(~ok); sat=old[...,0]**(1/2.2)-old[...,2]**(1/2.2); yy=np.mgrid[:2048,:2048][0]; region=(yy>1490); hk=gf((region&g_&(sat>.18)).astype(float),1.2); tone=D['ref']/np.median(old[region&g_&(sat>.18)],0); im=np.where(g_[...,None]&region[...,None],old*(1+(tone-1)*hk[...,None]),im)
 from scipy.ndimage import distance_transform_edt
 nr=distance_transform_edt(~ok,return_distances=True,return_indices=True); pad=(~ok)&(nr[0]<12); im[pad]=im[nr[1][0][pad],nr[1][1][pad]]; im=np.clip(im,0,1)**(1/2.2)
-mouth['NORMAL']=normals(mouth['POSITION'],mouth['I']); mouth.pop('W'); brow['TN']={k:np.zeros_like(v) for k,v in brow['T'].items()}
+mouth['NORMAL']=normals(mouth['POSITION'],mouth['I']); bvm=BVHTree.FromPolygons([Vector(v) for v in mouth['POSITION']],[tuple(map(int,t)) for t in mouth['I']]); bvh_,bvh=bvh,bvm; mouth['COLOR_0'][:,3]=ao(mouth['POSITION'],mouth['NORMAL'],40,.007,.0002); bvh=bvh_; mouth.pop('W'); brow['TN']={k:np.zeros_like(v) for k,v in brow['T'].items()}
 for d in(mouth,brow,eyes,hair,wisp): rig(d)
 eyes['T']={}
 for d,m in((sk,'rio_skin'),(mouth,'rio_mouth'),(brow,'rio_brow'),(eyes,'rio_eye'),(hair,'rio_hair'),(hmid,'rio_hair'),(hfar,'rio_hair'),(wisp,'rio_wisp'),(hands,'rio_skin'),(tp,'rio_A'),(lg,'rio_B')): d['mat']=mid[m]

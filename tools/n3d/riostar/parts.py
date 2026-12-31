@@ -39,7 +39,7 @@ def finer(d,want):
     o['W']=(np.vstack([J,j2]),np.vstack([Wt,w2])); return o
 c=sk['POSITION'][sk['I']].mean(1); ax=np.abs(c[:,0]); dE=np.minimum(*[np.linalg.norm(c-eyec(s),axis=1) for s in(1,-1)]); y,z=c[:,1],c[:,2]
 want=((ax>.098)&(y>1.40)&(y<1.57)&(z<.045)&(z>-.09))|((dE<BR+.012)&(z>.055))|((ax<.050)&(y>1.418)&(y<1.512)&(z>.085))|((y<1.44)&(y>1.375)&(z>.02)&(ax<.10))
-e=np.linalg.norm(sk['POSITION'][sk['I'][:,0]]-sk['POSITION'][sk['I'][:,1]],axis=1); e=np.maximum(e,np.linalg.norm(sk['POSITION'][sk['I'][:,2]]-sk['POSITION'][sk['I'][:,1]],axis=1)); want&=e>np.where(dE<BR+.012,.0050,.0062)
+e=np.linalg.norm(sk['POSITION'][sk['I'][:,0]]-sk['POSITION'][sk['I'][:,1]],axis=1); e=np.maximum(e,np.linalg.norm(sk['POSITION'][sk['I'][:,2]]-sk['POSITION'][sk['I'][:,1]],axis=1)); want&=e>np.where(dE<BR+.012,.0056,.0072)
 sk=finer(sk,want); print('face',len(c),'->',len(sk['I']))
 P=sk['POSITION']; I=sk['I']
 def outk(q):
@@ -85,7 +85,7 @@ lR,lL=cast(grid(K.BROW_R)),cast(grid(K.BROW_L)); NR,NL=on(P,lR),on(P,lL)*M; B=.6
 B=np.stack([gf(g_[...,k],(0,.9),mode='nearest') for k in range(3)],-1); B[...,1]-=.0042*ss(.35,1,s_)[None]; B=B.reshape(-1,3); kt=cKDTree(P[(P[:,2]>.0)]); ix=np.where(P[:,2]>.0)[0]; N=normals(P,I)
 def brow(s):
     Q=B*[-s,1,1] ; tgt=(NR if s<0 else NL*M); d,i=kt.query(Q,k=4); i=ix[i]; w=1/(d+1e-4)**2; w/=w.sum(1,keepdims=True); no=nm((N[i]*w[...,None]).sum(1)); pl=(P[i]*w[...,None]).sum(1); Q=Q-no*((Q-pl)*no).sum(1,keepdims=True); c=np.repeat(np.linspace(1,-1,nv),nu); t=np.tile(s_,nv); lift=.0010+.0030*(1-c*c)*(.55+.45*np.sin(np.pi*np.clip(t*.9+.05,0,1))); V=Q+no*lift[:,None]
-    Td={k:(TT[k][i]*w[...,None]).sum(1)*(1.15 if 'brow' in k else 1) for k in KEYS}; Td['smirk']=Td['smirk']+(tgt-Q)*.96
+    Td={k:(TT[k][i]*w[...,None]).sum(1)*(1.15 if 'brow' in k else 1) for k in KEYS}; Td['smirk']=Td['smirk']+(tgt-Q)*(.96*(ss(.0,.60,t) if s>0 else 1+0*t))[:,None]
     f=[]
     for j in range(nv-1):
         for a in range(nu-1): p=j*nu+a; f+=[[p,p+1,p+nu],[p+1,p+nu+1,p+nu]]
@@ -107,5 +107,5 @@ def ball(s):
 e1,e2=ball(1),ball(-1); eyes={k:(np.vstack([e1['I'],e2['I']+len(e1['POSITION'])]) if k=='I' else np.concatenate([e1[k],e2[k]])) for k in e1}
 mo=pick(np.isin(isl,[k for k in range(33) if k not in(0,1,23)])); mi=isl[np.isin(isl,[k for k in range(33) if k not in(0,1,23)])]; te=~np.isin(mi,[2,3,10]); low=np.abs(mo['T']['jawOpen']).max(1)>.002; mo['COLOR_0']=np.stack([te*1.,(mi==10)*1.,low*1.,np.ones(len(mi))],1)
 xx=mo['POSITION'][:,0]; k=te&~low&(np.abs(xx)<.016)&(np.abs(xx)>1e-5); mid=[q for q in set(mi[k]) if np.abs(xx[mi==q]).max()<.0165]; 
-for q in mid: m=mi==q; mo['POSITION'][m,0]+=np.sign(xx[m].mean())*.0011
+for q in mid: m=mi==q; mo['POSITION'][m,0]+=np.sign(xx[m].mean())*.0004
 print({k:len(v['I']) for k,v in dict(face=sk,brows=bro,eyes=eyes,mouth=mo).items()}); pickle.dump(dict(face=sk,brows=bro,eyes=eyes,mouth=mo),open(sys.argv[3],'wb'))

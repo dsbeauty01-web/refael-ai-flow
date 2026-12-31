@@ -10,3 +10,6 @@ The judge did not build him and sees only the picture. "Before" = c=rio-up's mod
 | 5 | 7.2 | 6.8 | 6.7 | 6.8 | 5.8 | 7.0 | 6.7 |
 | 6 | 7.3 | 6.8 | 6.8 | 6.8 | 6.3 | 7.0 | 6.9 |
 | 7 | 7.8 | 6.8 | 6.8 | 7.2 | 7.3 | 7.0 | 7.2 |
+| 8 | 7.8 | 6.8 | 7.2 | 7.2 | 7.3 | 7.0 | 7.2 |
+
+Goal 9 and no line under 8: NOT reached. After round 8 only the frayed brows of the surprise were repaired; that repair was not judged again.

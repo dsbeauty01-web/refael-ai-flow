@@ -125,7 +125,7 @@ low_=ss(.10,.7,np.abs(T0['jawOpen']).max(1)/np.abs(T0['jawOpen']).max())[:,None]
 ulp=(head*ss(.34,.18,jr)*np.exp(-((base[:,1]-1.456)/.014)**2)*(base[:,2]>.07))[:,None]; arc=ulp*np.exp(-(base[:,0:1]/.016)**2)*np.array([0,-.0062,.0004])+sum(field(s,.034,cy_,.013,.012,(.0012,.0044,0)) for s in(1,-1)); sym=sym+arc; lz_o=1-np.exp(-((base[:,0]/.043)**2+((base[:,1]-1.449)/.0145)**2)**4); sym=smooth(sym,head*(base[:,2]>.04)*lz_o*np.exp(-((np.abs(base[:,0])-.044)/.036)**2-((base[:,1]-1.445)/.036)**2),44)
 T['smile']=sym+.30*(T['eyeSquintLeft']+T['eyeSquintRight'])+.55*(T['cheekSquintLeft']+T['cheekSquintRight']); T['smileOpen']=sym*1.08+.26*T['jawOpen']+.90*(T['cheekSquintLeft']+T['cheekSquintRight'])+.45*(T['eyeSquintLeft']+T['eyeSquintRight'])
 for s,n in((1,'Left'),(-1,'Right')): T['mouthSmile'+n]=T['mouthSmile'+n]*np.array([1.15,.66,1.])
-for n in('browInnerUp','browOuterUpLeft','browOuterUpRight'): T[n]=T[n]*1.75
+for n in('browInnerUp','browOuterUpLeft','browOuterUpRight'): T[n]=T[n]*1.45
 for n in('eyeWideLeft','eyeWideRight'): T[n]=T[n]*1.5
 for n in('Left','Right'): T['eyeBlink'+n]=T['eyeBlink'+n]+.38*T['eyeSquint'+n]*(base[:,1]<EC[1])[:,None]
 for k in list(T): q=base+T[k]; q[head]=out(q[head],BR+GAP); T[k]=q-base

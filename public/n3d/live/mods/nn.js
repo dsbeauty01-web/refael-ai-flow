@@ -56,7 +56,7 @@ export async function make(API) {
   const eyes = ['LeftEye', 'RightEye'].map(n => ({ b: B[n], q: B[n].quaternion.clone(), r: RQ[n].clone(), i: RI[n] })), eu = new T.Euler(0, 0, 0, 'YXZ'), hp = V(), eg = [0, 0]; let nextEye = 1, talkK = 0, grin = false, laugh = 0, brow = 0;
   const frozen = () => API.frozen || !!(window.FZ && window.FZ.phase === 'hold');
   function face(dt) { const t = API.clock, talk = API.talking, ice = frozen(); talkK = ez(talkK, talk ? 1 : 0, 9, dt);
-    const sm = cl(g('smileSoft') / 1.5 / (talk ? .55 : 1)); S.smile = ez(S.smile, sm, 7, dt); const k = Math.max(S.smile * mix(1.18, 1.02, talkK), .34 + .22 * talkK) * (1 - laugh * .85);
+    const sm = cl(g('smileSoft') / 1.5 / (talk ? .55 : 1)); S.smile = ez(S.smile, sm, 7, dt); const k = Math.max(S.smile * mix(1.25, 1.10, talkK), .42 + .22 * talkK) * (1 - laugh * .85);
     /* two smiles, nothing between: lips closed, or really open */ const w = talk ? 0 : Math.max(g('mouthOpen') * .9, ice ? .6 : 0, S.smile > .62 ? .30 + .42 * noise(t * .45, 9) : 0); grin = grin ? w > .26 : w > .46; laugh = ez(laugh, grin ? .80 : 0, talk ? 30 : 15, dt); if (!grin && laugh < .05) laugh = 0;
     m('mouthSmileLeft', cl(k + g('mouthSmileLeft') * .4, 0, 1.25)); m('mouthSmileRight', cl(k * .95 + g('mouthSmileRight') * .4, 0, 1.25)); m('smileOpen', laugh);
     for (const v of ['viseme_PP', 'viseme_FF', 'viseme_TH', 'viseme_DD', 'viseme_kk', 'viseme_CH', 'viseme_SS', 'viseme_nn', 'viseme_RR', 'viseme_aa', 'viseme_E', 'viseme_I', 'viseme_O', 'viseme_U', 'jawOpen', 'mouthPucker']) m(v, g(v) * (1 - laugh)); 

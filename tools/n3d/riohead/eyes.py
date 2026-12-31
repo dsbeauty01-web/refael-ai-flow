@@ -81,20 +81,21 @@ def lashes(H, thick=.0046, wing=.0090, off=.00035):
         d0 = nm(XU[0] - XU[2]); up = nm(np.cross(nm(XU[0] - c), d0)); up *= np.sign(up[1]); W = np.array([XU[0] + (d0 * (1 - .30 * f) + up * .62 * f) * wing * f for f in np.linspace(1, 0, 7)]); dW, tW = polydist(Q, W)   # the wing: on from the outer corner, bending up
         for kind in (0, 1):
             if kind == 0:
-                wU = thick * (.28 + .72 * ss(1.02, .45, tU)) * (.85 + .15 * ss(0, .15, tU)); wW = thick * .85 * (.12 + .88 * tW ** .9); vU = dU / wU; vW = dW / wW; useW = (vW < vU) & (tU < .08); v = np.where(useW, vW, vU); u = np.where(useW, 2 + .14 * tW, 2.14 + .86 * tU); ok = (dU <= dL + 1e-5) | useW
+                wU = thick * (.28 + .72 * ss(1.02, .45, tU)) * (.85 + .15 * ss(0, .15, tU)); wW = thick * .85 * (.12 + .88 * tW ** .9); vU = dU / wU; vW = dW / wW; above = ((Q - XU[0]) @ up) > -.0004; useW = (vW < vU) & (tU < .08) & above; v = np.where(useW, vW, vU); u = np.where(useW, 2 + .14 * tW, 2.14 + .86 * tU); ok = ((dU <= dL + 1e-5) & ((tU > .015) | above)) | useW   # beyond the outer corner the band may only go up (the wing), never down round the corner
             else:
                 w = .0013 * ss(.70, .20, tL) * ss(-.02, .08, tL) + 1e-5; v = dL / w; u = 4 + np.clip(tL / .7, 0, 1); ok = (dL < dU) & (tL < .72)
             sel = ok & (v < 2.6); loc = -np.ones(len(P), int); loc[near[sel]] = np.arange(sel.sum()); tri = H.I[(loc[H.I] >= 0).all(1)]; used = np.unique(tri); re = -np.ones(len(P), int); re[used] = np.arange(len(used)); vv = np.zeros(len(P)); uu = np.zeros(len(P)); vv[near] = v; uu[near] = u
             o['pos'].append(P[used] + N[used] * off); o['nor'].append(N[used]); o['uv'].append(np.c_[uu[used], np.clip(vv[used], 0, 3)]); o['T'].append(F['T'][:, used, :]); o['idx'].append(re[tri] + n0); n0 += len(used)
     return dict(pos=np.vstack(o['pos']), nor=np.vstack(o['nor']), uv=np.vstack(o['uv']), idx=np.vstack(o['idx']), T=np.concatenate(o['T'], 1))
 
-def brows(H, c, raise_left=.0050, grow=1.18, n=18, m=5, off=.0007):
+def brows(H, c, raise_left=.0042, calm=.0042, grow=1.18, n=18, m=5, off=.0007):
     """both brows as bands on the skin. His right brow = the target's near brow, read through the target's camera. His left brow = its mirror with the inner end raised (the target's raised brow; the picture shows that one too flat an angle to read it).
     uv.x 0..1 from the inner end to the tail, uv.y across."""
     P = H.m['Face']['P']; N = normals(P, H.I, H.iv); o = dict(pos=[], nor=[], uv=[], idx=[]); n0 = 0; B = K.BROW_R; tr = cKDTree(P)
     top = along(np.array(B['top'], float) * SC, np.linspace(0, 1, n))[::-1]; bot = along(np.array(B['bot'], float) * SC, np.linspace(0, 1, n))[::-1]; mid = (top + bot) / 2; top = mid + (top - mid) * grow; bot = mid + (bot - mid) * grow   # inner end first; a little larger: the paint draws the hair edge inside
     g = np.array([[bot[i] + (top[i] - bot[i]) * j / (m - 1) for j in range(m)] for i in range(n)]); XR, _ = unproject(H, g.reshape(-1, 2), c, P, N); XR = XR.reshape(n, m, 3)
-    s_ = np.linspace(0, 1, n)[:, None, None]; XL = XR * MIR + np.array([-.0012, 1, 0]) * raise_left * (1 - s_) ** 1.4 - np.array([0, 1, 0]) * raise_left * .25 * ss(.5, 1, s_)
+    s_ = np.linspace(0, 1, n)[:, None, None]; XR = XR - np.array([0, 1, 0]) * calm * (1 - s_) ** 1.3   # the target's brows are lifted in the middle by his look (a feeling, not his form): the rest face gets them calmer
+    XL = XR * MIR + np.array([-.0012, 1, 0]) * raise_left * (1 - s_) ** 1.4 - np.array([0, 1, 0]) * raise_left * .25 * ss(.5, 1, s_)
     for sd, X in (('R', XR), ('L', XL)):
         X = X.reshape(-1, 3); d, i = tr.query(X, k=6); w = 1 / (d + 1e-3) ** 2; w /= w.sum(1, keepdims=True); Nn = nm((N[i] * w[..., None]).sum(1)); Xs = (P[i] * w[..., None]).sum(1); X = X - Nn * ((X - Xs) * Nn).sum(1, keepdims=True) + Nn * off   # back onto the skin
         for i in range(n):

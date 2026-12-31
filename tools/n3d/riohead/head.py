@@ -8,8 +8,8 @@ from scipy.optimize import least_squares
 from PIL import Image, ImageDraw
 from geo import *
 import marks as K, eyes, hair
-SC = 384 / 1398.; WH = (384, 406); NIT = int(os.environ.get('NIT', 5))
-P_ = dict(iris=.47, sx=.90, yaw=-28., eye_open=1.22, ear=1.32, ear_out=14., forehead=.012, log=1)   # the few numbers chosen by eye; all else is measured
+SC = 384 / 1398.; WH = (384, 406); NIT = int(os.environ.get('NIT', 10))
+P_ = dict(iris=.47, sx=float(os.environ.get('SX', .87)), yaw=float(os.environ.get('YAW', -33.)), eye_open=1.22, ear=1.36, ear_out=22., forehead=.012, chin_back=.011, log=1)   # the few numbers chosen by eye; all else is measured
 
 class Head:
     def __init__(s, d):
@@ -63,7 +63,7 @@ class Head:
 
     def contour_pairs(s, c, P, marks, on, U, side):
         """every mark of a target outline -> the nearest outline point of the model on that side; the move is taken across the outline only"""
-        N = normals(P, s.I, s.iv); n2 = project(P + N * .002, c) - U; n2 = nm(n2); ids = np.where(on & (P[:, 0] * side > -.004))[0]; out = []
+        N = normals(P, s.I, s.iv); n2 = project(P + N * .002, c) - U; n2 = nm(n2); ids = np.where(on & (P[:, 0] * side > -.004) & ((side != 0) | (P[:, 1] < 1.035)))[0]; out = []
         for u in marks:
             k = ids[np.argmin(np.linalg.norm(U[ids] - u, axis=1))]; dU = u - U[k]; out.append((k, n2[k] * (dU @ n2[k])))
         return out
@@ -87,10 +87,12 @@ def run(d):
         X = np.array(X); D = np.array(D); res = np.linalg.norm(D, axis=1) * 1000; log[f'fit{it}'] = dict(cam=c, mm_mean=float(res.mean()), mm_max=float(res.max()), n=len(X))
         if P_['log']: print(f'fit {it}: camera pitch {c["pitch"]:.1f} roll {c["roll"]:.1f} dist {c["dist"]:.2f} | marks off by {res.mean():.2f} mm on average, {res.max():.2f} mm worst ({len(X)} marks)')
         if it == NIT: break
-        H.warp(field(X, D, sigma=.022))
+        H.warp(field(X, D, sigma=.020, floor=.22))
+    # 5b by eye: the single chin mark pulls the chin forward (in a picture a move to the side and a move forward look the same on the middle line): the chin is set back again, the fit in the picture changes by under a millimetre
+    z0 = F['P'][ix['chin']].copy(); H.warp(lambda p: p - np.c_[0 * p[:, 0], 0 * p[:, 0], P_['chin_back'] * np.exp(-(((p - z0) / [.034, .026, .030]) ** 2).sum(1))]); c = H.camfit(P_['yaw'])
     H.cam = c
     # 4 the eye opening = the target's lid lines; the ball under it
-    log['eye_mm'] = eyes.open_eye(H, c, P_['eye_open']); r = eyes.seat_ball(H); log['ball'] = r; H.cam = c = H.camfit(P_['yaw'])
+    log['eye_mm'] = eyes.open_eye(H, c, P_['eye_open']); r = eyes.seat_ball(H); log['ball'] = r
     if P_['log']: print('eye opening: marks off by %.2f mm on average, %.2f worst; ball radius %.4f' % (*log['eye_mm'], r))
     # ---- write
     out = {}

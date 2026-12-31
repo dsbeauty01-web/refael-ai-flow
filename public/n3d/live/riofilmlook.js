@@ -25,16 +25,16 @@ const EYE = `
  {vec3 n=normalize(vNormal),A=normalize(vAx),Y=normalize(vUp-A*dot(vUp,A)),X=cross(Y,A),V=normalize(vViewPosition),F=normalize(vFw);vec2 q=vec2(dot(n,X),dot(n,Y))*(dot(n,A)>0.?1.:9.);
   vec2 v2=vec2(dot(V,X),dot(V,Y));float R=uIr,r=length(q)/R;vec2 p=q-v2*.085*(1.-smoothstep(.5,1.02,r));float f=length(p)/R,an=atan(p.y,p.x),px=fwidth(r)*1.1+.008;   /* the iris lies deeper than the clear front */
   float fk=clamp(1.-fwidth(an)*12.,0.,1.),fib=(sin(an*29.+sin(an*7.)*2.)*.5+sin(an*51.+2.)*.3+sin(an*17.+1.)*.45)*fk;
-  float lo=clamp(.40-.86*p.y/R+.05*fib,0.,1.);vec3 g=mix(vec3(.022,.005,.001),vec3(.52,.135,.005),lo);
+  float lo=clamp(.50-.80*p.y/R+.06*fib,0.,1.);vec3 g=mix(vec3(.095,.024,.002),vec3(.72,.235,.012),lo);
   g=mix(g,vec3(.98,.40,.030),exp(-pow((f-.70)/.11,2.))*(.03+.62*smoothstep(.1,-.75,p.y/R))*(1.+.12*fib));      /* light caught in the lower half */
   g*=mix(1.,.42,smoothstep(.70,.985,f));g=mix(g,vec3(.020,.006,.003),smoothstep(.80,1.,f)*.80);
-  float pu=.58*uPupil;g=mix(vec3(.0035,.0025,.0025),g,smoothstep(pu-px*1.5,pu+px*2.+.03,f));
+  float pu=.50*uPupil;g=mix(vec3(.0035,.0025,.0025),g,smoothstep(pu-px*1.5,pu+px*2.+.03,f));
   vec3 Fy=normalize(vUp-F*dot(vUp,F)),Fx=cross(Fy,F);vec2 e=vec2(dot(n,Fx),dot(n,Fy));
-  vec3 w=mix(vec3(.70,.64,.58),vec3(.46,.30,.25),smoothstep(.34,.84,length(e)));w*=.80+.20*clamp(dot(n,vdir(uKey))*.5+.6,0.,1.);
+  vec3 w=mix(vec3(.90,.85,.79),vec3(.62,.44,.38),smoothstep(.40,.90,length(e)));w*=.80+.20*clamp(dot(n,vdir(uKey))*.5+.6,0.,1.);
   vec3 c=mix(g,w,smoothstep(.965-px*1.6,1.015+px*1.4,r));
-  float top=e.y+uLid*.7;c*=mix(vec3(1.),vec3(.13,.075,.07),smoothstep(-.10,.40,top));c*=mix(vec3(1.),vec3(.80,.62,.55),smoothstep(-.26,-.40,e.y));                    /* the lid throws a soft shadow */
-  vec2 h=(e-vec2(uGaze.x,uGaze.y)*.55)/R;float d1=length((h-vec2(-.26,.40))*vec2(1.,1.12)),d2=length((h-vec2(.42,.26))*vec2(1.,1.1));
-  c=mix(c,vec3(1.,.985,.96),(1.-smoothstep(.11-px,.20+px,d1))*.96);c=mix(c,vec3(1.,.93,.82),.42*(1.-smoothstep(.05-px,.13+px,d2)));
+  float top=e.y+uLid*.7;c*=mix(vec3(1.),vec3(.22,.14,.13),smoothstep(.02,.44,top));c*=mix(vec3(1.),vec3(.80,.62,.55),smoothstep(-.26,-.40,e.y));                    /* the lid throws a soft shadow */
+  vec2 h=(e-vec2(uGaze.x,uGaze.y)*.55)/R;float d1=length((h-vec2(-.27,.34))*vec2(1.,1.08)),d2=length((h-vec2(.42,.26))*vec2(1.,1.1));
+  c=mix(c,vec3(1.,.985,.96),(1.-smoothstep(.15-px,.23+px,d1))*.96);c=mix(c,vec3(1.,.93,.82),.42*(1.-smoothstep(.05-px,.13+px,d2)));
   float wl=exp(-pow((e.y+.335-.10*e.x*e.x)/.022,2.));c+=vec3(.40,.34,.30)*wl*.55*smoothstep(.6,.2,abs(e.x));outgoingLight=icy(c);}`;
 const HAIR = `
  {vec3 N=normalize(normal),V=normalize(vViewPosition),L=vdir(uKey),T=normalize(vTan);float u=fract(vUv.x)*22.+floor(vUv.x)*17.,y=vUv.y,fw=fwidth(vUv.y)+length(fwidth(N))*.35+1e-5,k1=clamp(1.7-fw*5.,0.,1.),k2=clamp(1.5-fw*11.,0.,1.);
@@ -101,7 +101,7 @@ export function dress(T, root, O = {}) {
     m.customProgramCacheKey = () => 'riostar-' + kind; o.material = m;
   });
   /* three levels of the hair by how many dots he gets on the glass; loose hairs only when a dot can carry them */
-  let L = -1; const lod = dots => { const w = dots > 420 ? 0 : dots > 120 ? 1 : 2; if (w === L) return L; L = w; const s = (n, x) => { if (hair[n]) hair[n].visible = x; }; s('Hair', w === 0); s('HairMid', w === 1); s('HairFar', w === 2); s('Wisps', w === 0); return L; }; lod(999);
+  let L = -1; const lod = dots => { const w = dots > 230 ? 0 : dots > 120 ? 1 : 2; if (w === L) return L; L = w; const s = (n, x) => { if (hair[n]) hair[n].visible = x; }; s('Hair', w === 0); s('HairMid', w === 1); s('HairFar', w === 2); s('Wisps', w === 0); return L; }; lod(999);
   /* only the half of the locks that the camera can see is drawn: the triangles lie sorted round the head, twice, so every view is one piece of the list */
   const H = hair.Hair; let NT = 0, SE = null; if (H) { const g = H.geometry, I = g.index, P = g.attributes.position, n = I.count / 3, A = new Float32Array(n), S = 48, c = [0, 0]; const lo = [9e9, 9e9], hi = [-9e9, -9e9]; for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i); lo[0] = Math.min(lo[0], x); hi[0] = Math.max(hi[0], x); lo[1] = Math.min(lo[1], z); hi[1] = Math.max(hi[1], z); } c[0] = (lo[0] + hi[0]) / 2; c[1] = (lo[1] + hi[1]) / 2;
     const cnt = new Uint32Array(S + 1), at = new Uint8Array(n); for (let t = 0; t < n; t++) { let x = 0, z = 0; for (let k = 0; k < 3; k++) { const v = I.getX(t * 3 + k); x += P.getX(v); z += P.getZ(v); } at[t] = Math.min(S - 1, Math.floor((Math.atan2(x / 3 - c[0], z / 3 - c[1]) / (2 * Math.PI) + .5) * S)); cnt[at[t] + 1]++; } for (let s = 0; s < S; s++) cnt[s + 1] += cnt[s]; const pos = cnt.slice(), out = new (P.count > 65535 ? Uint32Array : Uint16Array)(n * 6); for (let t = 0; t < n; t++) { const p = pos[at[t]]++; for (let k = 0; k < 3; k++) out[p * 3 + k] = out[(p + n) * 3 + k] = I.getX(t * 3 + k); } g.setIndex(new T.BufferAttribute(out, 1)); g.setDrawRange(0, n * 3); NT = n; SE = cnt; }

@@ -59,7 +59,7 @@ for row,(yy,m) in enumerate(((1.640,17),(1.662,15))):
 for x,y,z,s in((-.022,1.716,.150,1),(-.050,1.782,.066,0),(.004,1.792,.050,0)): p=np.array([x,y,z]); lock(p*[1,1,.9]-nrm(p)*.02,p+nrm(p)*.006,nm(nrm(p)+[.1,.1,.2]),.0168,.0088,.85,.3,1.,.9,s_curve=bool(s))
 big=len(RAW)
 # fluff: small thin rolls that stick out all round
-for p in scatter(46,.030,1.15,lambda p:p[1]>low(p)+.014): R=rng.uniform(.0085,.0120); roll(p+nrm(p)*rng.uniform(-.006,.006),1.1,R,R*rng.uniform(.34,.44),rng.uniform(.62,.95),flat=rng.uniform(.0,.55),loose=1.,small=True)
+for p in scatter(34,.034,1.13,lambda p:p[1]>low(p)+.014): R=rng.uniform(.0085,.0120); roll(p+nrm(p)*rng.uniform(-.006,.006),1.1,R,R*rng.uniform(.36,.48),rng.uniform(.70,1.0),flat=rng.uniform(.0,.6),loose=1.,small=True)
 print('locks',big,'fluff',len(RAW)-big)
 def build(seg,side,sseg,sside,fat=1.,fluff=True):
     o=[[] for _ in range(6)]; n=0
@@ -77,7 +77,7 @@ for j in range(nv+1):
 for j in range(nv):
     for i in range(nu): q=j*(nu+1)+i; cf+=[[q,q+1,q+nu+1],[q+1,q+nu+2,q+nu+1]]
 cv,cn,cf=np.array(cv),np.array(cn),np.array(cf); f0=np.cross(cv[cf[:,1]]-cv[cf[:,0]],cv[cf[:,2]]-cv[cf[:,0]]); cf=cf[:,::-1] if (f0*cn[cf].mean(1)).sum(1).mean()<0 else cf; cap=[cv,cn,nm(np.cross(cn,[.3,1,.2])),np.stack([np.tile(np.linspace(0,9,nu+1),nv+1),np.repeat(np.linspace(0,3,nv+1),nu+1)],1),np.tile([.05,0,.5,.0],(len(cv),1)),cf]
-A=build(18,8,12,6)
+A=build(18,8,15,6)
 # light that reaches a point: rays to the open air over the locks and the head
 import bpy; from mathutils.bvhtree import BVHTree; from mathutils import Vector
 hd=G(raw).get('Face'); hp,hi=hd['POSITION']/.72,hd['I']; V=np.vstack([A[0],cv,hp]); F=np.vstack([A[5],cf+len(A[0]),hi+len(A[0])+len(cv)]); T=BVHTree.FromPolygons([Vector(v) for v in V],[tuple(int(x) for x in f) for f in F]); m=40; k=np.arange(m)+.5; ph=PI*(1+5**.5)*k; z=1-k/m; D=np.stack([np.sqrt(1-z*z)*np.cos(ph),np.sqrt(1-z*z)*np.sin(ph),z],1); SKY=nm(np.array([-.15,.86,.42])); KEY=nm(np.array([-.40,.80,.52]))

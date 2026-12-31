@@ -9,7 +9,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 /* where the seconds of a change go: one line in the Log (perf.boot) */ const BOOT = window.BOOT = {}, mark = n => { if (BOOT[n] === undefined) BOOT[n] = Math.round(performance.now()); }; mark('engine');
-const Q = new URLSearchParams(location.search), $ = i => document.getElementById(i), NAME = /^[a-z0-9-]{1,30}$/.test(Q.get('c') || '') ? Q.get('c') : 'nova';
+const Q = new URLSearchParams(location.search), $ = i => document.getElementById(i), NAME = /^[a-z0-9-]{1,30}$/.test(Q.get('c') || '') ? Q.get('c') === 't-freeze' && Q.get('freeze') === '1' ? 't-freeze-old' /* [n31] the Freeze of 31 Dec 2026 stays reachable */ : Q.get('c') : 'nova';
 const CFG = await fetch(new URL(`./${NAME}.json`, import.meta.url)).then(r => r.json()), BASE = new URL(CFG.assets || '../puppet/', import.meta.url).href, VOICE = new URL(CFG.voice || './voice/', import.meta.url).href; document.title = CFG.title || document.title; mark('settings');
 /* [n20c, 30 Dec 2026, his phone: 32 s from "Let's play Wave" to the game] A page made ready under the running talk (shell.js). Its parts came one after the other, each waiting for the one before; the camera, the body tracker and the voice
    line began only when everything else stood. Now everything that needs the internet or a thread of its own begins at once, side by side. */

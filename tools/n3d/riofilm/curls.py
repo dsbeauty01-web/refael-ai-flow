@@ -8,7 +8,7 @@ def grow(d): return 1+.17*ss(-.1,.95,d@LEFT)-.05*ss(.2,1.,d@nm(np.array([-1.,.1,
 def shell(d,k=1.): return C0+d*AX*k*np.asarray(grow(d))[...,None]
 def nrm(p): return nm((p-C0)/AX**2)
 def low(p): x,z=p[0],p[2]; return 1.640-.050*ss(.02,.12,x)*ss(-.09,.05,z)-.036*ss(-.0,-.10,z)+.006*ss(.09,.13,z)*(1-ss(.0,.06,x))
-def tealp(p,k): return (.02+.60*ss(.012,.095,p[0]+.20*p[2]))*ss(-.085,.0,p[2]+.35*p[0])*(.12 if k<.95 else 1.)
+def tealp(p,k): return (.015+.86*ss(.030,.078,p[0]+.24*p[2]-.02))*ss(-.075,.0,p[2]+.35*p[0])*(.12 if k<.95 else 1.)
 RAW=[]
 def lock(root,mid,ax,R,W,turns,pitch,teal,loose,small=False,s_curve=False,start=None):
     """a roll whose middle lies at `mid`, turning round `ax`; it leaves the head at `root`. turns in rounds. The tube stays thick and closes in a round end"""
@@ -37,29 +37,32 @@ def scatter(n,rmin,k,ok=lambda p:True,tries=40000):
 def roll(p,k,R,W,turns,j=.6,flat=None,**o):
     """the axis of a roll leans between "out of the head" (it lies there as a C one can look into) and "along the head" (it stands up as a loop)"""
     n=nrm(p); t=nm(np.cross(n,nm(rng.normal(size=3)))); f=rng.uniform(.25,.95) if flat is None else flat; ax=nm(n*f*rng.choice([-1,1])+t*np.sqrt(1-f*f)+rng.normal(size=3)*.1); root=C0+(p-C0)*(.80 if k>.95 else .74)+rng.normal(size=3)*.004; lock(root,p,ax,R,W,turns,rng.uniform(-.55,.55),rng.uniform(.8,1.) if rng.random()<tealp(p,k) else 0,**o)
-# under layer: big and dark
-for p in scatter(46,.036,.86): roll(p,.86,rng.uniform(.0135,.0165),rng.uniform(.0092,.0108),rng.uniform(.8,1.1),loose=.35)
-# the main layer: what makes him him
-for p in scatter(98,.0245,1.0): e=ss(1.70,1.63,p[1]); big=rng.random(); R=(.0136+.0056*big)*(1-.12*e); roll(p+nrm(p)*rng.uniform(-.004,.006),1.,R,R*rng.uniform(.60,.70),rng.uniform(.80,1.12),loose=.75,s_curve=rng.random()<.10)
-# the outer layer stands off: bumps and air in the outline
-for p in scatter(44,.040,1.115,lambda p:p[1]>low(p)+.018): R=rng.uniform(.0110,.0150); roll(p,1.1,R,R*rng.uniform(.50,.62),rng.uniform(.70,1.0),flat=rng.uniform(.05,.6),loose=1.)
-# the front edge falls over the forehead, lower to his left
-for row,(y0,z0,m,R0) in enumerate(((1.672,.138,10,.0150),(1.655,.147,11,.0140),(1.640,.150,8,.0125))):
-    for i in range(m):
-        a=(i+.5*(row%2)+rng.uniform(-.2,.2))/(m-1); x=-.098+.226*a
-        if row==2 and x<-.035: continue
-        z=z0*np.sqrt(max(.06,1-(abs(x-.012)/.150)**2.4)); y=y0-.042*ss(.03,.125,x)+rng.uniform(-.004,.004); p=np.array([x,y,z]); n=nrm(p); R=R0*rng.uniform(.9,1.12); te=rng.random()<.03+.62*ss(.025,.095,x); ax=nm(np.array([rng.uniform(-.5,.5),rng.uniform(-.35,.35),1.])*[1,1,rng.choice([-1,1])]+n*.3); lock(np.array([x*.92,y+.024,z-.020]),p,ax,R,R*rng.uniform(.60,.70),rng.uniform(.78,1.05),rng.uniform(-.4,.4),rng.uniform(.8,1.) if te else 0,.85)
-# his left side: a full bunch beside the brow
-for x,y,z in((.118,1.612,.100),(.137,1.628,.078),(.146,1.606,.062),(.130,1.590,.084),(.150,1.632,.040),(.147,1.604,.028)): p=np.array([x,y,z])+rng.normal(size=3)*.002; R=rng.uniform(.0125,.0150); lock(np.array([x*.86,y+.020,z*.86]),p,nm(nrm(p)+rng.normal(size=3)*.45),R,R*.58,rng.uniform(.75,1.),rng.uniform(-.4,.4),1. if rng.random()<.85 else 0,.9)
-# the lower edge round the back and his right side
-for row,(yy,m) in enumerate(((1.640,17),(1.662,15))):
-    for i in range(m):
-        a=np.radians(np.interp(i+.5*(row%2)+rng.uniform(-.2,.2),[0,m-1],[-206,6])); d=np.array([np.cos(a),0,np.sin(a)]); hh=(yy-C0[1])/AX[1]; r=np.sqrt(max(.1,1-hh*hh)); y=yy-.030*ss(0,-1,d[2])+rng.uniform(-.004,.004); p=np.array([C0[0]+AX[0]*r*d[0]*.98,y,C0[2]+AX[2]*r*d[2]*.98]); R=rng.uniform(.0110,.0140); te=p[0]>.07 and p[2]>-.03 and rng.random()<.5; lock(p*[.93,1,.93]+[0,.018,0],p,nm(nrm(p)*rng.choice([-1,1])+rng.normal(size=3)*.5),R,R*.60,rng.uniform(.7,.95),rng.uniform(-.4,.4),.9 if te else 0,.7)
-# two teal turns in the dark front, as in his picture
-for x,y,z,s in((-.022,1.716,.150,1),(-.050,1.782,.066,0),(.004,1.792,.050,0)): p=np.array([x,y,z]); lock(p*[1,1,.9]-nrm(p)*.02,p+nrm(p)*.006,nm(nrm(p)+[.1,.1,.2]),.0168,.0088,.85,.3,1.,.9,s_curve=bool(s))
-big=len(RAW)
-# fluff: small thin rolls that stick out all round
-for p in scatter(34,.034,1.13,lambda p:p[1]>low(p)+.014): R=rng.uniform(.0085,.0120); roll(p+nrm(p)*rng.uniform(-.006,.006),1.1,R,R*rng.uniform(.36,.48),rng.uniform(.70,1.0),flat=rng.uniform(.0,.6),loose=1.,small=True)
+def layers(N,Z):
+    # under layer: big and dark
+    for p in scatter(int(46*N),.036*Z,.86): roll(p,.86,Z*rng.uniform(.0135,.0165),Z*rng.uniform(.0092,.0108),rng.uniform(.8,1.1),loose=.35)
+    # the main layer: what makes him him
+    for p in scatter(int(98*N),.0245*Z,1.0): e=ss(1.70,1.63,p[1]); big=rng.random(); R=Z*(.0136+.0056*big)*(1-.12*e); roll(p+nrm(p)*rng.uniform(-.004,.006),1.,R,R*rng.uniform(.60,.70),rng.uniform(.80,1.12),loose=.75,s_curve=rng.random()<.10)
+    # the outer layer stands off: bumps and air in the outline
+    for p in scatter(int(44*N),.040*Z,1.115,lambda p:p[1]>low(p)+.018): R=Z*rng.uniform(.0110,.0150); roll(p,1.1,R,R*rng.uniform(.50,.62),rng.uniform(.70,1.0),flat=rng.uniform(.05,.6),loose=1.)
+    # the front edge falls over the forehead, lower to his left
+    for row,(y0,z0,m,R0) in enumerate(((1.672,.138,round(10*min(1,N*1.15)),.0150),(1.655,.147,round(11*min(1,N*1.15)),.0140),(1.640,.150,round(8*min(1,N*1.15)),.0125))):
+        for i in range(m):
+            a=(i+.5*(row%2)+rng.uniform(-.2,.2))/(m-1); x=-.098+.226*a
+            if row==2 and x<-.035: continue
+            z=z0*np.sqrt(max(.06,1-(abs(x-.012)/.150)**2.4)); y=y0-.042*ss(.03,.125,x)+rng.uniform(-.004,.004); p=np.array([x,y,z]); n=nrm(p); R=Z*R0*rng.uniform(.9,1.12); te=rng.random()<.03+.62*ss(.025,.095,x); ax=nm(np.array([rng.uniform(-.5,.5),rng.uniform(-.35,.35),1.])*[1,1,rng.choice([-1,1])]+n*.3); lock(np.array([x*.92,y+.024,z-.020]),p,ax,R,R*rng.uniform(.60,.70),rng.uniform(.78,1.05),rng.uniform(-.4,.4),rng.uniform(.8,1.) if te else 0,.85)
+    # his left side: a full bunch beside the brow
+    for x,y,z in((.118,1.612,.100),(.137,1.628,.078),(.146,1.606,.062),(.130,1.590,.084),(.150,1.632,.040),(.147,1.604,.028)): p=np.array([x,y,z])+rng.normal(size=3)*.002; R=Z*rng.uniform(.0125,.0150); lock(np.array([x*.86,y+.020,z*.86]),p,nm(nrm(p)+rng.normal(size=3)*.45),R,R*.58,rng.uniform(.75,1.),rng.uniform(-.4,.4),1. if rng.random()<.85 else 0,.9)
+    # the lower edge round the back and his right side
+    for row,(yy,m) in enumerate(((1.640,round(17*min(1,N*1.1))),(1.662,round(15*min(1,N*1.1))))):
+        for i in range(m):
+            a=np.radians(np.interp(i+.5*(row%2)+rng.uniform(-.2,.2),[0,m-1],[-206,6])); d=np.array([np.cos(a),0,np.sin(a)]); hh=(yy-C0[1])/AX[1]; r=np.sqrt(max(.1,1-hh*hh)); y=yy-.030*ss(0,-1,d[2])+rng.uniform(-.004,.004); p=np.array([C0[0]+AX[0]*r*d[0]*.98,y,C0[2]+AX[2]*r*d[2]*.98]); R=Z*rng.uniform(.0110,.0140); te=p[0]>.07 and p[2]>-.03 and rng.random()<.5; lock(p*[.93,1,.93]+[0,.018,0],p,nm(nrm(p)*rng.choice([-1,1])+rng.normal(size=3)*.5),R,R*.60,rng.uniform(.7,.95),rng.uniform(-.4,.4),.9 if te else 0,.7)
+    # two teal turns in the dark front, as in his picture
+    for x,y,z,s in((-.022,1.716,.150,1),(-.050,1.782,.066,0),(.004,1.792,.050,0)): p=np.array([x,y,z]); lock(p*[1,1,.9]-nrm(p)*.02,p+nrm(p)*.006,nm(nrm(p)+[.1,.1,.2]),.0168,.0088,.85,.3,1.,.9,s_curve=bool(s))
+    big=len(RAW)
+    # fluff: small thin rolls that stick out all round
+    for p in scatter(int(34*N),.034*Z,1.13,lambda p:p[1]>low(p)+.014): R=rng.uniform(.0085,.0120); roll(p+nrm(p)*rng.uniform(-.006,.006),1.1,R,R*rng.uniform(.36,.48),rng.uniform(.70,1.0),flat=rng.uniform(.0,.6),loose=1.,small=True)
+    return big
+big=layers(1.,1.)
 print('locks',big,'fluff',len(RAW)-big)
 def build(seg,side,sseg,sside,fat=1.,fluff=True):
     o=[[] for _ in range(6)]; n=0
@@ -89,13 +92,13 @@ def light(P,N):
             q=.35+.65*max(0,d@SKY); w+=q; h=T.ray_cast(Vector(p+n*.0012),Vector(d),.10); s+=q*(1. if h[0] is None else min(1,(h[3]/.10)**1.6)*.75)
         o[i]=s/w
     return o
-ao=light(A[0],A[1]); np.save('/dev/shm/w/tmp/hao.npy',ao); print('light of the locks',np.percentile(ao,[5,25,50,75,95]).round(2)); r_=np.clip((ao-.04)/.66,0,1)**1.15; A[4][:,0]=r_; from scipy.spatial import cKDTree; KT=cKDTree(A[0]+A[1]*.004)
+ao=light(A[0],A[1]); np.save('/dev/shm/w/tmp/hao.npy',ao); print('light of the locks',np.percentile(ao,[5,25,50,75,95]).round(2)); r_=np.clip((ao-.04)/.66,0,1)**1.15; A[4][:,0]=r_; from scipy.spatial import cKDTree; KT=None
 def put(n,r):
     if n!='Wisps': keep=(r[4][:,0][r[5]]>.004).any(1)|(r[5]>=len(r[0])-len(cv)).all(1) if n!='X' else 0; r[5]=r[5][keep]; u=np.unique(r[5]); m=np.full(len(r[0]),-1); m[u]=np.arange(len(u)); r=[a[u] for a in r[:5]]+[m[r[5]]]
     np.savez(f'{OUT}/hair_{n}.npz',P=(r[0]*.72).astype('f4'),N=nm(r[1]).astype('f4'),T=nm(r[2]).astype('f4'),U=r[3].astype('f4'),C=np.clip(r[4],0,1).astype('f4'),I=r[5].astype('u4')); print(n,len(r[0]),'points',len(r[5]),'triangles')
 join=lambda a,b:[np.vstack([x,y+(len(a[0]) if i==5 else 0)]) for i,(x,y) in enumerate(zip(a,b))]
 put('Hair',join(A,cap))
-for n,g in(('HairMid',(12,6,9,4,1.03)),('HairFar',(6,4,4,3,1.08,False))): B=build(*g); d,i=KT.query(B[0]+B[1]*.004,k=3); B[4][:,0]=r_[i].mean(1); put(n,join(B,cap))
+NEAR=list(RAW); RAW.clear(); print('for the distance:',layers(.60,1.30),'locks'); B=build(11,6,8,4,1.06); V=np.vstack([B[0],cv,hp]); F=np.vstack([B[5],cf+len(B[0]),hi+len(B[0])+len(cv)]); T=BVHTree.FromPolygons([Vector(v) for v in V],[tuple(int(x) for x in f) for f in F]); bo=np.clip((light(B[0],B[1])+.03)/.62,0,1)**.95; B[4][:,0]=bo; KB=cKDTree(B[0]+B[1]*.004); put('HairMid',join(B,cap)); B2=build(6,4,4,3,1.12,False); d,i=KB.query(B2[0]+B2[1]*.004,k=3); B2[4][:,0]=bo[i].mean(1); put('HairFar',join(B2,cap)); RAW[:]=NEAR
 # single hairs
 P=[];Tn=[];U=[];C=[];F=[]; M=[q for q in RAW]
 for _ in range(1500):

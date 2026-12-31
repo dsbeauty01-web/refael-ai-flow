@@ -28,17 +28,17 @@ const EYE = `
   float lo=clamp(.50-.80*p.y/R+.06*fib,0.,1.);vec3 g=mix(vec3(.080,.018,.001),vec3(.62,.180,.006),lo);
   g=mix(g,vec3(.98,.40,.030),exp(-pow((f-.70)/.11,2.))*(.03+.62*smoothstep(.1,-.75,p.y/R))*(1.+.12*fib));      /* light caught in the lower half */
   g*=mix(1.,.42,smoothstep(.70,.985,f));g=mix(g,vec3(.020,.006,.003),smoothstep(.80,1.,f)*.80);
-  float pu=.50*uPupil;g=mix(vec3(.0035,.0025,.0025),g,smoothstep(pu-px*1.5,pu+px*2.+.03,f));
+  float far=smoothstep(.10,.34,px),pu=mix(.50,.40,far)*uPupil;g*=1.+.55*far;g=mix(vec3(.0035,.0025,.0025),g,smoothstep(pu-px*1.5,pu+px*2.+.03,f));
   vec3 Fy=normalize(vUp-F*dot(vUp,F)),Fx=cross(Fy,F);vec2 e=vec2(dot(n,Fx),dot(n,Fy));
   vec3 w=mix(vec3(.90,.85,.79),vec3(.62,.44,.38),smoothstep(.40,.90,length(e)));w*=.80+.20*clamp(dot(n,vdir(uKey))*.5+.6,0.,1.);
-  vec3 c=mix(g,w,smoothstep(.965-px*1.6,1.015+px*1.4,r));
+  vec3 c=mix(g,w,smoothstep(.965-px*mix(1.6,.6,far),1.015+px*1.4,r));
   float top=e.y+uLid*.7;c*=mix(vec3(1.),vec3(.22,.14,.13),smoothstep(.02,.44,top));c*=mix(vec3(1.),vec3(.80,.62,.55),smoothstep(-.26,-.40,e.y));                    /* the lid throws a soft shadow */
   vec2 h=(e-vec2(uGaze.x,uGaze.y)*.55)/R;float d1=length((h-vec2(-.27,.34))*vec2(1.,1.08)),d2=length((h-vec2(.42,.26))*vec2(1.,1.1));
-  c=mix(c,vec3(1.,.985,.96),(1.-smoothstep(.15-px,.23+px,d1))*.96);c=mix(c,vec3(1.,.93,.82),.42*(1.-smoothstep(.05-px,.13+px,d2)));
+  c=mix(c,vec3(1.,.985,.96),(1.-smoothstep(.15-px,.23+px,d1))*mix(.96,.40,far));c=mix(c,vec3(1.,.93,.82),.42*(1.-far)*(1.-smoothstep(.05-px,.13+px,d2)));
   float wl=exp(-pow((e.y+.335-.10*e.x*e.x)/.022,2.));c+=vec3(.40,.34,.30)*wl*.55*smoothstep(.6,.2,abs(e.x));outgoingLight=icy(c);}`;
 const HAIR = `
  {vec3 N=normalize(normal),V=normalize(vViewPosition),L=vdir(uKey),T=normalize(vTan);float u=fract(vUv.x)*22.+floor(vUv.x)*17.,y=vUv.y,fw=fwidth(vUv.y)+length(fwidth(N))*.35+1e-5,k1=clamp(1.7-fw*5.,0.,1.),k2=clamp(1.5-fw*11.,0.,1.);
-  float tw=u+y*1.5+.8*sin(y*2.+vHc.b*40.),n1=ln1(tw*.42,y*.35),n2=ln1(tw*1.35+7.,y*.45),n3=ln1(tw*4.6+3.,y*.6),st=clamp(.5+(n1-.5)*.50+(n2-.5)*.46*k1+(n3-.5)*.44*k2,0.,1.);
+  float tw=u+y*1.5+.8*sin(y*2.+vHc.b*40.),n1=ln1(tw*.42,y*.35),n2=ln1(tw*1.35+7.,y*.45),n3=ln1(tw*4.6+3.,y*.6),nr=clamp(1.6-fw*3.2,.35,1.),st=clamp(.5+(n1-.5)*.50*nr+(n2-.5)*.46*k1+(n3-.5)*.44*k2,0.,1.);
   vec3 B=normalize(cross(N,T));N=normalize(N+B*((ln1(tw*1.2+7.4,y*.45)-n2)*.52*k1+(ln1(tw*.42+.3,y*.35)-n1)*.46));                       /* the strands bend the light, softly */
   float te=smoothstep(.16,.74,vHc.g+((n2-.5)*.40*k1+(n1-.5)*.40)*smoothstep(0.,.3,vHc.g)),sh=vHc.r,nv=clamp(dot(N,V),0.,1.),nl=dot(N,L);
   vec3 D=mix(uHairD,uTealD,te),G=mix(uHairL*(.70+.6*vHc.b),uTealL*(.60+.50*vHc.b),te),A=mix(D,G,smoothstep(.12,.95,st));

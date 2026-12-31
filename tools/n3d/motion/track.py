@@ -4,7 +4,7 @@ python3 track.py qa   film.mp4 out.npz      -> RTMW3D-x only, box found by the s
 Models in $MODELS (default /dev/shm/m/models): heavy.task, hand.task, face.task (Google, Apache 2.0), rtmw3d.onnx (RTMW3D-x, code Apache 2.0; the weights were trained on mixed research data sets: see SKILL)."""
 import sys, os, time, numpy as np, cv2
 MD = os.environ.get('MODELS', '/dev/shm/m/models') + '/'
-RGB = os.environ.get('RGB') == '1'
+RGB = os.environ.get('RGB', '1') == '1'   # the model wants red first. The lane n28 tool gave it blue first (skin turned blue): wrists were read up to 0.3 shoulder widths off. RGB=0 = that old way
 W_, H_ = 288, 384; MEAN = np.array([123.675, 116.28, 103.53]); STD = np.array([58.395, 57.12, 57.375])
 def frames(src):
     c = cv2.VideoCapture(src)
@@ -31,7 +31,7 @@ def rtm_run(src, box, step=1):
         if w > W_ * 2: f = cv2.GaussianBlur(f, (0, 0), w / W_ * .4)
         im = cv2.warpAffine(f, M, (W_, H_), flags=cv2.INTER_AREA if (w > W_ * 1.5 and w <= W_ * 2) else cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
         if RGB: im = im[..., ::-1]
-        x = ((im.astype(np.float32) - MEAN) / STD).transpose(2, 0, 1)[None].astype(np.float32)   # (channel order as in the lane n28 tool, so numbers stay comparable)
+        x = ((im.astype(np.float32) - MEAN) / STD).transpose(2, 0, 1)[None].astype(np.float32)   
         o = S.run(None, {inp: x}); X, sx = dec(o[0][0]); Y, sy = dec(o[1][0]); Z, sz = dec(o[2][0])
         R.append(np.stack([X / 2 / M[0, 0] + x0, Y / 2 / M[1, 1] + y0, (Z / 2 / (H_ / 2) - 1) * 2.1744869, np.minimum(sx, sy), sz], -1))
     return np.array(R)
@@ -80,9 +80,11 @@ def face(src, k, out):
         if q.face_landmarks: M.append(np.array(q.facial_transformation_matrixes[0])[:3, :3]); B.append([b.score for b in q.face_blendshapes[0]]); names = [b.category_name for b in q.face_blendshapes[0]]
         else: M.append(np.full((3, 3), np.nan)); B.append([np.nan] * 52)
     np.savez(out, M=np.array(M), B=np.array(B), names=names); print('face seen', (~np.isnan(np.array(M)[:, 0, 0])).mean().round(2), flush=True)
+def w_only(src, base):
+    I = np.load(base + '.npz')['img']; K = rtm_run(src, box_of(I.min(1), I.max(1))); np.savez(base + '.w.npz', k=K, fps=info(src)[0]); print(base, 'whole body', K.shape, 'score', K[:, :17, 3].mean().round(2), flush=True)
 def all_(src, base):
     t = time.time(); I = mp_pose(src, base + '.npz'); fps = info(src)[0]
     K = rtm_run(src, box_of(I.min(1), I.max(1))); np.savez(base + '.w.npz', k=K, fps=fps); print('whole body', K.shape, 'score', K[:, :17, 3].mean().round(2), flush=True)
     hands(src, I, base + '.hand.npz'); face(src, I, base + '.face.npz'); print(base, 'tracked in', round(time.time() - t), 's', flush=True)
 if __name__ == '__main__':
-    {'all': all_, 'qa': qa}[sys.argv[1]](sys.argv[2], sys.argv[3])
+    {'all': all_, 'qa': qa, 'w': w_only}[sys.argv[1]](sys.argv[2], sys.argv[3])

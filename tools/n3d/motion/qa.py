@@ -40,9 +40,9 @@ def hits(Pf, Pc, fps):
     """sharp stops of the film: a peak of slowing down after real speed. Is it on the character, when, how big?"""
     out = []; names = []
     for j in (2, 3, 0, 1, 8, 9, 10, 11):
-        sf = nrm(vel(Pf[:, j], fps)); sc = nrm(vel(Pc[:, j], fps)); df = -np.gradient(sf) * fps; dc = -np.gradient(sc) * fps; thr = max(9., 2.5 * np.percentile(np.abs(df), 75)); n = len(df)
+        sf = nrm(vel(Pf[:, j], fps)); sc = nrm(vel(Pc[:, j], fps)); df = -np.gradient(sf) * fps; dc = -np.gradient(sc) * fps; thr = 10.; n = len(df)                    # a fixed size: 10 sw a second, each second
         for t in range(4, n - 4):
-            if df[t] >= thr and df[t] == df[t - 2:t + 3].max() and sf[t - 3:t + 1].max() > 1.2:
+            if df[t] >= thr and df[t] == df[t - 2:t + 3].max() and sf[t - 3:t + 1].max() > 1.0:
                 w = dc[t - 2:t + 3]; k = int(w.argmax()); out.append((j, t, float(df[t]), k - 2, float(max(w[k], 0) / df[t]))); names.append(JOINTS[j])
     return out
 def held(Pf, Pc, fps):

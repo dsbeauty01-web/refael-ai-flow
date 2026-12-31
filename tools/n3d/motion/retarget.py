@@ -6,7 +6,7 @@ from scipy.optimize import minimize
 from scipy.ndimage import gaussian_filter1d as gf,median_filter
 from scipy.spatial.transform import Rotation as R
 import fit;from fit import *
-CH=dict(nova=dict(sole=.086,ball=.092,rx=(.108,.122),rz=.088,leg=.078),rio=dict(sole=.0766,ball=.084,rx=(.120,.132),rz=.098,leg=.084))[CHAR];PURE=float(os.environ.get('PURE','1'))
+CH=dict(nova=dict(sole=.086,ball=.092,rx=(.108,.122),rz=.088,leg=.078),rio=dict(sole=.0766,ball=.084,rx=(.120,.132),rz=.098,leg=.084))[CHAR];PURE=float(os.environ.get('PURE','1'));FACE=float(os.environ.get('FACE','.13'));W2D=float(os.environ.get('W2D','300'))
 SOLE=CH['sole'];HEEL=np.array([0,-SOLE,-.055]);BALL=np.array([0,-SOLE,CH['ball']])
 LEG=lambda ls:np.linalg.norm(P0['LeftUpLeg']-P0['LeftLeg'])*ls[6]+np.linalg.norm(P0['LeftLeg']-P0['LeftFoot'])*ls[7]
 GROW={}
@@ -14,24 +14,12 @@ AMP={}      # her drop and side shift, 1 = as the film (the hoodie hides part of
 ONE=np.ones(len(SG),np.float32)
 DBG=[]
 def fingers(name,N,fps):
-    h=np.load(f'mo/{name}.hand.npz')['hand'][:N];k=np.load(f'mo/{name}.w.npz')['k'][:N];c=np.zeros((N,10),np.float32);sp=np.zeros((N,2),np.float32);n=lambda v:v/(np.linalg.norm(v,axis=-1,keepdims=True)+1e-9)
+    """how far each finger is closed, 0 open .. 1 fist, read in the picture: finger tip against its knuckle, both from the wrist (RTMW3D hand points). No snapping to "fist or open"; single wild pictures are removed by a median, nothing is blurred."""
+    k=np.load(f'mo/{name}.w.npz')['k'][:N];c=np.zeros((N,10),np.float32);sp=np.zeros((N,2),np.float32);t=np.arange(N);O=np.array([float(v) for v in os.environ.get('FOPEN','1.55,1.85,1.85,1.85,1.85').split(',')]);S=np.array([float(v) for v in os.environ.get('FSPAN','.5,.75,.75,.75,.75').split(',')])
     for s in (0,1):
-        A=h[:,s];ok=~np.isnan(A[:,0,0]);w=k[:,91+21*s:112+21*s];B=np.concatenate([w[...,:2]*[1,-1],-w[...,2:3]*400],-1)
-        def cu(A):
-            o=[]
-            for f in range(5):
-                b=1+4*f;v1=n(A[:,b+(1 if f==0 else 0)]-A[:,0 if f else b]);v2=n(A[:,b+3]-A[:,b+(2 if f==0 else 1)]);o.append(np.degrees(np.arccos(np.clip((v1*v2).sum(-1),-1,1))))
-            return np.stack(o,1)
-        a=cu(np.nan_to_num(A));b=cu(B);t=np.arange(N)
-        if ok.mean()>.2:
-            a=np.stack([np.interp(t,t[ok],a[ok,f]) for f in range(5)],1)
-        else:a=b
-        a=median_filter(a,(5,1));x=np.clip((a-np.array([14,26,26,26,26]))/np.array([42,72,72,72,72]),0,1);m=median_filter(gf(np.sort(x[:,1:],1)[:,1:].mean(1),1),5);DBG.append(m);k_=np.clip((m-.34)/.22,0,1);k_=k_*k_*(3-2*k_);x=np.where(m[:,None]>.34,x+(1.0-x)*k_[:,None],x*.55);x[:,0]=np.where(m>.34,np.maximum(x[:,0]*.5,k_),x[:,0]*.4)
-        # (a hand is a fist or it is open: half closed fingers are only blur)
-        if name in('E1','E2'):x=x*np.array([.30,.06,.30,.42,.50])       # take E: she points; a soft open hand with a long index finger is prettier and cannot be misread
-        c[:,s*5:s*5+5]=gf(x,1.3*fps/24,axis=0)
-        if ok.mean()>.2:
-            q=np.linalg.norm(A[:,8]-A[:,20],axis=1)/(np.linalg.norm(A[:,5]-A[:,17],axis=1)+1e-6);q=np.interp(t,t[ok],q[ok]);sp[:,s]=gf(np.clip((q-1.1)/1.2,-.2,1)*(1-x[:,1:].mean(1)),2*fps/24)
+        h=91+21*s;w=k[:,h,:2];r=np.stack([np.linalg.norm(k[:,h+a,:2]-w,axis=1)/(np.linalg.norm(k[:,h+b,:2]-w,axis=1)+1e-6) for a,b in ((4,2),(8,5),(12,9),(16,13),(20,17))],1);ok=k[:,h:h+21,3].mean(1)>.4
+        if ok.sum()>3:r=np.stack([np.interp(t,t[ok],r[ok,f]) for f in range(5)],1)
+        c[:,s*5:s*5+5]=np.clip((O-median_filter(r,(5,1)))/S,0,1)
     return c,sp
 def run(name):
     d=np.load(f'mo/{name}.fit.npz');thf=d['th'].copy();N=len(thf);fps=float(d['fps']);Gf,Tf,ls,con=d['G'],d['T'],d['ls'],d['con'];g_=GROW.get(name,1.)
@@ -104,18 +92,25 @@ def run(name):
         # an arm that crosses to the other side does it under the chin, not over the mouth
         cr=np.clip(((.20 if name=='E1' else .09)-x_)/.09,0,1)*np.clip((p*G0[:,3,:,2]).sum(1)/.05,0,1);tipy=p[:,1]+np.maximum(0,np.einsum('nij,j->ni',Gf[:,9+4*s_],P0[('Left','Right')[s_]+'HandMiddle3']-P0[('Left','Right')[s_]+'Hand'])[:,1]);dn=gf(cr*np.clip(tipy+.150,0,.17),1.4)*(1-PURE);WT[:,s_,1]-=dn;ET[:,s_,1]-=dn*.5
     WT=jnp.asarray(WT-T0[:,3:4],jnp.float32);ET=jnp.asarray(ET-T0[:,3:4],jnp.float32);upJ=jnp.asarray(up,jnp.float32)
+    # IK in the picture: elbow and wrist lie, seen from the film's camera, where the film's lie from the shoulder, in arm lengths (the character keeps its own arm length)
+    kw=np.load(f'mo/{name}.w.npz')['k'][:N];sc_=float(d['sc']);pit=float(d['cam'][2]);cpi,spi=np.cos(pit),np.sin(pit);ln=lambda n:np.linalg.norm(P0[n]-P0[RS[n]['par']]);TW=[];CW=[]
+    for s_,S in ((0,'Left'),(1,'Right')):
+        u,f_=ln(S+'ForeArm'),ln(S+'Hand');lu=ls[sg['ua']];la=(u*ls[sg['ua']]+f_*ls[sg['fa']])/(u+f_);sh_,el_,wr_=5+s_,7+s_,9+s_
+        TW.append(np.stack([(kw[:,el_,:2]-kw[:,sh_,:2])*[1,-1]*sc_/lu,(kw[:,wr_,:2]-kw[:,sh_,:2])*[1,-1]*sc_/la],1));CW.append(np.stack([np.clip((np.minimum(kw[:,el_,3],kw[:,sh_,3])-.3)/.4,0,1),np.clip((np.minimum(kw[:,wr_,3],kw[:,sh_,3])-.3)/.4,0,1)],1))
+    TW=jnp.asarray(np.stack(TW,1),jnp.float32);CW=jnp.asarray(np.stack(CW,1),jnp.float32);cpl=lambda v:jnp.stack([v[...,0],cpi*v[...,1]-spi*v[...,2]],-1)
     x0=thf.astype(np.float64);thJ=jnp.asarray(thf);W=np.ones(20)*1.;W[[7,8,11,12]]=1.2;W[[9,13]]=.8;W[[16,19]]=0;W[[14,15,17,18]]=.25;W=jnp.asarray(W,jnp.float32)
     h_=lambda S,n:jnp.asarray((P0[S+n]-P0[S+'Hand']),jnp.float32)
     def loss(x):
         th=x.reshape(N,NP);G,T=fk(th,jnp.asarray(ONE));E=((G-GJ)**2).sum((-1,-2));L=(E*W).sum();L+=30*((T[:,0]-rootJ)**2*jnp.array([1,2.,1])).sum()
         for f in (0,1):L+=4000*((T[:,foot[f]]-AJ[:,f])**2).sum()+3*((G[:,foot[f]]-RFJ[:,f])**2).sum()
         L+=420*(((T[:,jnp.array(wr)]-T[:,3:4]-WT)**2).sum(-1)*upJ).sum()+260*(((T[:,jnp.array([8,12])]-T[:,3:4]-ET)**2).sum(-1)*upJ).sum()
+        for s_ in (0,1):b_=7+4*s_;L+=W2D*(((cpl(T[:,b_+1]-T[:,b_])-TW[:,s_,0])**2).sum(-1)*CW[:,s_,0]).sum()*.7+W2D*(((cpl(T[:,b_+2]-T[:,b_])-TW[:,s_,1])**2).sum(-1)*CW[:,s_,1]).sum()
         e=th-thJ;L+=.8*((e[2:]-2*e[1:-1]+e[:-2])**2).sum()*4+.2*((e[1:]-e[:-1])**2).sum()
         hd=T[:,5]+jnp.einsum('nij,j->ni',G[:,5],jnp.array([0,.078,.004]));col=0.
         for s,S in ((0,'Left'),(1,'Right')):
             b=7+4*s;sh,el,wrp,GH=T[:,b],T[:,b+1],T[:,b+2],G[:,b+2];pts=[(wrp,.025),(wrp+jnp.einsum('nij,j->ni',GH,h_(S,'HandMiddle1')),.027),(wrp+jnp.einsum('nij,j->ni',GH,h_(S,'HandMiddle3')*.95),.018),(wrp+jnp.einsum('nij,j->ni',GH,h_(S,'HandThumb3')),.014),((el+wrp)/2,.038),(el,.052)]
             for i,(p,r) in enumerate(pts):
-                if i<5:q=jnp.einsum('nji,nj->ni',G[:,5],p-hd);rz_=jnp.where(q[:,2]>0,.42,.112)+r;rx_=jnp.where(q[:,2]>0,.120,.100)+r;u=jnp.sqrt((q[:,0]/rx_)**2+(q[:,1]/(.112+r))**2+(q[:,2]/rz_)**2+1e-6);col+=(jnp.maximum(1-u,0)**2+.12*jnp.maximum(1-u,0)).sum()*.12
+                if i<5:q=jnp.einsum('nji,nj->ni',G[:,5],p-hd);rz_=jnp.where(q[:,2]>0,.42 if PURE<.5 else FACE,.112)+r;rx_=jnp.where(q[:,2]>0,.120,.100)+r;u=jnp.sqrt((q[:,0]/rx_)**2+(q[:,1]/(.112+r))**2+(q[:,2]/rz_)**2+1e-6);col+=(jnp.maximum(1-u,0)**2+.12*jnp.maximum(1-u,0)).sum()*.12
                 # jacket: an oval along the back, from hips to shoulders
                 a,b2=T[:,0],T[:,4];k_=jnp.clip(((p-a)*(b2-a)).sum(-1)/((b2-a)**2).sum(-1),-.35,.92);c_=a+(b2-a)*k_[:,None];m=jnp.where(k_[:,None,None]>.35,G[:,2],G[:,0]);q=jnp.einsum('nji,nj->ni',m,p-c_);rx=jnp.where(k_>.15,CH['rx'][0],CH['rx'][1])+r*(1. if i<5 else .55);rz=CH['rz']+r;u=jnp.sqrt((q[:,0]/rx)**2+(q[:,2]/rz)**2+1e-6);inside=jax.nn.sigmoid((k_+.34)*60)*jax.nn.sigmoid((.90-k_)*60);col+=(jnp.maximum(1-u,0)**2*inside).sum()*.012
                 if i<4:                                                    # legs

@@ -1,6 +1,6 @@
 # WAVE 3: the arm wave after the owner's own script (lane n30, 31 Dec 2026)
 
-Page: `play.html?c=t-wave3` (test page while the new lines have no voice). `t-wave` is unchanged.
+Page: `play.html?c=t-wave3` (test page; all her lines have her voice since 31 Dec, lane n37). `t-wave` is unchanged.
 Files: `live/wave3.js` (the script, her voice, her body), `live/wave3see.js` (what the camera sees, the judge), `live/wave3show.js` (lights, sign, outline, the room with him in it), `live/wave3/` (lines, music), `live/t-wave3.json`.
 
 ## The order
@@ -27,13 +27,13 @@ METER (together): moving is enough. A thrown arm gives no word of praise.
 ## One voice
 All lines come from files in her live voice, once, through `tell()`. `oneVoice` in the game object switches off in `mods/brain.js`: [SAY], [GAME], [NUDGE], [BYE]. The live voice only answers when he speaks; the game stands still for that, with the music low.
 Its praise is stopped when the camera counted nothing in the last 6 s (`mayPraise`). The words are cut when the text of the answer arrives, so the first syllable may already have sounded.
-New lines: `lines.py`, `LINES.md`. Now silent stand-ins, words in the bubble. `lines.py put FOLDER` drops the recordings in; the bubble then goes away by itself.
+New lines: `lines.py`, `LINES.md`. Recorded in her live voice, cut by `voice-pack.py`, dropped in by `lines.py put FOLDER`; where a voice speaks the bubble is gone.
 
 ## Beside her
 `magic/track.js` with the person mask in its own thread (body only, no face model). Under 20 pictures a second for 2 s, or a mask that takes over 130 ms: his camera picture with soft edges. `?cut=0` = always the simple one. Legs not in the picture: a small cloud.
 
 ## Tests (free)
-`robots.cjs [names] [--size WxH] [--real] [--v]` 21 players, whole games · `faults.cjs both` the eight faults of 31 Dec: right on the new page, shown on the old · `live3.cjs` the live voice (stand-in) · `bench.mjs` the judge · `speed.cjs` page work on a slowed processor · `film.cjs`, `sheets.sh`, `stills.cjs`.
+`robots.cjs [names] [--size WxH] [--real] [--v]` 21 players, whole games · `faults.cjs both` the eight faults of 31 Dec: right on the new page, shown on the old · `live3.cjs` the live voice (stand-in) · `bench.mjs` the judge · `speed.cjs` page work on a slowed processor · `hello.cjs` each joint on its word in the hello, no text bubble over a voice · `film.cjs`, `sheets.sh`, `stills.cjs`.
 
 ## To make it the real Wave page
-Copy `t-wave3.json` over `t-wave.json`, keep the present `t-wave.json` as `t-wave2.json`, and let the engine open that one for `?lesson=2` and `?lesson=1`. Not done: the lines have no voice yet.
+Copy `t-wave3.json` over `t-wave.json`, keep the present `t-wave.json` as `t-wave2.json`, and let the engine open that one for `?lesson=2` and `?lesson=1`. Not done: the owner decides.

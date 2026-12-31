@@ -1,0 +1,139 @@
+"""Film body -> Nova's body (real bone lengths). Keeps the turns of the film, moves only what has to move: standing feet stay, hands stay out of head, jacket, legs and of each other,
+hands that meet in the film meet. The correction is smooth, the hits of the film stay. python3 retarget.py NAME.. : mo/NAME.fit.npz -> mo/NAME.her.npz"""
+import sys,numpy as np,jax,jax.numpy as jnp,time
+from scipy.optimize import minimize
+from scipy.ndimage import gaussian_filter1d as gf,median_filter
+from scipy.spatial.transform import Rotation as R
+import fit;from fit import *
+SOLE=.0766;HEEL=np.array([0,-SOLE,-.055]);BALL=np.array([0,-SOLE,.084])
+LEG=lambda ls:np.linalg.norm(P0['LeftUpLeg']-P0['LeftLeg'])*ls[6]+np.linalg.norm(P0['LeftLeg']-P0['LeftFoot'])*ls[7]
+GROW={}
+AMP={}      # as the film # her drop and side shift, 1 = as the film (the hoodie hides part of it, her thin legs show less)
+ONE=np.ones(len(SG),np.float32)
+DBG=[]
+def fingers(name,N,fps):
+    h=np.load(f'mo/{name}.hand.npz')['hand'][:N];k=np.load(f'mo/{name}.w.npz')['k'][:N];c=np.zeros((N,10),np.float32);sp=np.zeros((N,2),np.float32);n=lambda v:v/(np.linalg.norm(v,axis=-1,keepdims=True)+1e-9)
+    for s in (0,1):
+        A=h[:,s];ok=~np.isnan(A[:,0,0]);w=k[:,91+21*s:112+21*s];B=np.concatenate([w[...,:2]*[1,-1],-w[...,2:3]*400],-1)
+        def cu(A):
+            o=[]
+            for f in range(5):
+                b=1+4*f;v1=n(A[:,b+(1 if f==0 else 0)]-A[:,0 if f else b]);v2=n(A[:,b+3]-A[:,b+(2 if f==0 else 1)]);o.append(np.degrees(np.arccos(np.clip((v1*v2).sum(-1),-1,1))))
+            return np.stack(o,1)
+        a=cu(np.nan_to_num(A));b=cu(B);t=np.arange(N)
+        if ok.mean()>.2:
+            a=np.stack([np.interp(t,t[ok],a[ok,f]) for f in range(5)],1)
+        else:a=b
+        a=median_filter(a,(5,1));x=np.clip((a-np.array([14,26,26,26,26]))/np.array([42,72,72,72,72]),0,1);m=median_filter(gf(np.sort(x[:,1:],1)[:,1:].mean(1),1),5);DBG.append(m);k_=np.clip((m-.34)/.22,0,1);k_=k_*k_*(3-2*k_);x=np.where(m[:,None]>.34,x+(1.0-x)*k_[:,None],x*.55);x[:,0]=np.where(m>.34,np.maximum(x[:,0]*.5,k_),x[:,0]*.4)
+        # (a hand is a fist or it is open: half closed fingers are only blur)
+        if name in('E1','E2'):x=x*np.array([.30,.06,.30,.42,.50])       # take E: she points; a soft open hand with a long index finger is prettier and cannot be misread
+        c[:,s*5:s*5+5]=gf(x,1.3*fps/24,axis=0)
+        if ok.mean()>.2:
+            q=np.linalg.norm(A[:,8]-A[:,20],axis=1)/(np.linalg.norm(A[:,5]-A[:,17],axis=1)+1e-6);q=np.interp(t,t[ok],q[ok]);sp[:,s]=gf(np.clip((q-1.1)/1.2,-.2,1)*(1-x[:,1:].mean(1)),2*fps/24)
+    return c,sp
+def run(name):
+    d=np.load(f'mo/{name}.fit.npz');thf=d['th'].copy();N=len(thf);fps=float(d['fps']);Gf,Tf,ls,con=d['G'],d['T'],d['ls'],d['con'];g_=GROW.get(name,1.)
+    if g_!=1.:                                                         # the groove a little bigger round its own middle: hips, waist, chest, head
+        lo_=gf(thf[:,4:19],1.6*fps,axis=0,mode='nearest');thf[:,4:19]=lo_+(thf[:,4:19]-lo_)*g_;Gf,Tf=map(np.asarray,fk(jnp.asarray(thf),jnp.asarray(ls)));Gf=Gf.copy();Gf[:,[16,19]]=d['G'][:,[16,19]]
+    L0=LEG(ONE);k=L0/LEG(ls)
+    foot=[ix['LeftFoot'],ix['RightFoot']];zc=np.median(Tf[:,foot,2]);xc=np.median(Tf[:,foot,0])
+    mv=lambda P:np.stack([(P[...,0]-xc)*k,(P[...,1]-SOLE)*k+SOLE,(P[...,2]-zc)*k],-1)
+    root=mv(Tf[:,0]);st_=np.percentile(root[:,1],88);amp=AMP.get(name,1.0);root[:,1]=np.where(root[:,1]<st_,st_-(st_-root[:,1])*amp,root[:,1]);xm=gf(root[:,0],1.2*fps,mode='nearest');root[:,0]=xm+(root[:,0]-xm)*(1+(amp-1)*.6);fa=mv(Tf[:,foot])                               # hips and ankles in her size
+    rf=Gf[:,foot].copy();on=con>.5
+    # somebody who does not jump always has one foot on the floor: when the tracker lost both, the lower and slower one carries (it may turn on its ball)
+    sol=np.minimum((fa+np.einsum('nfij,j->nfi',rf,HEEL))[...,1],(fa+np.einsum('nfij,j->nfi',rf,BALL))[...,1]);bl0=fa+np.einsum('nfij,j->nfi',rf,BALL);sp0=np.linalg.norm(np.gradient(gf(bl0,1,axis=0),axis=0)[...,[0,2]],axis=-1)*fps;score=gf(sol*4+sp0*.12,1.5,axis=0)
+    for i in range(N):
+        if not on[i].any() and (name!='hype' or sol[i].min()<.028):on[i,int(np.argmin(score[i])),1]=True
+    # standing feet: flat on the floor, one place, one direction for the whole time they stand
+    yaw=np.unwrap(np.arctan2(rf[:,:,0,2],rf[:,:,2,2]),axis=0);yaw0=yaw.copy();yaw=gf(median_filter(yaw,(5,1)),1.6*fps/24,axis=0);flat=np.zeros((N,2),bool);A=fa.copy();RF=rf.copy();C=np.zeros((N,2));tc=np.zeros((N,2),bool);segs=[]
+    for f in (0,1):
+        h,t=[median_filter(on[:,f,q].astype(int),3).astype(bool) for q in (0,1)]
+        # only the toe stands: the foot turns round the ball
+        fl=h&t;an=h|t;i=0
+        while i<N:
+            if not an[i]:i+=1;continue
+            j=i
+            while j<N and an[j]:j+=1
+            if j-i>=3:segs.append((f,i,j))
+            else:an[i:j]=fl[i:j]=False
+            i=j
+        flat[:,f]=fl;tc[:,f]=an
+        # while it stands the direction hardly changes: a pivot is slow and round
+        i=0
+        while i<N:
+            if not an[i]:i+=1;continue
+            j=i
+            while j<N and an[j]:j+=1
+            y=yaw[i:j,f];yaw[i:j,f]=np.median(y)+(0 if y.max()-y.min()<.35 else 1)*(gf(y,3,mode='nearest')-np.median(y));i=j
+        yaw[:,f]=gf(yaw[:,f],1.0)
+        # flat weight, soft at the ends. Standing on the ball only counts when the heel is clearly up in the film
+        hup=np.einsum('nij,j->ni',rf[:,f],HEEL-BALL)[:,1];fl=an&(fl|(hup<.030));w=gf(fl.astype(float),1.2);w=np.clip(w*1.3,0,1);C[:,f]=an
+        for i in range(N):
+            r=R.from_rotvec([0,yaw[i,f]-yaw0[i,f],0])*R.from_matrix(rf[i,f]);r2=R.from_rotvec([0,yaw[i,f],0]);RF[i,f]=(r*R.from_rotvec((r.inv()*r2).as_rotvec()*w[i])).as_matrix()
+    dl=np.zeros((N,2,3));kn=np.zeros((N,2),bool)
+    ball=A+np.einsum('nfij,j->nfi',RF,BALL)
+    for f,i,j in segs:
+        y=np.median(yaw[i:j,f]);p=np.median(ball[i:j,f],0);p[1]=0;dl[i:j,f]=p-ball[i:j,f];kn[i:j,f]=True
+    for f in (0,1):
+        t=np.arange(N);q=kn[:,f]
+        if q.any():
+            for c in range(3):dl[~q,f,c]=np.interp(t[~q],t[q],dl[q,f,c])
+    A=A+dl
+    for f in (0,1):                                                    # a foot that travels is lifted, it does not skate
+        i=0
+        while i<N:
+            if kn[i,f]:i+=1;continue
+            j=i
+            while j<N and not kn[j,f]:j+=1
+            a,b=max(i-1,0),min(j,N-1);ds=np.linalg.norm((A[b,f]-A[a,f])[[0,2]]);tr=np.linalg.norm(np.diff(A[a:b+1,f][:,[0,2]],axis=0),axis=1).sum();h=min(.024 if name=='E2' else .042,.010+.24*max(ds,tr*.6)) if tr>.012 else 0;u=(np.arange(a,b+1)-a)/max(1,b-a);bp=h*np.minimum(1,np.minimum(u,1-u)*3.4)**.8
+            if (i==0 or j==N) and tr<.03:bp*=0
+            sole=np.minimum((A[a:b+1,f]+RF[a:b+1,f]@HEEL)[:,1],(A[a:b+1,f]+RF[a:b+1,f]@BALL)[:,1]);A[a:b+1,f,1]+=np.maximum(0,bp-np.maximum(sole,0));i=j
+    # only a jump leaves the floor: in all other pictures the lower foot stands
+    raw=np.minimum((fa+np.einsum('nfij,j->nfi',rf,HEEL))[...,1],(fa+np.einsum('nfij,j->nfi',rf,BALL))[...,1]);sole=np.minimum((A+np.einsum('nfij,j->nfi',RF,HEEL))[...,1],(A+np.einsum('nfij,j->nfi',RF,BALL))[...,1]);jump=np.clip((raw.min(1)-.028)/.02,0,1) if name=='hype' else np.zeros(N);need=np.maximum(sole.min(1),0)*(1-jump);w2=1/(1+np.exp((sole-sole.min(1,keepdims=True)-.012)*300));A[...,1]-=need[:,None]*w2
+    low=np.minimum((A+np.einsum('nfij,j->nfi',RF,HEEL))[...,1],(A+np.einsum('nfij,j->nfi',RF,BALL))[...,1]);A[...,1]-=np.minimum(low,0)
+    root=root+gf(dl.mean(1),3,axis=0)*[1,.5,1]
+    AJ,RFJ,rootJ,GJ=[jnp.asarray(a,jnp.float32) for a in (A,RF,root,Gf)];wr=[ix['LeftHand'],ix['RightHand']];dw=np.linalg.norm(Tf[:,wr[0]]-Tf[:,wr[1]],axis=1);near=np.clip((.17-dw)/.08,0,1);near=gf(near,1.5);vw=jnp.asarray((Tf[:,wr[0]]-Tf[:,wr[1]])*1.0,jnp.float32);nearJ=jnp.asarray(near,jnp.float32)
+    # hands that are up in the film are as high beside her head as there: her neck is longer, so they come up a little
+    thf[:,0:3]=root;G0,T0=map(np.asarray,fk(jnp.asarray(thf),jnp.asarray(ONE)));WT=T0[:,wr].copy();ET=T0[:,[8,12]].copy();SH=T0[:,[7,11]];up=np.clip((WT[...,1]-SH[...,1]+.06)/.14,0,1);up=gf(up*up*(3-2*up),1.2,axis=0);WT[...,1]+=.052*up;ET[...,1]+=.040*up;
+    # beside the face, not in front of it: a fist at head height keeps a hand's width from the cheek
+    hc_=T0[:,5]+np.einsum('nij,j->ni',G0[:,5],np.array([0,.06,0]));lx=G0[:,3,:,0]*np.array([1,0,1]);lx/=np.linalg.norm(lx,axis=1,keepdims=True)+1e-6
+    for s_ in (0,1):
+        sd=1 if s_==0 else -1;p=WT[:,s_]-hc_;x_=(p*lx).sum(1)*sd;hy_=np.clip((p[:,1]+.17)/.08,0,1);wd=.190;tx=np.where(x_<wd,wd-(wd-x_)*.12,x_);mv_=gf((tx-x_)*hy_*np.clip((x_+.16)/.10,0,1),1.0);WT[:,s_]+=lx*(mv_*sd)[:,None];ET[:,s_]+=lx*(mv_*sd*.55)[:,None]
+        # an arm that crosses to the other side does it under the chin, not over the mouth
+        cr=np.clip(((.20 if name=='E1' else .09)-x_)/.09,0,1)*np.clip((p*G0[:,3,:,2]).sum(1)/.05,0,1);tipy=p[:,1]+np.maximum(0,np.einsum('nij,j->ni',Gf[:,9+4*s_],P0[('Left','Right')[s_]+'HandMiddle3']-P0[('Left','Right')[s_]+'Hand'])[:,1]);dn=gf(cr*np.clip(tipy+.150,0,.17),1.4);WT[:,s_,1]-=dn;ET[:,s_,1]-=dn*.5
+    WT=jnp.asarray(WT-T0[:,3:4],jnp.float32);ET=jnp.asarray(ET-T0[:,3:4],jnp.float32);upJ=jnp.asarray(up,jnp.float32)
+    x0=thf.astype(np.float64);thJ=jnp.asarray(thf);W=np.ones(20)*1.;W[[7,8,11,12]]=1.2;W[[9,13]]=.8;W[[16,19]]=0;W[[14,15,17,18]]=.25;W=jnp.asarray(W,jnp.float32)
+    h_=lambda S,n:jnp.asarray((P0[S+n]-P0[S+'Hand']),jnp.float32)
+    def loss(x):
+        th=x.reshape(N,NP);G,T=fk(th,jnp.asarray(ONE));E=((G-GJ)**2).sum((-1,-2));L=(E*W).sum();L+=30*((T[:,0]-rootJ)**2*jnp.array([1,2.,1])).sum()
+        for f in (0,1):L+=4000*((T[:,foot[f]]-AJ[:,f])**2).sum()+3*((G[:,foot[f]]-RFJ[:,f])**2).sum()
+        L+=420*(((T[:,jnp.array(wr)]-T[:,3:4]-WT)**2).sum(-1)*upJ).sum()+260*(((T[:,jnp.array([8,12])]-T[:,3:4]-ET)**2).sum(-1)*upJ).sum()
+        e=th-thJ;L+=.8*((e[2:]-2*e[1:-1]+e[:-2])**2).sum()*4+.2*((e[1:]-e[:-1])**2).sum()
+        hd=T[:,5]+jnp.einsum('nij,j->ni',G[:,5],jnp.array([0,.078,.004]));col=0.
+        for s,S in ((0,'Left'),(1,'Right')):
+            b=7+4*s;sh,el,wrp,GH=T[:,b],T[:,b+1],T[:,b+2],G[:,b+2];pts=[(wrp,.025),(wrp+jnp.einsum('nij,j->ni',GH,h_(S,'HandMiddle1')),.027),(wrp+jnp.einsum('nij,j->ni',GH,h_(S,'HandMiddle3')*.95),.018),(wrp+jnp.einsum('nij,j->ni',GH,h_(S,'HandThumb3')),.014),((el+wrp)/2,.038),(el,.052)]
+            for i,(p,r) in enumerate(pts):
+                if i<5:q=jnp.einsum('nji,nj->ni',G[:,5],p-hd);rz_=jnp.where(q[:,2]>0,.42,.112)+r;rx_=jnp.where(q[:,2]>0,.120,.100)+r;u=jnp.sqrt((q[:,0]/rx_)**2+(q[:,1]/(.112+r))**2+(q[:,2]/rz_)**2+1e-6);col+=(jnp.maximum(1-u,0)**2+.12*jnp.maximum(1-u,0)).sum()*.12
+                # jacket: an oval along the back, from hips to shoulders
+                a,b2=T[:,0],T[:,4];k_=jnp.clip(((p-a)*(b2-a)).sum(-1)/((b2-a)**2).sum(-1),-.35,.92);c_=a+(b2-a)*k_[:,None];m=jnp.where(k_[:,None,None]>.35,G[:,2],G[:,0]);q=jnp.einsum('nji,nj->ni',m,p-c_);rx=jnp.where(k_>.15,.120,.132)+r*(1. if i<5 else .55);rz=.098+r;u=jnp.sqrt((q[:,0]/rx)**2+(q[:,2]/rz)**2+1e-6);inside=jax.nn.sigmoid((k_+.34)*60)*jax.nn.sigmoid((.90-k_)*60);col+=(jnp.maximum(1-u,0)**2*inside).sum()*.012
+                if i<4:                                                    # legs
+                    for g in (14,17):
+                        a,b2=T[:,g],T[:,g+1];k_=jnp.clip(((p-a)*(b2-a)).sum(-1)/((b2-a)**2).sum(-1),0,1);d_=jnp.sqrt(((p-a-(b2-a)*k_[:,None])**2).sum(-1)+1e-8);col+=(jnp.maximum(.084+r-d_,0)**2).sum()*1.
+        L+=col*3e3
+        D=T[:,wr[0]]-T[:,wr[1]];L+=120*(nearJ[:,None]*(D-vw)**2).sum();m1=T[:,wr[0]]+jnp.einsum('nij,j->ni',G[:,wr[0]],h_('Left','HandMiddle1'));m2=T[:,wr[1]]+jnp.einsum('nij,j->ni',G[:,wr[1]],h_('Right','HandMiddle1'));L+=800*(jnp.maximum(.055-jnp.sqrt(((m1-m2)**2).sum(-1)+1e-8),0)**2).sum()
+        ex=lambda v,lo,hi:(jnp.maximum(lo-v,0)**2+jnp.maximum(v-hi,0)**2).sum();L+=20*(ex(th[:,29],.03,2.5)+ex(th[:,31],.03,2.5)+ex(th[:,43:45],.06,2.3)+ex(th[:,33:37],-1.1,1.1))
+        return L
+    vg=jax.jit(jax.value_and_grad(loss));t0=time.time();r=minimize(lambda v:(lambda a:(float(a[0]),np.asarray(a[1],np.float64)))(vg(jnp.asarray(v,jnp.float32))),x0.ravel(),jac=True,method='L-BFGS-B',options=dict(maxiter=700,maxcor=20))
+    th=jnp.asarray(r.x.reshape(N,NP),jnp.float32);G,T=map(np.asarray,fk(th,jnp.asarray(ONE)));af=np.degrees(np.arccos(np.clip((np.einsum('nkij,nkij->nk',G,Gf)-1)/2,-1,1))).mean(0)
+    pen=0
+    for s_,S in ((0,'Left'),(1,'Right')):
+        for nm_,r_ in (('Hand',.0),('HandMiddle1',.0),('HandMiddle3',.0)):
+            p=T[:,9+4*s_]+np.einsum('nij,j->ni',G[:,9+4*s_],P0[S+nm_]-P0[S+'Hand']);q=np.einsum('nji,nj->ni',G[:,5],p-T[:,5]-np.einsum('nij,j->ni',G[:,5],np.array([0,.078,.004])));pen=max(pen,(1-np.sqrt((q*q/np.array([.098,.118,.105])**2).sum(-1))).max())
+    print(name,'hand inside head, worst:',round(float(pen),2),'cost',round(r.fun,2),'steps',r.nit,round(time.time()-t0),'s | mean turn away from the film, deg:',{J[i]:round(float(af[i]),1) for i in (0,3,5,7,8,9,11,12,13)},'| stands L/R',kn.mean(0).round(2),flush=True)
+    # toe bend: ball on the floor and heel up
+    pitch=np.arcsin(np.clip(-RF[...,1,2]*1.0,-1,1));up=(A+np.einsum('nfij,j->nfi',RF,HEEL))[...,1]-(A+np.einsum('nfij,j->nfi',RF,BALL))[...,1];bl=(A+np.einsum('nfij,j->nfi',RF,BALL))[...,1];toe=np.clip(np.arcsin(np.clip(up/.147,0,.8)),0,.8)*np.clip(1-bl/.05,0,1)
+    cu,sp=fingers(name,N,fps);F=np.load(f'mo/{name}.face.npz',allow_pickle=True);nm=list(F['names']);B=F['B'][:N];t=np.arange(N);g=lambda *n:np.mean([np.interp(t,t[~np.isnan(B[:,0])],B[~np.isnan(B[:,0]),nm.index(q)]) for q in n],0)
+    face=np.stack([gf(g('mouthSmileLeft','mouthSmileRight'),1.5),gf(g('browInnerUp','browOuterUpLeft','browOuterUpRight'),1.5),g('eyeBlinkLeft','eyeBlinkRight'),gf(g('jawOpen'),1)],1)
+    np.savez(f'mo/{name}.her.npz',G=G,root=T[:,0],ank=A,rf=RF,toe=toe,curl=cu,spread=sp,face=face,stand=kn,fps=fps)
+if __name__=='__main__':
+    for n in sys.argv[1:]:run(n)

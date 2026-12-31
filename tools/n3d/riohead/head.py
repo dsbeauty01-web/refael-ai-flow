@@ -37,7 +37,8 @@ class Head:
         s.anch = P[(P[:, 2] < -.03) | (P[:, 1] < .985)][::9]
 
     def nosep(s): P = s.m['Face']['P']; return np.array([(P[t] * w[:, None]).sum(0) for (t, w), u, sd in s.nose])
-    def warp(s, f):
+    def warp(s, f0):
+        f = lambda p: p + (f0(p) - p) * ss(.972, 1.004, p[:, 1])[:, None]      # the neck below the jaw keeps its place: it has to fit into the collar of the body on main
         for n, m in s.m.items():
             P0 = m['P']; P1 = f(P0); T = m['T']; mv = np.abs(T).max(2) > 1e-7
             for k in range(len(T)):

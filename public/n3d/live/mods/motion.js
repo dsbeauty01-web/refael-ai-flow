@@ -21,6 +21,7 @@ export async function make(API) {
   /* buttons of the test page */
   const bar = document.createElement('div'); bar.id = 'mo'; bar.style.cssText = 'position:fixed;left:6px;right:6px;bottom:max(26px,env(safe-area-inset-bottom));z-index:20;display:flex;flex-wrap:wrap;gap:6px;justify-content:center';
   const mk = (t, fn) => { const b = document.createElement('button'); b.textContent = t; b.style.cssText = 'font:700 14px system-ui,sans-serif;border:0;border-radius:999px;padding:9px 13px;background:#ffffffe6;color:#34205f;cursor:pointer'; b.onclick = fn; bar.append(b); return b; };
+  /* the credit line must stay readable: it sits above our buttons (New Nova's own test bar, which carries it, is hidden on this page) */ { const cr = API.$('cr'); if (cr) { cr.style.cssText = 'position:static;flex-basis:100%;max-width:none;text-align:center;font:10px/1.3 system-ui,sans-serif;opacity:1;color:#fff;background:#2a1b52cc;border-radius:8px;padding:3px 8px'; bar.append(cr); } }
   const BT = {}; for (const n of S.names) BT[n] = mk(META[n].label || n, () => S.play(n)); mk('Stop', () => S.stop()); if (!API.FILM || API.Q.get('ui')) document.body.append(bar);
   /* the page's own test buttons (New Nova's Dance, Groove..., Old Nova switch) would lie under ours: this page shows only the transferred clips */ { const st = document.createElement('style'); st.textContent = '#rb,#rt,#rn,#ab,#old{display:none!important}'; document.head.append(st); }
   function mark() { for (const n in BT) BT[n].style.background = n === S.cur ? '#ffd23f' : '#ffffffe6'; }

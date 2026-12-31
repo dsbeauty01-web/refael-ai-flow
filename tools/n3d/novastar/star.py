@@ -89,6 +89,18 @@ def restclear(o):
     P=o['POSITION']
     for sg in(1,-1):
         c=EC*[sg,1,1]; d=P-c; l=np.linalg.norm(d,axis=1); R=ER+.0005; k=(l<R)&(d[:,2]>.004); P[k]+=d[k]*((R-l[k])/l[k])[:,None]
+def nowall(o):
+    """the old wall behind the lids is cut away: since the face is slimmer it came through the skin beside the eye"""
+    key,n,A,_=graph(o); P=o['POSITION']; Q=np.zeros((n,3)); Q[key]=P; J=key[o['I']]; from collections import Counter; E=Counter()
+    for t in J:
+        for a,b in((0,1),(1,2),(2,0)): E[tuple(sorted((t[a],t[b])))]+=1
+    d=np.zeros(n,bool)
+    for e,c in E.items():
+        if c==1:
+            for v in e:
+                if abs(Q[v,0])>.0005 and 1.14<Q[v,1]<1.215 and Q[v,2]>.02: d[v]=True
+    for _ in range(4): d=d|((A@d.astype(float))>0)
+    o['I']=o['I'][~d[J].all(1)]; print('wall behind the lids',(d[J].all(1)).sum()); return clean(o)
 def nose(o):
     """small, round, a little up: the flat triangle on the tip becomes a ball"""
     P=o['POSITION']; I=o['I']; key=np.unique(np.round(P,6),axis=0,return_inverse=True)[1].ravel(); n=key.max()+1; from scipy.sparse import coo_matrix; e=key[np.vstack([I[:,[0,1]],I[:,[1,2]],I[:,[2,0]]])]; A=coo_matrix((np.ones(len(e)*2),(np.r_[e[:,0],e[:,1]],np.r_[e[:,1],e[:,0]])),shape=(n,n)).tocsr(); A.data[:]=1; dg=np.asarray(A.sum(1)).ravel(); Q=np.zeros((n,3)); Q[key]=P; ax=np.abs(Q[:,0]); w=np.exp(-((ax/.0105)**2+((Q[:,1]-1.1555)/.0085)**2))*ss(.080,.090,Q[:,2])
@@ -120,7 +132,7 @@ def lashes(face,parts):
             for n,m in MT.items():
                 mm=np.array([np.interp(t,L,gf(m[ix,k],1.3,mode='nearest')) for k in range(3)])*[sg,1,1]
                 if isup and n=='eyeBlink'+s: # closed: the lash points down and forward
-                    o2=np.array([off[0],-abs(off[1])*.80+.0016,off[2]*.85+.0026]); mm=mm+(o2-off)
+                    o2=np.array([off[0]*(1-.25*ss(.85,1.,t)),-abs(off[1])*.80*(1-.72*ss(.80,1.,t))+.0016,off[2]*.85+.0026]); mm=mm+(o2-off)
                 if isup and n=='eyeWide'+s: mm=mm+np.array([0,.0002,-.0002])*tip
                 r[n]=mm
             return r
@@ -226,7 +238,7 @@ def paint(o,p0,uv0,old,part,S=2048):
 def build():
     global HAIRTREE; g=G('m/base.glb'); HAIRTREE=cKDTree(g.get('Hair')['POSITION']); M,TX=F0.make(g); Fc=M['Face']; Pt=M['FaceParts']; D=field(Fc['POSITION']+sum(v*Fc['T'][k] for k,v in {'smileOpen':.92,'eyeSquintLeft':.3,'eyeSquintRight':.3}.items()))
     p0=Fc['POSITION'].copy(); uv0=g.get('Face')['TEXCOORD_0'].astype(float); Fc['_P0']=p0; Fc['_U0']=uv0
-    bend(Fc,D); bend(Pt,D); restclear(Fc); nose(Fc); shapes(Fc); shapes(Pt,False); lidsclear(Fc); P_=Fc['POSITION']; ck=np.exp(-(((np.abs(P_[:,0])-.040)/.020)**2+((P_[:,1]-1.150)/.015)**2))*ss(.03,.05,P_[:,2])*(1-ss(1.164,1.169,P_[:,1])); smoothT(Fc,['smileOpen','mouthSmileLeft','mouthSmileRight','cheekSquintLeft','cheekSquintRight'],np.clip(ck*1.6,0,1),9); Fc['NORMAL']=normals(Fc['POSITION'],Fc['I'])
+    bend(Fc,D); bend(Pt,D); Fc=nowall(Fc); restclear(Fc); nose(Fc); shapes(Fc); shapes(Pt,False); lidsclear(Fc); P_=Fc['POSITION']; ck=np.exp(-(((np.abs(P_[:,0])-.040)/.020)**2+((P_[:,1]-1.150)/.015)**2))*ss(.03,.05,P_[:,2])*(1-ss(1.164,1.169,P_[:,1])); smoothT(Fc,['smileOpen','mouthSmileLeft','mouthSmileRight','cheekSquintLeft','cheekSquintRight'],np.clip(ck*1.6,0,1),9); Fc['NORMAL']=normals(Fc['POSITION'],Fc['I'])
     ec_=np.hypot(np.abs(P_[:,0])-EC[0],P_[:,1]-EC[1]); smoothT(Fc,['eyeBlinkLeft','eyeBlinkRight'],ss(.0172,.0205,ec_)*ss(1.160,1.170,P_[:,1])*ss(.0,.03,P_[:,2]),14)
     c=Fc['POSITION'][Fc['I']].mean(1); seen=~((c[:,2]<-.012)&(c[:,1]>1.150)&(np.abs(c[:,0])<.074)|(c[:,1]>1.262)); Fc['I']=Fc['I'][seen]; Fc=clean(Fc); c=c[seen]; Fc=finer(Fc,(c[:,2]>.016)&(c[:,1]<1.236)&(c[:,1]>1.092)&~((np.abs(c[:,0])<.030)&(c[:,2]<.060)&(c[:,1]<1.15))); restclear(Fc); lidsclear(Fc); Fc['NORMAL']=normals(Fc['POSITION'],Fc['I']); p0=Fc.pop('_P0'); uv0=Fc.pop('_U0')
     Pt=lashes(Fc,Pt); M['Eyes']=eyes(g); moveeyes(g); tex,info=paint(Fc,p0,uv0,g.tex('skin_color'),Pt); kk=int(.985*2048); tex[kk:,kk:]=NECK; TX={'skin_color':tex}; M['Face']=Fc; M['FaceParts']=Pt; Pt['NORMAL']=normals(Pt['POSITION'],Pt['I'])

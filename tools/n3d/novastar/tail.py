@@ -44,7 +44,7 @@ def build(g,face,D,U=None):
     def put(V,t,shade,tip,tint,fine=0,head=False):
         m=len(V[0]); L.append(V); w=np.zeros((m,5)); w[:,0]=1
         if not head: w=tw(t)
-        W.append(w); C.append(np.stack([np.broadcast_to(shade,(m,)),np.broadcast_to(tip,(m,)),np.full(m,float(fine)),np.full(m,tint)],1))
+        W.append(w); C.append(np.stack([np.broadcast_to(shade,(m,)),np.broadcast_to(tip,(m,)),np.full(m,(.75 if head else 1.) if fine else (0. if head else .3)),np.full(m,tint)],1))
     def lock(P,o,w,th,t,sh,tint,seg=4,head=False,tip=None,prof=None,us=1.):
         k=np.linspace(0,1,len(P)); pr=np.interp(k,[0,.10,.30,.62,.85,1],[.35,.75,1.,.86,.46,.02]) if prof is None else prof(k); V=shell(P,w*pr,th*pr,o,seg,rng.uniform(0,9),us*w/.006,4.,.18); m=seg+1; s=np.repeat(np.broadcast_to(np.clip(sh,0,1),(len(P),)),m)*(.62+.38*V[4]); put(V[:4],np.repeat(t,m),s,np.repeat(np.broadcast_to(k if tip is None else tip,(len(P),)),m),tint,0,head)
     def hair(P,w,t,sh,tint,head=False):

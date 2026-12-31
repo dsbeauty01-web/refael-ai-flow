@@ -261,3 +261,9 @@ Faults and states: `tools/n3d/DAY-LIST.md`. Script of Freeze and Energy: `tools/
 ## The short lesson, iso (30 Dec 2026, lane n27)
 Page key `"iso": {}` (t-wave, t-up). `live/isokit.js` + `isowave.js` / `isoup.js`; notes `tools/n3d/iso/README.md`. `window.ISO`: `on` (the lesson runs), `part`, `turn` ('me' | 'you' | 'both'), `game` (the Wave's catch game), `wish(k)`, `log`. Event `iso {k: part | light | hit | no try | ear | wish | end}`.
 While `ISO.on` try.js says and sounds nothing (the lesson's own note answers), and typed or spoken "play the song" goes straight to the game. `API.putBuf(name, buffer)` = a sound of an add-on that `API.snd(name)` can play. `?lesson=1` = the older lesson.
+## The microphone of the live voice: true silence (31 Dec 2026, lane n31-mic)
+- A quiet player is no fault: a good microphone is never opened again because nobody talks. TRUE silence = under -100 dB (a muted or dead input gives digital zero), or `track.muted`, or an ended track, while live voice is on.
+- 6 s of it (1.6 s for an ended track, never for `muted`) = the page opens the microphone again ONCE. 10 s = `micsilent {why: 'zero'|'muted'|'ended'}`, once. Sound again = `micback {}`. No name of a device is in the event or the log. After 10 s of good sound one new repair is free.
+- A mod that draws its own sign sets `d.shown = true` on the event object; else the small sign of brain.js shows. Live voice can end while the microphone is silent: then no `micback` comes, take the sign away on `voice {on: false}` too.
+- `window.__brain.micRetry()` -> promise<boolean>: opens once more (another input when this one gives nothing, never "Stereo Mix"), true = sound within 3 s. Two calls at once are one. `window.__brain.micSilent` = '' or the why.
+- The log line `speed` has `mic loudest=-62dB` (or `ZERO`): the loudest moment of the last 5 s. Test: `tools/n3d/freeze3/mic.cjs`.

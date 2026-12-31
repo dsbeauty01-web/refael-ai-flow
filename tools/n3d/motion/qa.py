@@ -20,7 +20,7 @@ JOINTS = ['elbow L', 'elbow R', 'wrist L', 'wrist R', 'knee L', 'knee R', 'ankle
 def places(b, f):
     """every joint from its own anchor, in its own limb length, then in the FILM's shoulder widths: so a character with other proportions is asked for the same pose, not the same pixels"""
     xy = b['xy']; s = lambda k, i=None: (f[k][i] if i is not None else f[k]) / f['sw']; o = []
-    for i, (a, e, w) in enumerate(((5, 7, 9), (6, 8, 10))): o += [(xy[:, e] - xy[:, a]) / b['arm'][i] * s('arm', i), (xy[:, w] - xy[:, a]) / b['arm'][i] * s('arm', i)]
+    for i, (a, e, w) in enumerate(((5, 7, 9), (6, 8, 10))): o += [(xy[:, e] - xy[:, a]) / b['arm'][i] * s('arm', i), (xy[:, w] - b['sh']) / b['torso'] * s('torso')]   # elbow: the arm's shape, in arm lengths. wrist: where the hand lands on the BODY, from the middle of the shoulders in trunk lengths
     for i, (a, k, n) in enumerate(((11, 13, 15), (12, 14, 16))): o += [(xy[:, k] - xy[:, a]) / b['leg'][i] * s('leg', i), (xy[:, n] - xy[:, a]) / b['leg'][i] * s('leg', i)]
     o = [o[0], o[2], o[1], o[3], o[4], o[6], o[5], o[7]]
     o += [(xy[:, 0] - b['sh']) / b['head'] * s('head'), (xy[:, 5] - b['sh']) / b['sw'], (xy[:, 6] - b['sh']) / b['sw'], (b['sh'] - b['hip']) / b['torso'] * s('torso'), (b['hip'] - np.median(b['hip'], 0)) / b['torso'] * s('torso')]   # each shoulder from the middle of the shoulders in shoulder widths (lift, roll), the chest from the hips in trunk lengths (lean, shrug), the hips on the floor

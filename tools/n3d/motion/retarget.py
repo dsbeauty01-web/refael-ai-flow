@@ -7,7 +7,7 @@ from scipy.ndimage import gaussian_filter1d as gf,median_filter
 from scipy.spatial.transform import Rotation as R
 import fit;from fit import *
 jax.config.update('jax_enable_x64',True)   # whole numbers of 64 bits here: with 32 the solver stopped after a few steps once the hips were held hard
-CH=dict(nova=dict(sole=.086,ball=.092,rx=(.108,.122),rz=.088,leg=.078),rio=dict(sole=.0766,ball=.084,rx=(.120,.132),rz=.098,leg=.084))[CHAR];PURE=float(os.environ.get('PURE','1'));FACE=float(os.environ.get('FACE','.13'));W2D=float(os.environ.get('W2D','300'));ROOTK=float(os.environ.get('ROOTK','0'));ROOTW=float(os.environ.get('ROOTW','2000'));FOOTW=float(os.environ.get('FOOTW','0'))   # the page works the legs out from hips and ankles, so the leg chain need not reach the nailed foot here   # ROOTK 1 = the hips are pushed along with the nailed feet (old), 0 = the hips keep the film's path; ROOTW: how hard the hips are held on that path (old 30: the nailed feet dragged them)
+CH=dict(nova=dict(sole=.086,ball=.092,rx=(.108,.122),rz=.088,leg=.078),rio=dict(sole=.0766,ball=.084,rx=(.120,.132),rz=.098,leg=.084))[CHAR];PURE=float(os.environ.get('PURE','1'));FACE=float(os.environ.get('FACE','.13'));W2D=float(os.environ.get('W2D','300'));ROOTK=float(os.environ.get('ROOTK','0'));ROOTW=float(os.environ.get('ROOTW','2000'));FYAW=float(os.environ.get('FYAW','.5'));HDIR=float(os.environ.get('HDIR','40'));BODYK=float(os.environ.get('BODYK','1'));FOOTW=float(os.environ.get('FOOTW','0'))   # the page works the legs out from hips and ankles, so the leg chain need not reach the nailed foot here   # ROOTK 1 = the hips are pushed along with the nailed feet (old), 0 = the hips keep the film's path; ROOTW: how hard the hips are held on that path (old 30: the nailed feet dragged them)
 SOLE=CH['sole'];HEEL=np.array([0,-SOLE,-.055]);BALL=np.array([0,-SOLE,CH['ball']])
 LEG=lambda ls:np.linalg.norm(P0['LeftUpLeg']-P0['LeftLeg'])*ls[6]+np.linalg.norm(P0['LeftLeg']-P0['LeftFoot'])*ls[7]
 GROW={}
@@ -20,7 +20,7 @@ def fingers(name,N,fps):
     for s in (0,1):
         h=91+21*s;w=k[:,h,:2];r=np.stack([np.linalg.norm(k[:,h+a,:2]-w,axis=1)/(np.linalg.norm(k[:,h+b,:2]-w,axis=1)+1e-6) for a,b in ((4,2),(8,5),(12,9),(16,13),(20,17))],1);ok=k[:,h:h+21,3].mean(1)>.4
         if ok.sum()>3:r=np.stack([np.interp(t,t[ok],r[ok,f]) for f in range(5)],1)
-        c[:,s*5:s*5+5]=np.clip((O-median_filter(r,(5,1)))/S,0,1)
+        c[:,s*5:s*5+5]=np.clip((O-median_filter(r,(3,1)))/S,0,1)
     return c,sp
 def run(name):
     d=np.load(f'mo/{name}.fit.npz');thf=d['th'].copy();N=len(thf);fps=float(d['fps']);Gf,Tf,ls,con=d['G'],d['T'],d['ls'],d['con'];g_=GROW.get(name,1.)
@@ -36,7 +36,7 @@ def run(name):
     for i in range(N):
         if not on[i].any() and sol[i].min()<.028:on[i,int(np.argmin(score[i])),1]=True
     # standing feet: flat on the floor, one place, one direction for the whole time they stand
-    yaw=np.unwrap(np.arctan2(rf[:,:,0,2],rf[:,:,2,2]),axis=0);yaw0=yaw.copy();yaw=gf(median_filter(yaw,(5,1)),1.6*fps/24,axis=0);flat=np.zeros((N,2),bool);A=fa.copy();RF=rf.copy();C=np.zeros((N,2));tc=np.zeros((N,2),bool);segs=[]
+    yaw=np.unwrap(np.arctan2(rf[:,:,0,2],rf[:,:,2,2]),axis=0);yaw0=yaw.copy();yaw=gf(median_filter(yaw,(5,1)),1.6*fps/24,axis=0);yaw=thf[:,3:4]+(yaw-thf[:,3:4])*FYAW;flat=np.zeros((N,2),bool);A=fa.copy();RF=rf.copy();C=np.zeros((N,2));tc=np.zeros((N,2),bool);segs=[]
     for f in (0,1):
         h,t=[median_filter(on[:,f,q].astype(int),3).astype(bool) for q in (0,1)]
         # only the toe stands: the foot turns round the ball
@@ -94,11 +94,13 @@ def run(name):
         cr=np.clip(((.20 if name=='E1' else .09)-x_)/.09,0,1)*np.clip((p*G0[:,3,:,2]).sum(1)/.05,0,1);tipy=p[:,1]+np.maximum(0,np.einsum('nij,j->ni',Gf[:,9+4*s_],P0[('Left','Right')[s_]+'HandMiddle3']-P0[('Left','Right')[s_]+'Hand'])[:,1]);dn=gf(cr*np.clip(tipy+.150,0,.17),1.4)*(1-PURE);WT[:,s_,1]-=dn;ET[:,s_,1]-=dn*.5
     WT=jnp.asarray(WT-T0[:,3:4],jnp.float64);ET=jnp.asarray(ET-T0[:,3:4],jnp.float64);upJ=jnp.asarray(up,jnp.float64)
     # IK in the picture: elbow and wrist lie, seen from the film's camera, where the film's lie from the shoulder, in arm lengths (the character keeps its own arm length)
-    kw=np.load(f'mo/{name}.w.npz')['k'][:N];sc_=float(d['sc']);pit=float(d['cam'][2]);cpi,spi=np.cos(pit),np.sin(pit);ln=lambda n:np.linalg.norm(P0[n]-P0[RS[n]['par']]);TW=[];CW=[]
+    kw=np.load(f'mo/{name}.w.npz')['k'][:N];sc_=float(d['sc']);pit=float(d['cam'][2]);cpi,spi=np.cos(pit),np.sin(pit);ln=lambda n:np.linalg.norm(P0[n]-P0[RS[n]['par']]);TW=[];CW=[];EW_=[];HV=[];HC=[]
     for s_,S in ((0,'Left'),(1,'Right')):
         u,f_=ln(S+'ForeArm'),ln(S+'Hand');lu=ls[sg['ua']];la=(u*ls[sg['ua']]+f_*ls[sg['fa']])/(u+f_);sh_,el_,wr_=5+s_,7+s_,9+s_
-        TW.append(np.stack([(kw[:,el_,:2]-kw[:,sh_,:2])*[1,-1]*sc_/lu,(kw[:,wr_,:2]-kw[:,sh_,:2])*[1,-1]*sc_/la],1));CW.append(np.stack([np.clip((np.minimum(kw[:,el_,3],kw[:,sh_,3])-.3)/.4,0,1),np.clip((np.minimum(kw[:,wr_,3],kw[:,sh_,3])-.3)/.4,0,1)],1))
-    TW=jnp.asarray(np.stack(TW,1),jnp.float64);CW=jnp.asarray(np.stack(CW,1),jnp.float64);cpl=lambda v:jnp.stack([v[...,0],cpi*v[...,1]-spi*v[...,2]],-1)
+        rr=np.linalg.norm((kw[:,wr_,:2]-kw[:,sh_,:2])*sc_,axis=1)/((u+f_)*la);bk=np.clip((rr-.72)/.22,0,1);bk=bk*bk*(3-2*bk);kb=1/float(ls[sg['torso']]);ks=(kb+(1/la-kb)*bk)*BODYK+(1-BODYK)/la
+        TW.append(np.stack([(kw[:,el_,:2]-kw[:,sh_,:2])*[1,-1]*sc_/lu,(kw[:,wr_,:2]-kw[:,sh_,:2])*[1,-1]*sc_*ks[:,None]],1));EW_.append(1-.75*(1-bk)*BODYK)
+        hv=(kw[:,91+21*s_+9,:2]-kw[:,wr_,:2])*[1,-1];HV.append(hv/(np.linalg.norm(hv,axis=1,keepdims=True)+1e-6));HC.append(np.clip((np.minimum(kw[:,91+21*s_+9,3],kw[:,wr_,3])-.35)/.3,0,1)*np.clip(np.linalg.norm(hv,axis=1)*sc_/.035-.6,0,1));CW.append(np.stack([np.clip((np.minimum(kw[:,el_,3],kw[:,sh_,3])-.3)/.4,0,1),np.clip((np.minimum(kw[:,wr_,3],kw[:,sh_,3])-.3)/.4,0,1)],1))
+    TW=jnp.asarray(np.stack(TW,1),jnp.float64);CW=jnp.asarray(np.stack(CW,1),jnp.float64);EW_=jnp.asarray(np.stack(EW_,1),jnp.float64);HV=jnp.asarray(np.stack(HV,1),jnp.float64);HC=jnp.asarray(np.stack(HC,1),jnp.float64);HO=[jnp.asarray(P0[S+'HandMiddle1']-P0[S+'Hand'],jnp.float64) for S in ('Left','Right')];cpl=lambda v:jnp.stack([v[...,0],cpi*v[...,1]-spi*v[...,2]],-1)
     x0=thf.astype(np.float64);thJ=jnp.asarray(thf);W=np.ones(20)*1.;W[[7,8,11,12]]=1.2;W[[9,13]]=.8;W[[16,19]]=0;W[[14,15,17,18]]=.25;W=jnp.asarray(W,jnp.float64)
     h_=lambda S,n:jnp.asarray((P0[S+n]-P0[S+'Hand']),jnp.float64)
     T0J=jnp.asarray(T0,jnp.float64);hd0=T0J[:,5]+jnp.einsum('nij,j->ni',GJ[:,5],jnp.array([0,.078,.004]))   # head and trunk as the film has them: a hand near the face moves the arm, never the head
@@ -106,7 +108,9 @@ def run(name):
         th=x.reshape(N,NP);G,T=fk(th,jnp.asarray(ONE));E=((G-GJ)**2).sum((-1,-2));L=(E*W).sum();L+=ROOTW*((T[:,0]-rootJ)**2*jnp.array([1,2.,1])).sum()
         for f in (0,1):L+=FOOTW*((T[:,foot[f]]-AJ[:,f])**2).sum()+3*((G[:,foot[f]]-RFJ[:,f])**2).sum()
         L+=420*(((T[:,jnp.array(wr)]-T[:,3:4]-WT)**2).sum(-1)*upJ).sum()+260*(((T[:,jnp.array([8,12])]-T[:,3:4]-ET)**2).sum(-1)*upJ).sum()
-        for s_ in (0,1):b_=7+4*s_;L+=W2D*(((cpl(T[:,b_+1]-T[:,b_])-TW[:,s_,0])**2).sum(-1)*CW[:,s_,0]).sum()*.7+W2D*(((cpl(T[:,b_+2]-T[:,b_])-TW[:,s_,1])**2).sum(-1)*CW[:,s_,1]).sum()
+        for s_ in (0,1):
+            b_=7+4*s_;hd_=cpl(jnp.einsum('nij,j->ni',G[:,b_+2],HO[s_]));hd_=hd_/jnp.sqrt((hd_**2).sum(-1,keepdims=True)+1e-4);L+=HDIR*(((hd_-HV[:,s_])**2).sum(-1)*HC[:,s_]).sum()*.01   # the hand points in the picture where the film's points (fingers up, sideways, down)
+            L+=W2D*(((cpl(T[:,b_+1]-T[:,b_])-TW[:,s_,0])**2).sum(-1)*CW[:,s_,0]*EW_[:,s_]).sum()*.7+W2D*(((cpl(T[:,b_+2]-T[:,b_])-TW[:,s_,1])**2).sum(-1)*CW[:,s_,1]).sum()
         e=th-thJ;L+=.8*((e[2:]-2*e[1:-1]+e[:-2])**2).sum()*4+.2*((e[1:]-e[:-1])**2).sum()
         hd=T[:,5]+jnp.einsum('nij,j->ni',G[:,5],jnp.array([0,.078,.004]));col=0.
         for s,S in ((0,'Left'),(1,'Right')):

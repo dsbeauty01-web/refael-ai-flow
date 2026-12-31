@@ -20,3 +20,7 @@ Round 3 said: the full song comes on his smallest dancing; when he copies his ar
 | 4 child / mother / popper / artist | 8 7 7 6 | 8 7 7 6 | 8 8 7 6 | 8 8 7 7 | 8 8 7 8 | 8 8 7 7 |
 
 Round 4 said: folds beside the big smile and lids too low in the grin; "Arms up!" too late; a dip just before the last eight; jaw, shine and curls straight on.
+| 5 (31 Dec, last) mean | 7.0 | 7.0 | 7.25 | 7.5 | 7.75 | 7.5 |
+| 5 child / mother / popper / artist | 8 7 7 6 | 8 7 7 6 | 8 8 7 6 | 8 8 7 7 | 8 8 7 8 | 8 8 7 7 |
+
+Round 5 said: still a fold beside the big smile; jaw, skin and curls straight on; "Arms up!" came before the arms (moved after this round, not judged again). **The goal of 8 in every line was NOT reached.** The judge saw pictures, not sound, and no real child has played it.

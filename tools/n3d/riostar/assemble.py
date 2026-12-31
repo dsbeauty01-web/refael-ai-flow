@@ -17,7 +17,10 @@ ed_=np.isin(vs,[q for k,v in ec.items() if v==1 for q in k])&(scalp['POSITION'][
 # a plate behind each ear closes the hole in the scalp
 from scipy.interpolate import RBFInterpolator
 for s in(1,-1):
-    SP=scalp['POSITION']; m=(SP[:,0]*s>.055)&(SP[:,1]>1.43)&(SP[:,1]<1.63)&(SP[:,2]<.075)&(SP[:,2]>-.105); FP=face['POSITION']; m2=(FP[:,0]*s>.06)&(FP[:,0]*s<.1)&(FP[:,1]>1.44)&(FP[:,1]<1.60)&(FP[:,2]<.075)&(FP[:,2]>.030); A_=np.vstack([SP[m],FP[m2]]); r_=RBFInterpolator(A_[:,1:],A_[:,0]*s,neighbors=24,smoothing=2e-5,kernel='thin_plate_spline'); n1,n2=13,13; yy,zz=np.meshgrid(np.linspace(1.452,1.592,n1),np.linspace(-.074,.052,n2),indexing='ij'); q=np.stack([yy.ravel(),zz.ravel()],1); xx=r_(q)-.0022; V_=np.stack([xx*s,q[:,0],q[:,1]],1); ix=cKDTree(SP).query(V_)[1]
+    SP=scalp['POSITION']; m=(SP[:,0]*s>.055)&(SP[:,1]>1.43)&(SP[:,1]<1.63)&(SP[:,2]<.075)&(SP[:,2]>-.105); FP=face['POSITION']; m2=(FP[:,0]*s>.06)&(FP[:,0]*s<.1)&(FP[:,1]>1.44)&(FP[:,1]<1.60)&(FP[:,2]<.075)&(FP[:,2]>.030); A_=np.vstack([SP[m],FP[m2]]); r_=RBFInterpolator(A_[:,1:],A_[:,0]*s,neighbors=24,smoothing=2e-5,kernel='thin_plate_spline'); n1,n2=13,13; yy,zz=np.meshgrid(np.linspace(1.452,1.592,n1),np.linspace(-.074,.034,n2),indexing='ij'); q=np.stack([yy.ravel(),zz.ravel()],1); xx=r_(q)-.0022; V_=np.stack([xx*s,q[:,0],q[:,1]],1); ix=cKDTree(SP).query(V_)[1]
+    # everything flat round the ear lies on one smooth surface: no ring, no ridges (the ear itself keeps its form)
+    for D_,off in((face,.0008),(scalp,-.0012)):
+        Q_=D_['POSITION']; uvf=np.minimum(D_['TEXCOORD_0'][:,0],1-D_['TEXCOORD_0'][:,0]); isear=(uvf<.22)&(D_['TEXCOORD_0'][:,1]<.37)&(D_ is face); w0=(Q_[:,0]*s>.05)&(Q_[:,1]>1.466)&(Q_[:,1]<1.61)&(Q_[:,2]<.060)&(Q_[:,2]>-.085)&~isear; jx=np.where(w0)[0]; t_=r_(Q_[jx,1:])+off; dx=t_-Q_[jx,0]*s; k_=ss(.016,.010,np.abs(dx))*ss(1.466,1.480,Q_[jx,1])*ss(1.61,1.592,Q_[jx,1])*ss(.060,.044,Q_[jx,2])*ss(-.085,-.068,Q_[jx,2]); Q_[jx,0]+=s*dx*k_
     f=[]
     for a in range(n1-1):
         for b in range(n2-1): p=a*n2+b; f+=[[p,p+1,p+n2],[p+1,p+n2+1,p+n2]]
@@ -85,7 +88,7 @@ import time; t0=time.time(); sx,sy,sz=sk['POSITION'].T; a=ao(sk['POSITION'],sk['
 ha=ao(hair['POSITION'],hair['NORMAL'],40,.075,.0010); hair['COLOR_0'][:,0]=np.clip(ha*1.05,0,1)
 # how thin is the flesh here (ears, nose wings): a short ray inward
 sh_=keylight(sk['POSITION'],sk['NORMAL']); nz_=np.minimum(1,.35+1.3*np.clip(sk['NORMAL']@KD+.1,0,1)); sh_=1-(1-sh_)*np.clip((sk['NORMAL']@KD+.15)*2,0,1); lbk=np.maximum(-sk['T']['eyeBlinkLeft'][:,1],-sk['T']['eyeBlinkRight'][:,1]); sh_=np.maximum(sh_,ss(.0008,.004,lbk)); a3=ao(sk['POSITION'],sk['NORMAL'],40,.030,.0014); a3=np.maximum(a3,ss(.0008,.004,lbk)*.9); mu_=(.52+.48*sh_)*(.60+.40*a3); mu_=mu_+(np.maximum(mu_,.86)-mu_)*RG; sk['COLOR_0'][:,0]=np.maximum(sk['COLOR_0'][:,0],.62*RG)*mu_; hs_=keylight(hair['POSITION'],hair['NORMAL'],.12); hair['COLOR_0'][:len(HR['V']),0]*=(.62+.38*hs_[:len(HR['V'])])
-sk['COLOR_0'][:,3]=np.maximum(ss(.060,.088,np.abs(sk['POSITION'][:,0])),np.maximum(ss(.070,.040,sk['POSITION'][:,2]),ss(1.425,1.405,sk['POSITION'][:,1]))); sx,sy,sz=sk['POSITION'].T; sk['COLOR_0'][:,3]*=1-.85*ss(.062,.074,np.abs(sx))*ss(1.490,1.505,sy)*ss(.112,.104,np.abs(sx))      # where the light edge may lie: the outline, never round the nose
+sk['COLOR_0'][:,3]=np.maximum(ss(.060,.088,np.abs(sk['POSITION'][:,0])),np.maximum(ss(.070,.040,sk['POSITION'][:,2]),ss(1.425,1.405,sk['POSITION'][:,1]))); sx,sy,sz=sk['POSITION'].T; sk['COLOR_0'][:,3]*=1-.85*ss(.062,.074,np.abs(sx))*ss(1.490,1.505,sy)*ss(.112,.104,np.abs(sx)); uu_=np.minimum(sk['TEXCOORD_0'][:,0],1-sk['TEXCOORD_0'][:,0]); ne_=~((uu_<.22)&(sk['TEXCOORD_0'][:,1]<.37)); sk['COLOR_0'][:,3]*=np.where(ne_,1-.93*ss(.064,.076,np.abs(sx))*ss(1.485,1.505,sy)*ss(1.66,1.64,sy),1); sk['COLOR_0'][NF:,3]*=np.where(sy[NF:]<1.66,.08,1)      # where the light edge may lie: the outline, never round the nose
 for d in(tp,lg,hands): a=ao(d['POSITION'],d['NORMAL'],40,.20,.0030); d['COLOR_0']=np.stack([a,a,a,np.ones(len(a))],1)
 def thick(P,N):
     o=np.ones(len(P))

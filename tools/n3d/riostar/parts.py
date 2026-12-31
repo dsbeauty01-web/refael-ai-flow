@@ -39,7 +39,7 @@ def finer(d,want):
     o['W']=(np.vstack([J,j2]),np.vstack([Wt,w2])); return o
 c=sk['POSITION'][sk['I']].mean(1); ax=np.abs(c[:,0]); dE=np.minimum(*[np.linalg.norm(c-eyec(s),axis=1) for s in(1,-1)]); y,z=c[:,1],c[:,2]
 want=((ax>.098)&(y>1.40)&(y<1.57)&(z<.045)&(z>-.09))|((dE<BR+.012)&(z>.055))|((ax<.050)&(y>1.418)&(y<1.512)&(z>.085))|((y<1.44)&(y>1.375)&(z>.02)&(ax<.10))
-e=np.linalg.norm(sk['POSITION'][sk['I'][:,0]]-sk['POSITION'][sk['I'][:,1]],axis=1); e=np.maximum(e,np.linalg.norm(sk['POSITION'][sk['I'][:,2]]-sk['POSITION'][sk['I'][:,1]],axis=1)); want&=e>np.where(dE<BR+.012,.0050,.0062)
+e=np.linalg.norm(sk['POSITION'][sk['I'][:,0]]-sk['POSITION'][sk['I'][:,1]],axis=1); e=np.maximum(e,np.linalg.norm(sk['POSITION'][sk['I'][:,2]]-sk['POSITION'][sk['I'][:,1]],axis=1)); want&=e>np.where(dE<BR+.012,.0056,.0072)
 sk=finer(sk,want); print('face',len(c),'->',len(sk['I']))
 P=sk['POSITION']; I=sk['I']
 def outk(q):

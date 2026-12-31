@@ -8,7 +8,7 @@ export async function make(API) {
   const LOOK = dress(T, root, { zk: 1 / .72, ...(CFG.riostar || {}).paint }), U = S.U = LOOK.U; S.look = LOOK;
   /* the acting files keep writing into the uniforms they know: share the same boxes */
   if (RIO) { const R = RIO.U; for (const n of ['uGaze', 'uLid', 'uIce', 'uGold', 'uBeat', 'uSw']) if (R[n]) U[n].value = typeof R[n].value === 'number' ? R[n].value : R[n].value; S.R = R; R.uPupil = U.uPupil; }
-  B.Head.position.multiplyScalar((CFG.riostar || {}).neck || 1.24);   /* a longer neck, like his picture */
+  B.Head.position.multiplyScalar((CFG.riostar || {}).neck || 1.24);   /* a longer neck, like his picture */ for (const n of ['LeftHand', 'RightHand']) B[n].scale.setScalar(.92);
   /* on his own page: rest pose and buttons (riostarpage.js); and the shared acting file (live/life.js, lane n36) as soon as it is on the site */
   const O = CFG.riostar || {}, UI = O.page && RIO ? (await import('../riostarpage.js')).page(API, S) : null; let LIFE = null;
   if (O.page && API.Q.get('life') !== '0' && !(CFG.mods || []).includes('life')) try { const m = await import('../life.js'); if (m.WHO && m.WHO.rio) { const W = m.WHO.rio; W.lid = .015; if (W.lead !== 'R') { W.lead = 'R'; for (const k in W.mood) { const o = W.mood[k], n = {}; for (const c in o) n[{ bL: 'bR', bR: 'bL', dL: 'dR', dR: 'dL' }[c] || c] = o[c]; W.mood[k] = n; } } } /* his picture: the corner on his right goes up */ LIFE = await (await import('./life.js')).make(API); } catch (e) { console.log('life.js is not here yet, he acts with his own file'); }

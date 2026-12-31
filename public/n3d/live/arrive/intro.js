@@ -214,7 +214,7 @@
     else if (V === 'slide') { var sd = $('inside'); sd.style.opacity = 1; sd.style.animation = 'inbeat .32s ease-in-out infinite'; }
     SND.shimmer(); }
   function unCharge() { state = 'off'; st.style.transition = 'opacity .4s'; st.style.opacity = 0; setTimeout(function () { st.remove(); }, 450); }
-  var poll = setInterval(function () { var B = W.BOOT || {}, t = now(), s = A.state, pn = Math.min(5, Math.floor((A.p || 0) * 5 + .25)), ps = $('inprog').children; for (var pi = 0; pi < 5; pi++) { ps[pi].className = pi < pn ? 'on' : pi === pn ? 'now' : ''; }
+  var poll = setInterval(function () { var B = W.BOOT || {}, t = now(), s = A.state, ap = A.p || 0, pn = Math.min(5, Math.floor(ap < .3 ? ap / .3 : ap < .72 ? 1 + (ap - .3) / .42 * 3 : ap < 1 ? 4 : 5))   /* the long part, the body file, fills stars 2 to 4 */, ps = $('inprog').children; for (var pi = 0; pi < 5; pi++) { ps[pi].className = pi < pn ? 'on' : pi === pn ? 'now' : ''; }
     if (s === 'fail' || ((s === 'in' || s === 'here') && state !== 'in' && state !== 'here')) { clearInterval(poll); clearTimeout(tipT); clearInterval(slowT); return unCharge(); }   /* loading failed, or the plain entrance ran (reduce motion, simple version) */
     if (calm || A.simple) return;
     if (state === 'wait' && (B.parts !== undefined || s === 'ready') && t - (I.t.first || 0) >= MIN - ANT0) charge();

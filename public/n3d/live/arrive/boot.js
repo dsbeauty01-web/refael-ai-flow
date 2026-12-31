@@ -172,13 +172,18 @@
     D.head.appendChild(css); if (hold) { hold.remove(); hold = null; }
     build(); put(); root.addEventListener('pointerdown', tapAt); W.addEventListener('resize', function () { if (root.parentNode) layout(); });
     A.sparks(A.introOn ? 4 : way === 'c' ? 9 : 14, 'to'); requestAnimationFrame(frame);
+    /* [n48 INTRO] the body file's real bytes, counted as they pass (not every character's loader tells the page a percent). The stream is handed on untouched. */
+    if (A.introOn && W.fetch && W.ReadableStream && W.Response) { var of = W.fetch; W.fetch = function (u) { var url = typeof u === 'string' ? u : u && u.url || '', pr = of.apply(this, arguments); if (!/\.glb(\?|$)/.test(url) || A.state !== 'load') return pr;
+      return pr.then(function (r) { try { var len = +r.headers.get('content-length') || 0; if (!r.body || !len || !r.ok || r.headers.get('content-encoding')) return r; var got = 0, rd = r.body.getReader();
+        var st = new ReadableStream({ pull: function (c) { return rd.read().then(function (x) { if (x.done) { c.close(); return; } got += x.value.byteLength; A.glb = Math.min(1, got / len); c.enqueue(x.value); }); }, cancel: function (e) { return rd.cancel(e); } });
+        return new Response(st, { status: r.status, statusText: r.statusText, headers: r.headers }); } catch (e) { return r; } }); }; }
     if (A.introOn) { A.root = root; A.flashEl = flash; var is = D.createElement('script'); is.src = 'live/arrive/intro.js'; is.async = true; is.onerror = function () { A.introOn = false; banner('Intro did not load: live/arrive/intro.js'); }; D.head.appendChild(is); }   /* [n48 INTRO] the animals and the tips; the room above is already on the screen */
 
     /* ---- real progress ---- */
     var STAGE = [['ready', 1], ['parts', .88], ['body', .74], ['game files', .3], ['settings', .2], ['engine', .13]], real = 0, shown = 0, lastUp = now(), stalled = false, failed = false, line = $('arvline');
     function measure() { var B = W.BOOT || {}, p = 0; for (var i = 0; i < STAGE.length; i++) if (B[STAGE[i][0]] !== undefined) { p = STAGE[i][1]; break; }
       if (p < .13) { var n = 0; try { n = performance.getEntriesByType('resource').filter(function (e) { return /\.js(\?|$)/.test(e.name) && e.responseEnd > 0; }).length; } catch (e) { } p = Math.min(.12, .02 + n * .02); }
-      if (p >= .3 && p < .74) { var m = /(\d+)%/.exec((D.getElementById('cam') || {}).textContent || ''); if (m) p = .3 + .42 * Math.min(1, +m[1] / 100); }
+      if (p >= .3 && p < .74) { var m = /(\d+)%/.exec((D.getElementById('cam') || {}).textContent || ''), fr = Math.max(m ? +m[1] / 100 : 0, A.glb || 0); if (fr) p = .3 + .42 * Math.min(1, fr); }
       return p; }
     function say(t, btn) { line.textContent = t; line.style.opacity = t ? 1 : 0; if (btn) { var b = D.createElement('button'); b.textContent = 'Try again'; b.onclick = function () { location.reload(); }; line.appendChild(b); } }
     function fail(what) { if (failed || A.state !== 'load') return; failed = true; A.state = 'fail'; fx.hang = 1; say('Nova can\u2019t come right now. Ask a grown-up to try again.'.replace('Nova', who === 'rio' ? 'Rio' : 'Nova'), true); if (!W.NovaBoot) banner('Loading failed: ' + what); /* the page's own load guard (guard-boot.js) has already told the grown-up which file */ fire('fail', what); stat('loadFail'); }

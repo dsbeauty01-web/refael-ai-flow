@@ -7,7 +7,7 @@ import numpy as np, json, os, sys
 from scipy.optimize import least_squares
 from PIL import Image, ImageDraw
 from geo import *
-import marks as K, eyes
+import marks as K, eyes, hair
 SC = 384 / 1398.; WH = (384, 406); NIT = int(os.environ.get('NIT', 5))
 P_ = dict(iris=.47, sx=.90, yaw=-28., eye_open=1.22, ear=1.32, ear_out=14., forehead=.012, log=1)   # the few numbers chosen by eye; all else is measured
 
@@ -102,6 +102,11 @@ def run(d):
     E = eyes.caps(H); save(d, 'Eyes', **E); out['Eyes'] = dict(replace=1)
     L = eyes.lashes(H); B = eyes.brows(H, c); TB = eyes.ride(H, B['pos']); nb = len(B['pos'])
     save(d, 'Brows', pos=np.vstack([B['pos'], L['pos']]), nor=np.vstack([B['nor'], L['nor']]), uv=np.vstack([B['uv'], L['uv']]), idx=np.vstack([B['idx'], L['idx'] + nb]), tpos=np.concatenate([TB, L['T']], 1)); out['Brows'] = dict(replace=1, names=F['names'], normals=False)
+    # 7 the curls
+    Nf = normals(F['P'], H.I, H.iv); bf = d + '/hairbody.json'; xb = np.array(json.load(open(bf))) if os.path.exists(bf) and not os.environ.get('HAIRFIT') else None
+    if xb is None: xb, iou, _, _ = hair.fit_body(hair.dense(F['P'], H.I), c); json.dump([float(v) for v in xb], open(bf, 'w')); log['hair_body_overlap'] = iou
+    hm = H.hw > .5; HR, hinfo = hair.build(F['P'][hm], Nf[hm], c, xb); log['hair'] = hinfo
+    for nme, k in (('Hair', 0), ('HairMid', 1), ('HairFar', 2), ('Wisps', 'wisps')): save(d, nme, **HR[k]); out[nme] = dict(replace=1)
     hj = F['joints'].index('Head'); R_ = np.array(json.load(open(d + '/meta.json'))['bones']['Head']).reshape(4, 4).T[:3, 3]
     out['_extras'] = dict(eye=dict(L=(H.pts['eyeL'] - R_).round(6).tolist(), R=(H.pts['eyeR'] - R_).round(6).tolist(), r=round(float(H.ball), 6), iris=P_.get('iris', .42)))
     json.dump(dict(cam=H.cam, log=log, pts={k: v.tolist() for k, v in H.pts.items()}, ix={k: (v.tolist() if np.ndim(v) else int(v)) for k, v in ix.items()}), open(d + '/head.json', 'w'))

@@ -6,7 +6,7 @@ export function makeTracker({ bundle, integrity, wasm, model, delegate, small, w
     let way = 0, fresh = null; const me = { worker: true, delegate, ms: 0, trip: 0, n: 0, max: 0, err: '', close() { w.terminate(); },
       ask(v, t) { if (way && performance.now() - way < 4000) return false; way = performance.now(); const send = f => { if (f) w.postMessage({ frame: f, t }, [f]); else way = 0; };
         try { if (window.VideoFrame && v instanceof HTMLVideoElement) send(new VideoFrame(v, { timestamp: Math.round(t * 1000) })); else createImageBitmap(v).then(send, () => { way = 0; }); } catch (e) { createImageBitmap(v).then(send, () => { way = 0; }); } return true; },
-      get busy() { return !!way; }, take() { const r = fresh; fresh = null; return r; } };
+      to(d) { w.postMessage({ to: d }); }, get busy() { return !!way; }, take() { const r = fresh; fresh = null; return r; } };
     w.onerror = e => { clearTimeout(to); no(new Error('tracker thread: ' + (e.message || 'could not load'))); };
     w.onmessage = ev => { const m = ev.data; if (m.ready) { clearTimeout(to); me.delegate = m.delegate; return ok(me); } if (m.fail) { clearTimeout(to); w.terminate(); return no(new Error(m.fail)); } if (m.delegate) { me.delegate = m.delegate; return; } if (m.err) { me.err = m.err; return; }
       me.trip = me.trip * .8 + (performance.now() - way) * .2; way = 0; me.ms = me.ms ? me.ms * .8 + m.ms * .2 : m.ms; me.n++; if (me.n > 2 && m.ms > me.max) me.max = m.ms; fresh = { landmarks: m.k ? [unflat(m.k)] : [], worldLandmarks: m.w ? [unflat(m.w)] : [], t: m.t }; };

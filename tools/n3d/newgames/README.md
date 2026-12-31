@@ -19,7 +19,12 @@ One json file: copy `live/nn-up.json`, change `as` and `title`.
 - `feet.cjs wave|freeze|up|energy [today]` how far a standing foot slides. `films.sh` films with sound. `look.cjs` close pictures. `w-still.cjs` stills of the Wave.
 - `sharp-film.cjs` (node --require) = two real pixels a point in the old film tools.
 
+- `pen.cjs` how deep a hand goes into hips, head, jacket over whole games. `speed.cjs` page work per picture, processor slowed 4 times.
+- Result, 31 Dec: Wave 21 of 21 (390 and 384 wide), Up Groove 18 of 18 (390 and 1366), Energy 19 of 19, Freeze 21 of 21 (all with her). Today's pages: all.cjs 186 of 186.
+
 ## Traps paid for
+- HOME must be the real home for a test of the live site (certificates of this machine).
+- Other add-ons turn her hips on the finished body and the feet swim along: `mods/nnfeet.js` is the last in the list.
 - The room is drawn at half size and not every time: in film mode it must be drawn every time or stills have a black room.
 - The old hand guard looked for the head where today's Nova has it.
 - The head of New Nova is higher: `fit.lens` moves the frame, or her hair lies under the Mic button.

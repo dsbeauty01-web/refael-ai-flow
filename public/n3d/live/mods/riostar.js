@@ -1,7 +1,7 @@
 /* The key "riostar" (31 Dec 2026, lane n35): Rio's new look on any page that already has him. In the page json put "riostar" into "mods" right after "rio". If the page still loads the old model, this file fetches puppet/rio-star.glb and puts it on the same bones;
    "model": "rio-star.glb" saves that second download. His body, his moves and his game stay as they are. Debug: window.RIOSTAR. */
-import { dress } from '../riostar.js';
 export async function make(API) {
+  const { dress } = await import((API.CFG.riostar || {}).look === 'film' ? '../riofilmlook.js' : '../riostar.js');   /* [n39] his game: curls, light and shade nearer to the film */
   const { T, B, CFG, root, cam, renderer } = API, RIO = window.RIO, S = window.RIOSTAR = {}, V = () => new T.Vector3(), ez = (a, b, r, d) => a + (b - a) * (1 - Math.exp(-r * d));
   /* a page (his game) that still loads the old model: the new one is put on the same bones and the old one goes out. The lists of the engine stay the same objects */
   const old = []; root.traverse(o => { if (o.isMesh) old.push(o); });

@@ -16,7 +16,7 @@ const SKIN = `
   vec3 sh=pow(A,vec3(1.05,1.20,1.26))*vec3(.76,.63,.65);                                            /* shade of skin = more colour, not grey */
   vec3 c=mix(sh*(uSky+.05),A*(uKeyC+uSky*.20),w);c+=A*A*uFillC*clamp(dot(N,vdir(uFill))*.6+.4,0.,1.)*.45;c+=A*vec3(.20,.035,.02)*exp(-pow((nl+.02)/.26,2.))*.42;   /* light that comes through the skin */
   c+=A*uGround*clamp(-N.y,0.,1.)*.28;vec3 H=normalize(L+V);float nh=clamp(dot(N,H),0.,1.);c+=vec3(1.,.93,.84)*(pow(nh,22.)*.050+pow(nh,80.)*.055)*uGloss*smoothstep(.03,.14,A.g);
-  float r=rimOf(N,V,3.4);c+=mix(uRimC,A*1.5,.55)*r*.95*smoothstep(.03,.14,A.g);outgoingLight=shoulder(icy(c));}`;
+  float r=rimOf(N,V,3.4);c+=mix(uRimC,A*1.5,.55)*r*.95*smoothstep(.03,.14,A.g);outgoingLight=shoulder(mix(c,icy(c),.45));}`;   /* [n34] frozen: the room is cold, her skin stays warm */
 const EYE = `
  {vec3 n=normalize(vNormal),A=normalize(vAx),Y=normalize(vUp-A*dot(vUp,A)),X=cross(Y,A),V=normalize(vViewPosition);vec2 q=vec2(dot(n,X),dot(n,Y))*(dot(n,A)>0.?1.:9.);
   vec2 v2=vec2(dot(V,X),dot(V,Y));float R=.440,r=length(q)/R;vec2 p=q-v2*.075*(1.-smoothstep(.6,1.02,r));float f=length(p)/R,an=atan(p.y,p.x),px=fwidth(r)*1.1+.012;           /* the iris lies a little behind the clear front */
@@ -35,8 +35,8 @@ const HAIR = `
   vec3 c=A*(uSky*vec3(.95,.7,.9)*.8+uKeyC*1.05*w+uFillC*.8*clamp(dot(N,vdir(uFill)),0.,1.));vec3 T1=normalize(T+N*(st*.34-.23)),T2=normalize(T+N*(st*.42-.02)),H=normalize(L+vec3(0.,.25,0.)+V);
   float a=dot(T1,H),b=dot(T2,H),s1=pow(max(0.,1.-a*a),64.),s2=pow(max(0.,1.-b*b),9.),vis=smoothstep(-.1,.55,dot(N,L))*vShade;c+=vec3(1.,.42,.58)*s1*vis*(.05+.62*st);c+=vec3(.90,.14,.32)*s2*vis*.20;
   float r=rimOf(N,V,2.6);c+=mix(uRimC,vec3(.95,.22,.46),.80)*r*(.26+.2*uBeat)*smoothstep(.55,1.,vShade);
-  {float e=abs(dot(normalize(N),V));diffuseColor.a=clamp(.12+smoothstep(.02,.30,e+(n2-.5)*.22)*1.1,0.,1.);c=mix(c,max(c,A*1.25+.02),1.-smoothstep(.0,.38,e));}   /* [n34] a soft edge made of strands (alpha to coverage: no sorting, no extra cost) */
-  outgoingLight=shoulder(icy(c));}`;
+  {float e=abs(dot(normalize(N),V));diffuseColor.a=mix(1.,clamp(.12+smoothstep(.02,.30,e+(n2-.5)*.22)*1.1,0.,1.),smoothstep(.12,.40,vTip));c=mix(c,max(c,A*1.25+.02),1.-smoothstep(.0,.38,e));}   /* [n34] a soft edge made of strands (alpha to coverage: no sorting, no extra cost) */
+  outgoingLight=shoulder(mix(c,icy(c),.55));}`;
 const CLOTH = `
  {vec3 A=diffuseColor.rgb,N=normal,V=normalize(vViewPosition),L=vdir(uKey);float nl=dot(N,L),w=smoothstep(0.,1.,clamp((nl+.28)/1.28,0.,1.));
   vec2 q=vMapUv*uWeave;float fw=max(fwidth(q.x),fwidth(q.y)),k=clamp(1.3-fw*2.2,0.,1.);float tw=sin((q.x+q.y)*6.2832)*.5+sin((q.x-q.y)*3.1416)*.2;A*=1.+tw*.17*k;

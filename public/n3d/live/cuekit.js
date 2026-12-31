@@ -68,7 +68,7 @@ void main(){ float d = length(vU), a; vec3 c = vC.rgb; if (d > 1.) discard;
   const scr = w => { v.copy(w).project(cam); const vp = window.__vp; return [(v.x + 1) / 2 * (vp ? vp.w : innerWidth), (1 - v.y) / 2 * (vp ? vp.h : innerHeight)]; };
   function update(S) {
     const dt = cl(S.t - lastT, 0, .1); lastT = S.t; cam.getWorldQuaternion(cq); right.set(1, 0, 0).applyQuaternion(cq);
-    const U = c.setFromMatrixPosition(B.Head.matrixWorld).distanceTo(d.setFromMatrixPosition(B.Hips.matrixWorld)) * tune.r;   // her own ruler: hips to head
+    const U = c.setFromMatrixPosition(B.Head.matrixWorld).distanceTo(d.setFromMatrixPosition(B.Hips.matrixWorld)) * tune.r * (X.CFG.fit && X.CFG.fit.ring || 1);   // her own ruler: hips to head
     const L = tune.calm ? .5 : pulse(S.b), cK = S.cue ? closing(S.b) : -1, pK = S.cue ? popK(S.b) : -1, hitAge = S.hit ? S.t - S.hit.t : 9, hitK = hitAge < HIT ? hitAge / HIT : -1, gr = S.hit ? GRADE[S.hit.grade] || .5 : 0;
     const nearAge = S.near ? S.t - S.near.t : 9, dim = 1 - .45 * (S.dim || 0), out = window.CUE ? (window.CUE.nova = {}) : null; let li = 0;
     c.setFromMatrixPosition(B.Hips.matrixWorld); const px = 1 / Math.max(20, Math.abs(scr(v.copy(c).add(right))[0] - scr(c)[0])) * cl(innerHeight / 700, 1, 1.8);   // one screen pixel (scaled a little with the screen) in her world
@@ -87,7 +87,7 @@ void main(){ float d = length(vU), a; vec3 c = vC.rgb; if (d > 1.) discard;
       band.setColorAt(i, col);
       /* the glow sits behind the part */
       const gk = hitOn ? cl(.75 * (1 - hitK) * gr + .2) : a * (.30 + .34 * L + .3 * rise) * dim, gc = hitOn ? GR : GD;
-      put(glow, i, v.copy(c).addScaledVector(toCam, -R[i] * 1.15), show && (a > .03 || hitOn) ? R[i] * (5 + 1.5 * L) * tune.glow : 0, gc[0], gc[1], gc[2], gk, -1, 0);
+      put(glow, i, v.copy(c).addScaledVector(toCam, -R[i] * 1.15), show && (a > .03 || hitOn) ? R[i] * (5 + 1.5 * L) * tune.glow : 0, gc[0], gc[1], gc[2], gk * (X.CFG.fit && X.CFG.fit.tint || 1), -1, 0);
       if (lamps.length && X.level < 2 && a > .5 && li < 2 && (S.parts.length < 3 || s.p === 'hips' || s.p === 'ribs')) { const l = lamps[li++]; l.position.copy(c).addScaledVector(toCam, R[i] + .16); l.intensity = (hitOn ? 1.2 : .2 + .8 * L) * a * dim * .06 * tune.light; }
       if (out && show) (out[s.p] = out[s.p] || []).push({ x: scr(c)[0], y: scr(c)[1], r: Math.hypot(scr(v.copy(c).addScaledVector(right, r))[0] - scr(c)[0], 0), on: a > .5, ring: null, i });
     });

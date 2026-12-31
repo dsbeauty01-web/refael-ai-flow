@@ -37,7 +37,7 @@ function makeEyes(X, S) {
   /* how high a hand is: 0 = at the hip, 1 = beside the face. 0 = left of his mirrored picture = Rio's right */
   E.up = (s, w) => E.pts && okS[s] && okS[w] ? cl((E.pts[s].y - E.pts[w].y) / Math.max(.05, E.u) + .55) : 0;
   E.place = near => { if (X.clock - lastT < .8 && E.pts && E.face && !E.top) return { ok: false, why: 'close' }; if (!pl.seen || X.clock - lastT > .8 || !E.pts) return { ok: false, why: 'nobody' }; if (!E.top) return { ok: false, why: 'close' }; const cx = 1 - (E.pts[11].x + E.pts[12].x) / 2; if (cx < .16 || cx > .84) return { ok: false, why: 'side' }; if (near) return { ok: true, why: '' }; return E.full ? { ok: true, why: '' } : { ok: false, why: 'close' }; };
-  E.here = near => X.clock - lastT < .9 && (pl.seen && E.top || S.near && E.face); E.cam = (k, sw, A) => { if (k) feed(k, A); }; E.feed = feed;
+  E.here = near => X.clock - lastT < .9 && (pl.seen && E.top || S.near && E.face); E.faceNow = () => X.clock - lastT < .9 && E.face; E.cam = (k, sw, A) => { if (k) feed(k, A); }; E.feed = feed;
   E.reset = () => { E.H.length = E.fh.length = 0; E.face = E.fact = false; E.n = 0; E.pts = null; E.v = {}; E.b = {}; E.hit = { n: 0, t: -9, times: [] }; dir = 0; hiT = -99; part = null; lastT = 0; for (const o of [sm, vis, okS]) for (const q in o) delete o[q]; J.stop(); }; hiT = -99; return E;
 }
 
@@ -142,9 +142,9 @@ body.rup #cr#cr#cr{top:auto!important;width:auto;overflow:visible;white-space:no
   let lc = null, lt = -9, luma = 128; const dark = () => { const v = X.vid; if (v && v.videoWidth && X.clock - lt > 1.5) { lt = X.clock; try { lc = lc || Object.assign(document.createElement('canvas'), { width: 8, height: 6 }).getContext('2d', { willReadFrequently: true }); lc.drawImage(v, 0, 0, 8, 6); const d = lc.getImageData(0, 0, 8, 6).data; let a = 0; for (let i = 0; i < d.length; i += 4) a += d[i] * .3 + d[i + 1] * .6 + d[i + 2] * .1; luma = a / 48; } catch (e) { luma = 128; } } return luma < 42; };
 
   /* he walked away: the part waits, Rio looks for him */
-  function* lost(first) { sYou('STEP IN', GOLD); note('gone', { step: S.step }); S.lead = 1; RIO().ask = 1; const t = S.c, w0 = first ? 5 : .6; let inv = 0, seen = 0; while (!S.next && !S.quit) { seen = EY.here() ? seen + .05 : 0; if (seen > .2) { sYou(''); RIO().ask = 0; note('back'); if (S.c - t > 1.2) { X.shh(); hint(first ? 'there' : 'back'); } return 'back'; }
+  function* lost(first) { sYou('STEP IN', GOLD); note('gone', { step: S.step }); S.lead = 1; RIO().ask = 1; const t = S.c, w0 = first ? 5 : .6; let inv = 0, seen = 0, close = 0; while (!S.next && !S.quit) { close = !S.near && EY.faceNow() ? close + .05 : 0; if (close > 1) { S.near = true; note('he is close: right here'); } /* only his face is in the picture: he came near, the game goes on with the top half */ seen = EY.here() ? seen + .05 : 0; if (seen > .2) { sYou(''); RIO().ask = 0; note('back'); if (S.c - t > 1.2) { X.shh(); hint(first ? 'there' : 'back'); } return 'back'; }
       const w = S.c - t; if (inv < 3 && w > w0 + inv * O.ask && !X.talking) { const n = inv === 1 && !S.sayN.joke ? 'joke' : (S.sayN.nobody || 0) < 2 ? 'nobody' : ''; if (n) speak(n); inv++; note('invite', { n: inv, line: n }); } if (w > w0 + 3 * O.ask) { S.quit = 'nobody'; note('nobody came'); break; } yield .05; } RIO().ask = 0; sYou(''); return S.quit ? 'quit' : 'next'; }
-  const empty = () => pl.src === 'cam' && !S.along && !EY.here();   /* [n46] the camera is on and it shows nobody */
+  const empty = () => (pl.src === 'cam' || pl.src === 'bot' && window.RKID) && !S.along && !EY.here();   /* [n46] the camera is on and it shows nobody */
 
   /* ---------- 3..7 one part: why it is fun, he shows it, then he copies the player ---------- */
   const TOG = ['tog', 'tog2', 'tog3', 'tog4', 'tog5', 'tog7'], CUE = { knees: 'bend', hips: 'bump', chest: 'big', shoulders: 'up', head: 'cool', hands: 'up' }, MV = { hands: 'arms' };

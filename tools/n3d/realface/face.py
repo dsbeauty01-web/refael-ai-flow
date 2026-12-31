@@ -32,7 +32,7 @@ def clear(o):
     '''lids never touch the ball, open, half closed or closed'''
     for n in('eyeBlinkLeft','eyeBlinkRight'):
         c=np.array([.02886*(1 if 'Left' in n else -1),1.17963,.04507]); t=o['T'][n]; mv=np.linalg.norm(t,axis=1)>.002; q=o['POSITION']+t; d=q-c; l=np.linalg.norm(d,axis=1); k=mv&(l<.0328)&(d[:,2]>.005); t[k]+=d[k]*((.0328-l[k])/l[k])[:,None]
-LID=.02; LOW=.16; SM=.0
+LID=.065; LOW=.16; SM=.0
 def reshape(o,face=True):
     P=o['POSITION']; T=o['T']; z0=np.zeros_like(P); g=lambda n:T.get(n,z0)
     lid=LID*(g('eyeBlinkLeft')+g('eyeBlinkRight')); up=np.minimum(lid[:,1],0)[:,None]; lid=lid+LOW*(g('eyeSquintLeft')+g('eyeSquintRight'))*(1+0*up)
@@ -66,11 +66,11 @@ def paint(o,uv0,old,S=2048):
     ins=(ou[:,1]<.27)&(ou[:,0]>.36)&(ou[:,0]<.64)                                            # inside of the mouth
     scal=soft(((sp[:,0]<.78)&(sp[:,0]-sp[:,2]<.36)&(sp[:,0]-sp[:,1]>.30)&((v<-.75)|(z<.02))&~ins)*1.,3)
     n1,n2=vn(np.c_[x+z*.4,y+z*.3]*55,1),vn(np.c_[x+z*.4,y+z*.3]*190,2)
-    c=np.tile(rgb(244,196,167),(len(r),1)); c*=1+.020*n1[:,None]*[.5,1,1.2]+.016*n2[:,None]*[.4,1,1.1]
+    c=np.tile(rgb(243,189,154),(len(r),1)); c*=1+.020*n1[:,None]*[.5,1,1.2]+.016*n2[:,None]*[.4,1,1.1]
     c=mix(c,rgb(252,214,178),G_(ax,0,.55)*G_(v,-.85,.35)*fr*.55); c=mix(c,rgb(252,212,176),G_(ax,0,.07)*G_(v,.15,.30)*fr*.5)      # light forehead, bridge
     c=mix(c,rgb(236,168,130),fr*np.clip(ss(.75,1.0,ax)*.55+ss(1.02,1.25,v)*.5,0,1)*.6)                                                  # edge of the face warmer
     # blush: big and soft over the cheeks, a touch over the nose
-    bl=np.exp(-(((ax-.68)/.31)**2+((v-.45)/.22)**2))*fr; c=mix(c,rgb(244,142,124),np.clip(bl*(.52+.08*n1),0,1)); c=mix(c,rgb(240,140,112),G_(ax,0,.20)*G_(v,.40,.10)*fr*.55); c=mix(c,rgb(238,146,116),np.exp(-((ax/.45)**2+((v-.30)/.09)**2))*fr*.22)
+    bl=np.exp(-(((ax-.68)/.31)**2+((v-.45)/.22)**2))*fr; c=mix(c,rgb(240,128,108),np.clip(bl*(.60+.08*n1),0,1)); c=mix(c,rgb(240,140,112),G_(ax,0,.20)*G_(v,.40,.10)*fr*.55); c=mix(c,rgb(238,146,116),np.exp(-((ax/.45)**2+((v-.30)/.09)**2))*fr*.22)
     c=mix(c,rgb(240,150,124),((np.abs(x)>.074)&(z<.03)&(v>-.6)&(v<.6))*.45)
     # eyelids: warm shade over the eye, light rim line
     ex=ax-.52; c=mix(c,rgb(216,146,112),np.exp(-((ex/.34)**4+((v+.30+.10*ex*ex)/.060)**2))*fr*.38); c=mix(c,rgb(214,132,112),np.exp(-((ex/.34)**4+((v-.215)/.045)**2))*fr*.30); c=mix(c,rgb(228,160,128),np.exp(-(((ax-.17)/.10)**2+((v+.18)/.16)**2))*fr*.45)
@@ -111,13 +111,13 @@ def lashes(P):
     isl=islands(P['POSITION'],P['I']); u=P['TEXCOORD_0'].round(3); la=np.abs(u[:,0]-.935)<.004; src=np.where(la&np.isin(isl,[i for i in np.unique(isl[la]) if (isl==i).sum()>60]))[0]; keep=~la[P['I']].any(1); L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(RIM,axis=0),axis=1))]; L/=L[-1]; cs=CubicSpline(L,RIM); V=[];I=[]
     for sg in(1,-1):
         def frame(t): p=cs(t); d=cs(t,1); d/=np.linalg.norm(d); o=np.array([-d[1],d[0],0]); o/=np.linalg.norm(o); return p,d,o
-        n=26; ts=np.linspace(.09,1,n); b=len(V); th=np.interp(ts,[.09,.2,.45,.75,1],[.0001,.0009,.0018,.0025,.0020])
+        n=26; ts=np.linspace(.09,1,n); b=len(V); th=np.interp(ts,[.09,.2,.45,.75,1],[.0001,.0011,.0023,.0033,.0025])
         for t,h in zip(ts,th): p,d,o=frame(t); V+=[p-o*min(.0006,h)+[0,0,-.0004],p+o*h*.45+[0,0,.0011],p+o*h+[0,0,.0005]]
         for i in range(n-1):
             for q in(0,1): a=b+i*3+q; I+=[(a,a+3,a+4),(a,a+4,a+1)]
         rng=np.random.default_rng(3); m=4
         for i in range(m):
-            t=.70+.30*i/(m-1); p,d,o=frame(t); ln=np.interp(t,[0,.3,.6,.85,1],[.002,.003,.0044,.0058,.0062]); lean=np.interp(t,[0,.35,.7,1],[-.2,.1,.60,1.05]); k=o+d*lean+np.array([0,0,.55]); k/=np.linalg.norm(k); up=np.array([0,1.,.15]); w=np.interp(t,[0,.5,1],[.0008,.0011,.0011]); b=len(V)
+            t=.70+.30*i/(m-1); p,d,o=frame(t); ln=np.interp(t,[0,.3,.6,.85,1],[.002,.003,.0044,.0058,.0062]); lean=np.interp(t,[0,.35,.7,1],[-.2,.1,.60,1.05]); k=o+d*lean+np.array([0,0,.55]); k/=np.linalg.norm(k); up=np.array([0,1.,.15]); w=np.interp(t,[0,.5,1],[.0009,.0013,.0013]); b=len(V)
             for s_ in(0,.4,.75): c=p+o*th[min(n-1,int(t*(n-1)))]*.4+[0,0,.0006]+k*ln*s_+up*ln*.40*s_*s_; ww=w*(1-s_)**.8; V+=[c-d*ww,c+d*ww]
             V.append(p+k*ln+up*ln*.42+[0,0,.0004])
             for q in(0,2): I+=[(b+q,b+q+1,b+q+3),(b+q,b+q+3,b+q+2)]

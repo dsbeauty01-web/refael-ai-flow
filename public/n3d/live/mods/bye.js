@@ -39,7 +39,7 @@ body.byeend #go{z-index:5;pointer-events:none;gap:6px;padding-bottom:max(8px,env
 #byeb button:focus-visible,#byeg button:focus-visible{outline:3px solid #34205f}
 #byeg{position:fixed;inset:0;z-index:20;background:#1b1238e6;display:flex;align-items:center;justify-content:center;padding:14px}#byeg[hidden]{display:none}
 #byeg div{background:#fff;color:#2a1b52;border-radius:18px;max-width:440px;width:100%;max-height:92vh;overflow:auto;padding:16px 18px;font:500 15px/1.4 system-ui,sans-serif;text-align:left;-webkit-user-select:text;user-select:text}
-#byeg h3{margin:0 0 8px;font-size:18px}#byeg p{margin:0 0 9px}#byeg small{display:block;color:#5b4a8a;font-size:12.5px;line-height:1.35;margin-bottom:9px}#byeg button{border:0;border-radius:999px;padding:10px 18px;font:700 15px/1 system-ui,sans-serif;cursor:pointer;margin:4px 8px 0 0}#byeg .x{background:#34205f;color:#fff}#byeg .f{background:#efe9ff;color:#34205f}
+#byeg h3{margin:0 0 8px;font-size:18px}#byeg p{margin:0 0 9px}#byeg small{display:block;color:#5b4a8a;font-size:12.5px;line-height:1.35;margin-bottom:9px}#byeg button{border:0;border-radius:999px;padding:10px 18px;font:700 15px/1 system-ui,sans-serif;cursor:pointer;margin:4px 8px 0 0}#byeg .x{background:#34205f;color:#fff}#byeg .f{background:none;color:#5b4a8a;font-weight:600;font-size:13px;text-decoration:underline;padding:10px 6px}
 @media (prefers-reduced-motion:reduce){#byec,.byet,#byesleep{transition:none}#byes i.pop svg,#byes i.gift,#byesleep i{animation:none}}
 @media (max-height:520px){#byet{min-height:70px}.byet svg{width:28px;height:28px}}`;
 const w = 'fill="none" stroke="#7c5cff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"';

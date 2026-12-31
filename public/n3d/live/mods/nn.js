@@ -68,8 +68,18 @@ export async function make(API) {
   /* Wave 3, side by side in her room: in his turn her eyes go to him */
   { const w = V(); S.gaze = (a, h) => { const W = window.W3; if (W && W.duo && W.toHim > .05) a.lerp(w.set((W.first ? -1 : 1) * .62, h.y - .05, h.z + .45), W.toHim); }; }
 
+  /* ---------- feet: the ball of a foot that stands stays on its place in the ROOM, whatever the pose, the turn of the foot or her place on the rug does. Too far from where the move wants it: one small step, never a slide ---------- */
+  const BO = ['Left', 'Right'].map(n => RP[n + 'ToeBase'].clone().sub(RP[n + 'Foot'])), AY = RP.LeftFoot.y, AZ = RP.LeftFoot.z, BY = RP.LeftToeBase.y, FT = [0, 1].map(() => ({ on: false, l: V(), k: 1, f: V(), off: V(), d: .2, up: 0 })), w1 = V(), w2 = V(), fq = qt(); S.steps = 0;
+  function feet(p, dt) { const R = root.position; for (const s of [0, 1]) { const f = FT[s], i = s ? 62 : 59, o = FT[1 - s]; getq(p, 12 + s, fq); let y = p[i + 1];
+      { /* heel up = toes down, so the ball stays on the floor */ w1.set(0, 0, 1).applyQuaternion(fq); const have = Math.asin(cl(-w1.y, -1, 1)), need = Math.asin(cl(y / .0915, 0, .78)); if (need > Math.max(0, have) + .002) { w1.y = 0; w1.normalize(); fq.premultiply(q1.setFromAxisAngle(w2.set(w1.z, 0, -w1.x), need - Math.max(0, have))); putq(p, 12 + s, fq); } }
+      const b = w1.copy(BO[s]).applyQuaternion(fq), wx = p[i] + b.x + R.x, wz = p[i + 2] + AZ + b.z + R.z; let by = AY + y + b.y; if (by < BY) { y += BY - by; by = BY; } const high = by - BY > .016; let x = wx, z = wz, lift = 0;
+      if (f.k < 1) { f.k = Math.min(1, f.k + dt / f.d); const k = ss((f.k - .08) / .84); x = mix(f.f.x, wx, k); z = mix(f.f.z, wz, k); lift = high ? 0 : Math.pow(Math.sin(PI * f.k), .6) * f.up; /* up first, then over */ if (f.k >= 1 || high) { f.k = 1; f.on = !high; f.off.set(x - wx, 0, z - wz); f.l.set(x, 0, z); } }
+      else if (high) { f.on = false; f.off.multiplyScalar(Math.exp(-9 * dt)); x += f.off.x; z += f.off.z; }
+      else { if (!f.on) { f.on = true; f.l.set(wx + f.off.x, 0, wz + f.off.z); if (!f.seen) { f.seen = 1; f.l.set(wx, 0, wz); } } const e = Math.hypot(wx - f.l.x, wz - f.l.z); x = f.l.x; z = f.l.z; if (e > .5) { f.l.set(wx, 0, wz); x = wx; z = wz; } else if (e > .024 && (o.k >= 1 && o.on || e > .075 || !o.on)) { f.k = 0; f.f.copy(f.l); f.d = cl(.15 + e * .6, .16, .28); f.up = cl(.016 + e * .30, .022, .05); S.steps++; } f.off.set(x - wx, 0, z - wz); }
+      p[i] = x - b.x - R.x; p[i + 1] = y + lift; p[i + 2] = z - b.z - AZ - R.z; if (lift > 0) { w2.set(0, 0, 1).applyQuaternion(fq); w2.y = 0; w2.normalize(); fq.premultiply(q1.setFromAxisAngle(a1.set(w2.z, 0, -w2.x), lift * 2.2)); putq(p, 12 + s, fq); } } }
+
   /* ---------- every picture ---------- */
-  const hook = API.poseHook; API.poseHook = (p, dt) => { if (hook) hook(p, dt); hand[0] = p[CL]; hand[1] = p[CL + 1]; };
+  const hook = API.poseHook; API.poseHook = (p, dt) => { if (hook) hook(p, dt); feet(p, dt); hand[0] = p[CL]; hand[1] = p[CL + 1]; };
   S.frozen = frozen; S.RP = RP; S.CH = CH;
   return { after(dt) { dt = Math.min(dt, .1); root.updateMatrixWorld(true); fingers(dt); pony(dt); cloth(dt); face(dt); root.updateMatrixWorld(true); LOOK.U.uIce.value = API.bg.uniforms.ice.value; LOOK.U.uBeat.value = API.song() ? Math.exp(-(API.beat() % 1) * 5) * .7 : 0; } };
 }

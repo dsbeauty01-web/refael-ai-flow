@@ -1,9 +1,9 @@
 /* THE LOOK OF THE NEW NOVA (31 Dec 2026, lane n32). Her own light, made for a phone: no light from the scene, no reflections of the room, no shadow map on her. Every material is one small program:
    skin (warm key, soft terminator with blood colour, blush stays warm in the shade), eyes (iris worked out per pixel, so it is sharp at every size), hair (two shine bands along the strand), cloth (weave + folds).
    Lamps: a warm key from the front left, a soft lilac fill, a pink-white edge from behind. All numbers in K. Used by mods/real.js when the page json has "real": { "face": 1 }. */
-export const K = { key: [-.56, .52, .64], keyC: [1.07, .96, .85], fill: [.75, .12, .65], fillC: [.30, .26, .36], sky: [.50, .46, .54], ground: [.40, .27, .25], rimC: [1.0, .80, .92], hairD: [.090, .005, .028], hairL: [.310, .018, .080], exp: 1 };
+export const K = { key: [-.56, .52, .64], keyC: [1.07, .96, .85], fill: [.75, .12, .65], fillC: [.30, .26, .36], sky: [.50, .46, .54], ground: [.40, .27, .25], rimC: [1.0, .80, .92], hairD: [.090, .005, .028], hairL: [.310, .018, .080], hairT: [.600, .085, .150], exp: 1 };
 const COMMON = `
-uniform vec3 uHairD,uHairL;uniform vec3 uKey,uKeyC,uFill,uFillC,uSky,uGround,uRimC;uniform float uIce,uBeat;
+uniform vec3 uHairD,uHairL,uHairT;uniform vec3 uKey,uKeyC,uFill,uFillC,uSky,uGround,uRimC;uniform float uIce,uBeat;
 vec3 vdir(vec3 w){return normalize((viewMatrix*vec4(w,0.)).xyz);}
 vec3 shoulder(vec3 c){return mix(c,1.-exp(-(c-.62)/.38)*.38,step(.62,c));}
 vec3 icy(vec3 c){float l=dot(c,vec3(.3,.59,.11));return mix(c,mix(c,l*vec3(.78,.95,1.22),.42),uIce);}
@@ -29,10 +29,13 @@ const EYE = `
 const HAIR = `
  {vec3 N=normal,V=normalize(vViewPosition),L=vdir(uKey),T=normalize(vTan);vec2 q=vUv;float wv=.10*sin(q.y*2.1+q.x*3.)+.05*sin(q.y*5.3+q.x*9.),u=q.x+wv*.25,fw=fwidth(q.x)+1e-5;       /* fine strands along every lock: made here, so they stay sharp and never crumble */
   float n1=ln1(u*9.,q.y*.7),n2=ln1(u*27.+7.,q.y*1.1),n3=ln1(u*74.+3.,q.y*1.7),k2=clamp(1.5-fw*27.*1.4,0.,1.),k3=clamp(1.5-fw*74.*1.4,0.,1.),st=clamp(.5+(n1-.5)*(.34+.50*(1.-k2))+(ln1(u*17.+5.,q.y*.9)-.5)*.45*clamp(1.5-fw*17.*1.4,0.,1.)*(1.-.6*k2)+(n2-.5)*.52*k2+(n3-.5)*.60*k3,0.,1.);
-  vec3 A=mix(uHairD,uHairL,smoothstep(.08,.92,st))*vShade;float w=smoothstep(0.,1.,clamp((dot(N,L)+.45)/1.45,0.,1.));
+  vec3 A=mix(uHairD,uHairL,smoothstep(.08,.92,st))*vShade;{float tp=smoothstep(.30,1.,vTip+(n1-.5)*.35);A=mix(A,mix(uHairL*1.15,uHairT,smoothstep(.15,.9,st))*(.45+.55*vShade),tp*.62);}   /* [n34] the ends are lighter, lock by lock */
+  float w=smoothstep(0.,1.,clamp((dot(N,L)+.45)/1.45,0.,1.));
   vec3 c=A*(uSky*vec3(.95,.7,.9)*.8+uKeyC*1.05*w+uFillC*.8*clamp(dot(N,vdir(uFill)),0.,1.));vec3 T1=normalize(T+N*(st*.34-.23)),T2=normalize(T+N*(st*.42-.02)),H=normalize(L+vec3(0.,.25,0.)+V);
   float a=dot(T1,H),b=dot(T2,H),s1=pow(max(0.,1.-a*a),64.),s2=pow(max(0.,1.-b*b),9.),vis=smoothstep(-.1,.55,dot(N,L))*vShade;c+=vec3(1.,.42,.58)*s1*vis*(.05+.62*st);c+=vec3(.90,.14,.32)*s2*vis*.20;
-  float r=rimOf(N,V,2.6);c+=mix(uRimC,vec3(.95,.22,.46),.80)*r*(.26+.2*uBeat)*smoothstep(.55,1.,vShade);outgoingLight=shoulder(icy(c));}`;
+  float r=rimOf(N,V,2.6);c+=mix(uRimC,vec3(.95,.22,.46),.80)*r*(.26+.2*uBeat)*smoothstep(.55,1.,vShade);
+  {float e=abs(dot(normalize(N),V));diffuseColor.a=clamp(.18+smoothstep(-.02,.34,e+(n3-.5)*.34*k3+(n2-.5)*.30)*1.1,0.,1.);}   /* [n34] a soft edge made of strands (alpha to coverage: no sorting, no extra cost) */
+  outgoingLight=shoulder(icy(c));}`;
 const CLOTH = `
  {vec3 A=diffuseColor.rgb,N=normal,V=normalize(vViewPosition),L=vdir(uKey);float nl=dot(N,L),w=smoothstep(0.,1.,clamp((nl+.28)/1.28,0.,1.));
   vec2 q=vMapUv*uWeave;float fw=max(fwidth(q.x),fwidth(q.y)),k=clamp(1.3-fw*2.2,0.,1.);float tw=sin((q.x+q.y)*6.2832)*.5+sin((q.x-q.y)*3.1416)*.2;A*=1.+tw*.17*k;
@@ -41,12 +44,12 @@ const CLOTH = `
 const MOUTH = `
  {vec3 A=diffuseColor.rgb,N=normal,V=normalize(vViewPosition);float deep=smoothstep(.034,.070,vDeep),w=clamp(dot(N,vdir(uKey))*.5+.5,0.,1.);vec3 c=A*(.66+.52*w)*mix(vec3(.30,.075,.065),vec3(1.),deep);float nh=clamp(dot(N,normalize(vdir(uKey)+V)),0.,1.);c+=pow(nh,40.)*.16*deep*smoothstep(.2,.6,A.g);c*=mix(vec3(1.),mix(vec3(.66,.40,.36),vec3(1.),smoothstep(.0290,.0150,abs(vPx))),smoothstep(.3,.6,A.g));c*=1.-.12*smoothstep(.80,1.,abs(cos(3.1416*vPx/.0066)))*smoothstep(.45,.7,A.g);outgoingLight=shoulder(icy(c));}`;   /* teeth, tongue, lashes: darker the deeper they sit */
 export function dress(T, root, SEC, O = {}) {
-  const k = { ...K, ...O }, v = a => ({ value: new T.Vector3(...a) }), U = { uKey: v(k.key), uKeyC: v(k.keyC), uFill: v(k.fill), uFillC: v(k.fillC), uSky: v(k.sky), uGround: v(k.ground), uRimC: v(k.rimC), uHairD: v(k.hairD), uHairL: v(k.hairL), uIce: { value: 0 }, uBeat: { value: 0 } }; U.uKey.value.normalize(); U.uFill.value.normalize(); const mats = {};
+  const k = { ...K, ...O }, v = a => ({ value: new T.Vector3(...a) }), U = { uKey: v(k.key), uKeyC: v(k.keyC), uFill: v(k.fill), uFillC: v(k.fillC), uSky: v(k.sky), uGround: v(k.ground), uRimC: v(k.rimC), uHairD: v(k.hairD), uHairL: v(k.hairL), uHairT: v(k.hairT), uIce: { value: 0 }, uBeat: { value: 0 } }; U.uKey.value.normalize(); U.uFill.value.normalize(); const mats = {};
   root.traverse(o => {
     if (!o.isMesh) return; const m0 = o.material, n = m0.name, kind = o.morphTargetDictionary && !/fc/.test(n) ? 'mouth' : /fc|hand/.test(n) ? 'skin' : /eye/.test(n) ? 'eye' : /lk/.test(n) ? 'hair' : 'cloth', sec = !!o.geometry.attributes._sec; o.receiveShadow = false; if (kind === 'eye') o.castShadow = false; const key = n + kind + sec;
     if (!mats[key]) {
       const m = mats[key] = new T.MeshLambertMaterial({ map: kind === 'eye' || kind === 'hair' ? null : m0.map, normalMap: kind === 'cloth' ? m0.normalMap : null, side: kind === 'cloth' || kind === 'mouth' || kind === 'hair' ? T.DoubleSide : T.FrontSide, toneMapped: false }); m.name = n; m.forceSinglePass = true; if (m.normalMap) { m.normalScale.copy(m0.normalScale); m.normalMap.anisotropy = 4; } if (m.map) { m.map.anisotropy = 8; m.map.needsUpdate = true; }
-      if (kind === 'hair') m.defines = { USE_UV: '' };
+      if (kind === 'hair') { m.defines = { USE_UV: '' }; m.alphaToCoverage = true; }
       const cu = { ...U, uGloss: { value: /hand/.test(n) ? .5 : 1 }, uWeave: { value: /_A/.test(n) ? 300 : 260 } };
       m.onBeforeCompile = h => { Object.assign(h.uniforms, cu, sec ? SEC : {}); let V = h.vertexShader, F = h.fragmentShader; const pv = [], pf = [COMMON, 'uniform float uGloss,uWeave;'];
         if (kind === 'eye') { pv.push('varying vec3 vAx;varying vec3 vUp;'); pf.push('varying vec3 vAx;varying vec3 vUp;'); V = V.replace('#include <skinnormal_vertex>', `#include <skinnormal_vertex>
@@ -55,12 +58,12 @@ export function dress(T, root, SEC, O = {}) {
  ax=(skinMatrix*vec4(ax,0.)).xyz;uy=(skinMatrix*vec4(uy,0.)).xyz;
  #endif
  vAx=normalMatrix*ax;vUp=normalMatrix*uy;}`); }
-        if (kind === 'hair') { pv.push('attribute vec3 _tan;varying vec3 vTan;varying float vShade;attribute vec4 color;'); pf.push('varying vec3 vTan;varying float vShade;'); V = V.replace('#include <skinnormal_vertex>', `#include <skinnormal_vertex>
+        if (kind === 'hair') { pv.push('attribute vec3 _tan;varying vec3 vTan;varying float vShade;varying float vTip;attribute vec4 color;'); pf.push('varying vec3 vTan;varying float vShade;varying float vTip;'); V = V.replace('#include <skinnormal_vertex>', `#include <skinnormal_vertex>
  {vec3 tn=_tan;
  #ifdef USE_SKINNING
  tn=(skinMatrix*vec4(tn,0.)).xyz;
  #endif
- vTan=normalMatrix*tn;vShade=.35+.65*color.r;}`); }
+ vTan=normalMatrix*tn;vShade=.35+.65*color.r;vTip=color.g;}`); }
         if (kind === 'mouth') { pv.push('varying float vDeep;varying float vPx;'); pf.push('varying float vDeep;varying float vPx;'); V = V.replace('#include <begin_vertex>', '#include <begin_vertex>\nvDeep=position.z;vPx=position.x;'); }
         if (sec) { pv.push('attribute vec4 _sec;uniform vec3 uSc;uniform vec3 uHm;varying vec2 vMk;'); pf.push('varying vec2 vMk;'); V = V.replace('#include <project_vertex>', '#include <project_vertex>\nvMk=_sec.zw;{vec3 ws=uSc*_sec.x+uHm*_sec.y;mvPosition.xyz+=(viewMatrix*vec4(ws,0.)).xyz;gl_Position=projectionMatrix*mvPosition;}'); F = F.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.0999,0.0437,0.1714),vMk.x);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.018,.017,.04),vMk.y);'); }
         h.vertexShader = V.replace('#include <common>', '#include <common>\n' + pv.join('\n'));

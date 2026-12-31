@@ -1,0 +1,7 @@
+#!/usr/bin/env node
+/* Close pictures of her, big: node look.cjs <out dir> [extra address]   writes front, 3/4, side, back, talk, smile. PAGE=nova-real */
+const L = require('../test/lib.cjs'), fs = require('fs'), [out, extra = ''] = process.argv.slice(2);
+(async () => { fs.mkdirSync(out, { recursive: true }); const s = await L.serve(0), P = await L.open({ c: process.env.PAGE || 'nova-real', port: s.port, bot: false, wb: '', size: '640x800', extra: '&bare=1&px=1.6' + extra }); await P.p.evaluate(() => { window.__spin = 0; const n = __n, b = REAL.api; QA.run(1.2); });
+  const shot = async (n, yaw, sh, f = '') => { const u = await P.p.evaluate(([yaw, sh, f]) => { const n = __n; window.__shot = sh; if (f) eval(f); QA.run(1.3); n.cam.position.set(Math.sin(yaw) * 3.95, .95, Math.cos(yaw) * 3.95); n.cam.lookAt(0, .665, 0); QA.run(1); QA.draw(); const u = document.getElementById('c').toDataURL('image/jpeg', .93); return u; }, [yaw, sh, f]); fs.writeFileSync(`${out}/${n}.jpg`, Buffer.from(u.split(',')[1], 'base64')); };
+  const F = [25, 520, 300, 100], N = [0, 560, 150, 100]; await shot('1front', 0, F); await shot('2three', -.7, F); await shot('3three', .7, F); await shot('4side', 1.45, F); await shot('5back', 3.1, F); await shot('6neck', -.9, N); await shot('7neck', 1.0, N); await shot('8talk', 0, [0, 540, 200, 100], "REAL.api.do('talk')");
+  console.log(P.log.errors.slice(0, 4)); await P.close(); await L.closeBrowser(); s.close(); })().catch(e => { console.error(e); process.exit(1); });

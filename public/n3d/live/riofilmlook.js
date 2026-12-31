@@ -93,7 +93,7 @@ export function dress(T, root, O = {}) {
  #ifdef USE_SKINNING
  tn=(skinMatrix*vec4(tn,0.)).xyz;
  #endif
- vTan=normalMatrix*tn;vHc=color;vTnN=normalize(transformedNormal);}`).replace('#include <project_vertex>', `#include <project_vertex>
+ vTan=normalMatrix*tn;vHc=color;vTnN=normalize(normalMatrix*objectNormal);}`).replace('#include <project_vertex>', `#include <project_vertex>
  {float gr=floor(color.b*5.)/5.,a=color.a*(.70+.6*fract(color.b*7.3));vec3 sw=mix(uSw,uSw2,gr)*a;mvPosition.xyz+=(viewMatrix*vec4(sw,0.)).xyz;gl_Position=projectionMatrix*mvPosition;vTn=1.;
  ${kind === 'wisp' ? `vec4 c2=projectionMatrix*(mvPosition+vec4(normalize(vTan)*.004,0.));vec2 dr=(c2.xy/c2.w-gl_Position.xy/gl_Position.w)*uView;dr=normalize(dr+vec2(1e-6,0.));float want=.00042*projectionMatrix[1][1]*uView.y*.5/gl_Position.w,wd=max(want,1.5);vTn=clamp(want/wd*1.25,0.,1.);gl_Position.xy+=vec2(-dr.y,dr.x)*uv.x*wd/uView*gl_Position.w;` : ''}}`); }
       if (kind === 'cloth') { pv.push('uniform vec3 uJk;'); h.uniforms.uJk = U.uJk; Vs = Vs.replace('#include <project_vertex>', '#include <project_vertex>\nif(color.b>.004){mvPosition.xyz+=(viewMatrix*vec4(uJk*color.b,0.)).xyz;gl_Position=projectionMatrix*mvPosition;}'); }   /* the jacket comes late */

@@ -7,7 +7,8 @@ import numpy as np,sys,os
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); from g import *
 from scipy.interpolate import CubicSpline
 rng=np.random.default_rng(int(sys.argv[1]) if len(sys.argv)>1 else 43); un=lambda v:v/(np.linalg.norm(v,axis=-1,keepdims=True)+1e-12); ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
-RP={n:np.array(M['rest'][n]['p']) for n in J}; PN=['Pony1','Pony2','Pony3','Pony4']; C=[RP[n] for n in PN]; C.append(C[3]+un(C[3]-C[2])*.125); C=np.array(C)
+RP={n:np.array(M['rest'][n]['p']) for n in J}; PN=['Pony1','Pony2','Pony3','Pony4']; C=[RP[n] for n in PN]; C.append(C[3]+un(C[3]-C[2])*.125); C=np.array(C); BONE=C.copy(); B_=np.r_[0,np.cumsum(np.linalg.norm(np.diff(BONE,axis=0),axis=1))]
+P1=C[0]; C=np.array([P1,P1+[.040,.040,-.022],P1+[.092,.030,-.040],P1+[.126,-.030,-.046],P1+[.138,-.105,-.044],P1+[.136,-.175,-.036],P1+[.128,-.222,-.028]])      # the tail falls: it does not stream to the side
 # the middle line of the tail: through the bones, a little longer and with a softer fall than the bones alone
 seglen=np.linalg.norm(np.diff(C,axis=0),axis=1); T_=np.r_[0,np.cumsum(seglen)]; LEN=T_[-1]; mid=CubicSpline(T_,C,bc_type='natural')
 def frames(P):
@@ -16,27 +17,27 @@ def frames(P):
         n=un(n-(n*T[i]).sum()*T[i]); N[i]=n
     return T,N,np.cross(T,N)
 SS=np.linspace(0,1,61); MP=mid(SS*LEN); MT,MN,MB=frames(MP)
-def bundle(s):      # how wide the whole tail is along its length (s = 0 at the band, 1 at the end of the bones)
-    return .012+.040*ss(0,.22,s)-.012*ss(.55,1.,s)
+def bundle(s):      # how wide the whole tail is along its length (s = 0 at the band, 1 at the end)
+    return .011+.034*ss(0,.25,s)-.010*ss(.6,1.,s)
 def lock(layer,i,n):
     """one lock: its middle line (K points), width along it, id"""
-    K=41; send=rng.uniform(.90,1.08) if layer<2 else rng.uniform(.80,1.06); s=np.linspace(0,send,K); u=s/send
+    K=41; send=rng.uniform(.80,1.06) if layer<2 else rng.uniform(.74,1.02); s=np.linspace(0,send,K); u=s/send
     rho=[rng.uniform(.05,.40),rng.uniform(.50,.80),rng.uniform(.82,.98)][layer]; phi=2*np.pi*(i+rng.uniform(-.3,.3))/n+layer*.7; tw=rng.uniform(.6,1.5)*(1 if layer!=1 else -1)
     sc=np.clip(s,0,1.0); P0=mid(np.clip(s,0,1)*LEN)+np.where(s[:,None]>1,(s[:,None]-1)*LEN*un(MP[-1]-MP[-3]),0); Tn=np.array([np.interp(sc,SS,MT[:,k]) for k in range(3)]).T; Nn=np.array([np.interp(sc,SS,MN[:,k]) for k in range(3)]).T; Bn=np.array([np.interp(sc,SS,MB[:,k]) for k in range(3)]).T
-    ang=phi+tw*s*1.6; R=bundle(sc)*(rho+.10*ss(.5,1,u)*(1+layer*.6)); wav=rng.uniform(.020,.027)*(1+layer*.12)*ss(.08,.40,u); f=WF*rng.uniform(.92,1.08); ph=WP+rng.uniform(-.5,.5)+phi*.35
+    ang=phi+tw*s*1.6; R=bundle(sc)*(rho+.10*ss(.5,1,u)*(1+layer*.6)); wav=rng.uniform(.017,.024)*(1+layer*.12)*ss(.10,.45,u); f=WF*rng.uniform(.92,1.08); ph=WP+rng.uniform(-.5,.5)+phi*.35
     off=R*np.cos(ang)+wav*np.sin(2*np.pi*f*s+ph), R*np.sin(ang)+wav*np.cos(2*np.pi*f*s*.8+ph*1.3)
     # one open curl at the end: a wide spiral that opens, never a hook
-    cu=np.clip((u-rng.uniform(.60,.70))/.36,0,None); cr=rng.uniform(.030,.046)*cu**1.4; ca=CD*2*np.pi*rng.uniform(.62,.85)*cu+WP+phi*.25
+    cu=np.clip((u-rng.uniform(.60,.70))/.36,0,None); cr=rng.uniform(.024,.036)*cu**1.4; ca=CD*2*np.pi*rng.uniform(.55,.75)*cu+WP+phi*.25
     P=P0+Nn*(off[0]+cr*np.cos(ca))[:,None]+Bn*(off[1]+cr*np.sin(ca))[:,None]
-    P+=np.array([0,-1.,0])*(.018*ss(.5,1.1,s)*rho)[:,None]         # outer locks hang a little more
-    w0=[rng.uniform(.019,.025),rng.uniform(.014,.019),rng.uniform(.008,.012)][layer]; w=w0*(.50+.50*ss(0,.14,u))*(1-np.clip((u-.50)/.50,0,1)**2.6)**.7*(1+.08*np.sin(7*u+ph)); w=np.maximum(w,.0022)
+    P+=np.array([0,-1.,0])*(.010*ss(.5,1.1,s)*rho)[:,None]         # outer locks hang a little more
+    w0=[rng.uniform(.021,.027),rng.uniform(.016,.021),rng.uniform(.011,.014)][layer]; w=w0*(.50+.50*ss(0,.14,u))*(1-.45*np.clip((u-.55)/.37,0,1)**1.6)*(1-.72*np.clip((u-.92)/.08,0,1)**1.5)*(1+.07*np.sin(7*u+ph))      # a soft blunt end: the lock keeps over a third of its width, the paint fades the last bit
     return dict(P=P,w=w,s=s,u=u,layer=layer,rho=rho,id=rng.uniform(),out=un(P-P0+1e-6*Nn),send=send)
 WF=1.45; WP=rng.uniform(0,6.28); CD=1
-LOCKS=[lock(L,i,n) for L,n in ((0,8),(1,13),(2,9)) for i in range(n)]
+LOCKS=[lock(L,i,n) for L,n in ((0,7),(1,11),(2,8)) for i in range(n)]
 JI_=[JI[n] for n in PN]; HD=JI['Head']
 def weights(s):
     """which tail bone carries a point at s (0..1 along the bones; beyond 1 = last bone); soft at every joint and at the band"""
-    t=np.clip(s,0,1.2)*LEN; N=len(s); Jn=np.zeros((N,4),np.float32); W=np.zeros((N,4),np.float32); acc=np.zeros((N,5))
+    T_=B_; t=np.clip(s,0,1.1)*B_[-1]*.85; N=len(s); Jn=np.zeros((N,4),np.float32); W=np.zeros((N,4),np.float32); acc=np.zeros((N,5))
     for k in range(4):
         a,b=T_[k],T_[k+1] if k<3 else 9; bl=.022; acc[:,k+1]=ss(a-bl,a+bl,t)*(1-ss(b-bl,b+bl,t) if k<3 else 1)
     acc[:,0]=1-ss(-.022,.022,t-.006); acc/=acc.sum(1,keepdims=True); order=np.argsort(-acc,axis=1)[:,:4]; ids=np.array([HD]+JI_)
@@ -53,9 +54,9 @@ def tube(lk,sides,rings):
         for j in range(sides): q=i*m+j; f+=[(q,q+m+1,q+1),(q,q+m,q+m+1)]
     f=np.array(f,np.uint32); Vf=V.reshape(-1,3); c=np.cross(Vf[f[:,1]]-Vf[f[:,0]],Vf[f[:,2]]-Vf[f[:,0]]); o=Vf[f].mean(1)-np.repeat((P[:-1]+P[1:])/2,sides*2,0)
     if (c*o).sum()<0: f=f[:,::-1]
-    Jn,W=weights(np.repeat(s,m)); col=np.stack([sh.reshape(-1),np.repeat(u*ss(.30,1.,u),m),np.full(n*m,.3),np.full(n*m,lk['id'])],1)
+    Jn,W=weights(np.repeat(s,m)); col=np.stack([sh.reshape(-1),np.repeat(.62*u*ss(.30,1.,u)+.38*ss(.93,1.,u),m),np.full(n*m,.3),np.full(n*m,lk['id'])],1)
     return dict(P=Vf,N=Nr.reshape(-1,3),T=np.repeat(T,m,0),U=U.reshape(-1,2),C=col,J=Jn,W=W,I=f)
-def wisp(n=18):
+def wisp(n=0):
     out=[]
     for i in range(n):
         lk=LOCKS[rng.integers(len(LOCKS))]; K=12; a=rng.uniform(.05,.55); b=min(1,a+rng.uniform(.3,.5)); ii=np.linspace(a,b,K)*(len(lk['P'])-1); P=np.array([np.interp(ii,np.arange(len(lk['P'])),lk['P'][:,k]) for k in range(3)]).T; s=np.interp(ii,np.arange(len(lk['P'])),lk['s']); u=np.linspace(0,1,K)
@@ -72,7 +73,9 @@ def save(name,o):
     for k,a in (('POSITION',P),('NORMAL',un(o['N']@S3.T)),('_TAN',un(o['T']@S3.T)),('TEXCOORD_0',o['U']),('COLOR_0',o['C']),('JOINTS_0',o['J']),('WEIGHTS_0',o['W'])): np.asarray(a,np.float32).tofile(D+f'new_{name}_{k}.bin')
     np.asarray(o['I'],np.uint32).tofile(D+f'new_{name}_I.bin'); print(name,len(o['P']),'points',len(o['I']),'triangles')
 near=cat([tube(l,8,30) for l in LOCKS]); midl=cat([tube(l,5,15) for l in LOCKS]); far=cat([tube(l,4,9) for l in LOCKS if l['layer']<2 or l['id']<.4])
-save('Tail',near); save('TailMid',midl); save('TailFar',far); save('Wisps',cat(wisp()))
+save('Tail',near); save('TailMid',midl); save('TailFar',far)
+for f in os.listdir(D):
+    if f.startswith('new_Wisps_'): os.remove(D+f)        # no flying hairs on the tail: at phone size they read as stray lines (outside judge, round 1)
 # her hair without the old tail: every triangle that rides on a tail bone goes
 A={k:arr('Hair',k) for k in M['meshes']['Hair']['attr']}; I=arr('Hair','I'); pw=(np.isin(A['JOINTS_0'].astype(int),JI_)*A['WEIGHTS_0']).sum(1); keepv=pw<=.05; kt=keepv[I].all(1); I=I[kt]; usedv=np.zeros(len(pw),bool); usedv[I.ravel()]=True; re=np.cumsum(usedv)-1
 for k,a in A.items(): a[usedv].astype(np.float32).tofile(D+f'new_Hair_{k}.bin')

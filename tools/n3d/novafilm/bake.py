@@ -28,4 +28,4 @@ for n,t in TINT.items():
     if n=='Face': a=1-(1-a)*.55
     if n=='Hands': a=1-(1-a)*.6
     col=np.ones((len(a),4),np.float32); col[:,:3]=np.array(t)[None]*(1-a[:,None])+a[:,None]; y=skin(n,W)[:,1]
-    col[:,:3]*=(.80+.20*ss(.05,1.0,y))[:,None]; col[:,:3]*=1+np.array([.07,.0,-.06])[None]*(1-ss(.0,.42,y))[:,None]        # the main light falls off from head to feet; near the floor the warm bounce col.tofile(D+f'col_{n}.bin'); a.astype(np.float32).tofile(D+f'ao_{n}.bin'); print(n,len(a),'open: mean',a.mean().round(3),'darkest 5 %',np.percentile(a,5).round(3),flush=True)
+    col[:,:3]*=(.86+.14*ss(.05,1.0,y))[:,None]; col[:,:3]*=1+np.array([.07,.0,-.06])[None]*(1-ss(.0,.42,y))[:,None]        # the main light falls off from head to feet; near the floor the warm bounce col.tofile(D+f'col_{n}.bin'); a.astype(np.float32).tofile(D+f'ao_{n}.bin'); print(n,len(a),'open: mean',a.mean().round(3),'darkest 5 %',np.percentile(a,5).round(3),flush=True)

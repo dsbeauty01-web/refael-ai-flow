@@ -8,7 +8,7 @@ export async function make(API) {
   try { await F.load; } catch (e) { const d = document.createElement('div'); d.textContent = 'Her rest moves did not load (nova/rest.bin). ' + e.message; d.setAttribute('role', 'alert'); d.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99;background:#c81e1e;color:#fff;font:700 15px/1.3 system-ui,sans-serif;padding:10px 14px;text-align:center'; document.body.append(d); console.error(d.textContent); return {}; }
   let w = 0, src = null; const rest = () => { const m = R.mode; return m === 'calm' || m === 'talk' || m === 'hello'; };
   const ph = API.poseHook; API.poseHook = (p, dt) => { dt = Math.min(dt, .1); const m = R.mode, s = R.src; if (m === 'calm' && s.n === 'calm') R.go(src = F.src(), .5); else if (m === 'talk' && s.n === 'talk' && !s.film) F.wrapTalk(s); if (m === 'talk') F.mood = 'talk'; else if (F.mood === 'talk') F.mood = F.want || 'rest';
-    w += ((rest() ? 1 : 0) - w) * (1 - Math.exp(-dt * (rest() ? 2.5 : 7))); REAL.breathK = 1 - w; REAL.stepMin = w > .5 ? .004 : .012; /* at rest a foot that must move more than 4 mm takes a step, it never slides */ ph(p, dt); F.post(R.now, dt, w); };
+    w += ((rest() ? 1 : 0) - w) * (1 - Math.exp(-dt * (rest() ? 2.5 : 7))); REAL.breathK = 1 - w; REAL.stepMin = w > .5 ? .004 : .012; /* at rest a foot that must move more than 4 mm takes a step, it never slides */ ph(p, dt); const c0 = performance.now(); F.post(R.now, dt, w); F.postMs = performance.now() - c0; };
   /* what the games tell: praise and surprise go through the whole body */
   on('win', () => F.react('joy')); on('held', d => { if (!d || d.good !== false) F.react('joy'); }); on('streak', d => { if (d && d.n >= 3) F.react('joy'); }); on('lift', d => { if (d && d.grade === 'perfect') F.react('joy'); }); on('wave', () => F.react('oh'));
   F.state = m => { F.want = m; if (R.mode !== 'talk') F.mood = m; };
@@ -20,7 +20,8 @@ export async function make(API) {
   /* dark places baked in Blender (tools/n3d/novafilm/bake.py) ride in the points of skin and cloth as a colour; the paint multiplies with it. Costs nothing */
   if (!Q.get('dark0')) API.root.traverse(o => { if (o.isMesh && o.geometry.attributes.color && !/lk/.test(o.material.name) && !o.material.vertexColors) { o.material.vertexColors = true; o.material.needsUpdate = true; } });
   const LOOK = Q.get('look0') ? null : makeLook(T, API, window.STAR, O); F.look = LOOK;
-  let costT = 0, mine = 0, n = 0;
-  return { after(dt) { hairPick(); if (LOOK) { LOOK.level(API.level || 0); LOOK.step(dt, F.side || 0); } const L = window.LIFE; if (L) { L.bodyOn = w > .5 ? 0 : 1; L.quiet = w > .5 && O.acts !== false; } },
-    cost(ms) { mine += ms; n++; } };
+  /* a cost line in the page log every 10 s: measured on the device it runs on */
+  let costT = 0, mine = 0, n = 0, worst = 0, t00 = performance.now(); const cost = () => { const pf = API.perf || {}, st = window.stats || {}, c = API.renderer.domElement, px = c.width / Math.max(1, c.clientWidth || innerWidth), line = { k: 'perf.cost', text: `pictures a second ${Math.round(pf.fps || n / Math.max(.001, (performance.now() - t00) / 1000))} · card ${Math.round(pf.gpu || 0)} ms · step ${API.level || 0} · ${px.toFixed(2)} pixels a point · ${st.tri || 0} triangles, ${st.calls || 0} draws · hair level ${F.hairLevel} · film add-on ${(mine / Math.max(1, n)).toFixed(2)} ms a picture, worst ${worst.toFixed(1)} · room grade ${LOOK && LOOK.grade.visible ? 'on' : 'off'}` }; F.cost = line.text; API.fire('log', line); mine = 0; n = 0; worst = 0; t00 = performance.now(); };
+
+  return { after(dt) { const c0 = performance.now(); hairPick(); if (R.SEC && !Q.get('cloth0')) { R.SEC.uSc.value.multiplyScalar(1.5); R.SEC.uHm.value.multiplyScalar(1.6); } /* scarf and jacket hem answer more clearly (their springs live in mods/real.js) */ if (LOOK) { LOOK.level(API.level || 0); LOOK.step(dt, F.side || 0); } const L = window.LIFE; if (L) { L.bodyOn = w > .5 ? 0 : 1; L.quiet = w > .5 && O.acts !== false; } const ms = performance.now() - c0 + (F.postMs || 0); mine += ms; n++; if (ms > worst) worst = ms; costT += dt; if (costT > 10) { costT = 0; cost(); } }, };
 }

@@ -2,8 +2,8 @@
    RK.start(name | spec). What he truly did: RK.did = [[t, part, size]]. */
 (() => { const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, k) => a + (b - a) * k, PI = Math.PI; let seed = 5; const R = () => (seed = seed * 16807 % 2147483647) / 2147483647, G = () => R() + R() + R() - 1.5;
   const KIDS = {
-    cooperative: { d: .35, amp: 1, sw: .115, y: .20 },
-    clueless: { d: 1.7, amp: .75, sw: .125, y: .22, close: .34, back: 6.5, off: .37, tempo: .86, wrong: 1, stare: 1, away: 'shoulders', taps: 1 },
+    cooperative: { d: .35, amp: 1, sw: .112, y: .26 },
+    clueless: { d: 1.7, amp: .75, sw: .115, y: .26, close: .34, back: 6.5, off: .37, tempo: .86, wrong: 1, stare: 1, away: 'shoulders', taps: 1 },
     still: { how: 'still', sw: .115, y: .20 }, sway: { how: 'sway', sw: .115, y: .20 }, small: { d: .5, amp: .9, sw: .062, y: .36, noise: .02 }, shy: { d: 1.3, amp: .4, sw: .115, y: .20 },
     close: { how: 'close', d: .4, amp: 1, sw: .30, y: .52 }, face: { how: 'face', sw: .5, y: .9 }, next: { how: 'still', sw: .115, y: .20, next: 1 }, leaver: { d: .4, amp: 1, sw: .115, y: .20, leave: ['hips', 'dance'] }, gone: { how: 'gone', sw: .1, y: .2 }, slowcam: { d: .4, amp: 1, sw: .115, y: .20, fps: 8 } };
   const K = window.RK = { did: [], KIDS };

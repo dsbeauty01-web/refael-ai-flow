@@ -69,6 +69,7 @@ In 133 apps used by children of 3 to 5, two of three used manipulative design: a
 ## 6. Memory (all through `live/memory.js`)
 - Only on this device. Per game: number of endings seen, last result, best result, his last five results, what is in the collection, the one open promise, and for Freeze and Wave a small set of body points (a stick figure, a line). No picture, no sound, no name, no birthday. The grown-up card says this and has "Forget everything".
 - Save at the start of the ending, not at its end: a child who leaves at beat 2 keeps his statue.
+- A thing the child DID (a bead, a layer, a bolt, an animal) lands when he does it, also in a second round. A collection that grows by visits (the statue shelf) grows at most once a day; a better statue of the same day takes the place of the first. So more rounds today never give more things.
 - A second device knows nothing and makes no claim.
 
 ## 7. Voice

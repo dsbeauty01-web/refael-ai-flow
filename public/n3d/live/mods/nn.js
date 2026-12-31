@@ -85,7 +85,7 @@ export async function make(API) {
     if (W && W.on) { if (W.duo) API.nX = (W.first ? 1 : -1) * .40; /* her arms are a little longer: one more hand of room between them */
       /* she shows a joint: first she looks at it herself, then at him. The other shoulder answers a little */
       const key = W.step + (W.copy ? 'c' : ''); if (key !== gkey) { gkey = key; gstart = t; } if (!W.copy && W.j != null && W.j < 3 && !W.duo && /wrist|elbow|shoulder/.test(W.step)) { const u = t - gstart; want = ss((u - .4) / .35) * (1 - ss((u - 1.35) / .45)) * (W.j === 2 ? .5 : 1); tp.setFromMatrixPosition(B[(W.first ? 'Left' : 'Right') + W3J[W.j]].matrixWorld); S.look2 = tp; }
-      const sh = API.game && API.game.shrug; if (sh) { const a = sh[0], b = sh[1]; p[67] -= .16 * Math.max(0, b - a); p[68] -= .16 * Math.max(0, a - b); } }
+      const sh = API.game && API.game.shrug; if (sh) { const a = sh[0], b = sh[1]; const k = .26; /* her collar bone is longer: the same turn would lift the shoulder into her face */ p[67] -= .14 * Math.max(0, b - a) + k * Math.max(0, a); p[68] -= .14 * Math.max(0, a - b) + k * Math.max(0, b); } }
     glT = want; gl = ez(gl, glT, 9, dt); S.gl = gl; if (gl > .01) { const s = W && W.first ? 1 : -1; turnP(p, 5, Y, s * .22 * gl); turnP(p, 4, Y, s * .08 * gl); turnP(p, 5, X1, .07 * gl); }
     /* a lifted foot goes as high on her longer leg as on the card */ for (const i of [60, 63]) if (p[i] > .15) p[i] *= 1 + .28 * ss((p[i] - .15) / .08); }
 

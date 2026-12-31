@@ -8,10 +8,11 @@ export async function make(API) {
   const LOOK = dress(T, root, { zk: 1 / .72, ...(CFG.riostar || {}).paint }), U = S.U = LOOK.U; S.look = LOOK;
   /* the acting files keep writing into the uniforms they know: share the same boxes */
   if (RIO) { const R = RIO.U; for (const n of ['uGaze', 'uLid', 'uIce', 'uGold', 'uBeat', 'uSw']) if (R[n]) U[n].value = typeof R[n].value === 'number' ? R[n].value : R[n].value; S.R = R; R.uPupil = U.uPupil; }
+  B.Head.position.multiplyScalar((CFG.riostar || {}).neck || 1.16);   /* a longer neck, like his picture */
   /* on his own page: rest pose and buttons (riostarpage.js); and the shared acting file (live/life.js, lane n36) as soon as it is on the site */
   const O = CFG.riostar || {}, UI = O.page && RIO ? (await import('../riostarpage.js')).page(API, S) : null; let LIFE = null;
   if (O.page && API.Q.get('life') !== '0' && !(CFG.mods || []).includes('life')) try { const m = await import('../life.js'); if (m.WHO && m.WHO.rio) { const W = m.WHO.rio; W.lid = .015; if (W.lead !== 'R') { W.lead = 'R'; for (const k in W.mood) { const o = W.mood[k], n = {}; for (const c in o) n[{ bL: 'bR', bR: 'bL', dL: 'dR', dR: 'dL' }[c] || c] = o[c]; W.mood[k] = n; } } } /* his picture: the corner on his right goes up */ LIFE = await (await import('./life.js')).make(API); } catch (e) { console.log('life.js is not here yet, he acts with his own file'); }
-  const q = new T.Vector2(), h = V(), s2 = U.uSw2.value;
+  let LEG = null; root.traverse(o => { if (o.name === 'Legs') LEG = o; }); const q = new T.Vector2(), h = V(), s2 = U.uSw2.value;
   return { after(dt) { if (UI) UI(dt); if (LIFE && LIFE.after) LIFE.after(dt); if (S.R) for (const n of ['uLid', 'uIce', 'uGold', 'uBeat']) U[n].value = S.R[n].value; U.uTime.value += dt; const a = U.uSw.value; for (const x of ['x', 'y', 'z']) s2[x] = ez(s2[x], a[x] * 1.35, 9, dt);   /* the second group of locks comes later and goes a little further */
-      renderer.getDrawingBufferSize(q); U.uView.value.copy(q); h.setFromMatrixPosition(B.Head.matrixWorld); const d = h.distanceTo(cam.position); S.dots = .20 * B.Head.scale.x * cam.projectionMatrix.elements[5] * q.y * .5 / Math.max(.1, d); S.level = LOOK.lod(S.dots); } };
+      renderer.getDrawingBufferSize(q); U.uView.value.copy(q); h.setFromMatrixPosition(B.Head.matrixWorld); const d = h.distanceTo(cam.position); S.dots = .20 * B.Head.scale.x * cam.projectionMatrix.elements[5] * q.y * .5 / Math.max(.1, d); S.level = LOOK.lod(S.dots); if (LEG) { h.setFromMatrixPosition(B.Hips.matrixWorld); h.y -= .10; h.project(cam); LEG.visible = !(h.y < -1.15); } /* trousers and shoes below the edge of the picture are not drawn */ } };
 }

@@ -36,10 +36,13 @@ def smooth(q,w,n,k=.6):
 base=warp(P1); w_=np.exp(-((base[:,0]/.040)**2+((base[:,1]-1.402)/.020)**2)**2)*(base[:,2]>.05)*head; base=smooth(base,w_,14); base[:,2]+=.0040*w_
 def facesoft(b):
     x_,y_,z_=b.T; a_x=np.abs(x_); de=np.minimum(*[np.linalg.norm(b-np.array([s*.0477,1.534,.082]),axis=1) for s in(1,-1)]); nose=np.exp(-((x_/.0262)**2+((y_-1.4885)/.0125)**2)**2)*(z_>.10); br=np.exp(-((x_/.017)**2+((y_-1.522)/.022)**2)**2)*(z_>.1); lp=np.exp(-((x_/.037)**2+((y_-1.449)/.0135)**2)**4)
-    return head*ss(.02,.05,z_)*ss(.0375,.0415,de)*(1-nose)*(1-.15*br)*(1-lp)*ss(1.40,1.43,y_)*ss(1.575,1.55,y_)*ss(.098,.085,a_x)
+    return head*ss(.02,.05,z_)*ss(.0375,.0415,de)*(1-.45*nose)*(1-.15*br)*(1-lp)*ss(1.40,1.43,y_)*ss(1.575,1.55,y_)*ss(.098,.085,a_x)
 fs_=facesoft(base)
 for _ in range(34): base=smooth(base,fs_,1,.62); base=smooth(base,fs_,1,-.645)      # takes the creases, keeps the fullness
  
+rimP=np.vstack([base[RIM[s][0]+RIM[s][1]] for s in(1,-1)]); dr_=cKDTree(rimP).query(base)[0]; de_=np.minimum(*[np.linalg.norm(base-np.array([s*.0477,1.534,.082]),axis=1) for s in(1,-1)]); wl=head*ss(.0022,.0050,dr_)*ss(.056,.046,de_)*(base[:,2]>.06)
+for _ in range(9): base=smooth(base,wl,1,.62); base=smooth(base,wl,1,-.60)      # one clean fold above the eye
+sl=head*ss(.040,.062,np.abs(base[:,0]))*np.exp(-((base[:,1]-1.440)/.034)**2)*ss(-.02,.03,base[:,2]); base[:,0]*=1-.045*sl
 EXs=D['ex0'][:nF]+D['Ex'][:nF]
 xb,yb,zb_=base.T; lipz=np.exp(-((xb/.040)**2+((yb-1.449)/.0125)**2)**4); EXs=smooth(EXs,head*(zb_>.04)*(1-lipz)*np.maximum(np.exp(-((np.abs(xb)-.040)/.040)**2-((yb-1.450)/.040)**2),fs_)*(np.minimum(*[np.linalg.norm(base-np.array([s*.047,1.534,.081]),axis=1) for s in(1,-1)])>.041),22)
 scp=post(A[nF:]+D['Id'][nF:])
@@ -69,9 +72,9 @@ for k,t in T0.items():
     q[head]=out(q[head],BR+GAP); T[k]=q-b0
 sm=base+EXs; sm[head]=out(sm[head],BR+GAP); T['smirk']=sm-b0; base=b0; qT[:nF]=base+T['smirk']
 # ---------------------------------------------------------------- teeth, gums, tongue: not bent by the lips; bigger teeth like the picture, set behind the lips where the picture shows them
-mp_=~(head|brow); P0_=F['POSITION']; lz_=(qT[:nF]+0)[head&(np.abs(base[:,0])<.012)&(np.abs(base[:,1]-cam_y if False else base[:,1]-1.4490)<.012)&(base[:,2]>.10)][:,2].max(); r_=ray(555,972); zt=lz_-.0135; gp=campos+r_*((zt-campos[2])/r_[2]); SX,SY,SZ=1.30,1.22,1.16; tz=P0_[teeth][:,2].max(); up_=teeth&(np.abs(T0['jawOpen']).max(1)<.002); ylow=P0_[up_&(np.abs(P0_[:,0])<.009)][:,1].min()
-r2=ray(546,981); gl=campos+r2*((zt-campos[2])/r2[2]); print('gap in head space',gp.round(4),'teeth low edge y',gl[1].round(4),'raw',ylow.round(4),'lip front z',lz_.round(4)); bow=lambda u:np.sign(u)*np.where(np.abs(u)<.024,np.abs(u),.024+(np.abs(u)-.024)*.45)
-place=lambda q,l:np.stack([bow(q[:,0]*SX),(q[:,1]-ylow)*np.where(l,1.,SY)+gl[1]-.0068-.0062*l,(q[:,2]-tz)*SZ+zt-.0065*l],1); lowm_=(np.abs(T0['jawOpen']).max(1)>.002)
+mp_=~(head|brow); P0_=F['POSITION']; lz_=(qT[:nF]+0)[head&(np.abs(base[:,0])<.012)&(np.abs(base[:,1]-cam_y if False else base[:,1]-1.4490)<.012)&(base[:,2]>.10)][:,2].max(); r_=ray(555,972); zt=lz_-.0060; gp=campos+r_*((zt-campos[2])/r_[2]); SX,SY,SZ=1.34,1.30,1.05; tz=P0_[teeth][:,2].max(); up_=teeth&(np.abs(T0['jawOpen']).max(1)<.002); ylow=P0_[up_&(np.abs(P0_[:,0])<.009)][:,1].min()
+r2=ray(546,981); gl=campos+r2*((zt-campos[2])/r2[2]); print('gap in head space',gp.round(4),'teeth low edge y',gl[1].round(4),'raw',ylow.round(4),'lip front z',lz_.round(4)); bow=lambda u:np.sign(u)*np.where(np.abs(u)<.026,np.abs(u),.026+(np.abs(u)-.026)*.60)
+place=lambda q,l:np.stack([bow(q[:,0]*SX),np.where(l,q[:,1]-ylow,np.where(q[:,1]-ylow>.010,.010*SY+np.minimum((q[:,1]-ylow-.010)*2.0,.012+.15*(q[:,1]-ylow-.010)),(q[:,1]-ylow)*SY))+gl[1]-.0040-.0075*l,(q[:,2]-tz)*SZ+zt-.0065*l],1); lowm_=(np.abs(T0['jawOpen']).max(1)>.002)
 base[mp_]=place(P0_[mp_],lowm_[mp_]); 
 for k in T: T[k][mp_]=(T0[k][mp_]*[SX,1,1] if k in T0 else sum(T0[a][mp_]*v for a,v in D['E0'].items())*[SX,1,1])
 qT[:nF]=base+T['smirk']
@@ -95,7 +98,18 @@ jm_=np.abs(T0['jawOpen']).max(1); upl=(fr*np.exp(-((x/.030)**2+((y-1.4555)/.0095
 S=lambda **k:sum(T[n]*v for n,v in k.items())
 T['smile']=S(mouthSmileLeft=.78,mouthSmileRight=.74,smileOpen=.52,eyeSquintLeft=.18,eyeSquintRight=.18,cheekSquintLeft=.45,cheekSquintRight=.45)
 cu=sum(field(s,cx_-.002,cy_,.015,.010,(.0010,.0046,-.0006)) for s in(1,-1))+sum(field(s,.020,cy_,.010,.008,(0,.0012,0)) for s in(1,-1)); base=base+cu; T['smirk']=T['smirk']-cu; T['smile']=T['smile']-.35*cu; qT[:nF]=base+T['smirk']
+jr=np.abs(T0['jawOpen']).max(1)/np.abs(T0['jawOpen']).max(); Nb=normals(base,I); under=head*ss(.34,.18,jr)*(np.abs(base[:,0])<.042)*(np.abs(base[:,1]-1.455)<.017)*(base[:,2]>.085)*np.maximum(ss(-.10,-.45,Nb[:,1]),ss(.25,-.05,Nb[:,2]))*ss(.040,.026,np.abs(base[:,0])); T['smirk']=T['smirk']+under[:,None]*np.array([0,.0016,-.0026]); print('inner lip points lifted',(under>.5).sum())      # the inside of the upper lip does not hang over the teeth
+mk_=cKDTree(base[head]).query(base*M)[1]; mk_=np.where(head)[0][mk_]; Dm=T['smirk']; sym=np.where((base[:,0]<0)[:,None],Dm,Dm[mk_]*M); mid_=np.exp(-(base[:,0]/.012)**2)[:,None]; sym=sym*(1-.5*mid_)+.5*mid_*(np.where((base[:,0]<0)[:,None],Dm[mk_]*M,Dm)); sym[~head]=0; sym[brow]=0
+low_=ss(.10,.7,np.abs(T0['jawOpen']).max(1)/np.abs(T0['jawOpen']).max())[:,None]*head[:,None]
+T['smile']=sym+.55*(T['cheekSquintLeft']+T['cheekSquintRight']); T['smileOpen']=sym*1.10+.30*T['jawOpen']+.75*(T['cheekSquintLeft']+T['cheekSquintRight'])+.2*(T['eyeSquintLeft']+T['eyeSquintRight'])
+for s,n in((1,'Left'),(-1,'Right')): T['mouthSmile'+n]=T['mouthSmile'+n]*np.array([1.15,.66,1.])
 for k in list(T): q=base+T[k]; q[head]=out(q[head],BR+GAP); T[k]=q-base
+# the upper teeth stand as far in front as the lips allow in every shape: column by column behind the lip
+from scipy.interpolate import LinearNDInterpolator as LN_
+tu_=np.where((teeth|(isl==2))&~lowm_)[0]; Xc=np.linspace(-.045,.045,19); need=np.zeros(19); fz_=head&(np.abs(base[:,0])<.06)&(base[:,1]>1.435)&(base[:,1]<1.50)&(base[:,2]>.05)&(under<.3)
+for shp in(None,'smirk','smile','smileOpen','viseme_PP','viseme_E','viseme_I','jawOpen','viseme_FF'):
+    k_=0 if shp is None else 1; Q_=base+(T[shp] if shp else 0); Nq=normals(Q_,I); fr2=fz_&(Nq[:,2]>.12)&(jr<.45); zi=LN_(Q_[fr2][:,:2],Q_[fr2][:,2]); up_l=fr2&(np.abs(base[:,1]-1.4555)<.012); t_=Q_[tu_]; zf_=zi(t_[:,:2]); rimy=np.array([Q_[up_l&(np.abs(Q_[:,0]-a)<.005)][:,1].min() if (up_l&(np.abs(Q_[:,0]-a)<.005)).any() else 9 for a in Xc]); ry=np.interp(t_[:,0],Xc,rimy); d_=np.where(np.isfinite(zf_)&(t_[:,1]>ry+.0005),t_[:,2]-(zf_-.0016),0); ci=np.abs(t_[:,0:1]-Xc[None]).argmin(1); np.maximum.at(need,ci,d_)
+nd=np.minimum(np.maximum(gf(need,1.),need),.0030); print('teeth pushed back mm',(nd*1000).round(1)); base[tu_,2]-=np.interp(base[tu_,0],Xc,nd); T['smirk'][tu_,2]-=.135*np.clip(base[tu_,0],-.030,.030)-.0004; qT[:nF]=base+T['smirk']
 # ---------------------------------------------------------------- the skin picture out of the target
 Sz=2048; old=src.tex('rio_skin_color'); uv=F['TEXCOORD_0'].astype(float); Ih=I[head[I].all(1)]; suv=SK['TEXCOORD_0'][sc].astype(float); AUV=np.vstack([uv,suv]); AI=Ia
 allN=np.vstack([base,scp]); idx,bar,_=rast(np.c_[AUV*Sz,np.zeros(len(AUV))],AI,Sz,Sz,False); ok=idx>=0; tri=AI[idx[ok]]; bb=bar[ok]; at=lambda V:(V[tri]*bb[...,None]).sum(1); X=at(allN); XT=at(qT); NT=nm(at(normals(qT,Ia))); Nn=nm(at(normals(allN,Ia)))
@@ -111,7 +125,7 @@ d.line([(905,640),(850,800),(815,860),(790,930),(745,1000),(700,1050),(640,1091)
 q=[tuple(p) for p in np.vstack([K.MOUTH['upIn'],K.MOUTH['loIn'][::-1]])]; d.polygon(q,fill=255); d.line(q+q[:1],fill=255,width=9); mk=np.asarray(mk)>0
 lum=Tg@[.3,.59,.11]; yy,xx=np.mgrid[:K.SIZE[1],:K.SIZE[0]]; hue_t=(Tg[...,2]>Tg[...,0]*1.02); fore=(yy<645)&(xx>470)&(yy>300); hair=(hue_t|((lum<.30)&fore)|((lum<.36)&(xx>832)&(yy>560)&(yy<850))); hair=binary_dilation(hair&(yy<850)|(hue_t&(yy>=830)),iterations=13); side=(xx<470)&(yy<720)                # the shaved side is wanted
 bad=mk|(hair&~side); bad|=(lum<.17)&(yy>820)&(xx<680)&False
-W=np.clip((cs-.22)/.6,0,1)**1.5*vis*(1-samp(gf(bad.astype(float),1.5),pr)).clip(0,1)**3; tu=(AUV[tri]*bb[...,None]).sum(1); tu[:,0]=np.minimum(tu[:,0],1-tu[:,0]); isf=(tri<nF).all(1); ear=isf&(tu[:,0]<.22)&(tu[:,1]<.37)&(np.abs(X[:,0])>.1045-.10*np.clip(-X[:,2]-.02,0,.05)); back=isf&(tu[:,1]>.565); behind=isf&~ear&(tu[:,0]<.22)&(tu[:,1]<.37)
+W=np.clip((cs-.22)/.6,0,1)**1.5*vis*(1-samp(gf(bad.astype(float),1.5),pr)).clip(0,1)**3; tu=(AUV[tri]*bb[...,None]).sum(1); tu[:,0]=np.minimum(tu[:,0],1-tu[:,0]); isf=(tri<nF).all(1); ear=isf&(tu[:,0]<.22)&(tu[:,1]<.37)&(np.abs(X[:,0])>.1045-.10*np.clip(-X[:,2]-.02,0,.05))&((np.abs(X[:,0])>.112)|(X[:,2]>-.045)); back=isf&(tu[:,1]>.565); behind=isf&~ear&(tu[:,0]<.22)&(tu[:,1]<.37)
 C=np.stack([samp(Tg[...,k],pr) for k in range(3)],1); C=C**2.2
 # light out: second order light by direction, fitted on clean skin
 n=NT@cam.R.T; Bf=np.stack([np.ones(len(n)),n[:,0],n[:,1],n[:,2],n[:,0]*n[:,1],n[:,1]*n[:,2],n[:,0]*n[:,2],3*n[:,2]**2-1,n[:,0]**2-n[:,1]**2],1); px=np.array([(500,395),(487,415),(462,465),(440,505),(400,527),(365,545),(345,580),(330,610),(300,660),(276,700)],float); kp=cKDTree(pr[(W>.05)][:,:2]); dd,ii=kp.query(px); HL=X[W>.05][ii]; hl=HL[HL[:,1].argsort()]; lz=np.interp(X[:,1],hl[:,1],hl[:,2],left=hl[0,2]-.03,right=hl[-1,2]); shaved=(X[:,1]>1.47)&(np.abs(X[:,0])>.060)&(X[:,2]<lz+.004); fit_=(W>.35)&~shaved&~ear&(X[:,1]>1.39)
@@ -148,12 +162,26 @@ fhs=np.stack([gf(AL[...,k]*okf,40)/np.maximum(gf(okf,40),1e-3) for k in range(3)
 a[behind]=ref*np.array([.80,.72,.70]); nk=np.maximum(ss(1.402,1.380,yy_)*ss(.125,.06,zz),back*1.); neckc=ref*np.array([.66,.60,.58]); a=a*(1-nk[:,None])+neckc*nk[:,None]
 ek=ear*1.; a=a*(1-ek[:,None])+ref*np.array([1.02,.86,.80])*ek[:,None]
 # the shaved side: the sharp corner line of the picture, taken to the side view; darker to the top, thin at the ear
-low=np.interp(zz,[-.14,-.10,-.07,-.045,-.025,-.01,.02],[1.418,1.420,1.432,1.470,1.505,1.500,1.485]); st=fine(.9,5)*1.8; st2=gf(np.random.default_rng(6).normal(size=(Sz,Sz)),(3.2,.8))[ok]*4.5
-line=ss(-.0022,.0016,lz-zz+.0006*st); dens=ss(1.485,1.600,yy_)*.92+.10; dens=dens*ss(-.004,.016,yy_-low); hk=line*np.clip(dens+(st2*.10+st*.05)*(4*dens*(1-dens)+.15),0,1)*(~ear)*(yy_>1.41)*(1-back*ss(1.445,1.425,yy_)); top=isf&(yy_>1.615)
-sf_=(~isf)&(zz>lz); a[sf_]=ref*np.array([.60,.50,.46])
-hc=np.array([.0125,.0085,.0075])*(1+.35*np.clip(st2,-1,1))[:,None]; und=ref*np.array([.80,.80,.84]); a=a*(1-(line*ss(-.004,.01,yy_-low)*(~ear))[:,None])+(und*(line*ss(-.004,.01,yy_-low)*(~ear))[:,None]); a=a*(1-hk[:,None])+hc*hk[:,None]
+low=np.interp(zz,[-.14,-.10,-.07,-.045,-.025,-.01,.02],[1.418,1.420,1.432,1.470,1.505,1.500,1.485]); 
+def vn(p,seed):
+    i=np.floor(p).astype(np.int64); f=p-i; f=f*f*(3-2*f); r=0
+    for dx in(0,1):
+        for dy in(0,1):
+            for dz in(0,1): q=(i[...,0]+dx)*374761393+(i[...,1]+dy)*668265263+(i[...,2]+dz)*2147483647+seed*974711; q=(q^(q>>13))*1274126177; q=((q^(q>>16))&0xffff)/65535.; r=r+q*(f[...,0] if dx else 1-f[...,0])*(f[...,1] if dy else 1-f[...,1])*(f[...,2] if dz else 1-f[...,2])
+    return r
+sl_=X+np.array([0,1,0])*(zz*-.35)[:,None]; st=(vn(sl_*[1500,900,1500],9)-.5)*3.; st2=(vn(sl_*[1100,300,1100],10)-.5)*2.6+(vn(sl_*[620,200,620],11)-.5)*1.2
+line=ss(-.0022,.0016,lz-zz+.0006*st); dens=ss(1.492,1.622,yy_)*.92+.07; dens=dens*ss(-.004,.016,yy_-low); hk=line*np.clip(dens+(st2*.10+st*.05)*(4*dens*(1-dens)+.15),0,1)*(~ear)*(yy_>1.41)*(1-back*ss(1.445,1.425,yy_)); top=isf&(yy_>1.615)
+sf_=(~isf)&(zz>lz); a[sf_]=ref*np.array([.94,.90,.88])
+hc=np.array([.0125,.0085,.0075])*(1+.35*np.clip(st2,-1,1))[:,None]; und=ref*np.array([.74,.66,.62]); a=a*(1-(line*ss(-.004,.01,yy_-low)*(~ear))[:,None])+(und*(line*ss(-.004,.01,yy_-low)*(~ear))[:,None]); a=a*(1-hk[:,None])+hc*hk[:,None]
 pickle.dump(dict(X=X,sh=shaved,W=W,AL=a),open('/dev/shm/w/t/dbg.pkl','wb'))
-a=a*np.array([.965,1.03,1.07]); im=old**2.2; im[ok]=a; Image.fromarray((np.clip(im,0,1)**(1/2.2)*255).astype(np.uint8)).save('/dev/shm/w/t/skin0.png')
+# more small soft freckles, over the nose too; lips a little lighter and pinker
+rng=np.random.default_rng(12); amt=np.zeros(len(X)); Ff=np.where(isf&(zz>.05)&(yy_>1.455)&(yy_<1.525))[0]; XY=X[Ff][:,:2]; n_=0
+while n_<74:
+    fx=rng.uniform(-.085,.085); fy=1.4985+rng.normal(0,.0095)-.10*max(0,abs(fx)-.05)
+    if rng.random()<.35+.5*np.exp(-((abs(fx)-.045)/.022)**2) and fy<1.516: r_=rng.uniform(.0006,.00125); d_=np.hypot(XY[:,0]-fx,XY[:,1]-fy); amt[Ff]=np.maximum(amt[Ff],rng.uniform(.25,.7)*ss(1.4*r_,.3*r_,d_)); n_+=1
+a=a*(1-.52*amt[:,None]*np.array([.55,.9,1.]))
+a=a+(np.array([.40,.125,.085])-a)*(.42*lipm)[:,None]; rd_=.22*np.exp(-((xx/.020)**2+((yy_-1.492)/.011)**2))*(zz>.11)+.16*np.exp(-(((ax_-.058)/.022)**2+((yy_-1.487)/.016)**2))*(zz>.04); a=a*(1+rd_[:,None]*np.array([.18,-.30,-.38]))
+a=a*np.array([.925,1.02,1.06]); im=old**2.2; im[ok]=a; Image.fromarray((np.clip(im,0,1)**(1/2.2)*255).astype(np.uint8)).save('/dev/shm/w/t/skin0.png')
 pickle.dump(dict(base=base,T=T,scp=scp,EC=EC,BR=BR,IR=IR/BR,im=im,ok=ok,X=X,Nn=Nn,ref=ref,qT=qT,RIM=RIM,cam=D['cam'],shaved=shaved,wn=wn,ear=ear,ax=ax_,Ia=Ia,AUV=AUV,W=W,tri=tri,isl=isl,GAP=GAP),open(sys.argv[4],'wb'))
 imc=lambda V:np.stack([samp(im[...,k],V*Sz) for k in range(3)],1)**(1/2.2)
 E=[]

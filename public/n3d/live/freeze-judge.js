@@ -50,7 +50,7 @@ export const JOINTS = ['lShoulder', 'rShoulder', 'lElbow', 'rElbow', 'lWrist', '
 
 export const TUNE = {
   vis: .5, edge: .02,                 // rule 2
-  teleport: .8, minJoints: 3,         // rule 3
+  teleport: .8, minJoints: 3,         // rule 3. [n38] `teleT` (not set here: off): a tracker with 4 to 6 pictures a second has so much time between two pictures that a real big arm move is longer than .8: the limit grows with the time over teleT s
   posTau: .08,                        // rule 3b [CLI-FILL]
   emaTau: .13,                        // rule 4
   moveK: 2.0, moveFloor: 1.0, moveCeil: 1.1, stillDefault: .25,   // rule 5
@@ -88,10 +88,10 @@ export function makeJudge(T = TUNE) {
       { const o = st.sm, a = o ? 1 - Math.exp(-Math.max(.016, t - st.smT) / T.posTau) : 1, q = {}; for (const n in k) { const p = k[n], b = o && o[n]; q[n] = p.ok && b && b.ok && Math.hypot(p.x - b.x, p.y - b.y) < T.teleport * 2 * sw(k) ? { x: b.x + (p.x - b.x) * a, y: b.y + (p.y - b.y) * a, ok: true } : { x: p.x, y: p.y, ok: p.ok }; } st.sm = q; st.smT = t; k = q; }
       const w = sw(k);
       if (!st.prev) { st.prev = k; st.prevT = t; return false; }
-      const dt = Math.max(.016, t - st.prevT), P = st.prev; let s = 0, n = 0; const per = {};
-      for (const j of JOINTS) if (k[j].ok && P[j].ok) { const d = Math.hypot(k[j].x - P[j].x, k[j].y - P[j].y) / w; if (d > T.teleport) continue; s += d; n++; per[j] = d / dt; }
+      const dt = Math.max(.016, t - st.prevT), P = st.prev, tele = T.teleT ? T.teleport * Math.min(3, Math.max(1, dt / T.teleT)) : T.teleport; let s = 0, n = 0; const per = {};
+      for (const j of JOINTS) if (k[j].ok && P[j].ok) { const d = Math.hypot(k[j].x - P[j].x, k[j].y - P[j].y) / w; if (d > tele) continue; s += d; n++; per[j] = d / dt; }
       { let ax = 0, ay = 0, bx = 0, by = 0, m = 0; for (const j of HEAD) if (k[j].ok && P[j].ok) { ax += k[j].x; ay += k[j].y; bx += P[j].x; by += P[j].y; m++; }
-        if (m) { const d = Math.hypot(ax - bx, ay - by) / m / w; if (d <= T.teleport) { s += d; n++; per.head = d / dt; } } }
+        if (m) { const d = Math.hypot(ax - bx, ay - by) / m / w; if (d <= tele) { s += d; n++; per.head = d / dt; } } }
       if (n >= T.minJoints && s === 0) return false;                       // the same picture twice
       st.prev = k; st.prevT = t; st.n = n;
       if (n < T.minJoints) return false;

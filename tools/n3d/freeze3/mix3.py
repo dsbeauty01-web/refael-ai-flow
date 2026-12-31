@@ -18,7 +18,8 @@ def small(n):
     if n == 'snap': t = tt(.06); return np.sin(P2 * 1900 * t) * np.exp(-70 * t) * .3
     if n == 'shatter': t = tt(.32); return rg.standard_normal(len(t)) * np.exp(-28 * t) * .22 + sum(np.where(t > o, np.sin(P2 * f * (t - o)) * np.exp(-34 * np.maximum(0, t - o)) * .16, 0) for f, o in ((3100, 0), (4300, .02), (5200, .05), (3700, .08), (6100, .11)))
     return None
-sf = os.path.join(live, R['song']['file']); song = load(sf); plan = json.load(open(live + '/freeze3/plan.json')); i0 = int(np.argmax(np.abs(song[:, 0]) > .02)); song = song[max(0, i0 - int(plan['first_s'] * SR)):]; cur = None; vol = R['song'].get('vol', 1) * .85
+plan = json.load(open(live + '/freeze3/plan.json')); subprocess.run(['node', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'song4.mjs'), 'lay', D + '/song.f32', str(SR)], check=True, stdout=subprocess.DEVNULL); song = np.fromfile(D + '/song.f32', np.float32).reshape(-1, 2).astype(float); os.remove(D + '/song.f32')   # exactly what the page plays
+cur = None; vol = R['song'].get('vol', 1) * .85
 def stop(t):
     global cur
     if cur: o, t0 = cur; a = song[int(o * SR):int((o + t - t0) * SR)].copy(); f = min(len(a), int(.05 * SR)); a[len(a) - f:] *= np.linspace(1, 0, f)[:, None]; put(mus, a, t0, vol); cur = None

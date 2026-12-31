@@ -78,7 +78,7 @@ void main(){ float d = length(vU), a; vec3 c = vC.rgb; if (d > 1.) discard;
       c.setFromMatrixPosition(b.matrixWorld);
       if (s.to) { d.setFromMatrixPosition(B[s.to].matrixWorld).sub(c); const len = d.length(); d.normalize(); c.addScaledVector(d, len * s.along); } else { d.set(0, 1, 0).transformDirection(b.matrixWorld); c.addScaledVector(d, headTop * s.top); }
       if (s.flip && d.y < 0) d.negate();
-      toCam.copy(cam.position).sub(c).normalize(); P[i].copy(c); R[i] = s.r * U;
+      toCam.copy(cam.position).sub(c).normalize(); P[i].copy(c); R[i] = s.r * U * (s.flip && s.to && X.CFG.fit && X.CFG.fit.ring || 1) /* [n34] a belt goes round New Nova's wide jacket, not through it */;
       const calm = !!(S.calm && S.calm[s.p]) && a <= .03 && !hitOn, rise = S.rise && a > .03 ? cl(S.rise[s.p] || 0) : 0, show = a > .03 || done || hitOn || calm, wob = !tune.calm && nearAge < NEAR && S.near.part === s.p ? Math.sin(nearAge * 38) * .1 * (1 - nearAge / NEAR) : 0;
       /* the band: tilted a little to the camera so a belt shows as an oval, squashed and stretched on a counted lift, white-hot for a moment on the click */
       const sq = hitOn ? 1 + .34 * gr * Math.sin(Math.min(1, hitK * 2.2) * Math.PI) * (1 - hitK) : 1, beat = 1 + .10 * L * a + .16 * rise, r = show ? R[i] * (a > .03 || hitOn ? beat * sq * (1 + wob) : calm ? .74 : .92) : 0;
@@ -87,7 +87,7 @@ void main(){ float d = length(vU), a; vec3 c = vC.rgb; if (d > 1.) discard;
       band.setColorAt(i, col);
       /* the glow sits behind the part */
       const gk = hitOn ? cl(.75 * (1 - hitK) * gr + .2) : a * (.30 + .34 * L + .3 * rise) * dim, gc = hitOn ? GR : GD;
-      put(glow, i, v.copy(c).addScaledVector(toCam, -R[i] * 1.15), show && (a > .03 || hitOn) ? R[i] * (5 + 1.5 * L) * tune.glow : 0, gc[0], gc[1], gc[2], gk, -1, 0);
+      put(glow, i, v.copy(c).addScaledVector(toCam, -R[i] * 1.15), show && (a > .03 || hitOn) ? R[i] * (5 + 1.5 * L) * tune.glow : 0, gc[0], gc[1], gc[2], gk * (X.CFG.fit && X.CFG.fit.tint || 1), -1, 0);
       if (lamps.length && X.level < 2 && a > .5 && li < 2 && (S.parts.length < 3 || s.p === 'hips' || s.p === 'ribs')) { const l = lamps[li++]; l.position.copy(c).addScaledVector(toCam, R[i] + .16); l.intensity = (hitOn ? 1.2 : .2 + .8 * L) * a * dim * .06 * tune.light; }
       if (out && show) (out[s.p] = out[s.p] || []).push({ x: scr(c)[0], y: scr(c)[1], r: Math.hypot(scr(v.copy(c).addScaledVector(right, r))[0] - scr(c)[0], 0), on: a > .5, ring: null, i });
     });

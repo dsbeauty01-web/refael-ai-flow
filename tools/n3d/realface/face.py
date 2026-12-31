@@ -95,10 +95,13 @@ def paint(o,uv0,old,S=2048):
     ny=at(o['NORMAL'].astype(float))[:,1]; c=mix(c,rgb(204,130,98),np.clip(ss(.35,.95,-ny)*ss(.80,1.2,v)*ss(-.04,.04,z)*.6+ss(1.32,1.5,v)*.5,0,1)*(v<3))
     c=mix(c,rgb(170,46,92),np.clip(scal*1.3,0,1)*.97)
     c=np.where(ins[:,None],rgb(84,20,24)*np.ones((len(r),1))*(.7+.6*sp[:,:1]),c)
-    im=np.zeros((S,S,3)); im[m]=c; ii=distance_transform_edt(~m,return_distances=False,return_indices=True); return im[ii[0],ii[1]],dict(m=m,r=r,lip=lip,ins=ins)
+    im=np.zeros((S,S,3)); im[m]=c; ii=distance_transform_edt(~m,return_distances=False,return_indices=True); return im[ii[0],ii[1]],dict(m=m,r=r,lip=lip,ins=ins,idx=idx[m],bar=bar[m])
 def make(g):
     global HAIRTREE; from scipy.spatial import cKDTree; HAIRTREE=cKDTree(g.get('Hair')['POSITION']); M={}; F=g.get('Face'); uv0=F['TEXCOORD_0'].astype(float); old=g.tex('skin_color'); reshape(F); F['TEXCOORD_0']=newuv(uv0); F['NORMAL']=normals(F['POSITION'],F['I']); tex,info=paint(F,uv0,old); M['Face']=F
-    N=g.get('Neck'); k=int(.985*2048); tex[k:,k:]=rgb(226,158,120); N['TEXCOORD_0'][:]=.995; M['Neck']=N
+    # [n34] no seam from jaw to neck: near the neck the face takes the neck's own turn of light and one colour, the neck starts in that colour, a little in the shade of the chin, and gets lighter going down
+    N=g.get('Neck'); NP=N['POSITION']; tr=cKDTree(NP); d,ix=tr.query(F['POSITION'],k=6); w=1/(d+.002); w/=w.sum(1,keepdims=True); under=ss(-.2,.35,-F['NORMAL'][:,1])*(F['POSITION'][:,1]<Y0-1.02*U)+(F['POSITION'][:,2]<-.005)*(F['POSITION'][:,1]<Y0-.75*U); kf=(1-ss(.004,.022,d[:,0]))*np.clip(under+(d[:,0]<.006),0,1); nn=(N['NORMAL'][ix]*w[...,None]).sum(1); F['NORMAL']=F['NORMAL']*(1-kf[:,None])+nn*kf[:,None]; F['NORMAL']/=np.linalg.norm(F['NORMAL'],axis=1,keepdims=True)+1e-9
+    SH=rgb(210,138,104); S=2048; I=F['I'][info['idx']]; kk=(kf[I]*info['bar'][:,:,None][...,0]).sum(1); mm=info['m']; cc=tex[mm]; tex[mm]=mix(cc,SH,np.clip(kk*.95,0,1)); print('jaw to neck points',(kf>.3).sum())
+    k=int(.985*2048); n=2048-k; q=np.linspace(0,1,n)[:,None]; tex[k:,k:]=mix(SH,rgb(230,164,126),ss(.15,.85,q[:,0]))[:,None,:]*np.ones((1,n,1)); y=NP[:,1]; N['TEXCOORD_0'][:,0]=.9925; N['TEXCOORD_0'][:,1]=.987+.011*np.clip((y.max()-y)/.05,0,1); M['Neck']=N
     P=mouth(lashes(g.get('FaceParts'))); isl=islands(P['POSITION'],P['I']); u=P['TEXCOORD_0'].round(3); brow=np.abs(u[:,0]-.967)<.004; keep=~brow[P['I']].any(1); used=np.unique(P['I'][keep]); re=np.full(len(brow),-1); re[used]=np.arange(len(used)); P['I']=re[P['I'][keep]]
     for a in list(P):
         if a not in('I','T','mat'): P[a]=P[a][used]

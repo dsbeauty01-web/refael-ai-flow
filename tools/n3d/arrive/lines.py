@@ -36,5 +36,5 @@ for who in ('nova', 'rio'):
             seen.add(k); grp = [x for x in r if x[0].rsplit('_', 1)[0] == k and any(c.isdigit() for c in x[1])]; o.append('| %s_<n> | %s (and every number: %d lines) | %d | %s |' % (k, t, len(grp), sum(x[2] for x in grp), how)); continue
         o.append('| %s | %s | %d | %s |' % (i, t, n, how))
     o.append('')
-o += ['## Not her voice (plain words on the screen, no recording needed)', '', '- "Still coming. The internet is slow."', '- "Nova can\'t come right now. Ask a grown-up to try again." (Rio pages: "Rio can\'t come right now...")', '- "Tap for sound" · "Again" · "All games" · "For grown-ups" · "Next time: my secret move" · the names of the secret moves: ' + ', '.join(L['moves'].values()), '']
+o += ['## Not her voice (plain words on the screen, no recording needed)', '', '- "Still coming. Tap the sparks while we wait!"', '- "Nova can\'t come right now. Ask a grown-up to try again." (Rio pages: "Rio can\'t come right now...")', '- "Tap for sound" · "Again" · "All games" · "For grown-ups" · "Next time: my secret move" · the names of the secret moves: ' + ', '.join(L['moves'].values()), '']
 os.makedirs(os.path.join(H, '../magic'), exist_ok=True); open(os.path.join(H, '../magic/LINES.md'), 'w').write('\n'.join(o)); print('\n'.join(x for x in o if x.startswith('- ') or x.startswith('## ')))

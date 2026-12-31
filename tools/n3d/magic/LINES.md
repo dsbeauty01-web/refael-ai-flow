@@ -7,10 +7,10 @@ One credit = one character (ElevenLabs counts characters; the exact price depend
 
 ## Nova (old and New Nova share her voice)
 
-- lines in all: 439 · already recorded and reused: 3 · stand-ins: 436
-- stand-ins without a number: 28 lines, **931 characters**
+- lines in all: 440 · already recorded and reused: 3 · stand-ins: 437
+- stand-ins without a number: 29 lines, **970 characters**
 - stand-ins with a number (every number its own recording): 408 lines, 11548 characters
-- everything: **12479 characters**
+- everything: **12518 characters**
 
 | Id | Words | Characters | Sound today |
 |---|---|---|---|
@@ -22,6 +22,7 @@ One credit = one character (ElevenLabs counts characters; the exact price depend
 | a_kept_spot | Your sticker spot is waiting. Today we fill it! | 47 | STAND-IN (silent bubble) |
 | b_new | That is new since last time! | 28 | STAND-IN (silent bubble) |
 | b_next_move | Next time I show you my secret move. | 36 | STAND-IN (silent bubble) |
+| b_next_move2 | Next time I show you a new secret move. | 39 | STAND-IN (silent bubble) |
 | b_next_spot | One sticker spot is still empty. Next time! | 43 | STAND-IN (silent bubble) |
 | b_next_pal | Pom wants to dance with you again. | 34 | STAND-IN (silent bubble) |
 | b_bye | Bye! See you next time! | 23 | STAND-IN (silent bubble) |
@@ -56,7 +57,7 @@ One credit = one character (ElevenLabs counts characters; the exact price depend
 
 ## Rio
 
-- lines in all: 440 · already recorded and reused: 32 · stand-ins: 408
+- lines in all: 441 · already recorded and reused: 33 · stand-ins: 408
 - stand-ins without a number: 0 lines, **0 characters**
 - stand-ins with a number (every number its own recording): 408 lines, 11548 characters
 - everything: **11548 characters**
@@ -72,6 +73,7 @@ One credit = one character (ElevenLabs counts characters; the exact price depend
 | a_kept_spot | Your sticker spot is waiting. Today we fill it! | 47 | recorded in the free voice: live/arrive/voice/rio/a_kept_spot.mp3 |
 | b_new | That is new since last time! | 28 | recorded in the free voice: live/arrive/voice/rio/b_new.mp3 |
 | b_next_move | Next time I show you my secret move. | 36 | recorded in the free voice: live/arrive/voice/rio/b_next_move.mp3 |
+| b_next_move2 | Next time I show you a new secret move. | 39 | recorded in the free voice: live/arrive/voice/rio/b_next_move2.mp3 |
 | b_next_spot | One sticker spot is still empty. Next time! | 43 | recorded in the free voice: live/arrive/voice/rio/b_next_spot.mp3 |
 | b_next_pal | Pom wants to dance with you again. | 34 | recorded in the free voice: live/arrive/voice/rio/b_next_pal.mp3 |
 | b_bye | Bye! See you next time! | 23 | recorded in the free voice: live/arrive/voice/rio/b_bye.mp3 |
@@ -106,6 +108,6 @@ One credit = one character (ElevenLabs counts characters; the exact price depend
 
 ## Not her voice (plain words on the screen, no recording needed)
 
-- "Still coming. The internet is slow."
+- "Still coming. Tap the sparks while we wait!"
 - "Nova can't come right now. Ask a grown-up to try again." (Rio pages: "Rio can't come right now...")
 - "Tap for sound" · "Again" · "All games" · "For grown-ups" · "Next time: my secret move" · the names of the secret moves: THE STAR, THE DISCO, THE SKY REACH, THE CROSS, THE ROLL

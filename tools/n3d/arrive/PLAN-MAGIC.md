@@ -57,7 +57,7 @@ Times are from the tap on the link. "Ready" = the engine has her body on the car
 ### 3.2 First visit, slow device or slow internet
 
 - Simple version by itself when the device says it is weak (2 processor cores or fewer, 2 GB or less, "save data", or the first pictures come slower than 20 a second): no spark flight, six CSS twinkles, the entrance is one soft grow and fade (0.5 s). Same words, same order.
-- Loading that stands still for 8 s [skill 2.2]: the magic visibly waits (sparks hang in the air, the ring breathes) and one plain line appears: "Still coming. The internet is slow."
+- Loading that stands still for 8 s [skill 2.2]: the magic visibly waits (sparks hang in the air, the ring breathes) and one plain line appears: "Still coming. Tap the sparks while we wait!"
 - 30 s and more: the line stays, the sparks stay tappable. Nothing counts down. Nothing says "error".
 - Loading fails: the child reads "Nova can't come right now. Ask a grown-up to try again." with a "Try again" button; the grown-up gets the red banner with the file name (repo law: no silent fallbacks).
 - "Reduce motion" on the phone: no flight, no shake, no flash. The room, a still glow, then a 0.4 s cross-fade to her.
@@ -167,7 +167,7 @@ Exact words. "Recorded" = a recording that exists is reused, the words fit. "Sta
 | b_bye | goodbye | "Bye! See you next time!" (stand-in). After a win: "Whoa, I loved that. Come back and dance with me!" (recorded: voice/end) | "Bye! See you next time!" (stand-in) |
 | b_cap | cap reached | "That was a lot of dancing. Time for a rest. Bye!" (stand-in) | same |
 
-Not her voice (plain words on the screen): "Still coming. The internet is slow." · "Nova can't come right now. Ask a grown-up to try again." · "Tap for sound".
+Not her voice (plain words on the screen): "Still coming. Tap the sparks while we wait!" · "Nova can't come right now. Ask a grown-up to try again." · "Tap for sound".
 One mouth: every line goes through the engine's one voice door (`API.say`), so it waits for a game line and never talks over one. Live voice on (brain): arrival and ending say nothing themselves in that moment, bubbles only.
 
 ## 9. What is saved on the device (`live/memory.js`)

@@ -267,3 +267,7 @@ While `ISO.on` try.js says and sounds nothing (the lesson's own note answers), a
 - A mod that draws its own sign sets `d.shown = true` on the event object; else the small sign of brain.js shows. Live voice can end while the microphone is silent: then no `micback` comes, take the sign away on `voice {on: false}` too.
 - `window.__brain.micRetry()` -> promise<boolean>: opens once more (another input when this one gives nothing, never "Stereo Mix"), true = sound within 3 s. Two calls at once are one. `window.__brain.micSilent` = '' or the why.
 - The log line `speed` has `mic loudest=-62dB` (or `ZERO`): the loudest moment of the last 5 s. Test: `tools/n3d/freeze3/mic.cjs`.
+
+## freeze3.js (31 Dec 2026, lane n31)
+The owner's old Freeze in the 3D game: one song file that holds the whole game (`live/freeze3/song.mp3`, `plan.json`), figures and filmed dances (`live/freeze3/figures.js`, `moves.*`), the judge of `freeze-judge.js`. On in `t-freeze` and `t-freeze3`. The game before it: `freeze.js`, page `t-freeze-old`, address `?c=t-freeze&freeze=1`.
+How it is made, tested and scored: `tools/n3d/freeze3/README.md`.

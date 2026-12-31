@@ -57,6 +57,8 @@ px,py,pz=sk['POSITION'].T; axx=np.abs(px); de=np.minimum(*[np.linalg.norm(sk['PO
 RG=ss(.066,.078,axx)*ss(1.42,1.44,py)*ss(1.62,1.58,py)*ss(.075,.05,pz)*ss(.113,.106,axx); RG=np.maximum(RG,ss(1.592,1.612,py)*ss(.0,.04,pz)*(axx<.112)); N1=meanN(sk['POSITION'],raw,.017)                      # round the ear and over the temple: one surface to the light
 NS_=(pz>.075)*np.exp(-(((axx-.024)/.012)**2+((py-1.503)/.022)**2)**2)*ss(EB+.004,EB+.010,de)*ss(1.482,1.490,py)*(1-np.exp(-((axx/.017)**2+((py-1.491)/.011)**2)**2)); N2=meanN(sk['POSITION'],raw,.0105)    # nose side into the cheek
 sk['NORMAL']=nm(raw+(N1-raw)*RG[:,None]); sk['NORMAL']=nm(sk['NORMAL']+(N2-sk['NORMAL'])*(.9*NS_)[:,None])
+for n in('smirk','smile','smileOpen','viseme_O','viseme_U','viseme_aa','mouthPucker'): # soft skin round the corners of the mouth
+    Q_=sk['POSITION']+sk['T'][n]; full=nm(raw+sk['TN'][n]); fi=np.zeros(len(Q_)); fi[:NF]=face['INN']; nr_=(axx<.066)&(np.abs(py-1.449)<.036)&(pz>.05)&(fi<=0); w_=nr_[nr_]*.85*(1-np.exp(-((axx[nr_]/.030)**2+((py[nr_]-1.449)/.012)**2)**3)*.8); mn=meanN(Q_[nr_],full[nr_],.0075); full[nr_]=nm(full[nr_]+(mn-full[nr_])*w_[:,None]); sk['TN'][n]=full-sk['NORMAL']
 for s,n in((1,'Left'),(-1,'Right')): # the closed lid is one dome
     t_=sk['T']['eyeBlink'+n]; w_=ss(.0015,.006,-t_[:,1])*(de<EB+.012); Q_=sk['POSITION']+t_; dome=nm((Q_-eyec(s))*[1,1,1.0]); full=nm(raw+sk['TN']['eyeBlink'+n]); near_=(de<EB+.022)&(px*s>0)&(pz>.05); mn=meanN(Q_[near_],full[near_],.0075); full[near_]=nm(full[near_]*.25+mn*.75); sk['TN']['eyeBlink'+n]=nm(full+(dome-full)*w_[:,None])-sk['NORMAL']
 # ---------------------------------------------------------------- clothes: as in riohd, the shirt ends just under the jacket

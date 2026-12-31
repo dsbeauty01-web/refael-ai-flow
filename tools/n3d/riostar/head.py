@@ -42,7 +42,8 @@ for _ in range(34): base=smooth(base,fs_,1,.62); base=smooth(base,fs_,1,-.645)  
  
 rimP=np.vstack([base[RIM[s][0]+RIM[s][1]] for s in(1,-1)]); dr_=cKDTree(rimP).query(base)[0]; de_=np.minimum(*[np.linalg.norm(base-np.array([s*.0477,1.534,.082]),axis=1) for s in(1,-1)]); wl=head*ss(.0022,.0050,dr_)*ss(.056,.046,de_)*(base[:,2]>.06)
 for _ in range(9): base=smooth(base,wl,1,.62); base=smooth(base,wl,1,-.60)      # one clean fold above the eye
-sl=head*ss(.040,.062,np.abs(base[:,0]))*np.exp(-((base[:,1]-1.440)/.038)**2)*ss(-.02,.03,base[:,2]); base[:,0]*=1-.092*sl; base[:,1]-=.0050*head*ss(1.432,1.400,base[:,1])*ss(1.355,1.385,base[:,1])*ss(.0,.06,base[:,2])
+sl=head*ss(.040,.062,np.abs(base[:,0]))*np.exp(-((base[:,1]-1.440)/.038)**2)*ss(-.02,.03,base[:,2]); base[:,0]*=1-.074*sl; base[:,1]-=.0050*head*ss(1.432,1.400,base[:,1])*ss(1.355,1.385,base[:,1])*ss(.0,.06,base[:,2])
+tu_c=head*np.exp(-((base[:,1]-1.388)/.016)**2)*ss(.005,.04,base[:,2])*ss(.115,.085,base[:,2])*ss(.070,.045,np.abs(base[:,0])); base[:,1]+=.0085*tu_c; base[:,2]-=.0040*tu_c     # the throat: tight under the chin
 EXs=D['ex0'][:nF]+D['Ex'][:nF]
 xb,yb,zb_=base.T; lipz=np.exp(-((xb/.040)**2+((yb-1.449)/.0125)**2)**4); EXs=smooth(EXs,head*(zb_>.04)*(1-lipz)*np.maximum(np.exp(-((np.abs(xb)-.040)/.040)**2-((yb-1.450)/.040)**2),fs_)*(np.minimum(*[np.linalg.norm(base-np.array([s*.047,1.534,.081]),axis=1) for s in(1,-1)])>.041),22)
 scp=post(A[nF:]+D['Id'][nF:])
@@ -89,7 +90,7 @@ def field(s,fx,fy,sx,sy,vec): w=fr*np.exp(-((x*s-fx)/sx)**2-((y-fy)/sy)**2); ret
 corn={s:(base[head]+T['mouthSmileLeft'][head]*0)[np.argmax((x[head]*s)*0+np.exp(-((x[head]*s-.034)/.004)**2-((y[head]-1.449)/.004)**2)*(z[head]>.07))] for s in(1,-1)}; cx_,cy_=abs(corn[1][0]),corn[1][1]; print('mouth corner',corn[1].round(4))
 for s,n in((1,'Left'),(-1,'Right')):
     side=ss(-.004,.004,x*s)[:,None]
-    T['cheekSquint'+n]=field(s,.056,EC[1]-.040,.024,.014,(.0008,.0062,.0070))+T['eyeSquint'+n]*.35
+    T['cheekSquint'+n]=field(s,.056,EC[1]-.040,.024,.014,(.0010,.0074,.0088))+T['eyeSquint'+n]*.35
     T['noseSneer'+n]=field(s,.020,1.493,.013,.012,(.0010,.0042,.0012))+field(s,.012,1.462,.012,.007,(0,.0024,.0004))+T['browDown'+n]*.25
     T['mouthDimple'+n]=field(s,cx_+.003,cy_,.011,.011,(.0034,.0008,-.0050))
     T['mouthPress'+n]=(T['viseme_PP']*side)*.9+field(s,.017,1.4445,.02,.006,(0,.0018,-.0012))+field(s,.017,1.457,.02,.006,(0,-.0014,-.0010))
@@ -190,7 +191,7 @@ soft=np.stack([gf(AL[...,k]*okf,26)/np.maximum(gf(okf,26),1e-3) for k in range(3
 lipm=ss(mw+.001,mw-.003,ax_)*ss(yl+.0125-.010*(ax_/mw)**2,yl+.0105-.010*(ax_/mw)**2,yy_)*ss(yl-.0150+.012*(ax_/mw)**2,yl-.0130+.012*(ax_/mw)**2,yy_); ring=np.exp(-(((ax_-mw-.009)/.024)**2+((yy_-yl-.004)/.019)**2)**2)*(1-lipm)*(zz>.05); sn=soft*(rl/np.maximum(soft@np.array([.3,.59,.11]),1e-3)*.97)[:,None]; a=a+(sn-a)*(.93*ring)[:,None]
 rg2=np.maximum(np.exp(-(((ax_-.031)/.016)**2+((yy_-1.474)/.016)**2)**2)*ss(.0,.004,np.hypot(ax_*.9,yy_-1.492)-.0245),.75*np.exp(-((ax_/.030)**2+((yy_-1.404)/.017)**2)**2))*(zz>.05)*(1-lipm); a=a+(soft-a)*(.8*rg2)[:,None]
 bl_=np.exp(-((yy_-(yl+.0135-.0095*np.clip(ax_/mw,0,1.2)**2))/.0042)**2)*ss(.050,.038,ax_)*(1-lipm)*(zz>.05); a=a+(sn-a)*np.clip(1.2*bl_,0,.95)[:,None]
-cz_=np.exp(-((ax_-mw-.0005)/.0085)**4-((yy_-yl)/.0055)**4)*(zz>.05); a=a+(np.array([.78,.70,.68])*sn-a)*np.clip(1.3*cz_,0,1)[:,None]
+cz_=np.exp(-((ax_-mw-.0005)/.0085)**4-((yy_-yl)/.0055)**4)*(zz>.05); a=a+(np.array([.90,.84,.82])*sn-a)*np.clip(1.3*cz_,0,1)[:,None]
 bm=Image.new('L',K.SIZE,0); d=ImageDraw.Draw(bm)
 for b in(K.BROW_R,K.BROW_L): q=[tuple(p) for p in np.vstack([b['top'],b['bot'][::-1]])]; d.polygon(q,fill=255); d.line(q+q[:1],fill=255,width=44,joint='curve')
 bz=img(samp(gf(np.asarray(bm)/255.,7),pr)*(cs>.1)*isf*(zz>.02),1); bz=np.where(fc,np.maximum(bz,fl(bz)),bz)[ok]; sf2=np.stack([gf(AL[...,k]*okf,17)/np.maximum(gf(okf,17),1e-3) for k in range(3)],-1)[ok]*k_[:,None]; a=a+(sf2-a)*np.clip(bz*1.2,0,1)[:,None]
@@ -221,7 +222,8 @@ while n_<74:
     fx=rng.uniform(-.085,.085); fy=1.4985+rng.normal(0,.0095)-.10*max(0,abs(fx)-.05)
     if rng.random()<.35+.5*np.exp(-((abs(fx)-.045)/.022)**2) and fy<1.516: r_=rng.uniform(.0006,.00125); d_=np.hypot(XY[:,0]-fx,XY[:,1]-fy); amt[Ff]=np.maximum(amt[Ff],rng.uniform(.25,.7)*ss(1.4*r_,.3*r_,d_)); n_+=1
 a=a*(1-.52*amt[:,None]*np.array([.55,.9,1.]))
-a=a+(np.array([.40,.125,.085])-a)*(.42*lipm)[:,None]; rd_=.22*np.exp(-((xx/.020)**2+((yy_-1.492)/.011)**2))*(zz>.11)+.16*np.exp(-(((ax_-.058)/.022)**2+((yy_-1.487)/.016)**2))*(zz>.04); a=a*(1+rd_[:,None]*np.array([.18,-.30,-.38]))
+a=a+(np.array([.46,.135,.095])-a)*((.40+.22*(yy_<yl))*lipm)[:,None]; rd_=.22*np.exp(-((xx/.020)**2+((yy_-1.492)/.011)**2))*(zz>.11)+.16*np.exp(-(((ax_-.058)/.022)**2+((yy_-1.487)/.016)**2))*(zz>.04); a=a*(1+rd_[:,None]*np.array([.18,-.30,-.38]))
+rg_=np.exp(-(((ax_-mw-.004)/.026)**2+((yy_-yl+.004)/.026)**2)**2)*(1-lipm)*(zz>.05)*isf*(1-np.exp(-((ax_/.026)**2+((yy_-1.490)/.014)**2)**3)); wm_=img(rg_*(1-lipm),1); tmp=img(a); mm_=img(((1-lipm)*isf*(zz>.05)),1); bl2=np.stack([gf(tmp[...,k]*mm_,20)/np.maximum(gf(mm_,20),1e-3) for k in range(3)],-1)[ok]; a=a+(bl2-a)*np.clip(1.3*rg_,0,.96)[:,None]
 a=a*np.array([.88,.99,1.05]); im=old**2.2; im[ok]=a; Image.fromarray((np.clip(im,0,1)**(1/2.2)*255).astype(np.uint8)).save('/dev/shm/w/t/skin0.png')
 pickle.dump(dict(base=base,T=T,scp=scp,EC=EC,BR=BR,IR=IR/BR,im=im,ok=ok,X=X,Nn=Nn,ref=ref,qT=qT,RIM=RIM,cam=D['cam'],shaved=shaved,wn=wn,ear=ear,ax=ax_,Ia=Ia,AUV=AUV,W=W,tri=tri,isl=isl,GAP=GAP),open(sys.argv[4],'wb'))
 imc=lambda V:np.stack([samp(im[...,k],V*Sz) for k in range(3)],1)**(1/2.2)

@@ -1,5 +1,6 @@
 // Films the INTRO (lane n48): the wait, the entrance and the hello, in real time, WITH SOUND (the page's own sound is recorded inside the page and mixed under the picture).
 //   node tools/n3d/intro/film.cjs <page> out=/dev/shm/w/out/name [key=value ...]
+//   glbkbps=1500 (the body file arrives at this speed, in small pieces, so the percent moves as on a slow phone)
 //   size=384x693 dpr=1 extra="&in=1"  net=1600 (kbit/s down, 0 = not slowed) lat=150 (ms)  glb=0 (extra seconds the body file takes)  cpu=1
 //   taps="1.5:0.5:0.3,4:-1,5:-2" (second:x:y as parts of the window; -1 / -2 = tap the first / second animal)  after=4 (seconds filmed after her first word)  max=90  video=1  stills=1,3,5
 //   site=/path/to/public/n3d (another checkout, for "before")  mem='json' (saved play put on the device first; demo pages: use &visit=back)
@@ -20,6 +21,7 @@ const SND = () => { const recs = window.__recs = [], oc = AudioNode.prototype.co
   await p.route('**/npm/three@0.188.0/**', r => r.fulfill({ contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync((process.env.THREE_DIR || '/dev/shm/w/t/package/') + r.request().url().split('three@0.188.0/')[1]) }));
   await p.route('**/npm/@mediapipe/**', r => r.abort());
   if (+A.glb) await p.route('**/*.glb', async r => { await L.sleep(+A.glb * 1000); r.continue(); });
+  let slow = null; if (+A.glbkbps) { slow = require('http').createServer((q, r2) => { const f = path.join(SITE, 'puppet', path.basename(q.url.split('?')[0])); if (!fs.existsSync(f)) { r2.writeHead(404); return r2.end(); } const buf = fs.readFileSync(f), step = Math.round(+A.glbkbps * 125 / 10); let o = 0; r2.writeHead(200, { 'content-type': 'model/gltf-binary', 'content-length': buf.length, 'access-control-allow-origin': '*', 'cache-control': 'no-store' }); const iv = setInterval(() => { if (o >= buf.length) { clearInterval(iv); return r2.end(); } r2.write(buf.subarray(o, o + step)); o += step; }, 100); r2.on('close', () => clearInterval(iv)); }); await new Promise(ok => slow.listen(0, '127.0.0.1', ok)); const sp = slow.address().port; await p.route('**/*.glb', r => r.continue({ url: 'http://127.0.0.1:' + sp + '/' + path.basename(r.request().url().split('?')[0]) })); }
   if (A.mem) await p.addInitScript(([k, m]) => { try { localStorage.setItem(k, m); } catch (e) { } }, ['nova.memory.v1', A.mem]);
   const cdp = await ctx.newCDPSession(p); if (+A.net) { await cdp.send('Network.enable'); await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: +(A.lat || 150), downloadThroughput: +A.net * 125, uploadThroughput: 50000 }); }
   if (+A.cpu > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: +A.cpu });
@@ -38,6 +40,6 @@ const SND = () => { const recs = window.__recs = [], oc = AudioNode.prototype.co
     const args = ['-y', '-v', 'error', ...ins]; if (n) args.push('-filter_complex', fl.join(';') + ';' + Array.from({ length: n }, (_, i) => `[a${i}]`).join('') + `amix=inputs=${n}:normalize=0,apad[a]`, '-map', '0:v', '-map', '[a]', '-shortest', '-c:a', 'aac', '-b:a', '128k'); else args.push('-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo', '-shortest', '-c:a', 'aac');
     args.push('-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '21', '-r', '25', `${out}.mp4`); try { execFileSync('ffmpeg', args); r.audio = n; } catch (e) { console.log('ffmpeg', String(e).slice(0, 300)); } }
   fs.writeFileSync(out + '.json', JSON.stringify(r, null, 1)); console.log(JSON.stringify({ page, extra: r.extra, net: r.net, t: r.t, way: r.way, state: r.state, intro: r.intro, say: r.say, tapLag, audio: r.audio, lead: r.lead, err: log.err.slice(0, 5), bad: log.bad.slice(0, 5) }));
-  await ctx.close(); await L.closeBrowser(); await srv.close();
+  await ctx.close(); await L.closeBrowser(); await srv.close(); if (slow) slow.close();
 })().catch(e => { console.error(e); process.exit(1); });
 function serveDir(SITE) { process.env.SITE_DIR = SITE; delete require.cache[require.resolve('../test/lib.cjs')]; return require('../test/lib.cjs').serve(0); }

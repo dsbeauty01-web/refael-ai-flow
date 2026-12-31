@@ -29,8 +29,8 @@ body.ui.split #lnote#lnote#lnote,body.ui.split #cmic#cmic#cmic{top:auto!importan
 }
 
 /* [E2 E4 F1 F3] Next (yellow, right) and Again (white, left): the bottom corners of HIS pane, above the corner of the site badge, words inside */
-body.ui.split #ui#ui#ui,body.ui.split #uui#uui#uui,body.ui.split #wb#wb#wb,body.ui.split #rui#rui{bottom:var(--lb);padding:0 12px}
-body.ui.split #ui#ui#ui button,body.ui.split #uui#uui#uui button,body.ui.split #wb#wb#wb button,body.ui.split #rui#rui button{flex:0 0 auto;flex-direction:row;gap:6px;width:auto;min-width:96px;height:auto;min-height:56px;aspect-ratio:auto;border-radius:999px;padding:0 22px;font-size:19px;line-height:1;white-space:nowrap}
+body.ui.split #ui#ui#ui,body.ui.split #uui#uui#uui,body.ui.split #wb#wb#wb,body.ui.split #rui#rui{bottom:var(--lb);padding:0 8px}
+body.ui.split #ui#ui#ui button,body.ui.split #uui#uui#uui button,body.ui.split #wb#wb#wb button,body.ui.split #rui#rui button{flex:0 0 auto;flex-direction:row;gap:6px;width:auto;min-width:96px;height:auto;min-height:56px;aspect-ratio:auto;border-radius:999px;padding:0 12px;font-size:19px;line-height:1;white-space:nowrap}
 body.ui.split #w3near#w3near,body.ui.split #rnear#rnear{min-height:56px;min-width:96px;font-size:18px;padding:0 20px;white-space:nowrap}
 body.ui.split #usign#usign#usign,body.ui.split #c2sign#c2sign#c2sign{width:min(calc(var(--hw) - 2*96px - 56px),440px);font-size:16px;line-height:1.15}
 body.ui.split #lsay#lsay#lsay{font-size:clamp(18px,min(5vw,3.4vh),28px)}
@@ -96,7 +96,7 @@ body.ui.split #scard button{font-size:16px;min-height:56px}
  body.ui.split #isign#isign,body.ui.split #uturn#uturn{left:calc(var(--hx) + var(--hw)/2)!important;top:calc(var(--hy) + 16px)!important;bottom:auto!important}
  body.ui.split:not(.door) #big#big#big{left:var(--hx)!important;width:var(--hw)!important}
 }
-body.ui.split #uui#uui#uui button svg,body.ui.split #ui#ui#ui button svg,body.ui.split #wb#wb#wb button svg{width:22px;height:22px;flex:0 0 22px}
+body.ui.split #uui#uui#uui button svg,body.ui.split #ui#ui#ui button svg,body.ui.split #wb#wb#wb button svg{display:none} /* the word alone: the button stays 96 wide and off his body (test law 5 of tools/n3d/test) */
 
 /* ---- Magic moments ---- [E3] every animal button carries its word; [E1 E2 E4 F3] the three choices: 56 high, 16 points, one line, above the corner of the site badge */
 body.ui #mgu .b .uiw{position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);font:800 16px/1 "Baloo 2","Nunito",system-ui,sans-serif;color:#34205f;background:#fff;border-radius:999px;padding:3px 9px 4px;white-space:nowrap;box-shadow:0 2px 0 #34205f55;pointer-events:none}
@@ -107,3 +107,7 @@ body.ui #sno#sno,body.ui #smic#smic{font-size:16px!important;min-height:48px!imp
 body.ui #mgu .b .uiw{bottom:3px;font-size:18px}
 body.ui.split.w3duo #cbar#cbar#cbar{width:calc(100vw - 72px)}
 @media (min-aspect-ratio:1/1){body.ui.split:not(.w3duo) #w3s#w3s{left:calc(var(--hx) + var(--hw)/2)!important;top:calc(var(--hy) + 16px)!important;bottom:auto!important}}
+/* the energy meter ends above the Again button */
+body.ui.split #en#en#en{top:calc(var(--hy) + 64px);height:calc(var(--hh) - 196px)}
+/* chat box open in a game: her answer stands in the one line of the talk, not in a second bubble on top of the box (one message at a time) */
+body.ui.split.copen:not(.door) #say#say#say{visibility:hidden}

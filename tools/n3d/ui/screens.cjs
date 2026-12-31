@@ -53,7 +53,7 @@ async function reach(P, cond, cap, what, after = .25) {
   await settle(P); return r;
 }
 const run = async (P, sec) => { await prep(P); await P.p.evaluate(s => QA.run(s), sec); await settle(P); };
-const tap = async (P, q, what) => { await prep(P); const ok = await P.p.evaluate(q => SCR.tap(q.re ? new RegExp(q.re, 'i') : q.s), q instanceof RegExp ? { re: q.source } : { s: q }); if (!ok) throw new Error(`not reached: ${what || 'the button ' + q} is not on the screen`); await settle(P); };
+const tap = async (P, q, what) => { await prep(P); const ok = await P.p.evaluate(q => SCR.tap(q.re ? new RegExp(q.re, 'i') : q.s), q instanceof RegExp ? { re: q.source } : { s: q }); if (!ok) throw new Error(`${typeof q === 'string' && /^#(copen|lmic|smic|nlog|nrq)\b/.test(q) && await P.p.evaluate(() => document.body.classList.contains('fam')).catch(() => false) ? 'GONE (family view): ' : 'not reached: '}${what || 'the button ' + q} is not on the screen`); await settle(P); };
 const type = async (P, q, v) => { await prep(P); if (!(await P.p.evaluate(([q, v]) => SCR.type(q, v), [q, v]))) throw new Error(`not reached: the text box ${q} is not on the screen`); };
 const js = (P, f, a) => P.p.evaluate(f, a);
 /* wait in real time for something of the loading stage (no QA there yet) */

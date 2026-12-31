@@ -132,6 +132,7 @@ def lashes(face,parts):
             for n,m in MT.items():
                 mm=np.array([np.interp(t,L,gf(m[ix,k],1.3,mode='nearest')) for k in range(3)])*[sg,1,1]
                 if isup and n=='eyeBlink'+s: # closed: the lash points down and forward
+                    mm=cd(np.interp(t,[0,.5,1],[.13,.53,.965]))+np.array([0,.0002,.0009])-cu(np.clip(t,0,1))      # the closed line = the edge of the lower lid: one clean curve from corner to corner
                     o2=np.array([off[0]*(1-.25*ss(.85,1.,t)),-abs(off[1])*.80*(1-.72*ss(.80,1.,t))+.0016,off[2]*.85+.0026]); mm=mm+(o2-off)
                 if isup and n=='eyeWide'+s: mm=mm+np.array([0,.0002,-.0002])*tip
                 r[n]=mm
@@ -198,6 +199,8 @@ def movebones(g,new):
     g.over[sk['inverseBindMatrices']]=ib.astype(np.float32); g.over_p=pos
 def moveeyes(g): movebones(g,{'LeftEye':EC,'RightEye':EC*[-1,1,1]})
 # ---------- skin
+def LIDM(o,idx,bar,m,S):
+    a=np.zeros((S,S)); w=ss(.0012,.006,np.linalg.norm(o['T']['eyeBlinkLeft'],axis=1)+np.linalg.norm(o['T']['eyeBlinkRight'],axis=1)); a[m]=(w[o['I'][idx[m]]]*bar[m]).sum(1); return gf(a,2.)
 def paint(o,p0,uv0,old,part,S=2048):
     """o = face as it is now; p0 = the same points before the fit (the old lip picture is found there)"""
     idx,bar=raster(o['TEXCOORD_0'].astype(np.float64),o['I'],S); m=idx>=0; I=o['I'][idx[m]]; b=bar[m][:,:,None]; at=lambda a:(a[I]*b).sum(1); r=at(o['POSITION']); r0=at(p0); sp=F0.sample(old,at(uv0)); ou=at(uv0); x,y,z=r.T; ax=np.abs(x); v0=(1.1796-r0[:,1])/.069; a0=np.abs(r0[:,0])/.069; fr=ss(.0,.045,z); mm=.001
@@ -234,7 +237,7 @@ def paint(o,p0,uv0,old,part,S=2048):
     np.save('m/brow.npy',np.c_[bp,hs])
     c=mix(c,NECK,np.clip(ss(.030,.004,z)*ss(1.150,1.128,y)+ss(1.112,1.100,y)*ss(.055,.030,z),0,1))
     ny=at(o['NORMAL'].astype(float))[:,1]; c=mix(c,rgb(214,138,106),np.clip(ss(.45,.98,-ny)*(y<1.13)*.5,0,1)); scal=scal*ss(1.128,1.140,y+.0015*n2); scal=np.maximum(scal,soft(((z<.050)&(y>1.196)&(ax>.058)|(y>1.245))*1.,9)); c=mix(c,rgb(132,32,68),np.clip(scal*1.2,0,1)*.97); c=np.where(ins[:,None],rgb(84,20,24)*np.ones((len(r),1))*(.7+.6*sp[:,:1]),c)
-    im=np.zeros((S,S,3)); im[m]=c; gl=np.zeros((S,S)); gl[m]=lk; ii=distance_transform_edt(~m,return_distances=False,return_indices=True); return im[ii[0],ii[1]],dict(m=m,lip=gl[ii[0],ii[1]])
+    im=np.zeros((S,S,3)); im[m]=c; gl=np.zeros((S,S)); gl[m]=lk; ii=distance_transform_edt(~m,return_distances=False,return_indices=True); return im[ii[0],ii[1]],dict(m=m,lid=LIDM(o,idx,bar,m,S),lip=gl[ii[0],ii[1]])
 def build():
     global HAIRTREE; g=G('m/base.glb'); HAIRTREE=cKDTree(g.get('Hair')['POSITION']); M,TX=F0.make(g); Fc=M['Face']; Pt=M['FaceParts']; D=field(Fc['POSITION']+sum(v*Fc['T'][k] for k,v in {'smileOpen':.92,'eyeSquintLeft':.3,'eyeSquintRight':.3}.items()))
     p0=Fc['POSITION'].copy(); uv0=g.get('Face')['TEXCOORD_0'].astype(float); Fc['_P0']=p0; Fc['_U0']=uv0
@@ -257,7 +260,7 @@ def dressup(g,M,TX):
 if __name__=='__main__':
     g,M,TX,info=build()
     if os.path.exists('m/ao_skin.npy') and '--ao' in sys.argv:
-        a=np.load('m/ao_skin.npy'); a=gf(a,2.2); a=np.asarray(Image.fromarray((np.clip(a,0,1)*65535).astype(np.uint16)).resize((2048,2048),3)).astype(float)/65535; a=np.clip(a/.93,0,1); T=TX['skin_color']; k=(1-ss(.0,1.,a**.9))[...,None]*np.where(info['lip']>.5,.45,1.)[...,None]; T=T*(1-k*np.array([.42,.62,.66])); kk=int(.985*2048); T[kk:,kk:]=NECK; TX['skin_color']=T
+        a=np.load('m/ao_skin.npy'); a=gf(a,2.2); a=np.asarray(Image.fromarray((np.clip(a,0,1)*65535).astype(np.uint16)).resize((2048,2048),3)).astype(float)/65535; a=np.clip(a/.93,0,1); T=TX['skin_color']; k=(1-ss(.0,1.,a**.9))[...,None]*np.where(info['lip']>.5,.45,1.)[...,None]*(1-.80*info['lid'])[...,None]; T=T*(1-k*np.array([.42,.62,.66])); kk=int(.985*2048); T[kk:,kk:]=NECK; TX['skin_color']=T
         h=np.load('m/ao_hair.npy'); C=M['Hair']['COLOR_0']; nf=C[:,2]<.5
         if len(h)==len(C): C[nf,0]=np.clip(C[nf,0]*.35+.65*ss(.12,.95,h[nf])*(.35+.65*C[nf,0]),0,1)
     for n in('Face','FaceParts'): o=M[n]; o['TN']={k:(normals(o['POSITION']+t,o['I'])-o['NORMAL'])*(np.abs(t).max()>1e-6) for k,t in o['T'].items()}

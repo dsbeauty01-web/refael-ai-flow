@@ -90,7 +90,7 @@ const loading = who => S('loading', `Loading: ${who}'s first picture and the wor
 const ready = async (P, L) => { const p = P.p; if (p.__held && !p.__free) { p.__free = true; for (const r of p.__held.splice(0)) await r.continue().catch(() => { }); } if (!(await p.evaluate('!!window.QA').catch(() => false))) { await realWait(P, 'window.ready === true', 120000, 'the page is ready'); await L.hooks(p); } await prep(P); };
 const start = (title = 'Start screen: Play with my camera, No camera, All games (first visit: with the question about recording)') => S('start', title, 'card', async (P, L) => { await ready(P, L); await realWait(P, () => { const c = document.getElementById('cam'), g = document.getElementById('go'); return !!c && !c.disabled && !!g && !g.hidden; }, 20000, 'the start buttons'); await settle(P); });
 const recNo = S('start-plain', 'Start screen after "No" to the recording question', 'card', async P => { await closeSheet(P); if (await js(P, () => !!SCR.el('nrq'))) await tap(P, '#nrq button.n', 'the No button of the recording question'); await reach(P, '!SCR.el("nrq") && SCR.el("cam")', 1, 'the start screen without the recording card', 0); });
-const logSheet = S('log-sheet', 'The Log sheet (the small Log button on the start screen)', 'card', async P => { await tap(P, '#nlog', 'the Log button'); await reach(P, 'SCR.el("nsheet")', 1, 'the Log sheet', 0); });
+const logSheet = S('log-sheet', 'The Log sheet (the small Log button on the start screen)', 'card', async P => { if (!(await js(P, () => { const e = document.getElementById('nlog'); return !!e && getComputedStyle(e).display !== 'none'; }))) throw new Error('GONE: families have no Log button (rule H8)'); await tap(P, '#nlog', 'the Log button'); await reach(P, 'SCR.el("nsheet")', 1, 'the Log sheet', 0); });
 const closeSheet = async P => { if (await js(P, () => !!(window.SCR && SCR.el('nsheet')))) await tap(P, '#nsx'); };
 /* press start. kid = a function of KID (put in first), or null = no camera at all (finger play), or 'refused' = the camera button with a camera that says no */
 const begin = async (P, L, kid) => { await ready(P, L); await closeSheet(P); if (typeof kid === 'function') await kid(P, L); await L.begin(P, kid !== null); await prep(P); await settle(P); };
@@ -171,7 +171,7 @@ const waveEnd = won => [
 const waveMain = (who, log) => ({ name: 'camera, good player', open: holdOpen({ init: { content: KNOWN('Noa') } }), steps: [
   loading(who), start(log ? undefined : 'Start screen: Play with my camera, No camera, All games'), ...(log ? [logSheet, recNo] : []),
   S('hello', 'Hello: she waves, "HI NOA!", then the sign THE WAVE with her line', 'talk', async (P, L) => { await begin(P, L, KID.wave3(W3.good)); await reach(P, w3('hello', 'SCR.sig("THE WAVE") && SCR.bubble()'), 20, 'the sign THE WAVE', .4); }),
-  S('hello-parts', 'Hello: the three parts on her arm, each on its word (sign ELBOW)', 'copy', async P => { await reach(P, w3('hello', 'SCR.sig("ELBOW")'), 20, 'the sign ELBOW in the hello', .3); }),
+  S('hello-parts', 'Hello: the three parts on her arm, each on its word (sign ELBOW)', 'talk', async P => { await reach(P, w3('hello', 'SCR.sig("ELBOW")'), 20, 'the sign ELBOW in the hello', .3); }),
   ...waveLesson(), ...waveGame(false), ...waveEnd(true)] });
 const waveRuns = (who, full) => [
   waveMain(who, full),

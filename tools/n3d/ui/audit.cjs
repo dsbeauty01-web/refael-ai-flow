@@ -16,7 +16,7 @@
    green = fine, red = fails, with the rule id), with --sheets also sheets/PAGE--STEPID.jpg (all sizes of one screen side by side) and sheets/index.md.
    Exit code 1 when anything fails or is not reached. */
 const argv = process.argv.slice(2), flag = n => { const i = argv.indexOf('--' + n); if (i < 0) return null; const v = argv[i + 1]; argv.splice(i, 2); return v; }, has = n => { const i = argv.indexOf('--' + n); if (i < 0) return false; argv.splice(i, 1); return true; };
-const SITE = flag('site'), SIZES_ARG = flag('sizes'), OUT_ARG = flag('out'), MD_ARG = flag('md'), JSON_ARG = flag('json'), SHEETS = has('sheets'), LIST = has('list'), STUB = has('stub'), BADGE_BOX = flag('badge-box'), BADGE_MODE = has('badge'), CAP = +(flag('cap') || 120) * 1000, WORDS = argv.map(w => w.toLowerCase());
+const SITE = flag('site'), SIZES_ARG = flag('sizes'), OUT_ARG = flag('out'), MD_ARG = flag('md'), JSON_ARG = flag('json'), SHEETS = has('sheets'), LIST = has('list'), STUB = has('stub'), UI_ON = has('ui') /* --ui = every page with the screen rules switched on (&ui=1), also pages that have no "ui" key yet */, BADGE_BOX = flag('badge-box'), BADGE_MODE = has('badge'), CAP = +(flag('cap') || 120) * 1000, WORDS = argv.map(w => w.toLowerCase());
 if (SITE && !/^https?:/.test(SITE)) process.env.SITE_DIR = require('path').resolve(SITE);
 const fs = require('fs'), path = require('path'), zlib = require('zlib'), L = require('../test/lib.cjs'), RULES = require('./rules.cjs');
 const SIZES = [['384x693', 2.81, 'his phone'], ['390x844', 3, 'phone tall'], ['360x780', 3, 'phone small'], ['1536x826', 1.25, 'his laptop'], ['1366x768', 1, 'laptop small'], ['1920x1080', 1, 'desktop']];
@@ -65,7 +65,7 @@ function flat(I, s, m) { const W = m.win.w, H = m.win.h, C = 16, nx = Math.ceil(
 let port = 0, painter = null, painterB = null;
 async function browserFor(args, extra) { const b = await L.browser(args || []); if (!b.__uia) { const nc = b.newContext.bind(b); b.newContext = o => nc({ ...o, ...(b.__uiaX || {}) }); b.__uia = 1; } b.__uiaX = extra || null; return b; }
 function urlOf(c, o) { const { page = 'play.html', bot = true, wb = 'good', film = true, voice = 'off', extra = '' } = o; return `${SITE.replace(/\/$/, '')}/${page}?${film ? 'film=1&' : ''}${bot ? 'bot=1&' : ''}${voice ? 'voice=' + voice + '&' : ''}c=${c}${wb ? '&wb=' + wb : ''}${extra}`; }
-async function openTab(pg, run, sz) { const o = { c: pg.c, ...(run.open || {}), size: sz.wh, port }; if (SITE && /^https?:/.test(SITE) && !o.url) o.url = urlOf(pg.c, o); const b = await browserFor(o.args, { deviceScaleFactor: sz.dpr }); try { return await L.open(o); } finally { b.__uiaX = null; } }
+async function openTab(pg, run, sz) { const o = { c: pg.c, ...(run.open || {}), size: sz.wh, port }; if (UI_ON) o.extra = (o.extra || '') + '&ui=1'; if (SITE && /^https?:/.test(SITE) && !o.url) o.url = urlOf(pg.c, o); const b = await browserFor(o.args, { deviceScaleFactor: sz.dpr }); try { return await L.open(o); } finally { b.__uiaX = null; } }
 /* the painter: one empty tab that turns the screenshot into the two jpgs and builds the sheets (the browser draws boxes and words better than we could by hand) */
 async function paintTab() { const b = await browserFor([], null); if (painter && painterB === b && b.isConnected() && !painter.isClosed()) return painter; const ctx = await b.newContext({ viewport: { width: 400, height: 300 }, deviceScaleFactor: 1 }); painter = await ctx.newPage(); painterB = b; await painter.goto('about:blank'); return painter; }
 async function paintShot(pngBuf, sz, marks) { const p = await paintTab(), k = Math.min(sz.dpr, Math.max(1, 1600 / Math.max(sz.w, sz.h)));
@@ -128,7 +128,7 @@ async function badge() { const b = await browserFor([], null), out = []; let fai
             const ctx = { lay: st.lay, size: sz.wh, c: pg.c, stepId: st.id, qa: /[?&](qa|test)=/.test(P.url), pixels, badge: BADGE, need: st.need }, fails = RULES.judge(m, ctx);
             const pic = await paintShot(got.shot, sz, marksOf(m, fails, BADGE)); fs.writeFileSync(path.join(OUT, 'shots', name + '.jpg'), Buffer.from(pic.plain, 'base64')); fs.writeFileSync(path.join(OUT, 'shots', name + '.ann.jpg'), Buffer.from(pic.ann, 'base64'));
             Object.assign(cell, { fails: fails.map(f => ({ ...f })), notes: fails.notes || [], m, pixels, shot: 'shots/' + name + '.jpg', ann: 'shots/' + name + '.ann.jpg', errors: P.log.errors.slice(0, 5) }); } else { delete row.cells[sz.key]; continue; }
-        } catch (e) { dead = String(e.message).split('\n')[0].slice(0, 200); if (P) { await P.close(); P = null; } } }
+        } catch (e) { if (/GONE/.test(String(e.message))) { delete row.cells[sz.key]; console.log(`GONE  ${row.name} · ${sz.key}  (by design: ${String(e.message).split('\n')[0].slice(0, 120)})`); continue; } /* a screen that no longer exists for families (the Log sheet) is not a fail and does not end the run */ dead = String(e.message).split('\n')[0].slice(0, 200); if (P) { await P.close(); P = null; } } }
       if (dead && !job.want[i]) { delete row.cells[sz.key]; continue; }
       if (dead) { cell.notReached = dead; cell.fails = [{ rule: 'H9', why: 'NOT REACHED: ' + dead, box: null, id: null }]; }
       cell.sec = Math.round((Date.now() - t0) / 100) / 10; const ids = [...new Set(cell.fails.map(f => f.rule))].sort();

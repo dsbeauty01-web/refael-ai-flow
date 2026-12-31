@@ -1,0 +1,90 @@
+/* NOVA SCREENS (lane n41 SCREEN, 31 Dec 2026). One sheet that places the fixed things by the rules of tools/n3d/ui/SKILL-nova-screens.md.
+   On only when the page json has "ui": 1 (layout.js adds body.ui). Address "&ui=off" = the page as it was.
+   --H = the real height of the window in pixels (layout.js), --nw --nh --hx --hy --hw --hh = the two panes (split.js). Rule ids in brackets. */
+body.ui{--lb:54px;--edge:8px;--band:58px}
+
+/* [F1 E1 E2] the top row of HER pane: home 48 x 48, state badge 16 points, Mic and Chat 48 high with their words */
+body.ui.split #dhome#dhome#dhome{left:8px;top:8px!important;width:48px;height:48px}
+body.ui.split #cbar#cbar#cbar{left:64px;top:8px;width:calc(var(--nw) - 72px);gap:8px;align-items:center}
+body.ui.split.door #cbar#cbar#cbar{left:8px;top:8px;width:calc(var(--nw) - 16px)}
+body.ui.split #cbar#cbar #cst,body.ui.split #cbar#cbar #bb{font-size:16px;line-height:1;padding:8px 12px 8px 10px;min-height:32px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto;min-width:0}
+body.ui.split #cbar#cbar #copen,body.ui.split #cbar#cbar #lmic{font-size:16px;line-height:1;min-height:48px;padding:0 14px 0 12px;flex:0 0 auto;display:inline-flex;align-items:center}
+body.ui.split #cbar#cbar #lmic[hidden],body.ui.split #cbar#cbar #copen[hidden]{display:none}
+/* his name chip on the door: in HIS pane, so the row keeps her pane */
+body.ui.split.door #dchip#dchip#dchip{left:calc(var(--hx) + 8px);top:calc(var(--hy) + 8px)!important;font-size:16px;min-height:48px;max-width:calc(var(--hw)*.6)}
+
+/* [F1 G1 D3] her words: at the bottom of HER pane, under her chin, above the band of the sign. Never smaller than 16 */
+body.ui.split #say#say#say,body.ui.split #bcap#bcap#bcap,body.ui.split #dtxt#dtxt#dtxt{top:auto!important;bottom:calc(var(--H) - var(--nh) + var(--band));left:calc(var(--nw)/2);max-width:calc(var(--nw) - 16px);font-size:clamp(16px,min(4.4vw,3.2vh),24px)!important;line-height:1.2;padding:8px 14px}
+/* notes of one line (microphone, "I can't hear you yet"): the same place as her words; one of them at a time (start.js) */
+body.ui.split #lnote#lnote#lnote,body.ui.split #cmic#cmic#cmic{top:auto!important;bottom:calc(var(--H) - var(--nh) + var(--band));left:calc(var(--nw)/2);transform:translateX(-50%);max-width:calc(var(--nw) - 16px);font-size:16px;line-height:1.2}
+
+/* [D4 F1] the sign (big word): upright phone = on HER side of the line, never across it. Laptop = the top of HIS pane */
+@media (max-aspect-ratio:1/1){
+ body.ui.split:not(.w3duo) #w3s#w3s,body.ui.split #isign#isign,body.ui.split #uturn#uturn{left:calc(var(--nw)/2)!important;top:auto!important;bottom:calc(var(--H) - var(--nh) + 8px)!important}
+ body.ui.split:not(.door) #big#big#big{left:0!important;width:var(--nw)!important;top:auto!important;bottom:calc(var(--H) - var(--nh) + 8px)!important;font-size:clamp(28px,min(9.5vw,6vh),44px)!important;line-height:1.05}
+}
+@media (min-aspect-ratio:1/1){
+ body.ui.split #say#say#say,body.ui.split #bcap#bcap#bcap,body.ui.split #dtxt#dtxt#dtxt,body.ui.split #lnote#lnote#lnote,body.ui.split #cmic#cmic#cmic{bottom:calc(var(--H) - var(--nh) + 16px);font-size:clamp(16px,2.6vh,24px)}
+ body.ui.split #big#big#big{top:calc(var(--hy) + 72px)!important}
+}
+
+/* [E2 E4 F1 F3] Next (yellow, right) and Again (white, left): the bottom corners of HIS pane, above the corner of the site badge, words inside */
+body.ui.split #ui#ui#ui,body.ui.split #uui#uui#uui,body.ui.split #wb#wb#wb,body.ui.split #rui#rui{bottom:var(--lb);padding:0 12px}
+body.ui.split #ui#ui#ui button,body.ui.split #uui#uui#uui button,body.ui.split #wb#wb#wb button,body.ui.split #rui#rui button{width:auto;min-width:96px;height:auto;min-height:56px;aspect-ratio:auto;border-radius:999px;padding:0 22px;font-size:19px;line-height:1;white-space:nowrap}
+body.ui.split #w3near#w3near,body.ui.split #rnear#rnear{min-height:56px;min-width:96px;font-size:18px;padding:0 20px;white-space:nowrap}
+body.ui.split #usign#usign#usign,body.ui.split #c2sign#c2sign#c2sign{width:min(calc(var(--hw) - 2*96px - 56px),440px);font-size:16px;line-height:1.15}
+body.ui.split #lsay#lsay#lsay{font-size:clamp(18px,min(5vw,3.4vh),28px)}
+
+/* [E2 E1] the chat box: every key 48 high, words 16 */
+body.ui.split #cbox#cbox#cbox{bottom:calc(var(--H) - var(--nh) + var(--band));max-height:none;width:calc(var(--nw) - 16px);left:8px;gap:8px;padding:8px}
+body.ui.split #cbox#cbox #cin{min-height:48px;font-size:16px;padding:0 14px}body.ui.split #cbox#cbox #csend{min-height:48px;min-width:72px;font-size:16px}body.ui.split #cbox#cbox #cx{width:48px;height:48px;flex:0 0 48px}
+body.ui.split #cbox#cbox>*{gap:8px}body.ui.split #cbox#cbox #cq{gap:8px}body.ui.split #cbox#cbox #cq button{min-height:48px;padding:0 16px;font-size:16px}
+body.ui.split #cseam#cseam{top:calc(var(--nh) - 30px);height:30px;padding:4px 10px 0}body.ui.split #cseam#cseam #clog{font-size:16px;line-height:22px}body.ui.split #cseam#cseam #clog div:not(:last-child){display:none}
+@media (min-aspect-ratio:1/1){body.ui.split #cbox#cbox#cbox{width:min(calc(var(--nw) - 16px),460px);bottom:calc(var(--H) - var(--nh) + 16px)}}
+
+/* [E2] start and end buttons */
+body.ui #go#go button,body.ui #go#go a{min-height:56px}body.ui #go#go button.s,body.ui #go#go .dgo{font-size:17px}
+body.ui.split #go#go#go{padding:12px 16px calc(var(--lb) + 4px);gap:10px;justify-content:center}
+/* [G2 D2] the end: one card in his pane; the words do not lie on the child or on the camera card */
+body.ui.split.uiend #go#go#go{background:#2a1b52eb}body.ui.split.uiend #yoff{visibility:hidden}
+body.ui #go#go .dhi,body.ui #go#go>div{font-size:clamp(20px,5.4vw,28px);text-shadow:none;background:#2a1b52e0;color:#fff;border-radius:999px;padding:4px 16px}
+
+/* [F5 E1 E6] the credit line: on the first screen and on the end card only, 12 points on its own plate, left of the badge corner */
+body.ui #cr#cr#cr{display:none}
+body.ui:not(.split):not(.uion) #cr#cr#cr,body.ui.uiend #cr#cr#cr{display:block;left:8px;right:auto;top:auto;bottom:8px;width:auto;max-width:calc(100vw - 184px);font-size:12px;line-height:1.25;opacity:1;white-space:normal;color:#fff;background:#2a1b52e0;border-radius:8px;padding:3px 7px}
+body.ui.split.uiend #cr#cr#cr{left:calc(var(--hx) + 8px);max-width:calc(var(--hw) - 184px)}
+
+/* [H8] tools of the test team are not for families: the Log button, "Send log" and the recording question show only with a test code (layout.js: body.uiqa) */
+body.ui:not(.uiqa) #nlog,body.ui:not(.uiqa) #nrq,body.ui:not(.uiqa) #nend{display:none!important}
+
+/* [E2 E1 F3] the door: name row and game buttons */
+body.ui.split #dpan#dpan#dpan{bottom:64px;padding:0 8px}
+body.ui.split #dname input{min-height:48px;font-size:17px}body.ui.split #dok#dok{min-height:48px;font-size:17px;padding:0 16px}
+body.ui.split #dskip#dskip#dskip{left:calc(var(--hx) + 8px);bottom:8px;min-height:48px;display:inline-flex;align-items:center;padding:0 16px;font-size:16px;background:#2a1b52d9;color:#fff}
+body.ui.split #dgames#dgames#dgames{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;box-sizing:border-box}
+body.ui.split #dgames#dgames#dgames button{flex-direction:row;min-width:0;margin:0;min-height:52px;font-size:17px;gap:8px;padding:0 10px}body.ui.split #dgames#dgames#dgames button svg{width:24px;height:24px}
+@media (min-aspect-ratio:1/1){body.ui.split #dgames#dgames#dgames{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* [E1] small words of the games */
+body.ui.split #ent#ent#ent{font-size:16px}body.ui.split #enr#enr#enr .p{font-size:16px}body.ui.split #enr#enr#enr .h{font-size:clamp(16px,min(4.4vw,2.7vh),24px)}
+body.ui.split #yoff button{min-height:56px;font-size:18px}body.ui.split:not(.door) #yoff#yoff{padding-bottom:calc(var(--lb) + 76px)}
+
+/* [G1 E1] one room (the Wave game: he stands beside her): the sign under the top row, her words low on the floor, above the buttons; never on a face */
+body.ui.w3duo #say#say#say{top:auto!important;bottom:calc(var(--lb) + 68px);left:50%;max-width:calc(100vw - 16px);font-size:clamp(16px,min(4.4vw,3.2vh),24px)!important}
+body.ui.w3duo #w3s#w3s{top:64px!important}
+body.ui.split #lsay#lsay b{font-size:16px}
+/* [E6] the microphone when it is on: dark words on the pink */
+body.ui.split #cbar#cbar #lmic[data-s=on]{color:#34205f}body.ui.split #cbar#cbar #lmic[data-s=none]{color:#34205f;background:#ffffffd9}
+
+/* ---- the door (home page): she is a close-up, so her words sit right above the line, the note of the microphone right under the top row, and the typing box in his pane ---- */
+body.ui.split.door{--band:10px}
+body.ui.split.door #lnote#lnote#lnote,body.ui.split.door #cmic#cmic#cmic{top:64px!important;bottom:auto}
+body.ui.split.door #yoff#yoff{justify-content:flex-start;padding-top:12px;gap:8px}body.ui.split.door #yoff#yoff svg{display:none}
+body.ui.split.door.copen #dpan#dpan#dpan{visibility:hidden}
+body.ui.split.door #cbox#cbox#cbox{left:calc(var(--hx) + 8px);width:calc(var(--hw) - 16px);bottom:64px}
+body.ui.split #cseam#cseam #clog{margin:0 8px}
+/* a button that cannot be tapped yet stays readable */
+body.ui.split #dok#dok:disabled,body.ui.split #dok#dok[aria-disabled="true"]{opacity:1;background:#ffffffd9;color:#5a4a8a}
+body.ui.split.door #big#big#big{left:0!important;width:var(--nw)!important;top:68px!important;bottom:auto!important}
+body.ui.split.door #yoff#yoff button{min-height:48px;padding:0 20px}body.ui.split.door #yoff#yoff{padding-top:8px;gap:6px}
+body.ui.split #cseam#cseam{left:8px;width:calc(var(--nw) - 16px);border-radius:10px 10px 0 0}

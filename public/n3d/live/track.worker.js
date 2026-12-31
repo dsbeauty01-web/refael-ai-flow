@@ -12,8 +12,10 @@ async function init(c) {
   postMessage({ ready: true, delegate: d });
 }
 const flat = (a, v) => { const f = new Float32Array(a.length * 4); a.forEach((p, i) => { f[i * 4] = p.x; f[i * 4 + 1] = p.y; f[i * 4 + 2] = p.z; f[i * 4 + 3] = p.visibility ?? v; }); return f; };
-onmessage = async ev => { const m = ev.data; if (m.init) return init(m.init).catch(e => postMessage({ fail: String(e && e.message || e) })); if (!m.frame) return;
+onmessage = async ev => { const m = ev.data; if (m.init) return init(m.init).catch(e => postMessage({ fail: String(e && e.message || e) })); if (m.to) return to(m.to); /* [n39] */ if (!m.frame) return;
   const t0 = performance.now(); let k = null, w = null; try { if (lm) { last = Math.max(last + 1, Math.round(m.t)); const r = lm.detectForVideo(m.frame, last); if (r.landmarks && r.landmarks[0]) { k = flat(r.landmarks[0], 1); w = r.worldLandmarks && r.worldLandmarks[0] ? flat(r.worldLandmarks[0], 1) : null; } } } catch (e) { postMessage({ err: String(e && e.message || e).slice(0, 120) }); } finally { if (m.frame.close) m.frame.close(); }
   const ms = performance.now() - t0; postMessage({ t: m.t, k, w, ms: Math.round(ms) }, [k && k.buffer, w && w.buffer].filter(Boolean));
   /* a graphics card that answers slowly (over 110 ms a picture, 8 pictures) also slows her drawing: the processor does it instead, once */
   sum += ms; if (++n === 8) { const av = sum / 8; if (av > 110 && cfg.delegate === 'GPU' && !tried) { tried = true; try { const l2 = await mp.PoseLandmarker.createFromOptions(fs, opt('CPU')); lm.close(); lm = l2; cfg.delegate = 'CPU'; postMessage({ delegate: 'CPU', was: Math.round(av) }); } catch (e) { } } sum = n = 0; } };
+/* [n39] the page wants the graphics card for itself: the tracker goes to the processor, once */
+async function to(d) { if (!mp || !cfg || cfg.delegate === d) return; try { const l2 = await mp.PoseLandmarker.createFromOptions(fs, opt(d)), o = lm; lm = l2; tried = true; cfg.delegate = d; o.close(); postMessage({ delegate: d }); } catch (e) { postMessage({ err: 'could not move: ' + String(e && e.message || e).slice(0, 80) }); } }

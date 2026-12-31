@@ -103,3 +103,7 @@ body.ui #mgu .b .uiw{position:absolute;left:50%;bottom:-8px;transform:translateX
 body.ui #mgb#mgb{bottom:var(--lb);flex-wrap:wrap;justify-content:center;gap:8px;padding:0 8px}
 body.ui #mgb#mgb button{min-height:56px;max-width:none;padding:0 16px;font-size:16px;white-space:nowrap}
 body.ui #mgmore,body.ui #mgok,body.ui #mggo button{min-height:48px;font-size:16px}
+body.ui #sno#sno,body.ui #smic#smic{font-size:16px!important;min-height:48px!important}
+body.ui #mgu .b .uiw{bottom:3px;font-size:18px}
+body.ui.split.w3duo #cbar#cbar#cbar{width:calc(100vw - 72px)}
+@media (min-aspect-ratio:1/1){body.ui.split:not(.w3duo) #w3s#w3s{left:calc(var(--hx) + var(--hw)/2)!important;top:calc(var(--hy) + 16px)!important;bottom:auto!important}}

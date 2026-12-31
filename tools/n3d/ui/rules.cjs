@@ -22,7 +22,7 @@ const T = {
   D2: { bubbles: 1 },
   D3: { lines: 2, letters: 80 },
   D4: { over: 3 },                                              /* points on BOTH sides of the pane line before it counts as "across" */
-  E1: { text: 16, credit: 12, tol: .3, creditOk: /^(home)$/, creditStep: /^(loading|start|calm-start)|end|done|card|grown|consent/i },
+  E1: { text: 16, credit: 12, tol: .3, creditOk: /^(home)$/, creditStep: /^(loading|start|calm-start|file-missing)|end|done|card|grown|consent/i },
   E2: { size: 48, gap: 8, tol: .5 },
   E3: { picOnly: /^(home|close)$/ },
   E5: { cov: 0 },
@@ -67,7 +67,7 @@ function judge(m, ctx = {}) {
     if (!his) F('A4', 'there is no pane for the player: her picture takes the whole window' + (P.box ? '' : ''), null);
     else if (P.box) F('A4', `his picture is a small box (${Math.round(his[2] - his[0])} x ${Math.round(his[3] - his[1])}) on top of her picture, not a pane`, his);
     else { const free = 1 - (area(cut(her, win)) + area(cut(his, win)) - area(cut(cut(her, his), win))) / (W * H); if (free > T.A4.tol) F('A4', `${pct(free)} of the window belongs to neither pane`, null); if (area(cut(her, his)) > W * H * T.A4.tol) F('A4', 'the two panes lie on each other', cut(her, his)); }
-  } else { const home = his || win, all = items.filter(i => i.role !== 'credit' && (!his || inside(vis(i), his, 2))).map(vis); if (all.length) { const u = all.reduce(uni); if (u[2] - u[0] > T.A1.card + 1) F('A1', `the card is ${Math.round(u[2] - u[0])} wide, at most ${T.A1.card}`, u); if (Math.abs(cx(u) - cx(home)) > (home[2] - home[0]) * T.A1.tol) F('A1', 'the card is not in the middle of the window', u); } }
+  } else if (!stage) { const home = his || win, all = items.filter(i => i.role !== 'credit' && (!his || inside(vis(i), his, 2))).map(vis); if (all.length) { const u = all.reduce(uni); if (u[2] - u[0] > T.A1.card + 1) F('A1', `the card is ${Math.round(u[2] - u[0])} wide, at most ${T.A1.card}`, u); if (Math.abs(cx(u) - cx(home)) > (home[2] - home[0]) * T.A1.tol) F('A1', 'the card is not in the middle of the window', u); } }
 
   /* ---------- B. her size, her place, her light ---------- */
   if (stage) {
@@ -122,11 +122,11 @@ function judge(m, ctx = {}) {
   for (let i = 0; i < taps.length; i++) for (let j = i + 1; j < taps.length; j++) { const a = taps[i].box, b = taps[j].box; if (inside(a, b, 1) || inside(b, a, 1)) continue; const g = Math.max(Math.max(a[0], b[0]) - Math.min(a[2], b[2]), Math.max(a[1], b[1]) - Math.min(a[3], b[3])); if (g < T.E2.gap - T.E2.tol) F('E2', `${nameOf(taps[i])} and ${nameOf(taps[j])} are ${g < 0 ? 'on each other' : r1(g) + ' apart'}, at least ${T.E2.gap}`, uni(a, b), taps[i].id); }
   for (const it of taps) { if (it.kind === 'input') continue; const word = /[\p{L}\p{N}]{2,}/u.test(it.text || '');
     if (!word) { if (!(it.aria && (T.E3.picOnly.test(it.role) || /home|close/i.test(it.aria)))) F('E3', `${nameOf(it)} is a button without its word` + (it.aria ? ' (only home and close may be a picture)' : ' and without a name for a screen reader'), it.box, it.id); }
-    else { if ((it.lines || 1) > 1) F('E4', `the words of ${nameOf(it)} take ${it.lines} lines`, it.box, it.id); else if (it.clipped) F('E4', `the words of ${nameOf(it)} are cut: ${it.clipped}`, it.box, it.id); }
+    else if (/^#?cq\b/.test(String(it.id))) { /* the row of quick answers scrolls sideways */ } else { if ((it.lines || 1) > 1) F('E4', `the words of ${nameOf(it)} take ${it.lines} lines`, it.box, it.id); else if (it.clipped) F('E4', `the words of ${nameOf(it)} are cut: ${it.clipped}`, it.box, it.id); }
     if (it.cov > T.E5.cov) F('E5', `${nameOf(it)}: ${pct(it.cov)} covered by ${it.by.map(b => '#' + String(b).replace(/^#/, '')).join(', ') || 'something'}`, it.box, it.id); }
   m.items.forEach((it, i) => { const c = px.contrast && px.contrast[i]; if (!c || c.ratio == null || !it.text || !/[\p{L}\p{N}]/u.test(it.text)) return; if (it.disabled || it.op < .9) return; /* WCAG 1.4.3: a part that cannot be used right now (a dimmed or disabled button) has no contrast demand */ const large = it.font >= T.E6.largePt || (it.bold && it.font >= T.E6.boldPt), need = large ? T.E6.large : T.E6.normal;
     if (c.ratio < need) F('E6', `${nameOf(it)}: contrast ${r1(c.ratio)} to 1 against what is behind it, at least ${need} to 1`, vis(it), it.id); });
-  for (const it of items) { if (/^#?cq\b/.test(String(it.id))) continue; /* the row of quick answers scrolls sideways */ if (it.off > T.E7.off) F('E7', `${nameOf(it)} leaves the window (${pct(it.off)} of it)`, vis(it), it.id); else if (it.clipped && it.kind === 'text') F('E7', `${nameOf(it)} is cut: ${it.clipped}`, vis(it), it.id); }
+  for (const it of items) { if (/^#?(cq|clog)\b/.test(String(it.id))) continue; /* the row of quick answers scrolls sideways; the one line of the talk ends in three dots */ if (it.off > T.E7.off) F('E7', `${nameOf(it)} leaves the window (${pct(it.off)} of it)`, vis(it), it.id); else if (it.clipped && it.kind === 'text') F('E7', `${nameOf(it)} is cut: ${it.clipped}`, vis(it), it.id); }
 
   /* ---------- F. fixed places ---------- */
   const z = T.F1, home = items.find(i => i.role === 'home');

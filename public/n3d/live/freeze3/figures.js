@@ -7,7 +7,7 @@ export function makeFigures(API) {
   const feet = (p, w, a = .25) => { p[FL] = w; p[FR] = -w; toe(p, 1, a); toe(p, 0, a); };
   const F = {
     star() { const p = pose(); both(p, [1, .20, .06], [1, .30, .06], -.25); feet(p, .245, .35); hip(p, 0, -.055); body(p, 0, -.05, 0, .1); p[CL] = p[CR] = -.05; return p; },
-    bear() { const p = pose(); both(p, [.78, .66, .16], [.16, 1, .26], -.35); feet(p, .125, .3); hip(p, 0, -.03); body(p, 0, -.10, 0, .1); turn(p, 5, X, -.10); turn(p, 8, X, -.12); turn(p, 11, X, -.12); p[CL] = p[CR] = .34; return p; },
+    bear() { const p = pose(); both(p, [.78, .66, .16], [.16, 1, .26], 1.2); feet(p, .125, .3); hip(p, 0, -.03); body(p, 0, -.10, 0, .1); turn(p, 5, X, -.10); turn(p, 8, X, -.4); turn(p, 11, X, -.4); p[CL] = p[CR] = .48; return p; },
     /* one foot at the other knee, that knee opens to the side, arms crossed before the chest with both hands spread like small wings */
     flamingo() { const p = pose(); feet(p, .10, .2); p[FR] = -.022; toe(p, 0, .12); p[FL] = .035; p[FL + 1] = .25; p[FL + 2] = .035; toe(p, 1, 1.35); turn(p, 12, X, .75); hip(p, -.030, -.006); arm(p, 1, [.42, -.42, .80], [-.86, .40, .32], .2); arm(p, 0, [.42, -.30, .86], [-.86, .52, .36], .2); body(p, -.05, .0, .10, 0); p[CL] = p[CR] = -.1; return p; },
     /* deep down, knees wide, hands hang between them, the chin is up */
@@ -37,7 +37,7 @@ export function makeFigures(API) {
     if (name === 'star') return ok('lWrist', 'rWrist') && out('lWrist') > 1 && out('rWrist') > 1 && up('lWrist') > -.35 && up('rWrist') > -.35 && Math.sign(k.lWrist.x - s.x) !== Math.sign(k.rWrist.x - s.x);
     if (name === 'bear') return ok('lWrist', 'rWrist') && up('lWrist') > .45 && up('rWrist') > .45 && out('lWrist') < 1.35 && out('rWrist') < 1.35;
     if (name === 'flamingo') return ok('lKnee', 'rKnee') && Math.abs(k.lKnee.y - k.rKnee.y) / w > .38 || ok('lAnkle', 'rAnkle') && Math.abs(k.lAnkle.y - k.rAnkle.y) / w > .5;
-    if (name === 'frog') return !!base && (s.y - base.y) / w > .4 || ['l', 'r'].every(i => ok(i + 'Hip', i + 'Knee') && (k[i + 'Knee'].y - k[i + 'Hip'].y) / w < .55); return false; }
+    if (name === 'frog') return !!base && (s.y - base.y) / w > .28 || ['l', 'r'].every(i => ok(i + 'Hip', i + 'Knee') && (k[i + 'Knee'].y - k[i + 'Hip'].y) / w < .75); return false; }
   return { F, IN, OUT, live, like };
 }
 /* the dances that were filmed for the old games (Refael through Kling) and moved onto her body with tools/n3d/mocap/motion.py: 69 numbers a row, 16 rows a beat, the lift is on the beat */

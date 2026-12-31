@@ -10,7 +10,7 @@ H=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,os.path.join(H,'
 from scipy.ndimage import gaussian_filter1d as gf
 from scipy.spatial.transform import Rotation as R
 LIVE=os.path.join(H,'../../../public/n3d/live/'); OUT=LIVE+'nova/rest'; os.makedirs(LIVE+'nova',exist_ok=True); NC=109; CL=[]; BUF=[]; CH=[]; off=0
-NARROW=.80      # (talk and listen pieces: another 14 % nearer, they stood wide and even: judge, round 2) the film figure stands wide (thick trousers); her feet come 20 % nearer, every sideways way with them
+NARROW=.87      # (talk and listen pieces: another 14 % nearer, they stood wide and even: judge, round 2) the film figure stands wide (thick trousers); her feet come 20 % nearer, every sideways way with them
 REL=np.array([.16,.20,.27,.36,.44]); CAP=np.radians([5.,8.]); CAPF=np.radians([5.,3.])       # thumb..pinky; how far an arm may hang from her side on average, left and right: not twins
 WIN=dict(jD=[(.1,5.3)],jB=[(.1,4.15)],jC=[(.1,7.45),(9.1,15.5)],pA=[(.1,4.3),(4.95,8.6)],wB=[(.65,5.1)],wC=[(.1,10.3)])      # only what the tracker saw well (found by lane n39)
 KIND=dict(sway='rest',walk='rest',C1='listen',C2='listen',jD='rest',jB='rest',wA='rest',wB='rest',calm='listen',wC='talk',jC='talk',pA='talk')

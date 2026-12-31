@@ -37,10 +37,10 @@ const EYE = `
   c=mix(c,vec3(1.,.985,.96),(1.-smoothstep(.12-px,.20+px,d1))*.96);c=mix(c,vec3(1.,.93,.82),.42*(1.-smoothstep(.05-px,.13+px,d2)));
   outgoingLight=icy(c);}`;
 const HAIR = `
- {vec3 N=normalize(normal),V=normalize(vViewPosition),L=vdir(uKey),T=normalize(vTan);float u=fract(vUv.x)*14.+floor(vUv.x)*17.,y=vUv.y,fw=fwidth(vUv.y)+length(fwidth(N))*.35+1e-5,k1=clamp(1.7-fw*5.,0.,1.),k2=clamp(1.5-fw*11.,0.,1.);
+ {vec3 N=normalize(normal),V=normalize(vViewPosition),L=vdir(uKey),T=normalize(vTan);float u=fract(vUv.x)*22.+floor(vUv.x)*17.,y=vUv.y,fw=fwidth(vUv.y)+length(fwidth(N))*.35+1e-5,k1=clamp(1.7-fw*5.,0.,1.),k2=clamp(1.5-fw*11.,0.,1.);
   float tw=u+y*.9+.6*sin(y*2.+vHc.b*40.),n1=ln1(tw*.55,y*.35),n2=ln1(tw*1.5+7.,y*.45),n3=ln1(tw*5.2+3.,y*.6),st=clamp(.5+(n1-.5)*.34+(n2-.5)*.38*k1+(n3-.5)*.52*k2,0.,1.);
   vec3 B=normalize(cross(N,T));N=normalize(N+B*((ln1(tw*1.5+7.4,y*.45)-n2)*.80*k1+(ln1(tw*.55+.3,y*.35)-n1)*.45));                       /* the strands also bend the light */
-  float te=smoothstep(.18,.78,vHc.g+((n2-.5)*.45*k1+(n1-.5)*.35)*smoothstep(0.,.3,vHc.g));vec3 D=mix(uHairD,uTealD,te),G=mix(uHairL*(.70+.6*vHc.b),uTealL*(.72+.45*vHc.b),te);float sh=smoothstep(.06,.92,vHc.r);
+  float te=smoothstep(.18,.78,vHc.g+((n2-.5)*.45*k1+(n1-.5)*.35)*smoothstep(0.,.3,vHc.g));vec3 D=mix(uHairD,uTealD,te),G=mix(uHairL*(.70+.6*vHc.b),uTealL*(.72+.45*vHc.b),te);float sh=smoothstep(.12,.95,vHc.r);
   vec3 A=mix(D,G,smoothstep(.10,.95,st))*mix(.05,1.,sh);float nl=dot(N,L),w=clamp((nl+.38)/1.38,0.,1.);w*=w;
   vec3 c=A*(uSky*.85+uKeyC*2.1*w+uFillC*1.1*clamp(dot(N,vdir(uFill))*.6+.4,0.,1.));
   vec3 T1=normalize(T+N*(st*.40-.16)),T2=normalize(T+N*(st*.5+.10)),H=normalize(L+vec3(0.,.12,0.)+V);float a=dot(T1,H),b=dot(T2,H),s1=pow(max(0.,1.-a*a),30.),s2=pow(max(0.,1.-b*b),7.),vis=smoothstep(-.10,.65,nl)*sh;
@@ -64,11 +64,12 @@ const CLOTH = `
   vec2 q=vMapUv*uWeave;float fw=max(fwidth(q.x),fwidth(q.y)),k=clamp(1.3-fw*2.2,0.,1.);A*=1.+(sin((q.x+q.y)*6.2832)*.5+sin((q.x-q.y)*3.1416)*.2)*.14*k;
   vec3 ac=pow(vec3(max(ao,.02)),vec3(.85,.95,1.));vec3 c=A*(mix(uGround,uSky,N.y*.5+.5)*1.05*ac+uKeyC*1.28*w*mix(.45,1.,smoothstep(.1,.7,ao))+uFillC*1.2*clamp(dot(N,vdir(uFill)),0.,1.)*ac);
   float f=1.-clamp(dot(N,V),0.,1.),lit=smoothstep(.004,.03,dot(A,vec3(.33)));c+=(A*1.5+.03*uRimC*lit)*pow(f,2.)*.30*ac;c+=mix(uRimC*lit,A*3.,.6)*rimOf(N,V,4.)*(.32+.22*uBeat)*ac;outgoingLight=shoulder(icy(c));}`;
+const KIND = { Face: ['skin', ''], Skin: ['skin', ''], Mouth: ['mouth', ''], Brows: ['brow', ''], Eyes: ['eye', ''], Hair: ['hair', ''], HairMid: ['hair', ''], HairFar: ['hair', ''], Wisps: ['wisp', ''], Top: ['cloth', '_A'], Legs: ['cloth', '_B'] };   /* by the name of the part: his old paint may already lie on it */
 export function dress(T, root, O = {}) {
   const k = { ...K, ...O }, v = a => ({ value: new T.Vector3(...a) }), f = x => ({ value: x }), U = { uKey: v(k.key), uKeyC: v(k.keyC), uFill: v(k.fill), uFillC: v(k.fillC), uSky: v(k.sky), uGround: v(k.ground), uRimC: v(k.rimC), uHairD: v(k.hairD), uHairL: v(k.hairL), uTealD: v(k.tealD), uTealL: v(k.tealL), uIce: f(0), uBeat: f(0), uGold: f(0), uLid: f(0), uPupil: f(1), uIr: f(EYEBALL.iris), uEyeL: v(EYEBALL.L), uEyeR: v(EYEBALL.R), uBall: f(EYEBALL.r), uGaze: { value: new T.Vector4(0, 0, 0, 0) }, uSw: v([0, 0, 0]), uSw2: v([0, 0, 0]), uView: { value: new T.Vector2(1, 1) }, uTime: f(0) };
   U.uKey.value.normalize(); U.uFill.value.normalize(); const mats = {}, hair = {};
   root.traverse(o => {
-    if (!o.isMesh) return; const m0 = o.material, n = m0.name, kind = /eye/.test(n) ? 'eye' : /wisp/.test(n) ? 'wisp' : /hair/.test(n) ? 'hair' : /mouth/.test(n) ? 'mouth' : /brow/.test(n) ? 'brow' : /skin/.test(n) ? 'skin' : 'cloth', key = n + (o.name || ''); o.receiveShadow = false; o.castShadow = false; if (kind === 'hair' || kind === 'wisp') hair[o.name] = o;
+    if (!o.isMesh || !(o.name in KIND)) return; const m0 = o.material, [kind, n] = KIND[o.name], key = n + (o.name || ''); o.receiveShadow = false; o.castShadow = false; if (kind === 'hair' || kind === 'wisp') hair[o.name] = o;
     const m = mats[key] = new T.MeshLambertMaterial({ map: m0.map || null, normalMap: kind === 'cloth' ? m0.normalMap : null, side: kind === 'cloth' || kind === 'mouth' || kind === 'brow' || kind === 'wisp' ? T.DoubleSide : T.FrontSide, toneMapped: false, transparent: kind === 'brow' || kind === 'wisp', depthWrite: kind !== 'brow' && kind !== 'wisp' }); m.name = 'rs_' + kind; m.forceSinglePass = true; if (m.normalMap) { m.normalScale.copy(m0.normalScale); m.normalMap.anisotropy = 4; } if (m.map) { m.map.anisotropy = 8; m.map.needsUpdate = true; }
     if (kind === 'brow') { o.renderOrder = 2; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -1; } if (kind === 'wisp') o.renderOrder = 3;
     if (kind === 'hair' || kind === 'brow' || kind === 'wisp') m.defines = { USE_UV: '' };

@@ -10,7 +10,7 @@ H=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,os.path.join(H,'
 from scipy.ndimage import gaussian_filter1d as gf
 from scipy.spatial.transform import Rotation as R
 LIVE=os.path.join(H,'../../../public/n3d/live/'); OUT=LIVE+'nova/rest'; os.makedirs(LIVE+'nova',exist_ok=True); NC=109; CL=[]; BUF=[]; CH=[]; off=0
-NARROW=.87      # (talk and listen pieces: another 14 % nearer, they stood wide and even: judge, round 2) the film figure stands wide (thick trousers); her feet come 20 % nearer, every sideways way with them
+NARROW=.87      # (and the ankles never come nearer than 13.5 cm: the legs crossed, judge round 4) (talk and listen pieces: another 14 % nearer, they stood wide and even: judge, round 2) the film figure stands wide (thick trousers); her feet come 20 % nearer, every sideways way with them
 REL=np.array([.16,.20,.27,.36,.44]); CAP=np.radians([5.,8.]); CAPF=np.radians([5.,3.])       # thumb..pinky; how far an arm may hang from her side on average, left and right: not twins
 WIN=dict(jD=[(.1,5.3)],jB=[(.1,4.15)],jC=[(.1,7.45),(9.1,15.5)],pA=[(.1,4.3),(4.95,8.6)],wB=[(.65,5.1)],wC=[(.1,10.3)])      # only what the tracker saw well (found by lane n39)
 KIND=dict(sway='rest',walk='rest',C1='listen',C2='listen',jD='rest',jB='rest',wA='rest',wB='rest',calm='listen',wC='talk',jC='talk',pA='talk')
@@ -43,7 +43,7 @@ def armdown(A,rep):
 def prep(A,fps,n):
     A=A.copy(); N=len(A); c=A[:,91:101].copy(); m=gf(c,fps*.4,axis=0); t=np.arange(N)[:,None]/fps
     for s in (0,1): A[:,91+5*s:96+5*s]=np.clip(REL*(1.0 if s==0 else .86)+.30*(m[:,5*s:5*s+5]-m[:,5*s:5*s+5].mean(0))+.035*np.sin(t*(.7+.13*s)+np.arange(5)*.9+s),.04,.7)
-    A[:,101:103]=[.14,.10]; A[:,80:89]=gf(A[:,80:89],.7,axis=0); x=A[:,[83,86]].mean(); z=A[:,[85,88]].mean()+.004; A[:,[80,83,86]]-=x; A[:,[82,85,88]]-=z; A[:,[80,83,86]]*=NARROW*(.86 if KIND[n]!='rest' else 1); rep=[]; armdown(A,rep); nail(A,fps,rep); return A,rep
+    A[:,101:103]=[.14,.10]; A[:,80:89]=gf(A[:,80:89],.7,axis=0); x=A[:,[83,86]].mean(); z=A[:,[85,88]].mean()+.004; A[:,[80,83,86]]-=x; A[:,[82,85,88]]-=z; A[:,[80,83,86]]*=NARROW*(.86 if KIND[n]!='rest' else 1); gap=A[:,83]-A[:,86]; need=gf(np.maximum(0,.135-gap),fps*.25)*1.15; A[:,83]+=need/2; A[:,86]-=need/2; rep=[]; armdown(A,rep); nail(A,fps,rep); return A,rep
 def nail(A,fps,rep):
     """a foot that stands, stands: where a film foot creeps (the film figure shuffles and the tracker follows), the foot is held on its place and what is left becomes a small lifted step"""
     N=len(A); s5=lambda u:u*u*u*(10-15*u+6*u*u)

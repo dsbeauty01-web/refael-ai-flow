@@ -1,0 +1,13 @@
+# never in the repo: build outputs, machine paths, and any signing key or password
+.gradle/
+build/
+app/build/
+local.properties
+*.jks
+*.keystore
+*.p12
+*.pem
+keystore.properties
+*-key.properties
+*.apk
+*.aab

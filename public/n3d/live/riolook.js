@@ -17,7 +17,7 @@ const SKIN = `
   vec3 c=sh*mix(uGround,uSky,N.y*.5+.5)*1.02+A*uKeyC*w*1.10+A*uFillC*clamp(dot(N,vdir(uFill))*.6+.4,0.,1.);
   float term=exp(-pow((nl+.02)/.24,2.));c+=A*vec3(.24,.075,.03)*term;                                       /* light that went through the skin */
   vec3 H=normalize(L+V),H2=normalize(vdir(uFill)+V);float nh=clamp(dot(N,H),0.,1.),fr=pow(1.-clamp(dot(N,V),0.,1.),4.);
-  float dark=smoothstep(.03,.16,A.g);c+=vec3(1.,.90,.78)*(pow(nh,15.)*.080+pow(nh,58.)*.11*uGloss)*dark*smoothstep(-.1,.3,nl);c+=vec3(.72,.78,1.)*pow(clamp(dot(N,H2),0.,1.),22.)*.055*dark;
+  float dark=smoothstep(.03,.16,A.g);c+=vec3(1.,.90,.78)*(pow(nh,13.)*.062+pow(nh,58.)*.07*uGloss)*dark*smoothstep(-.1,.3,nl);c+=vec3(.72,.78,1.)*pow(clamp(dot(N,H2),0.,1.),22.)*.055*dark;
   c+=mix(uRimC,A*2.,.45)*rimOf(N,V,3.2)*(.62+.25*uBeat)*mix(.35,1.,dark);outgoingLight=shoulder(icy(c));}`;
 const EYE = `
  {vec3 n=normalize(vNormal),A=normalize(vAx),Y=normalize(vUp-A*dot(vUp,A)),X=cross(Y,A),V=normalize(vViewPosition),F=normalize(vFw);vec2 q=vec2(dot(n,X),dot(n,Y))*(dot(n,A)>0.?1.:9.);

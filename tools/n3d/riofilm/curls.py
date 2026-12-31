@@ -23,7 +23,7 @@ def lock(root,mid,ax,R,W,turns,pitch,teal,loose,small=False,s_curve=False,start=
 def tube(q,seg,side,fat=1.):
     sp,al,W=q['sp'],q['al'],q['W']; L=al[-1]; cap=min(.30*L,1.15*W); m=max(2,seg//5); s=np.r_[np.linspace(0,L-cap,seg+1-m),L-cap+cap*np.sin(np.linspace(0,1,m+1)[1:]*PI/2)*.999]; P=np.stack([np.interp(s,al,sp[:,c]) for c in range(3)],1)
     if seg>6: P[1:-1]=P[1:-1]*.6+(P[:-2]+P[2:])*.2 if False else P[1:-1]
-    x=s/L; w=W*(.60+.46*ss(0,.28,x))*(1-.52*ss(.38,1,x)**1.25)*(1-.35*x if q['small'] else 1); e=np.clip((s-(L-cap))/cap,0,1); w=w*np.sqrt(np.clip(1-e**2,.0004,1))*fat; tg=nm(np.gradient(P,axis=0)); a0=q['ax']; V=[];N=[];T=[];an=np.arange(side+1)/side*2*PI; dw=np.gradient(w)/np.maximum(np.gradient(s),1e-5)
+    x=s/L; w=W*(.60+.46*ss(0,.28,x))*(1-.64*ss(.34,1,x)**1.2)*(1-.35*x if q['small'] else 1); e=np.clip((s-(L-cap))/cap,0,1); w=w*np.sqrt(np.clip(1-e**2,.0004,1))*fat; tg=nm(np.gradient(P,axis=0)); a0=q['ax']; V=[];N=[];T=[];an=np.arange(side+1)/side*2*PI; dw=np.gradient(w)/np.maximum(np.gradient(s),1e-5)
     for i in range(seg+1): a=nm(a0-tg[i]*(a0@tg[i])); b=np.cross(tg[i],a); d=np.outer(np.cos(an),a)*1.0+np.outer(np.sin(an),b); V.append(P[i]+d*w[i]); N.append(nm(d-tg[i]*np.clip(dw[i],-6,1.))); T.append(np.tile(tg[i],(side+1,1)))
     r=np.repeat(x,side+1); g=q['teal']*ss(.20,.80,r); C=np.stack([np.ones(len(r)),g,np.full(len(r),q['id']),np.clip(q['loose']*ss(.0,.9,r),0,1)],1); U=np.stack([np.tile(np.arange(side+1)/side,seg+1)+np.floor(q['id']*64),np.repeat(s,side+1)*60],1)
     I=np.array([[p,p+1,p+side+1] if k else [p+1,p+side+2,p+side+1] for i in range(seg) for j in range(side) for p in[i*(side+1)+j] for k in(1,0)]); return np.vstack(V),np.vstack(N),np.vstack(T),U,C,I
@@ -41,7 +41,7 @@ def layers(N,Z):
     # under layer: big and dark
     for p in scatter(int(46*N),.036*Z,.86): roll(p,.86,Z*rng.uniform(.0135,.0165),Z*rng.uniform(.0092,.0108),rng.uniform(.8,1.1),loose=.35)
     # the main layer: what makes him him
-    for p in scatter(int(98*N),.0245*Z,1.0): e=ss(1.70,1.63,p[1]); big=rng.random(); R=Z*(.0136+.0056*big)*(1-.12*e); roll(p+nrm(p)*rng.uniform(-.004,.006),1.,R,R*rng.uniform(.60,.70),rng.uniform(.80,1.12),loose=.75,s_curve=rng.random()<.10)
+    for p in scatter(int(98*N),.0245*Z,1.0): e=ss(1.70,1.63,p[1]); big=rng.random(); R=Z*(.0136+.0056*big)*(1-.12*e); roll(p+nrm(p)*rng.uniform(-.004,.006),1.,R,R*rng.uniform(.56,.66),rng.uniform(.80,1.15),loose=.75,s_curve=rng.random()<.10)
     # the outer layer stands off: bumps and air in the outline
     for p in scatter(int(44*N),.040*Z,1.115,lambda p:p[1]>low(p)+.018): R=Z*rng.uniform(.0110,.0150); roll(p,1.1,R,R*rng.uniform(.50,.62),rng.uniform(.70,1.0),flat=rng.uniform(.05,.6),loose=1.)
     # the front edge falls over the forehead, lower to his left
@@ -49,7 +49,7 @@ def layers(N,Z):
         for i in range(m):
             a=(i+.5*(row%2)+rng.uniform(-.2,.2))/(m-1); x=-.098+.226*a
             if row==2 and x<-.035: continue
-            z=z0*np.sqrt(max(.06,1-(abs(x-.012)/.150)**2.4)); y=y0-.042*ss(.03,.125,x)+rng.uniform(-.004,.004); p=np.array([x,y,z]); n=nrm(p); R=Z*R0*rng.uniform(.9,1.12); te=rng.random()<.03+.62*ss(.025,.095,x); ax=nm(np.array([rng.uniform(-.5,.5),rng.uniform(-.35,.35),1.])*[1,1,rng.choice([-1,1])]+n*.3); lock(np.array([x*.92,y+.024,z-.020]),p,ax,R,R*rng.uniform(.60,.70),rng.uniform(.78,1.05),rng.uniform(-.4,.4),rng.uniform(.8,1.) if te else 0,.85)
+            z=z0*np.sqrt(max(.06,1-(abs(x-.012)/.150)**2.4)); y=y0-.042*ss(.03,.125,x)+rng.uniform(-.004,.004); p=np.array([x,y,z]); n=nrm(p); R=Z*R0*rng.uniform(.78,1.22); te=rng.random()<.03+.62*ss(.025,.095,x); ax=nm(np.array([rng.uniform(-1.1,1.1),rng.uniform(-.8,.8),1.])*[1,1,rng.choice([-1,1])]+n*.2); lock(np.array([x*.92,y+.024,z-.020]),p,ax,R,R*rng.uniform(.60,.70),rng.uniform(.78,1.05),rng.uniform(-.4,.4),rng.uniform(.8,1.) if te else 0,.85)
     # his left side: a full bunch beside the brow
     for x,y,z in((.118,1.612,.100),(.137,1.628,.078),(.146,1.606,.062),(.130,1.590,.084),(.150,1.632,.040),(.147,1.604,.028)): p=np.array([x,y,z])+rng.normal(size=3)*.002; R=Z*rng.uniform(.0125,.0150); lock(np.array([x*.86,y+.020,z*.86]),p,nm(nrm(p)+rng.normal(size=3)*.45),R,R*.58,rng.uniform(.75,1.),rng.uniform(-.4,.4),1. if rng.random()<.85 else 0,.9)
     # the lower edge round the back and his right side
@@ -100,14 +100,14 @@ join=lambda a,b:[np.vstack([x,y+(len(a[0]) if i==5 else 0)]) for i,(x,y) in enum
 put('Hair',join(A,cap))
 NEAR=list(RAW); RAW.clear(); print('for the distance:',layers(.60,1.30),'locks'); B=build(11,6,8,4,1.06); V=np.vstack([B[0],cv,hp]); F=np.vstack([B[5],cf+len(B[0]),hi+len(B[0])+len(cv)]); T=BVHTree.FromPolygons([Vector(v) for v in V],[tuple(int(x) for x in f) for f in F]); bo=np.clip((light(B[0],B[1])+.03)/.62,0,1)**.95; B[4][:,0]=bo; KB=cKDTree(B[0]+B[1]*.004); put('HairMid',join(B,cap)); B2=build(6,4,4,3,1.12,False); d,i=KB.query(B2[0]+B2[1]*.004,k=3); B2[4][:,0]=bo[i].mean(1); put('HairFar',join(B2,cap)); RAW[:]=NEAR
 # single hairs
-P=[];Tn=[];U=[];C=[];F=[]; M=[q for q in RAW]
-for _ in range(1500):
+P=[];Tn=[];U=[];C=[];F=[];NN=[]; M=[q for q in RAW]
+for _ in range(2300):
     q=M[rng.integers(len(M))]; sp=q['sp']; a=rng.integers(len(sp)//2,len(sp)-1); p=sp[a]; n=nrm(p)
     if ((p-C0)/(AX*grow(nm(p-C0))))@((p-C0)/(AX*grow(nm(p-C0))))<.9: continue
     t=nm(sp[a+1]-sp[a]); d=nm(n*rng.uniform(.4,1.2)+t*rng.normal(0,.9)+rng.normal(size=3)*.3); L=rng.uniform(.010,.030); b=nm(np.cross(d,rng.normal(size=3)))*rng.uniform(1.2,4.2); st=6; w=[p+n*q['W']*.6]
     for i in range(st): d=nm(d+b/st+np.cross(b,d)*.12); w.append(w[-1]+d*L/st)
     w=np.array(w); tg=nm(np.gradient(w,axis=0)); k=len(P); te=float(q['teal']>.3)*.9
     for i in range(st+1):
-        for s in(-1,1): P.append(w[i]); Tn.append(tg[i]); U.append([s,i/st]); C.append([1.,te,rng.random() if i==0 and s<0 else C[-1][2] if len(C)>k else .5,.95])
+        for s in(-1,1): P.append(w[i]); NN.append(n); Tn.append(tg[i]); U.append([s,i/st]); C.append([1.,te,rng.random() if i==0 and s<0 else C[-1][2] if len(C)>k else .5,.95])
     for i in range(st): r=k+2*i; F+=[[r,r+1,r+2],[r+1,r+3,r+2]]
-put('Wisps',[np.array(P),np.tile([0,0,1.],(len(P),1)),np.array(Tn),np.array(U),np.array(C),np.array(F)])
+put('Wisps',[np.array(P),np.array(NN),np.array(Tn),np.array(U),np.array(C),np.array(F)])

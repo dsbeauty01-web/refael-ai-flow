@@ -30,7 +30,7 @@ const EYE = `
   float lo=clamp(.50-.80*p.y/R+.06*fib,0.,1.);vec3 g=mix(vec3(.080,.018,.001),vec3(.62,.180,.006),lo);
   g=mix(g,vec3(.98,.40,.030),exp(-pow((f-.70)/.11,2.))*(.03+.62*smoothstep(.1,-.75,p.y/R))*(1.+.12*fib));      /* light caught in the lower half */
   g*=mix(1.,.42,smoothstep(.70,.985,f));g=mix(g,vec3(.020,.006,.003),smoothstep(.80,1.,f)*.80);
-  float far=smoothstep(.10,.34,px),pu=mix(.50,.40,far)*uPupil;g*=1.+.55*far;g=mix(vec3(.0035,.0025,.0025),g,smoothstep(pu-px*1.5,pu+px*2.+.03,f));
+  float far=smoothstep(.10,.34,px),pu=mix(.50,.40,far)*uPupil;g=mix(g,vec3(.78,.285,.018)*(.55+.9*lo),far*.75);g=mix(vec3(.0035,.0025,.0025),g,smoothstep(pu-px*1.5,pu+px*2.+.03,f));
   vec3 Fy=normalize(vUp-F*dot(vUp,F)),Fx=cross(Fy,F);vec2 e=vec2(dot(n,Fx),dot(n,Fy));
   vec3 w=mix(vec3(.90,.85,.79),vec3(.62,.44,.38),smoothstep(.40,.90,length(e)));w*=.80+.20*clamp(dot(n,vdir(uKey))*.5+.6,0.,1.);
   vec3 c=mix(g,w,smoothstep(.965-px*mix(1.6,.6,far),1.015+px*1.4,r));
@@ -49,9 +49,9 @@ const HAIR = `
   vec3 c=A*(uSky*(.45+.55*N.y)*1.1*hole+uKeyC*3.3*w+uGround*.55*hole*clamp(-N.y,0.,1.)+uFillC*1.1*clamp(dot(N,vdir(uFill))*.6+.4,0.,1.)*hole)*edge;
   vec3 T1=normalize(T+N*(st*.40-.16)),T2=normalize(T+N*(st*.5+.10)),H=normalize(L+V);float a=dot(T1,H),b=dot(T2,H),s1=pow(max(0.,1.-a*a),34.),s2=pow(max(0.,1.-b*b),8.),vis=smoothstep(.05,.75,nl)*smoothstep(.10,.60,sh);
   c+=mix(vec3(.36,.20,.12),vec3(.22,.66,.70),te)*s1*vis*(.04+.34*st*st)*.8;c+=mix(vec3(.105,.052,.030),vec3(.010,.22,.27),te)*s2*vis*.40;
-  float r=rimOf(N,V,2.4)*smoothstep(.25,.8,sh);c+=mix(uRimC*vec3(.50,.30,.20),vec3(.14,.62,.70),te)*r*(.62+.2*uBeat)*(.4+.9*st);c+=mix(vec3(.0060,.0030,.0022),vec3(.0015,.0085,.0110),te)*(1.-smoothstep(.0,.35,sh));   /* the gaps are dark hair, not black holes */outgoingLight=shoulder(icy(c));}`;
+  float r=rimOf(N,V,2.4)*smoothstep(.25,.8,sh);c+=mix(uRimC*vec3(.50,.30,.20),vec3(.14,.62,.70),te)*r*(.95+.2*uBeat)*(.5+.8*st);c+=mix(vec3(.0060,.0030,.0022),vec3(.0015,.0085,.0110),te)*(1.-smoothstep(.0,.35,sh));   /* the gaps are dark hair, not black holes */outgoingLight=shoulder(icy(c));}`;
 const WISP = `
- {float te=vHc.g,v=vUv.y;vec3 c=mix(uRimC*vec3(.62,.38,.24),vec3(.05,.50,.58),te)*(.55+.75*v);diffuseColor.a=vTn*(1.-smoothstep(.35,1.,v))*(1.-smoothstep(.55,1.,abs(vUv.x)))*.75;if(diffuseColor.a<.012)discard;outgoingLight=icy(c);}`;
+ {float te=vHc.g,v=vUv.y;vec3 c=mix(uRimC*vec3(.62,.38,.24),vec3(.05,.50,.58),te)*(.55+.75*v);diffuseColor.a=vTn*(1.-smoothstep(.35,1.,v))*(1.-smoothstep(.55,1.,abs(vUv.x)))*.72*mix(.35,1.,smoothstep(.75,.25,abs(dot(normalize(vTnN),normalize(vViewPosition)))));if(diffuseColor.a<.012)discard;outgoingLight=icy(c);}`;
 const BROW = `
  {vec3 V=normalize(vViewPosition);float u=vUv.x,v=vUv.y*2.-1.,al;vec3 c;
   if(u>1.5){u-=2.;v=vUv.y;float fu=clamp(1.5-fwidth(u)*46.,0.,1.),s=ln1(u*62.+v*3.,v),e=mix(.84,.80+.12*s,fu*.9);al=smoothstep(0.,.16,v)*(1.-smoothstep(e-.16,e+.06,v))*smoothstep(1.,.95,u);c=vec3(.0085,.0042,.0035)+vec3(.05,.03,.022)*pow(clamp(dot(normal,normalize(vdir(uKey)+V)),0.,1.),10.)*.25;}
@@ -88,12 +88,12 @@ export function dress(T, root, O = {}) {
       if (kind === 'skin' || kind === 'cloth' || kind === 'mouth') { pv.push('attribute vec4 color;varying vec4 vCo;varying vec3 vPz;uniform float uZk;'); pf.push('varying vec4 vCo;varying vec3 vPz;'); Vs = Vs.replace('#include <begin_vertex>', '#include <begin_vertex>\nvCo=color;vPz=position*uZk;'); }
       if (kind === 'skin' && o.morphTargetInfluences || kind === 'brow') { /* the lid slides over the ball, it never cuts through it */ const sk = o.skeleton, i = sk.bones.findIndex(b => b.name === 'Head'); h.uniforms.uHq = { value: sk.boneInverses[i].clone().multiply(o.bindMatrix) }; h.uniforms.uHi = { value: h.uniforms.uHq.value.clone().invert() };
         pv.push('uniform mat4 uHq,uHi;uniform vec3 uEyeL,uEyeR;uniform float uBall;'); Vs = Vs.replace('#include <skinning_vertex>', `{vec3 p=(uHq*vec4(transformed,1.)).xyz;for(int e=0;e<2;e++){vec3 c=e==0?uEyeL:uEyeR,d=p-c;float l=length(d),g=uBall*${kind === 'brow' ? '(uv.x>1.5?1.062:.0)' : '1.022'};if(l<g&&l>uBall*.45&&d.z>uBall*.12)p=c+d*(g/l);}transformed=(uHi*vec4(p,1.)).xyz;}\n#include <skinning_vertex>`); }
-      if (kind === 'hair' || kind === 'wisp') { pv.push('attribute vec3 _tan;attribute vec4 color;varying vec3 vTan;varying vec4 vHc;varying float vTn;uniform vec3 uSw,uSw2;uniform vec2 uView;uniform float uTime;'); pf.push('varying vec3 vTan;varying vec4 vHc;varying float vTn;'); Vs = Vs.replace('#include <skinnormal_vertex>', `#include <skinnormal_vertex>
+      if (kind === 'hair' || kind === 'wisp') { pv.push('attribute vec3 _tan;attribute vec4 color;varying vec3 vTan;varying vec4 vHc;varying float vTn;varying vec3 vTnN;uniform vec3 uSw,uSw2;uniform vec2 uView;uniform float uTime;'); pf.push('varying vec3 vTan;varying vec4 vHc;varying float vTn;varying vec3 vTnN;'); Vs = Vs.replace('#include <skinnormal_vertex>', `#include <skinnormal_vertex>
  {vec3 tn=_tan;
  #ifdef USE_SKINNING
  tn=(skinMatrix*vec4(tn,0.)).xyz;
  #endif
- vTan=normalMatrix*tn;vHc=color;}`).replace('#include <project_vertex>', `#include <project_vertex>
+ vTan=normalMatrix*tn;vHc=color;vTnN=normalize(transformedNormal);}`).replace('#include <project_vertex>', `#include <project_vertex>
  {float gr=floor(color.b*5.)/5.,a=color.a*(.70+.6*fract(color.b*7.3));vec3 sw=mix(uSw,uSw2,gr)*a;mvPosition.xyz+=(viewMatrix*vec4(sw,0.)).xyz;gl_Position=projectionMatrix*mvPosition;vTn=1.;
  ${kind === 'wisp' ? `vec4 c2=projectionMatrix*(mvPosition+vec4(normalize(vTan)*.004,0.));vec2 dr=(c2.xy/c2.w-gl_Position.xy/gl_Position.w)*uView;dr=normalize(dr+vec2(1e-6,0.));float want=.00042*projectionMatrix[1][1]*uView.y*.5/gl_Position.w,wd=max(want,1.5);vTn=clamp(want/wd*1.25,0.,1.);gl_Position.xy+=vec2(-dr.y,dr.x)*uv.x*wd/uView*gl_Position.w;` : ''}}`); }
       if (kind === 'cloth') { pv.push('uniform vec3 uJk;'); h.uniforms.uJk = U.uJk; Vs = Vs.replace('#include <project_vertex>', '#include <project_vertex>\nif(color.b>.004){mvPosition.xyz+=(viewMatrix*vec4(uJk*color.b,0.)).xyz;gl_Position=projectionMatrix*mvPosition;}'); }   /* the jacket comes late */
@@ -104,7 +104,7 @@ export function dress(T, root, O = {}) {
     m.customProgramCacheKey = () => 'riostar-' + kind; o.material = m;
   });
   /* three levels of the hair by how many dots he gets on the glass; loose hairs only when a dot can carry them */
-  let L = -1; const lod = dots => { const w = dots > 230 ? 0 : dots > 120 ? 1 : 2; if (w === L) return L; L = w; const s = (n, x) => { if (hair[n]) hair[n].visible = x; }; s('Hair', w === 0); s('HairMid', w === 1); s('HairFar', w === 2); s('Wisps', w === 0); return L; }; lod(999);
+  let L = -1; const lod = dots => { const w = dots > 300 ? 0 : dots > 120 ? 1 : 2; if (w === L) return L; L = w; const s = (n, x) => { if (hair[n]) hair[n].visible = x; }; s('Hair', w === 0); s('HairMid', w === 1); s('HairFar', w === 2); s('Wisps', w === 0); return L; }; lod(999);
   /* only the half of the locks that the camera can see is drawn: the triangles lie sorted round the head, twice, so every view is one piece of the list */
   const H = hair.Hair; let NT = 0, SE = null; if (H) { const g = H.geometry, I = g.index, P = g.attributes.position, n = I.count / 3, A = new Float32Array(n), S = 48, c = [0, 0]; const lo = [9e9, 9e9], hi = [-9e9, -9e9]; for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i); lo[0] = Math.min(lo[0], x); hi[0] = Math.max(hi[0], x); lo[1] = Math.min(lo[1], z); hi[1] = Math.max(hi[1], z); } c[0] = (lo[0] + hi[0]) / 2; c[1] = (lo[1] + hi[1]) / 2;
     const cnt = new Uint32Array(S + 1), at = new Uint8Array(n); for (let t = 0; t < n; t++) { let x = 0, z = 0; for (let k = 0; k < 3; k++) { const v = I.getX(t * 3 + k); x += P.getX(v); z += P.getZ(v); } at[t] = Math.min(S - 1, Math.floor((Math.atan2(x / 3 - c[0], z / 3 - c[1]) / (2 * Math.PI) + .5) * S)); cnt[at[t] + 1]++; } for (let s = 0; s < S; s++) cnt[s + 1] += cnt[s]; const pos = cnt.slice(), out = new (P.count > 65535 ? Uint32Array : Uint16Array)(n * 6); for (let t = 0; t < n; t++) { const p = pos[at[t]]++; for (let k = 0; k < 3; k++) out[p * 3 + k] = out[(p + n) * 3 + k] = I.getX(t * 3 + k); } g.setIndex(new T.BufferAttribute(out, 1)); g.setDrawRange(0, n * 3); NT = n; SE = cnt; }

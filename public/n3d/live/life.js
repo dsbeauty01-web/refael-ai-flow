@@ -19,7 +19,7 @@ export const WHO = {
       sleepy: { smL: [.80, 0, 1.2], smR: [.72, .15, 1.3], sq: [.16, .3, 1.2], ld: [.34, 0, 1.4], bi: [.08, .2, 1.2], hx: [.06, .2, 1.6], hz: [.09, .3, 1.8] },
       surprised: { ld: [0, 0, .08], sq: [0, 0, .1], smL: [.12, 0, .16], smR: [.10, 0, .16], wd: [.85, 0, .11], bi: [.80, .02, .14], bL: [.85, .01, .14], bR: [.80, .03, .15], oh: [.62, .05, .18], hx: [-.045, .04, .2], nx: [-.05, .04, .22], cx: [-.03, .05, .25], sh: [.35, .04, .2] },
       nearly: { op: [0, 0, .12], smL: [.45, 0, .2], smR: [.43, .04, .22], bi: [.98, 0, .16], bL: [.25, .04, .25], sq: [.70, .04, .22], ld: [0, 0, .2], ee: [.70, .03, .14], ch: [.7, .04, .25], ns: [.6, .04, .2], hz: [.10, .06, .35], hx: [.03, .05, .3], sh: [.42, .04, .28] } } },
-  rio: { lead: 'L', slow: 1.18, headLag: .18, chestLag: .30, headRate: 6, headPart: .52, lid: .085, shut: .088, hold: .034, open: .235, rest: 'warm', brow: .9, dryCalm: 5.4, dryWatch: 11, act: [8, 14], sway: 1.2,
+  rio: { lead: 'L', slow: 1.18, headLag: .18, chestLag: .30, headRate: 6, headPart: .52, lid: .02, shut: .088, hold: .034, open: .235, rest: 'warm', brow: .9, dryCalm: 5.4, dryWatch: 11, act: [8, 14], sway: 1.2,
     small: ['weight', 'curls', 'chin', 'weight', 'neck', 'smileSelf', 'collar', 'shoulders', 'bounce'],
     mood: {
       rest: { smL: [.62, 0, .9], smR: [.14, .2, 1.1], sq: [.10, .3, .9], bR: [.20, 0, .6], hz: [0, .1, 1.1], ld: [.03, 0, .8] },

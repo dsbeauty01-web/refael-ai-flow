@@ -1,6 +1,6 @@
 # Every line of the game endings (lane n47 ENDINGS)
 
-Made from `public/n3d/live/ends/lines.json`. All lines have a recording in the FREE voice the games already use (Nova: Chatterbox with the made-up speaker, Rio: Kokoro). Nobody has listened to them yet.
+Made from `public/n3d/live/ends/lines.json`. Every line has a recording in the FREE voice the games already use (Nova: Chatterbox with the made-up speaker, Rio: Kokoro). Each of Nova's takes was read back by a speech recogniser; nobody has LISTENED to them yet.
 Credits = characters, if they are ever recorded with ElevenLabs instead. Nothing was spent.
 
 | Id | Nova (and New Nova) | Rio |
@@ -12,7 +12,6 @@ Credits = characters, if they are ever recorded with ElevenLabs instead. Nothing
 | e_kept | I promised. Here it is! | Told you. Here it is. |
 | e_bye | Whoa, I loved that. Come back and dance with me! | Bye! See you next time! |
 | e_cap | That was a lot of dancing. Time for a rest. Bye! | That was a lot of dancing. Time for a rest. Bye! |
-| m_yes | Yes! I saw that! | Saw that. |
 | m_wave | Big wave! Hand up high! |  |
 | m_freeze | One last freeze. Ready? Freeze! |  |
 | m_up | One more lift with me. Up! | One more. With me. Up! |
@@ -32,6 +31,7 @@ Credits = characters, if they are ever recorded with ElevenLabs instead. Nothing
 | t_magic_frog | You were a frog with me! |  |
 | t_magic_dragon | You were a dragon with me! |  |
 | t_magic_crew | You were five of you with me! |  |
+| p_wave_part_wrist | Next time: the wrist! |  |
 | p_wave_part_elbow | Next time: the elbow! |  |
 | p_wave_part_shoulder | Next time: the shoulder! |  |
 | p_wave_sent | Next time: send the wave back to me! |  |
@@ -46,8 +46,15 @@ Credits = characters, if they are ever recorded with ElevenLabs instead. Nothing
 | p_magic | Next time: a new animal friend! |  |
 | t_magic_more | Another animal friend for your album! |  |
 | p_energy_bolt | Next time: one more bolt! |  |
-| p_energy_gold | Next time: beat your number for the gold star! |  |
+| p_energy_gold | Next time: beat your number, get the gold star! |  |
 | p_secret | Next time: my secret move, just for you! | Next time: a new move. Just for you. |
+| m_yes_wave | Hi! I saw your wave! |  |
+| m_yes_freeze | Frozen! I saw it! |  |
+| m_yes_up | Up! I saw that! | Up. Saw that. |
+| m_yes_energy | I saw your power pose! |  |
+| m_yes_magic | Wild! I saw that! |  |
+| p_secret2 | Next time: a new secret move! | Next time: another new move. |
+| p_freeze2 | Next time: can you beat it again? |  |
 
-Nova: 42 lines, 1146 characters (her goodbye is an older recording, voice/end, not counted). Rio: 16 lines, 385 characters.
+Nova: 49 lines, 1305 characters (her goodbye is an older recording, voice/end, not counted). Rio: 17 lines, 417 characters.
 Numbers ("5 freezes", "84") are never spoken: they stand big on the stage.

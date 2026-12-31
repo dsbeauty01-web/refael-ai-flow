@@ -6,7 +6,7 @@ fit=np.load('m/fit.npz'); N=[str(n) for n in fit['N']]; X=fit['X']; Y=fit['Y']; 
 def unproj(px,z):
     """a place in her picture -> (x,y,z) of the head, on the depth z"""
     a=(px[0]-q[4])/q[3]; b=-(px[1]-q[5])/q[3]; M=R_; A=M[:2,:2]; r=np.array([a,b])-M[:2,2]*z; s=np.linalg.solve(A,r); return np.array([s[0],s[1]+C0[1],z])
-NECK=rgb(186,116,86)
+NECK=rgb(200,128,95)
 EC=np.array([.0357,1.1768,.0502]); ER=.0238                                      # the new eyeball: smaller and rounder, two balls that do not touch
 def field(face0):
     """the bend of the head: known points go where the picture has them, the back of the head and the neck stay"""
@@ -234,16 +234,19 @@ def paint(o,p0,uv0,old,part,S=2048):
     # brows: soft single hairs, thick in the middle, thin at the end, a soft front
     BR=[(836,171,19),(870,167,23),(915,166,24.5),(965,171,23.5),(1015,186,19.5),(1060,214,13.5),(1092,250,8),(1112,292,3)]; B3=np.array([unproj((a,b_),.070) for a,b_,_ in BR]); B3[:,0]=np.abs(B3[:,0]); hh=np.array([h for *_,h in BR])/q[3]; Lb=np.r_[0,np.cumsum(np.linalg.norm(np.diff(B3[:,:2],axis=0),axis=1))]; csb=CubicSpline(Lb,B3[:,:2]); tt=np.linspace(0,Lb[-1],240); bp=csb(tt); bd=csb(tt,1); bd/=np.linalg.norm(bd,axis=1,keepdims=True); hs=Pc(Lb,hh)(tt); tb=cKDTree(bp); near=np.where((y>1.185)&(y<1.225)&(z>.02))[0]; d,i=tb.query(np.c_[ax,y][near]); e=np.c_[ax,y][near]-bp[i]; sd=e[:,0]*-bd[i,1]+e[:,1]*bd[i,0]; al=tt[i]+(e*bd[i]).sum(1); u=sd/hs[i]; fall=np.where(np.abs(u)<6,u,6)
     lean=np.interp(al/Lb[-1],[0,.25,.6,1],[1.25,.62,.18,-.05]); s1=vn(np.c_[(al-sd*lean)*2300,(al+sd)*150],7); s2=vn(np.c_[(al-sd*lean*1.1)*4200,sd*300],8); st=.6*s1+.4*s2; end=ss(-.0012,.0030,al+.0011*st)*(1-ss(Lb[-1]-.002,Lb[-1]+.0004,al)); k=(1-ss(.52,1.12,np.abs(u)+.26*st))*end; bm=np.zeros(len(r)); bm[near]=k; bs=np.zeros(len(r)); bs[near]=st; bm=soft(bm,.55); c=mix(c,rgb(106,56,58)*(1+.26*bs[:,None]),bm*np.where(bs>-.2,.93,.80)); print('brow',B3.round(4).tolist()[0],B3.round(4).tolist()[-1])
+    nk=np.clip(ss(1.128,1.116,y)*ss(.052,.034,z),0,1); info_n=np.zeros((S,S)); info_n[m]=nk
     np.save('m/brow.npy',np.c_[bp,hs])
-    c=mix(c,NECK,np.clip(ss(.030,.004,z)*ss(1.150,1.128,y)+ss(1.112,1.100,y)*ss(.055,.030,z),0,1))
+    c=mix(c,NECK,np.clip(ss(.030,.004,z)*ss(1.150,1.128,y)+ss(1.122,1.108,y)*ss(.060,.034,z),0,1))
     ny=at(o['NORMAL'].astype(float))[:,1]; c=mix(c,rgb(214,138,106),np.clip(ss(.45,.98,-ny)*(y<1.13)*.5,0,1)); scal=scal*ss(1.128,1.140,y+.0015*n2); scal=np.maximum(scal,soft(((z<.050)&(y>1.196)&(ax>.058)|(y>1.245))*1.,9)); c=mix(c,rgb(132,32,68),np.clip(scal*1.2,0,1)*.97); c=np.where(ins[:,None],rgb(84,20,24)*np.ones((len(r),1))*(.7+.6*sp[:,:1]),c)
-    im=np.zeros((S,S,3)); im[m]=c; gl=np.zeros((S,S)); gl[m]=lk; ii=distance_transform_edt(~m,return_distances=False,return_indices=True); return im[ii[0],ii[1]],dict(m=m,lid=LIDM(o,idx,bar,m,S),lip=gl[ii[0],ii[1]])
+    im=np.zeros((S,S,3)); im[m]=c; gl=np.zeros((S,S)); gl[m]=lk; ii=distance_transform_edt(~m,return_distances=False,return_indices=True); return im[ii[0],ii[1]],dict(m=m,lid=np.maximum(LIDM(o,idx,bar,m,S),1.25*gf(info_n,2.)),lip=gl[ii[0],ii[1]])
 def build():
     global HAIRTREE; g=G('m/base.glb'); HAIRTREE=cKDTree(g.get('Hair')['POSITION']); M,TX=F0.make(g); Fc=M['Face']; Pt=M['FaceParts']; D=field(Fc['POSITION']+sum(v*Fc['T'][k] for k,v in {'smileOpen':.92,'eyeSquintLeft':.3,'eyeSquintRight':.3}.items()))
     p0=Fc['POSITION'].copy(); uv0=g.get('Face')['TEXCOORD_0'].astype(float); Fc['_P0']=p0; Fc['_U0']=uv0
     bend(Fc,D); bend(Pt,D); Fc=nowall(Fc); restclear(Fc); nose(Fc); shapes(Fc); shapes(Pt,False); lidsclear(Fc); P_=Fc['POSITION']; ck=np.exp(-(((np.abs(P_[:,0])-.040)/.020)**2+((P_[:,1]-1.150)/.015)**2))*ss(.03,.05,P_[:,2])*(1-ss(1.164,1.169,P_[:,1])); smoothT(Fc,['smileOpen','mouthSmileLeft','mouthSmileRight','cheekSquintLeft','cheekSquintRight'],np.clip(ck*1.6,0,1),9); Fc['NORMAL']=normals(Fc['POSITION'],Fc['I'])
     ec_=np.hypot(np.abs(P_[:,0])-EC[0],P_[:,1]-EC[1]); smoothT(Fc,['eyeBlinkLeft','eyeBlinkRight'],ss(.0172,.0205,ec_)*ss(1.160,1.170,P_[:,1])*ss(.0,.03,P_[:,2]),14)
-    c=Fc['POSITION'][Fc['I']].mean(1); seen=~((c[:,2]<-.012)&(c[:,1]>1.150)&(np.abs(c[:,0])<.074)|(c[:,1]>1.262)); Fc['I']=Fc['I'][seen]; Fc=clean(Fc); c=c[seen]; Fc=finer(Fc,(c[:,2]>.016)&(c[:,1]<1.236)&(c[:,1]>1.092)&~((np.abs(c[:,0])<.030)&(c[:,2]<.060)&(c[:,1]<1.15))); restclear(Fc); lidsclear(Fc); Fc['NORMAL']=normals(Fc['POSITION'],Fc['I']); p0=Fc.pop('_P0'); uv0=Fc.pop('_U0')
+    c=Fc['POSITION'][Fc['I']].mean(1); seen=~((c[:,2]<-.012)&(c[:,1]>1.212)&(np.abs(c[:,0])<.074)|(c[:,1]>1.262)); Fc['I']=Fc['I'][seen]; Fc=clean(Fc); c=c[seen]; Fc=finer(Fc,(c[:,2]>.016)&(c[:,1]<1.236)&(c[:,1]>1.092)&~((np.abs(c[:,0])<.030)&(c[:,2]<.060)&(c[:,1]<1.15))); restclear(Fc); lidsclear(Fc); Fc['NORMAL']=normals(Fc['POSITION'],Fc['I']); p0=Fc.pop('_P0'); uv0=Fc.pop('_U0')
+    # jaw and neck take one light where they meet
+    Nk=M['Neck']; Nk['NORMAL']=normals(Nk['POSITION'],Nk['I']); d,i=cKDTree(Nk['POSITION']).query(Fc['POSITION'],k=4); w=1/(d+.001); nn=(Nk['NORMAL'][i]*w[...,None]).sum(1); nn/=np.linalg.norm(nn,axis=1,keepdims=True); k=(1-ss(.004,.016,d[:,0]))*ss(1.140,1.118,Fc['POSITION'][:,1]); Fc['NORMAL']=Fc['NORMAL']*(1-k)[:,None]+nn*k[:,None]; Fc['NORMAL']/=np.linalg.norm(Fc['NORMAL'],axis=1,keepdims=True); print('jaw and neck',(k>.5).sum())
     Pt=lashes(Fc,Pt); M['Eyes']=eyes(g); moveeyes(g); tex,info=paint(Fc,p0,uv0,g.tex('skin_color'),Pt); kk=int(.985*2048); tex[kk:,kk:]=NECK; TX={'skin_color':tex}; M['Face']=Fc; M['FaceParts']=Pt; Pt['NORMAL']=normals(Pt['POSITION'],Pt['I'])
     import tail; M['Hair']=tail.build(g,Fc,D)
     F0.HAIRTREE=HAIRTREE; dressup(g,M,TX); return g,M,TX,info
@@ -260,7 +263,7 @@ def dressup(g,M,TX):
 if __name__=='__main__':
     g,M,TX,info=build()
     if os.path.exists('m/ao_skin.npy') and '--ao' in sys.argv:
-        a=np.load('m/ao_skin.npy'); a=gf(a,2.2); a=np.asarray(Image.fromarray((np.clip(a,0,1)*65535).astype(np.uint16)).resize((2048,2048),3)).astype(float)/65535; a=np.clip(a/.93,0,1); T=TX['skin_color']; k=(1-ss(.0,1.,a**.9))[...,None]*np.where(info['lip']>.5,.45,1.)[...,None]*(1-.80*info['lid'])[...,None]; T=T*(1-k*np.array([.42,.62,.66])); kk=int(.985*2048); T[kk:,kk:]=NECK; TX['skin_color']=T
+        a=np.load('m/ao_skin.npy'); a=gf(a,2.2); a=np.asarray(Image.fromarray((np.clip(a,0,1)*65535).astype(np.uint16)).resize((2048,2048),3)).astype(float)/65535; a=np.clip(a/.93,0,1); T=TX['skin_color']; k=(1-ss(.0,1.,a**.9))[...,None]*np.where(info['lip']>.5,.45,1.)[...,None]*np.clip(1-.80*info['lid'],0,1)[...,None]; T=T*(1-k*np.array([.42,.62,.66])); kk=int(.985*2048); T[kk:,kk:]=NECK; TX['skin_color']=T
         h=np.load('m/ao_hair.npy'); C=M['Hair']['COLOR_0']; nf=C[:,2]<.5
         if len(h)==len(C): C[nf,0]=np.clip(C[nf,0]*.35+.65*ss(.12,.95,h[nf])*(.35+.65*C[nf,0]),0,1)
     for n in('Face','FaceParts'): o=M[n]; o['TN']={k:(normals(o['POSITION']+t,o['I'])-o['NORMAL'])*(np.abs(t).max()>1e-6) for k,t in o['T'].items()}

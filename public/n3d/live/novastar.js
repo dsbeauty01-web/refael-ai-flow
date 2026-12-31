@@ -39,7 +39,7 @@ const HAIR = `
   float r=gl_FrontFacing?rimOf(N,V,2.4):0.;c*=gl_FrontFacing?1.:.45;c+=mix(uRimC,vec3(1.,.26,.52),.72)*r*(.24+.22*uBeat)*smoothstep(.45,1.,vShade);
   if(fi){c=mix(uHairL*1.45,uHairT*1.12,.3+.7*vTip)+vec3(.05,.01,.03);diffuseColor.a=vFi.x*.85;}
   else{float e=abs(dot(N,V));diffuseColor.a=clamp(.55+smoothstep(-.02,.22,e+(n3-.5)*.30*k3+(n2-.5)*.26*k2)*1.0,0.,1.);}
-  outgoingLight=shoulder(icy(c));}`;
+  diffuseColor.a*=1.-.85*smoothstep(.90,1.,vTip);outgoingLight=shoulder(icy(c));}`;
 const CLOTH = `
  {vec3 A=diffuseColor.rgb,N=normal,V=normalize(vViewPosition),L=vdir(uKey);float nl=dot(N,L),w=smoothstep(0.,1.,clamp((nl+.28)/1.28,0.,1.));
   vec2 q=vMapUv*uWeave;float fw=max(fwidth(q.x),fwidth(q.y)),k=clamp(1.3-fw*2.2,0.,1.);float tw=sin((q.x+q.y)*6.2832)*.5+sin((q.x-q.y)*3.1416)*.2;A*=1.+tw*.17*k;
@@ -48,7 +48,7 @@ const CLOTH = `
 const MOUTH = `
  {vec3 A=diffuseColor.rgb,N=normal,V=normalize(vViewPosition);float deep=smoothstep(.034,.070,vDeep),w=clamp(dot(N,vdir(uKey))*.5+.5,0.,1.);vec3 c=A*(.66+.52*w)*mix(vec3(.44,.13,.12),vec3(1.),deep);float nh=clamp(dot(N,normalize(vdir(uKey)+V)),0.,1.);c+=pow(nh,40.)*.16*deep*smoothstep(.2,.6,A.g);c*=mix(vec3(1.),mix(vec3(.66,.40,.36),vec3(1.),smoothstep(.0290,.0150,abs(vPx))),smoothstep(.3,.6,A.g));c*=1.-.12*smoothstep(.80,1.,abs(cos(3.1416*vPx/.0066)))*smoothstep(.45,.7,A.g);outgoingLight=shoulder(icy(c));}`;   /* teeth, tongue, lashes: darker the deeper they sit */
 export function dress(T, root, SEC, O = {}) {
-  const k = { ...K, ...O }, v = a => ({ value: new T.Vector3(...a) }), U = { uKey: v(k.key), uKeyC: v(k.keyC), uFill: v(k.fill), uFillC: v(k.fillC), uSky: v(k.sky), uGround: v(k.ground), uRimC: v(k.rimC), uHairD: v(k.hairD), uHairL: v(k.hairL), uHairT: v(k.hairT), uIce: { value: 0 }, uBeat: { value: 0 }, uPupil: { value: 1 }, uEL: v([0, 0, 0]), uER: v([0, 0, 0]), uFw: v([0, 0, 1]), uRad: { value: 0 }, uLid: { value: 0 }, uSw: v([0, 0, 0]), uAir: { value: .0011 }, uTm: { value: 0 }, uRes: { value: new T.Vector2(800, 1400) } }; U.uKey.value.normalize(); U.uFill.value.normalize(); const mats = {};
+  const k = { ...K, ...O }, v = a => ({ value: new T.Vector3(...a) }), U = { uKey: v(k.key), uKeyC: v(k.keyC), uFill: v(k.fill), uFillC: v(k.fillC), uSky: v(k.sky), uGround: v(k.ground), uRimC: v(k.rimC), uHairD: v(k.hairD), uHairL: v(k.hairL), uHairT: v(k.hairT), uIce: { value: 0 }, uBeat: { value: 0 }, uPupil: { value: 1 }, uEL: v([0, 0, 0]), uER: v([0, 0, 0]), uFw: v([0, 0, 1]), uRad: { value: 0 }, uLid: { value: 0 }, uSw: v([0, 0, 0]), uAir: { value: .0019 }, uTm: { value: 0 }, uRes: { value: new T.Vector2(800, 1400) } }; U.uKey.value.normalize(); U.uFill.value.normalize(); const mats = {};
   root.traverse(o => {
     if (!o.isMesh) return; const m0 = o.material, n = m0.name, kind = o.morphTargetDictionary && !/fc/.test(n) ? 'mouth' : /fc|hand/.test(n) ? 'skin' : /eye/.test(n) ? 'eye' : /lk/.test(n) ? 'hair' : 'cloth', sec = !!o.geometry.attributes._sec; o.receiveShadow = false; if (kind === 'eye') o.castShadow = false; const key = n + kind + sec;
     if (!mats[key]) {

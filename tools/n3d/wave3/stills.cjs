@@ -1,0 +1,4 @@
+#!/usr/bin/env node
+/* stills of one player: node stills.cjs <player> <out dir> <WxH> <second,second,...> [extra address] */
+const { open, L } = require('./robots.cjs'), fs = require('fs'); const [n, out, size, ts, extra] = process.argv.slice(2);
+(async () => { fs.mkdirSync(out, { recursive: true }); const srv = await L.serve(0), P = await open(n, srv.port, { size, extra }); for (const t of ts.split(',').map(Number)) { await P.p.evaluate(t => QA.run(Math.max(.05, t - QA.t)), t); await P.p.evaluate('QA.draw()'); const f = `${out}/${n.split(/[ ,]/)[0]}-${size}-${String(t).padStart(5, '0')}.jpg`; await P.p.screenshot({ path: f, type: 'jpeg', quality: 80 }); } console.log(P.log.errors.slice(0, 3), P.log.bad.slice(0, 3), await P.p.evaluate('JSON.stringify([W3.step, W3.pic, K3.waves.map(w => w[0].toFixed(1) + w[2]), P.n])')); await P.close(); await L.closeBrowser(); srv.close(); })().catch(e => { console.error('CRASH', e); process.exit(2); });

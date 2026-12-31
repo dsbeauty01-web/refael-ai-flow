@@ -42,7 +42,8 @@ Address pattern: one page `/app/index.html`, screens are named in the hash (`#ho
 | C2 | Home | child | after C1 (same page, no wait) | The chosen friend big in the middle. Big Play button. Three small round buttons: change friend, sticker book, what is new (a dot when there is something new). In the corner, small and grey: "Grown-ups" |
 | C3 | Pick a friend | child | friend button on C2, or first visit | Three big cards with the real characters: Nova, New Nova, Rio with Bobo. One tap picks |
 | C4 | Pick a game | child | Play on C2 | Big cards for the games of that friend, each with a picture and a colour. A star row shows the best stars so far. No locked games |
-| C5 | The game | child | tap a game on C4 | The live game page inside the app (full screen). A small home button of the app on top. The game's own grown-up gate asks for the camera the first time |
+| C5 | The game | child | tap a game on C4 | The live game page inside the app (full screen). A small home button of the app on top. Inside the app the game's microphone is shut, its live-voice question, its name question and its "record this game" question do not come |
+| C5a | Get a grown-up | child | the first game ever, while the camera has no answer yet | A camera picture and two buttons: "Grown-up" (leads to the gate and the camera question) and "Play without the camera" (the game opens at once, camera shut) |
 | C6 | After the game | child | the game ends, or the child goes home | Stars (1 to 3), the new sticker flying into the book, the promise for next time as a wrapped present. Buttons: Home (big), Again (small, once) |
 | C7 | Sticker book | child | book button on C2 | A page per friend. A sticker for every game finished, more for things done (first freeze held, first wave). Empty spots show what can still be found. New ones glow once |
 | C8 | Break time | child | the play time cap is reached | The friend is having a drink. "Come back later." No game opens until the rest is over. Grown-ups can give more time behind the gate |
@@ -55,7 +56,8 @@ Address pattern: one page `/app/index.html`, screens are named in the hash (`#ho
 | G0 | Gate | "Grown-ups" on C2 | A sum with a number pad (same idea as guard.js). Three wrong answers: closed for 30 seconds. The gate stays open for 10 minutes |
 | G1 | Dashboard | after the gate | Child switcher. This week: a bar for each day (minutes). Days played, minutes, games, stars. "What was practised", "What improved", "What the camera could not see". The promise for next time. Older weeks with arrows |
 | G2 | Children | tab | Add a child (a nickname the family chooses, a colour). Rename. Remove with all its play. Up to 6 children |
-| G3 | Settings | tab | Play time cap (10, 15, 20, 30 minutes a day, or off), rest length. App sounds on or off. Camera: what the phone has allowed, and how to take the yes back. Install the app. Version |
+| G3 | Settings | tab | Play time: a break after 10, 15, 20 or 30 minutes of play (or no limit), and how long the break lasts. App sounds on or off. Camera: yes, no, or ask again. Install the app. Version |
+| G3a | The camera question | "Grown-up" on C5a | What the camera is for, that the picture stays on the device, yes or no. With "no" the game frame can not open the camera at all |
 | G4 | Account | tab (only with `?account=1` until the owner has tried it) | What is stored and where, in plain words, before anything is asked. Sign in or make an account with email link, or email and password. Sync state ("Saved to your account 2 minutes ago"). Sign out |
 | G5 | Your data | tab | See everything that is stored (a plain list). Download everything (one file). Delete everything: this phone, or this phone and the account. Asked twice, then really done |
 | G6 | Privacy (draft) | link in G3, G4, G5, and `/app/privacy.html` | Plain words, what the code does, marked as a draft |
@@ -87,7 +89,7 @@ Address pattern: one page `/app/index.html`, screens are named in the hash (`#ho
 - The gate is honest about what it is: a sum keeps a 6 year old out, not a 10 year old who can add. It is called "Grown-ups", never "Parents only, verified". A stronger gate (a code the grown-up chooses) is added when an account exists.
 - The dashboard sentences are made only from saved sessions. Examples: "Played 3 days this week, 21 minutes." "Practised: knees, shoulders, the wave." "New this week: held a freeze for the first time." "The camera could not see the knees in 2 of 4 games (the child stood too close)."
 - When a game does not report details, the dashboard says so: "This game does not report details yet" and shows only date and minutes.
-- The play time cap of the app counts the minutes of all games of a day. The games' own cap (guard.js, 15 minutes with a break) stays as it is.
+- The play time cap of the app works like the games' own guard: after the chosen minutes of play in one go, the app opens no game until the break is over. A grown-up can give 5 more minutes. The games' own cap (15 minutes with a break) stays as it is.
 - Export: one JSON file with everything on the phone (and from the account when signed in). Delete: removes the app's own keys on the phone, and the keys of the game add-ons (guard, friends shelf, door, magic, log) because they belong to the same family play; with an account also every row in the database and the account itself.
 
 ## 6. Saved play: one door
@@ -110,7 +112,9 @@ NovaMemory (window.NovaMemory, also an ES module)
   playedToday(childId)            -> minutes (for the cap)
   exportAll()                     -> one plain object
   deleteAll({addons:true})        -> removes everything of the app on this phone
-  changesSince(stamp) / applyRemote(rows)     (used by sync only)
+  dump() / applyRemote(rows) / clearGone(ids)  (used by sync only)
+  capState(childId) / moreTime(childId, min)   (the break)
+  best(childId, game)                          (best stars of a game)
   on('change', fn)
 ```
 
@@ -135,6 +139,8 @@ The better way, for the game lanes when they have time (one line, no rule change
 | Gate: when it was opened, wrong tries | phone, this tab only | never |
 | Account: email, password (as a hash) | the sign-in service of the project (Supabase auth) | yes, by the grown-up's own choice |
 | Sign-in token | phone: `localStorage["nova.app.auth.v1"]` | sent only to our own database |
+| Sync notes (what was already sent, the yes, the choice about adding this phone's play) | phone: `localStorage["nova.app.sync.v1"]` | never |
+| The grown-up's answer about the camera (yes, no, ask) | phone, inside `nova.app.v1` settings | never, also not with an account |
 | Game add-ons' own keys (guard yes and minutes, friends shelf, door name for this tab, magic, log of the last 5 visits) | phone, as before | never (the log only when a grown-up shares it by hand) |
 | Files of the app shell | the phone's cache (service worker) | never |
 
@@ -146,6 +152,7 @@ Project: the Lovable project's own Supabase (Postgres 17). Existing: schema `nov
 New: schema `nova_app`. Every change is a plain file in `tools/app/db/` (no secrets), in the order of its number.
 
 ### Tables
+Corrections after the build (the .sql file is the truth): the key of child and session is (owner, id), so two families can use the same id without meeting. Extra fields: family `settings_at`; child `promise_at`, `promise_kept_at`, `made_at`, `changed_at`; session `won`. `consent_at` is set by the database. Names of games, friends and body parts take only letters, digits and `_ . -`. At most 60 child rows for a family, counting removed marks.
 
 `nova_app.family` (one row for one grown-up account)
 | Field | Type | Meaning |
@@ -200,8 +207,9 @@ No table for stickers: they are worked out from sessions. No device table, no lo
 - `child_id` of a session must be a child of the same owner (checked in the database).
 - Somebody who is not signed in (the public key alone) gets nothing: no rights at all on the schema.
 - Limits in the database: at most 6 children and 5,000 sessions for one family, text lengths as in the tables, so a broken or bad phone cannot fill the database.
-- `nova_app.delete_everything()`: deletes all rows of the caller and the caller's account. `nova_app.export_everything()`: gives all rows of the caller as one document.
-- The door for the phone: small functions and views in `public` with names starting `nova_app_`, running with the rights of the caller (so the rules above decide). Reason: this way no setting has to be changed in the dashboard (a new schema would have to be added to "Exposed schemas").
+- The door for the phone: six small functions in `public`, running with the rights of the caller (so the rules above decide): `nova_app_status`, `nova_app_consent`, `nova_app_push`, `nova_app_pull`, `nova_app_export`, `nova_app_delete_everything`. No views. Reason: this way no setting has to be changed in the dashboard (a new schema would have to be added to "Exposed schemas").
+- One function has higher rights: `nova_app.delete_my_account()`. It takes no argument and deletes only the caller's own account.
+- Applied to the live database on 31 Dec 2026 (0 rows in it). Checked there: the 13 function bodies are the same as in the file, row rules on and forced on the 3 tables, and with the public key alone every door answers "permission denied" and the tables are not reachable (`tools/app/test/results/live-outsider.txt`).
 
 ### Proof
 `tools/app/test/rules.*`: a local stand-in of the service with a real Postgres, the same .sql files, three actors: family A, family B, an outsider. Every table and every function: B and the outsider must get nothing and change nothing of A. Results in the report.
@@ -213,8 +221,9 @@ Not done on the live service: making accounts. The first real account is the own
 - When signed in and online: send what changed since the last sync, then fetch what changed on the server since the last sync, and merge:
   - sessions: union by id (two phones never destroy each other's sessions);
   - a child or the settings: the newer change wins, field by field is not needed (small rows); a removed child stays removed;
+  - when two phones together have more than 6 children, the account takes 6 and the grown-up side shows a warning; nothing is deleted on the phone;
   - the same nickname made on two phones before the first sync becomes two children; the grown-up can remove one (the app never guesses that two children are the same).
-- "Delete everything" on one phone: the account is gone; the other phone notices at its next sync (sign-in refused), says so on the grown-up side, and offers to delete its local copy too.
+- "Delete everything" on one phone: the account is gone; the other phone notices at its next sync and says so on the grown-up side ("This account was deleted", or "You were signed out" when its sign-in had already run out and it can not tell the two apart). Its own play stays on it until the grown-up deletes it there too.
 - Signing in on a phone that already has play: the app asks once "Add the play on this phone to your account?" Yes = merge. No = the phone's play stays on the phone only and sync stays off.
 - Proof: `tools/app/test/sync.*` with two pretend devices against the stand-in: offline play on both, then sync in both orders; remove on one and change on the other; delete everything.
 
@@ -269,7 +278,7 @@ Prices are what is publicly listed as far as known on 31 Dec 2026. "About" = not
 
 ## 14. Clicks for the owner (nothing here was changed by us)
 
-Written out in `tools/app/OWNER-CLICKS.md` with the exact places. Short:
+Written out in `tools/app/OWNER-CLICKS.md` with the exact places. Seen from outside on 31 Dec: email sign-in is on, confirm email is on, no social logins are on. Short:
 1. Sign-in service: allow the address `https://refael-ai-flow.lovable.app/app/` as a place the email link may return to.
 2. Sign-in service: check that "confirm email" is on, and that sign-in with email is on. No social logins.
 3. Try `/app/?account=1` with your own email. That is the first real account.
@@ -281,6 +290,7 @@ APP owns: `public/app/*`, `tools/app/*`, database schema `nova_app` and the `pub
 
 ## 16. How it is tested
 
+- `tools/app/test/account.cjs`: the Account screens in a real browser against the local stand-in (make an account by email link, the yes, the question about adding this phone's play, a second device, delete everything). Requests to the live service are blocked and counted: 0.
 - `tools/app/test/walk.cjs`: every screen at 384x693 (x2.81), 390x844, 1536x826, 1366x768; offline and online; first visit and return; pictures in `tools/app/shots/`.
 - Install check: manifest fields, icons, service worker answers offline, the start address is inside the scope.
 - "Never an old game after an update": a test changes a game file on the test server and the app must serve the new one.

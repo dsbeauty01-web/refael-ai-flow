@@ -131,7 +131,8 @@ const SEED = () => { /* a returning family: two children, a week of play */
     } catch (e) { how += ' ' + String(e).slice(0, 80); }
     ok(started, 'game ' + pg + ' starts inside the app and the app notices', how);
     if (started) { await page.waitForTimeout(+(process.env.PLAY_MS || 75000)); await shot(page, dir, pg + '-2-playing');
-      await page.click('#stage .home-btn'); await page.waitForTimeout(500);
+      const endSeen = await page.evaluate(() => document.querySelector('#stage .home-btn').classList.contains('done')); lines.push('INFO ' + pg + ' the app saw the end of the game: ' + endSeen);
+      await page.click('#stage .home-btn', { force: true }); await page.waitForTimeout(500);
       const st = await page.evaluate(() => ({ hash: location.hash, after: window.NovaApp.state().after, n: window.NovaMemory.sessions().length }));
       ok(st.hash === '#after' && st.n === 1 && st.after.session.minutes >= 1, 'game ' + pg + ' saved a session and shows the after-game screen', JSON.stringify(st.after && st.after.session).slice(0, 200));
       lines.push('INFO ' + pg + ' session ' + JSON.stringify(st.after && st.after.session));
@@ -140,6 +141,6 @@ const SEED = () => { /* a returning family: two children, a week of play */
   }
   await browser.close();
   lines.push('', 'TOTAL ' + pass + ' passed, ' + fail + ' failed');
-  fs.mkdirSync(path.join(__dirname, 'results'), { recursive: true }); fs.writeFileSync(path.join(__dirname, 'results/walk.txt'), lines.join('\n') + '\n');
+  fs.mkdirSync(path.join(__dirname, 'results'), { recursive: true }); fs.writeFileSync(path.join(__dirname, 'results/' + (ONLY === 'games' ? 'walk-long-games' : 'walk') + '.txt'), lines.join('\n') + '\n');
   console.log('TOTAL ' + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);
 })();

@@ -171,7 +171,7 @@
     pic($('arvroom'), 'live/arrive/room-s.webp', 'pic'); setTimeout(function () { pic($('arvroom2'), room, 'room'); }, 60);
     D.head.appendChild(css); if (hold) { hold.remove(); hold = null; }
     build(); put(); root.addEventListener('pointerdown', tapAt); W.addEventListener('resize', function () { if (root.parentNode) layout(); });
-    A.sparks(A.introOn ? 6 : way === 'c' ? 9 : 14, 'to'); requestAnimationFrame(frame);
+    A.sparks(A.introOn ? 4 : way === 'c' ? 9 : 14, 'to'); requestAnimationFrame(frame);
     if (A.introOn) { A.root = root; A.flashEl = flash; var is = D.createElement('script'); is.src = 'live/arrive/intro.js'; is.async = true; is.onerror = function () { A.introOn = false; banner('Intro did not load: live/arrive/intro.js'); }; D.head.appendChild(is); }   /* [n48 INTRO] the animals and the tips; the room above is already on the screen */
 
     /* ---- real progress ---- */

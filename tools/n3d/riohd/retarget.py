@@ -8,6 +8,7 @@ import fit;from fit import *
 SOLE=.0766;HEEL=np.array([0,-SOLE,-.055]);BALL=np.array([0,-SOLE,.084])
 LEG=lambda ls:np.linalg.norm(P0['LeftUpLeg']-P0['LeftLeg'])*ls[6]+np.linalg.norm(P0['LeftLeg']-P0['LeftFoot'])*ls[7]
 GROW={}
+HUP=float(__import__('os').environ.get('HUP','.030'))      # how far the heel is up before he stands on the ball (rest films: .010)
 AMP={}      # as the film # her drop and side shift, 1 = as the film (the hoodie hides part of it, her thin legs show less)
 ONE=np.ones(len(SG),np.float32)
 DBG=[]
@@ -67,7 +68,7 @@ def run(name):
             y=yaw[i:j,f];yaw[i:j,f]=np.median(y)+(0 if y.max()-y.min()<.35 else 1)*(gf(y,3,mode='nearest')-np.median(y));i=j
         yaw[:,f]=gf(yaw[:,f],1.0)
         # flat weight, soft at the ends. Standing on the ball only counts when the heel is clearly up in the film
-        hup=np.einsum('nij,j->ni',rf[:,f],HEEL-BALL)[:,1];fl=an&(fl|(hup<.030));w=gf(fl.astype(float),1.2);w=np.clip(w*1.3,0,1);C[:,f]=an
+        hup=np.einsum('nij,j->ni',rf[:,f],HEEL-BALL)[:,1];fl=an&(fl&(hup<HUP*1.4)|(hup<HUP)) if HUP<.03 else an&(fl|(hup<.030));w=gf(fl.astype(float),1.2);w=np.clip(w*1.3,0,1);C[:,f]=an
         for i in range(N):
             r=R.from_rotvec([0,yaw[i,f]-yaw0[i,f],0])*R.from_matrix(rf[i,f]);r2=R.from_rotvec([0,yaw[i,f],0]);RF[i,f]=(r*R.from_rotvec((r.inv()*r2).as_rotvec()*w[i])).as_matrix()
     dl=np.zeros((N,2,3));kn=np.zeros((N,2),bool)

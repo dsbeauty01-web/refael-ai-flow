@@ -1,0 +1,4 @@
+// Nova and friends: the Android package (a Trusted Web Activity). See README.md.
+plugins {
+    id 'com.android.application' version '8.13.2' apply false
+}

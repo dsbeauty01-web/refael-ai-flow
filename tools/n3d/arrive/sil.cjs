@@ -1,0 +1,9 @@
+// Makes the shadow picture of a character for the door entrance (live/arrive/sil-<who>.webp) from the REAL 3D body: one still with her, one without, the difference is her shape.
+//   node tools/n3d/arrive/sil.cjs   (then python3 tools/n3d/arrive/sil.py)
+const L = require('../test/lib.cjs'), { fs } = L;
+(async () => { const srv = await L.serve(0), b = await L.browser([]); fs.mkdirSync('/dev/shm/magic/sil', { recursive: true });
+  for (const [who, page] of [['nova', 'magic-demo'], ['nn', 'magic-demo-nn'], ['rio', 'magic-demo-rio']]) { const ctx = await b.newContext({ viewport: { width: 600, height: 1000 } }), p = await ctx.newPage(); p.on('pageerror', e => console.log(who, e.message.slice(0, 120)));
+    await p.route('**/npm/three@0.188.0/**', r => r.fulfill({ contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync('/dev/shm/t/package/' + r.request().url().split('three@0.188.0/')[1]) })); await p.route('**/npm/@mediapipe/**', r => r.abort());
+    await p.goto(`http://127.0.0.1:${srv.port}/site/play.html?c=${page}&arrive=off&voice=off`); await p.waitForFunction('window.ready === true', null, { timeout: 120000 }); await p.evaluate(() => { const A = __n.api; A.stop(); window.__shot = [0, 760, 1400]; for (let i = 0; i < 40; i++) step(.03); A.bg.visible = false; const keep = new Set(); A.root.traverse(o => keep.add(o)); A.scene.traverse(o => { if ((o.isMesh || o.isPoints || o.isSprite) && !keep.has(o)) o.visible = false; }); step(0); }); await L.sleep(300);
+    await p.screenshot({ path: `/dev/shm/magic/sil/${who}-a.png` }); await p.evaluate(() => { __n.api.root.visible = false; step(0); }); await L.sleep(200); await p.screenshot({ path: `/dev/shm/magic/sil/${who}-b.png` }); await ctx.close(); console.log(who, 'ok'); }
+  await L.closeBrowser(); await srv.close(); })().catch(e => { console.error(e); process.exit(1); });

@@ -25,13 +25,15 @@ def warp(p):
     x2=x2*(1-.045*ss(1.565,1.63,y)*ss(.06,.10,ax)*ss(-.03,.03,z)); z2+=fr*.004*G_(ax,0,.045)*G_(y,1.60,.03)
     # bigger eyes: everything around the eye opens a little
     for sg in(1,-1):
-        e=eyec(sg)[:2]; d=np.stack([x2,y2],1)-e; k=.10*np.exp(-(np.linalg.norm(d,axis=1)/.034)**4)*(z>.075); x2+=d[:,0]*k*.55; y2+=d[:,1]*k
+        e=eyec(sg)[:2]; d=np.stack([x2,y2],1)-e; k=.15*np.exp(-(np.linalg.norm(d,axis=1)/.034)**4)*(z>.075); x2+=d[:,0]*k*.55; y2+=d[:,1]*k
     return np.stack([x2,y2,z2],1)
 def outball(q,R,zmin=.004):
     q=q.copy()
     for sg in(1,-1):
         d=q-eyec(sg); l=np.linalg.norm(d,axis=1); k=(l<R)&(d[:,2]>zmin)&(np.abs(d[:,0])<.045)&(np.abs(d[:,1])<.045); q[k]+=d[k]*((R-l[k])/l[k])[:,None]
     return q
+for k_ in T0:                                                                                                                                         # a brow that goes up does not pull the lids off the eye
+    if 'brow' in k_ and 'Up' in k_: dd_=np.minimum(*[np.linalg.norm(P0-eyec(q_),axis=1) for q_ in(1,-1)]); T0[k_]=T0[k_]*np.where(head,.12+.88*ss(.0445,.060,dd_),1)[:,None]
 lidL,lidR=T0['eyeBlinkLeft'],T0['eyeBlinkRight']; up=lambda t:np.where(t[:,1:2]<0,1.,0.)*t; OPEN=-.065*(up(lidL)+up(lidR))                       # eyes a little more open: the upper lids stand higher
 base=warp(P0+OPEN*head[:,None]); base[head]=outball(base[head],BR+.0011)
 T={}
@@ -150,10 +152,10 @@ def vn(p,seed):
     return r
 Sz=2048; old=src.tex('rio_skin_color'); old=np.asarray(old,float)[...,:3]; old=old/255 if old.max()>1.5 else old
 uv=skin['TEXCOORD_0'].astype(float); idx,bar=raster(uv,skin['I'],Sz); ok=idx>=0; tri=skin['I'][idx[ok]]; b=bar[ok]; X=(skin['POSITION'][tri]*b[...,None]).sum(1); N0=normals(skin['POSITION'],skin['I']); NN=nm((N0[tri]*b[...,None]).sum(1)); x,y,z=X.T; ax=np.abs(x)
-BASE=rgb(178,119,80); col=np.tile(BASE,(len(X),1)); f_=z>.0
+BASE=rgb(182,125,82); col=np.tile(BASE,(len(X),1)); f_=z>.0
 n1=vn(X*55,1)*.6+vn(X*130,2)*.4; col=col*(1+.05*(n1-.5))[:,None]; front=ss(.02,.07,z)
 col=mix(col,rgb(205,138,94),front*.55*np.maximum(G_(ax,0,.034)*G_(y,1.602,.028),np.maximum(G_(ax,0,.009)*G_(y,1.515,.026),.7*G_(ax,.060,.020)*G_(y,1.497,.012)))); col=mix(col,rgb(200,131,88),front*.45*G_(ax,0,.022)*G_(y,1.405,.016))
-col=mix(col,rgb(196,88,60),front*.46*np.maximum(G_(ax,.066,.026)*G_(y,1.484,.017),.95*G_(ax,0,.017)*G_(y,1.494,.012)*(z>.11)))                    # warm cheeks and nose
+col=mix(col,rgb(196,98,66),front*.40*np.maximum(G_(ax,.066,.026)*G_(y,1.484,.017),.95*G_(ax,0,.017)*G_(y,1.494,.012)*(z>.11)))                    # warm cheeks and nose
 col=mix(col,rgb(158,92,60),front*.42*G_(np.hypot(ax-.0445,(y-1.5355)*1.05),.034,.010)*(y<1.60)); ear=ss(.1075,.1105,ax)*(y>1.455)*(y<1.60)*(z<.07); col=mix(col,rgb(196,96,68),(.40*vn(X*40,4)+.15)*ear)
 dE=np.minimum(*[np.linalg.norm(X-eyec(s),axis=1) for s in(1,-1)]); ins=(dE<.0432)&(z>.095); col=mix(col,rgb(196,96,76),.6*ins)                                       # the wet inner rim
 rd,_=cKDTree(RIM).query(X); col=mix(col,rgb(38,20,16),ss(.0024,.0011,rd)*(z>.08))                                                                                      # lash line
@@ -189,6 +191,8 @@ def snorm(d,P):
 for d in(skin,mouth): d['NORMAL']=snorm(d,d['POSITION']); d['TN']={k:snorm(d,d['POSITION']+v)-d['NORMAL'] for k,v in d['T'].items()}
 browm['TN']={k:np.zeros_like(v) for k,v in browm['T'].items()}
 np.savez_compressed('/home/claude/rio/riohd.npz',skin=skin['POSITION'])
-import pickle; body={'Skin':hands,'Top':src.get('Top'),'Legs':src.get('Legs')}; body['Skin']['mat']=mid['rio_skin']; body['Top']['mat']=mid['rio_A']; body['Legs']['mat']=mid['rio_B']
+import pickle; body={'Skin':hands,'Top':src.get('Top'),'Legs':src.get('Legs')}; tp=body['Top']; ti=islands(tp['POSITION'],tp['I']); tk=[k for k in set(ti) if 340<(ti==k).sum()<420 and tp['POSITION'][ti==k][:,1].max()>1.3 and tp['POSITION'][ti==k][:,1].min()<.88][0]; q=tp['POSITION'][ti==tk]
+sd=np.maximum(ss(.058,.082,np.abs(q[:,0])),ss(.055,.02,q[:,2]))[:,None]; q=q*(1-sd*np.stack([.06+.11*ss(.90,.97,q[:,1]),0*q[:,1],.20+0*q[:,1]],1)); lowr=ss(.93,.89,q[:,1])*ss(.075,.112,np.abs(q[:,0])); q[:,1]+=.030*lowr; tp['POSITION'][ti==tk]=q     # the shirt stays well under the jacket: no white corners shine through
+body['Skin']['mat']=mid['rio_skin']; body['Top']['mat']=mid['rio_A']; body['Legs']['mat']=mid['rio_B']
 write2(src,sys.argv[2],dict(Face=skin,Mouth=mouth,Brows=browm,Eyes=eyes,Hair=hair,Skin=body['Skin'],Top=body['Top'],Legs=body['Legs']),MATN,dict(rio_skin=im,rio_A='rio_A',rio_B='rio_B'))
 print({k:(len(v['POSITION']),len(v['I'])) for k,v in dict(Face=skin,Mouth=mouth,Brows=browm,Eyes=eyes,Hair=hair,**body).items()},'tri',sum(len(v['I']) for v in(skin,mouth,browm,eyes,hair,*body.values())))

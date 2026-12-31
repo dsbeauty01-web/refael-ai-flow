@@ -1,7 +1,7 @@
 /* THE LOOK OF RIO (31 Dec 2026, lane n33). Same road as the new Nova (realface.js, lane n32), own file, own numbers: his own light, no lamps of the scene, every material one small program made for a phone.
    skin (light goes a little into it, oil light on nose and cheeks), eyes (amber, worked out per pixel, they turn by uGaze), curls (strands, shine band, teal tips, they swing), brows and lashes (hair by hair, soft edge), mouth, cloth.
    dress(T, root) -> { U, mats }. U.uGaze = [x, y] per eye (radians), U.uSw = how far the curls lag behind, U.uLid = lid shade. */
-export const K = { key: [-.50, .50, .70], keyC: [1.02, .93, .82], fill: [.80, .10, .58], fillC: [.30, .27, .38], sky: [.52, .48, .55], ground: [.42, .29, .24], rimC: [1.0, .84, .86], hairD: [.0085, .0048, .0040], hairL: [.044, .021, .014], tealD: [.000, .040, .060], tealL: [.006, .270, .330] };
+export const K = { key: [-.50, .50, .70], keyC: [1.02, .93, .82], fill: [.80, .10, .58], fillC: [.30, .27, .38], sky: [.52, .48, .55], ground: [.42, .29, .24], rimC: [1.0, .84, .86], hairD: [.0085, .0048, .0040], hairL: [.036, .017, .0115], tealD: [.000, .040, .060], tealL: [.006, .270, .330] };
 const COMMON = `
 uniform vec3 uKey,uKeyC,uFill,uFillC,uSky,uGround,uRimC,uHairD,uHairL,uTealD,uTealL;uniform float uIce,uBeat,uGold,uLid;uniform vec4 uGaze;
 vec3 vdir(vec3 w){return normalize((viewMatrix*vec4(w,0.)).xyz);}
@@ -36,7 +36,7 @@ const HAIR = `
  {vec3 N=normal,V=normalize(vViewPosition),L=vdir(uKey),T=normalize(vTan);float u=vUv.x,y=vUv.y,fw=fwidth(vUv.x)+1e-5,k1=clamp(1.6-fw*22.,0.,1.),k2=clamp(1.5-fw*60.,0.,1.);
   float n1=ln1(u*7.+y*.5,y*.8),n2=ln1(u*22.+y*.9+7.,y*1.2),n3=ln1(u*58.+3.,y*1.7),st=clamp(.5+(n1-.5)*.60+(n2-.5)*.62*k1+(n3-.5)*.55*k2,0.,1.);
   float te=smoothstep(.22,.62,vHc.g+(n2-.5)*.34*k1+(n1-.5)*.20);vec3 D=mix(uHairD,uTealD,te),G=mix(uHairL,uTealL,te)*(.82+.36*vHc.b);float sh=vHc.r;
-  vec3 A=mix(D,G,smoothstep(.05,.98,st))*mix(.42,1.,sh);float nl=dot(N,L),w=smoothstep(0.,1.,clamp((nl+.45)/1.45,0.,1.));
+  vec3 A=mix(D,G,smoothstep(.05,.98,st))*mix(.24,1.,sh);float nl=dot(N,L),w=smoothstep(0.,1.,clamp((nl+.45)/1.45,0.,1.));
   vec3 c=A*(uSky*.95+uKeyC*1.38*w+uFillC*1.0*clamp(dot(N,vdir(uFill))*.6+.4,0.,1.));
   vec3 T1=normalize(T+N*(st*.46-.26)),T2=normalize(T+N*(st*.5+.05)),H=normalize(L+vec3(0.,.22,0.)+V);float a=dot(T1,H),b=dot(T2,H),s1=pow(max(0.,1.-a*a),46.),s2=pow(max(0.,1.-b*b),8.),vis=smoothstep(-.15,.6,nl)*mix(.25,1.,sh);
   c+=mix(vec3(.50,.35,.27),vec3(.34,.80,.86),te)*s1*vis*(.05+.40*st);c+=mix(vec3(.20,.105,.065),vec3(.02,.36,.42),te)*s2*vis*.30;          /* the shine band across every lock */
@@ -53,7 +53,7 @@ const MOUTH = `
   vec3 A=te>.5?vec3(.90,.86,.79):tg>.5?vec3(.62,.155,.135):vec3(.40,.085,.080);float deep=smoothstep(.082,.128,vDz),side=1.-.55*smoothstep(.014,.034,abs(vDx));
   vec3 c=A*(.50+.62*w)*mix(vec3(.34,.13,.11),vec3(1.),deep)*(te>.5?mix(vec3(.70,.46,.40),vec3(1.),side):vec3(side));if(vMc.b>.5&&te>.5)c*=vec3(.80,.72,.68);c+=vec3(1.)*pow(nh,34.)*(te>.5?.22:.14)*deep;outgoingLight=shoulder(icy(c));}`;
 const CLOTH = `
- {vec3 A=diffuseColor.rgb*uTint,N=normal,V=normalize(vViewPosition),L=vdir(uKey);float nl=dot(N,L),w=smoothstep(0.,1.,clamp((nl+.26)/1.26,0.,1.));
+ {vec3 A=diffuseColor.rgb*uTint;A*=1.-.22*smoothstep(.55,.9,min(A.r,min(A.g,A.b)));vec3 N=normal,V=normalize(vViewPosition),L=vdir(uKey);float nl=dot(N,L),w=smoothstep(0.,1.,clamp((nl+.26)/1.26,0.,1.));
   vec2 q=vMapUv*uWeave;float fw=max(fwidth(q.x),fwidth(q.y)),k=clamp(1.3-fw*2.2,0.,1.);A*=1.+(sin((q.x+q.y)*6.2832)*.5+sin((q.x-q.y)*3.1416)*.2)*.13*k;
   vec3 c=A*(mix(uGround,uSky,N.y*.5+.5)*1.02+uKeyC*1.20*w+uFillC*clamp(dot(N,vdir(uFill)),0.,1.));vec3 H=normalize(L+V);c+=(A*.6+.05)*pow(clamp(dot(N,H),0.,1.),14.)*.26;
   float f=1.-clamp(dot(N,V),0.,1.),lit=smoothstep(.004,.03,dot(A,vec3(.33)));c+=(A*1.4+.04*uRimC*lit)*pow(f,2.2)*.26;c+=mix(uRimC*lit,A*3.,.55)*rimOf(N,V,4.)*(.40+.25*uBeat);outgoingLight=shoulder(icy(c));}`;

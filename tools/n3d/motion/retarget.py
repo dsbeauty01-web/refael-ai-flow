@@ -9,7 +9,7 @@ import fit;from fit import *
 jax.config.update('jax_enable_x64',True)   # whole numbers of 64 bits here: with 32 the solver stopped after a few steps once the hips were held hard
 CH=dict(nova=dict(sole=.086,ball=.092,rx=(.108,.122),rz=.088,leg=.078),rio=dict(sole=.0766,ball=.084,rx=(.120,.132),rz=.098,leg=.084))[CHAR];PURE=float(os.environ.get('PURE','1'));FACE=float(os.environ.get('FACE','.13'));W2D=float(os.environ.get('W2D','300'));ROOTK=float(os.environ.get('ROOTK','0'));ROOTW=float(os.environ.get('ROOTW','2000'));FYAW=float(os.environ.get('FYAW','1'));HDIR=float(os.environ.get('HDIR','0'));BODYK=float(os.environ.get('BODYK','0'));FMED=int(os.environ.get('FMED','5'))   # rounds 4 and 5 tried FYAW=.5 (less foot turn-out), HDIR=40 (hand direction from the picture), BODYK=1 (a bent arm's hand placed in trunk lengths), FMED=3: no gain in the score (85.6 against 85.4) and the judge then saw straight arms bend, so they are off
 HEADK=float(os.environ.get('HEADK','0'));SPLIT=float(os.environ.get('SPLIT','.03'));SPLITV=float(os.environ.get('SPLITV','.10'))   # round 6: a foot on the floor that moves 3 cm or more at over 10 cm a second is a slide, not a stand (SPLIT=0 = old: nailed)
-LOOPK=float(os.environ.get('LOOPK','0'));LOOPH=float(os.environ.get('LOOPH','1'));LOOPF=float(os.environ.get('LOOPF','1'));LOOPG=float(os.environ.get('LOOPG','1'));LOOPT=float(os.environ.get('LOOPT','1'));LOOPW=float(os.environ.get('LOOPW','300'))   # round 9, the closed loop: mo/NAME.corr.npz (loop.py) holds what the QA still saw off on the filmed character; LOOPK 1 = the arm targets are moved by it, LOOPH = the hips too (0 = off, the state of round 6)
+LOOPK=float(os.environ.get('LOOPK','0'));LOOPH=float(os.environ.get('LOOPH','1'));LOOPF=float(os.environ.get('LOOPF','1'));LOOPG=float(os.environ.get('LOOPG','1'));LOOPT=float(os.environ.get('LOOPT','1'));LOOPA=float(os.environ.get('LOOPA','1'));LOOPZ=float(os.environ.get('LOOPZ','.10'));LOOPW=float(os.environ.get('LOOPW','300'))   # round 9, the closed loop: mo/NAME.corr.npz (loop.py) holds what the QA still saw off on the filmed character; LOOPK 1 = the arm targets are moved by it, LOOPH = the hips too (0 = off, the state of round 6)
 FOOTW=float(os.environ.get('FOOTW','0'))   # the page works the legs out from hips and ankles, so the leg chain need not reach the nailed foot here   # ROOTK 1 = the hips are pushed along with the nailed feet (old), 0 = the hips keep the film's path; ROOTW: how hard the hips are held on that path (old 30: the nailed feet dragged them)
 SOLE=CH['sole'];HEEL=np.array([0,-SOLE,-.055]);BALL=np.array([0,-SOLE,CH['ball']])
 LEG=lambda ls:np.linalg.norm(P0['LeftUpLeg']-P0['LeftLeg'])*ls[6]+np.linalg.norm(P0['LeftLeg']-P0['LeftFoot'])*ls[7]
@@ -174,6 +174,16 @@ def run(name):
             p=T[:,9+4*s_]+np.einsum('nij,j->ni',G[:,9+4*s_],P0[S+nm_]-P0[S+'Hand']);q=np.einsum('nji,nj->ni',G[:,5],p-T[:,5]-np.einsum('nij,j->ni',G[:,5],np.array([0,.078,.004])));pen=max(pen,(1-np.sqrt((q*q/np.array([.098,.118,.105])**2).sum(-1))).max())
     print(name,str(r.message)[:40],'hand inside head, worst:',round(float(pen),2),'cost',round(r.fun,2),'steps',r.nit,round(time.time()-t0),'s | mean turn away from the film, deg:',{J[i]:round(float(af[i]),1) for i in (0,3,5,7,8,9,11,12,13)},'| stands L/R',kn.mean(0).round(2),'| pictures sliding on the floor L/R',glide.sum(0),flush=True)
     CR=np.load(f'mo/{name}.corr.npz') if LOOPK>0 and os.path.exists(f'mo/{name}.corr.npz') else None
+    if CR is not None and LOOPA>0 and 'ank' in CR:                     # round 9: the stance. A foot that stands is moved as a whole stand (it stays nailed): sideways, and in depth by how much higher or lower it reads in the picture (the camera looks down); a foot in the air is moved picture by picture
+        ca_=CR['ank'][:N]*LOOPK*LOOPA;n_=len(ca_);pt_=float(d['cam'][2]);t_=np.arange(n_)
+        for f in (0,1):
+            dx=ca_[:,f,0];dyp=-ca_[:,f,1];air=np.stack([dx,dyp/np.cos(pt_),0*dx],1);std=np.zeros((n_,3));q=kn[:n_,f]
+            for f2,i,j in segs:
+                if f2==f and i<n_:std[i:j]=[np.median(dx[i:j]),0,np.clip(-np.median(dyp[i:j])/max(np.sin(pt_),.12),-LOOPZ,LOOPZ)]
+            if q.any():
+                for c in range(3):std[~q,c]=np.interp(t_[~q],t_[q],std[q,c])
+            st_=gf(q.astype(float),1.)[:,None];A[:n_,f]+=std*st_+air*(1-st_)
+        low=np.minimum((A+np.einsum('nfij,j->nfi',RF,HEEL))[...,1],(A+np.einsum('nfij,j->nfi',RF,BALL))[...,1]);A[...,1]-=np.minimum(low,0)
     if CR is not None and LOOPF>0 and 'foot' in CR:                    # round 9: heel and toe as high above the floor as the film's read (same tracker, same camera); never under the floor
         cf_=CR['foot'][:N]*LOOPK*LOOPF;n_=len(cf_);a_=np.clip((cf_[...,0]-cf_[...,1])/(.055+CH['ball']),-.6,.6)
         for f in (0,1):

@@ -5,6 +5,8 @@ Score 0..100, fixed weights (PLAN-MOTION part 3). Times are measured at the film
 import sys, os, json, subprocess, numpy as np, cv2
 from track import qa as track_qa
 CONTACT = os.environ.get('CONTACT', '1') == '1'   # 0 = foot slide measured at the toe bone (the measure of 31 Dec)
+SEEN = float(os.environ.get('SEEN', '.75'))   # .75 = joint timing only from pictures where the joint is seen (0 = every picture, the ruler up to 1 Jan morning)
+KP = [7, 8, 9, 10, 13, 14, 15, 16, 0, 5, 6, None, None]
 WEIGHT = dict(position=15, angle=15, timing=12, hits=15, isolation=8, waves=5, slide=8, contact=7, through=5, shake=5, hands=5)
 FULL = dict(position=(0, .35), angle=(0, 30), timing=(0, 3), slide=(0, 4), through=(0, 5), shake=(1, 2))        # value with all points, value with none
 nrm = lambda v: np.linalg.norm(v, axis=-1)
@@ -122,7 +124,10 @@ def run(film, char, bj, out, label=''):
     af, lf = lines(bf); ac, _ = lines(bc); d = np.degrees(np.abs((af - ac + np.pi) % (2 * np.pi) - np.pi)); w = np.clip(lf / (.3 * np.percentile(lf, 95, axis=0) + 1e-9), 0, 1); R['angle'] = dict(mean=float((d * w).sum() / w.sum()), line={LINES[i][0]: round(float((d[:, i] * w[:, i]).sum() / (w[:, i].sum() + 1e-9)), 1) for i in range(len(LINES))})
     Vf, Vc = vel(Pf, fps), vel(Pc, fps); tl = {}
     for j, nm in enumerate(JOINTS):
-        if nrm(Vf[:, j]).std() > .25: l, c = lag(Vf[:, j], Vc[:, j]); tl[nm] = (round(l * F, 2), round(c, 2))
+        vf_, vc_ = Vf[:, j], Vc[:, j]
+        if SEEN > 0 and KP[j] is not None:                              # 1 Jan, second run: a joint's timing is read only from pictures where the tracker SEES the joint in film and character. In the full turn the nose is hidden behind the head and the tracker guesses it: two clips whose head turns differ by 1 degree read 0.44 and 2.38 frames
+            m_ = np.minimum(bf['c'][:, KP[j]], bc['c'][:, KP[j]]) < SEEN; m_ = m_ | np.roll(m_, 1) | np.roll(m_, -1); vf_, vc_ = vf_ * ~m_[:, None], vc_ * ~m_[:, None]
+        if nrm(Vf[:, j]).std() > .25: l, c = lag(vf_, vc_); tl[nm] = (round(l * F, 2), round(c, 2))
     lg, cg = lag(Vf.reshape(n, -1), Vc.reshape(n, -1)); good = [abs(v[0]) for v in tl.values() if v[1] > .3]; R['timing'] = dict(all=round(lg * F, 2), match=round(cg, 2), joint=tl, median=float(np.median(good)) if good else abs(lg * F), worst=float(max(good)) if good else abs(lg * F))
     H = hits(Pf, Pc, fps); sc_ = [(1. if abs(h[3]) <= 1 else 0.) * min(1., h[4] / .7) for h in H]; per = {}
     for h, s in zip(H, sc_): per.setdefault(JOINTS[h[0]], []).append((s, h[4], h[3]))

@@ -280,3 +280,5 @@ Nobody in the picture: the same law as Rio's (rioup.js, lane n46), as one helper
 - Somebody = any body the tracker finds (only a face, cut at the knees, standing still). Dark room (where `API.dark` exists) is not "nobody". Finger play: nothing happens.
 - Settings `"wait": { start, grace, first, every, n, after, l: 1 (lines in her live voice, the Wave), down: 'place' (first invitation at the start), end: 'game' (show the game's own ending after the last wait), lines }`.
 - Lines: `live/wait/lines.json` (id -> t, d, m, file). Events `wait {k: 'gone'|'invite'|'back'|'skip'|'bye'|'end'}`. Debug: `window.WAIT`. Tests: `tools/n3d/wait/README.md`.
+
+- **touchup.js** (n68, 1 Jan 2027; `"touchup"` LAST in `"mods"`): original Nova and Rio finished better (skin, hair shine, eyes, ring light, shadow, room picture). On in `o-look`, `o-home`, `o-rio` only. `&touchup=0` = as before. Notes: `tools/n3d/touchup/README.md`. Debug: `window.TOUCHUP`.

@@ -20,10 +20,16 @@ The WRAP task was started twice: run A at 04:33 UTC, run B at 05:05 UTC. Both pu
 - Found: the generated head reads the picture as nearly frontal (3 degrees), while Rio's picture camera is chosen at 24 degrees. `genhair.py` turns the mop by the difference.
 - Please do not edit `wrap.py`, `genhair.py`, `judge.py`, `build.py` or the `public/` files; write here what you want changed.
 
-## From run B (07:00 UTC): second hair builder is ready to try
+## From run B (06:30 UTC): second hair builder is ready to try
 - `hair/hairb.py`, same call as `genhair.py`; `HAIR=runb python3 build.py ...` uses it (your hook in `wrap.py` works as it is). Nothing of yours was edited. Picture, your hair left, mine in the middle, target right: `hair/out/genhair_left_hairb_right_target.jpg`. All sides: `hair/out/hairb_round1.jpg`.
 - What it changes, only in the data: every bump is found as one coil and is teal or brown as a whole (teal read from the picture per coil, dark roots); `col.r` also carries how deep a point lies under the coil tops round it, so gaps go dark and coils separate; coils sharpened, mop 6 % fuller; thin cut edges near the scalp trimmed; the forehead on his right and middle cleared of shreds (the target has a crisp hairline there; the fringe stays over his left brow); the black core blocks under the mop are gone.
 - Not solved: a striped flap at the lower end of the fringe by his left temple (inner wall of the mesh seen from below); coils are still lumps more than wound tubes; the mop stands a little off the forehead at the front.
 - Fast loop for hair only (20 s, real page paint): `hair/try.py NAME runb` (see its first lines). Numbers to turn: `HAIRB='{"dark":1.0,"gap":0.014,"teal_min":0.16,"full":1.06,"sharp":0.6}'`.
 - Wish for the paint (yours, `riowrap.js`): the ring strands are strong and even; half as strong would let the coil forms carry the look.
 - Run B did NOT message the owner and will not publish.
+
+## From run B (06:45 UTC): hair scores, and run B stops here
+- Two blind rounds, `hair/SCORES.md`: round 1 hairb 4.3 against your hair 5.0 (worse: my sharpening made fat tubes, teal one clump). Round 2 hairb 5.2 against your hair 4.0 (letters swapped; better: whole teal coils in the right place, clean forehead, no black blocks). Round 2 is the default now; picture `hair/out/genhair_left_hairb_right_target.jpg`, all sides `hair/out/hairb_round2.jpg`.
+- If you take it: `HAIR=runb`. If you only take parts, the ones the judges liked: teal per coil (`coil`, `coil_teal`), the forehead clearing (`low`), the fringe cut at brow height (`hang`), no core blocks. The ones they did not: sharpening, fuller mop.
+- Both judges ask for things the point data cannot give (open ring curls, teal woven into brown, weaker strand rings in the paint, a soft fade at the mop's edge, a flyaway halo). They are listed in `hair/SCORES.md` for your report.
+- Run B ends now. It sent no message to the owner and published nothing. The page, the publish, the messages and the report stay yours.

@@ -12,7 +12,7 @@ from scipy.sparse.csgraph import connected_components
 from PIL import Image
 from geo import *
 import fast_simplification as fs
-Q_ = dict(tri=(44000, 18000, 7000), lift=.55, wisps=460, teal_back=.75, seed=5, full=1.06, sharp=.6, cutlow=.013, shred=350, gap=.014, dark=1.0, teal_min=.16, calm=3)
+Q_ = dict(tri=(44000, 18000, 7000), lift=.55, wisps=460, teal_back=.75, seed=5, full=1.0, sharp=0., cutlow=.013, coil_smooth=5, shred=350, gap=.014, dark=1.0, teal_min=.16, calm=3)
 Q_.update(json.loads(os.environ.get('HAIRB', '{}')))
 
 def fib(n):
@@ -47,7 +47,8 @@ def build(H, G, g, Nf, c):
     L = diags(1 / np.maximum(A.sum(1).A1, 1)) @ A
     for _ in range(Q_.get('calm', 5)): Vh = Vh + .5 * (L @ Vh - Vh); Vh = Vh - .53 * (L @ Vh - Vh)      # the decoder's fine steps go, the curls stay
     hl = H.pts['hairline']; low = (Vh[:, 2] > hl[2] - .05) & (Vh[:, 1] < hl[1] + Q_.get('brow_clear', .006)) & (Vh[:, 0] < Q_.get('fringe_x', .022))      # 4 the target's forehead is clean on his right and in the middle (a crisp hairline); only over his left brow the fringe hangs down
-    Fk = Fh[keep & ~low[Fh].any(1)]
+    hang = Vh[:, 1] < hl[1] - Q_.get('hang', .05)      # the fringe ends at the brow, it does not hang to the temple
+    Fk = Fh[keep & ~low[Fh].any(1) & ~hang[Fh].any(1) & ~(vis[Fh].max(1) < Q_.get('hidden', .04))]
     for _ in range(Q_.get('trim', 4)):      # 4 thin cut edges near the scalp go: a triangle at the open edge of the cut whose points lie low over the skin is dropped, a few times
         e = np.sort(np.vstack([Fk[:, [0, 1]], Fk[:, [1, 2]], Fk[:, [2, 0]]]), 1); ue, inv, cn = np.unique(e, axis=0, return_inverse=True, return_counts=True); onb = np.zeros(len(Vh), bool); onb[ue[cn == 1].ravel()] = True
         Fk = Fk[~(onb[Fk].any(1) & (outw[Fk].min(1) < Q_.get('trim_out', .022)))]
@@ -80,7 +81,7 @@ def build(H, G, g, Nf, c):
     zc = ((cen - c0) @ Ry + c0 - np.array(AL['t'])) @ R[:, 2] / AL['s']; infront = zc > np.median(Gg[:, 2]) - Q_.get('front_depth', .12)
     seenpts = np.bincount(lab, facing & front, ncoil); lt = np.bincount(lab, tl * (facing & front), ncoil) / np.maximum(seenpts, 1); seen = infront & (seenpts > .12 * cnt) & (seenpts > 8)
     rule = np.clip(.90 * ss(.20, .55, ss(-.02, .09, cen[:, 2]) * ss(-.03, .06, cen[:, 0])) + .30 * ss(1.24, 1.28, cen[:, 1]) * ss(-.02, .09, cen[:, 2]), 0, .9) * Q_['teal_back']
-    coil_teal = np.where(seen, lt > Q_['teal_min'], rng.random(ncoil) < rule).astype(float)
+    coil_teal = np.where(seen, lt > Q_['teal_min'], rng.random(ncoil) < rule).astype(float); coil_teal *= cen[:, 1] > hl[1] - Q_.get('teal_low', .02)
     teal = coil_teal[lab]
     for _ in range(2): teal = .5 * teal + .5 * (L @ teal)
     teal = ss(.3, .7, teal) * (.25 + .75 * ss(Q_['gap'] * 1.3, .003, deep))      # teal on the turns that stand out, dark roots

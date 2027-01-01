@@ -15,13 +15,12 @@ export { banner, MEM };
 const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 export const PLACES = { up: [[.22, 1, .1], [.08, 1, .16]], out: [[1, .02, .1], [1, .06, .16]], down: [[.24, -1, .1], [.14, -1, .16]], corner: [[1, 0, .1], [.04, 1, .2]] };   /* her arm for each place: upper arm, forearm (x away from the body, y up, z to the camera) */
 
-export function makeCool(X, G) {
-  const { pl, $ } = X, K = makeTalk(X), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* SEEING, one for the page: the games and the touches (mods/cool.js) share it */
+export function makeSee(X) {
+  if (X.__coolSee) return X.__coolSee; const { pl } = X;
   const S = { src: '', seen: false, hand: [null, null], v: [0, 0], head: null, mid: null, wide: 0, noise: .3, idle: 0, hist: [], pts: null, stars: 0, count: 0, log: [] }, BAR = { hit: 2.2, soft: 1.3, min: 1.45 };
-  const hitFns = [], layers = []; let lastK = null, lastT = 0, movedAt = 0;
+  const hitFns = []; let lastK = null, lastT = 0, movedAt = 0, swS = 0, swT = -9;
   const HS = [0, 1].map(() => ({ arm: false, peak: 0, tUp: 0, tLast: 0, cool: -9 })); const P2 = [null, null];
-
-  /* ---------- seeing ---------- */
   function detect(t) {
     const stop = cl(S.noise * 2 + .3, .6, 1.1), soft = Math.max(BAR.soft, S.noise * 3), hit = Math.max(BAR.hit, S.noise * 4.5); S.bars = [stop, soft, hit];
     for (const i of [0, 1]) { const s = HS[i], v = S.v[i]; if (!S.hand[i]) { s.arm = false; continue; }
@@ -34,7 +33,7 @@ export function makeCool(X, G) {
     /* speed over two camera pictures (one picture apart doubles the tracker's shake), then eased */
     for (const i of [0, 1]) { const h = hand[i], p = S.hand[i], q = P2[i]; if (h && p) { const o = q && t - q[2] < .3 ? q : [p[0], p[1], t - dt]; S.v[i] = S.v[i] * .4 + Math.hypot(h[0] - o[0], h[1] - o[1]) / Math.max(.03, t - o[2]) * .6; } else S.v[i] = 0; P2[i] = p ? [p[0], p[1], t - dt] : null; S.hand[i] = h; }
     S.head = head; S.mid = mid; S.hist.push({ t, h: [hand[0], hand[1]], head, mid }); while (S.hist.length && S.hist[0].t < t - 4) S.hist.shift();
-    const q = Math.max(S.v[0], S.v[1]); if (q < 1) S.noise += (q - S.noise) * .05; if (q > Math.max(1, S.noise * 3)) movedAt = t; detect(t);
+    const q = Math.max(S.v[0], S.v[1]); if (q < 1) S.noise += (q - S.noise) * .05; if (q > Math.max(1, S.noise * 3)) movedAt = t; else if (S.hist.length > 8 && (S.hist.length & 3) === 0) { const m = Math.max(travel(h => h.h[0], 1) || 0, travel(h => h.h[1], 1) || 0); if (m > .3 + S.noise * .5) movedAt = t; }   /* slow moves count as moving too (a shy child) */ detect(t);
   }
   function see() {
     const t = X.clock; S.src = pl.src; S.idle = t - movedAt;
@@ -42,7 +41,7 @@ export function makeCool(X, G) {
       const k = pl.pts; if (k === lastK) return; lastK = k; S.pts = k && pl.seen ? k : null;
       const ok = (i, m = .5) => k[i].visibility > m && k[i].x > .01 && k[i].x < .99 && k[i].y > .01 && k[i].y < .99;
       if (!k || !pl.seen || !(ok(11) && ok(12))) { S.seen = false; S.face = !!(k && k[0].visibility > .5); S.hand = [null, null]; S.v = [0, 0]; S.head = null; return; }
-      const A = X.vid && X.vid.videoHeight ? X.vid.videoWidth / X.vid.videoHeight : 4 / 3, sw = Math.max(.02, Math.hypot((k[11].x - k[12].x) * A, k[11].y - k[12].y)), d = Math.sign(k[12].x - k[11].x) || -1;
+      const A = X.vid && X.vid.videoHeight ? X.vid.videoWidth / X.vid.videoHeight : 4 / 3, swN = Math.max(.02, Math.hypot((k[11].x - k[12].x) * A, k[11].y - k[12].y)), d = Math.sign(k[12].x - k[11].x) || -1; swS = swS && t - swT < 2 ? swS + (swN - swS) * .1 : swN; swT = t; const sw = swS;   /* the ruler is the SLOW shoulder width: one shaky picture must not look like movement (a small child far away: the width itself shakes by 6 %) */
       const rel = (w, s, dir) => ok(w, .6) ? [(k[w].x - k[s].x) * A / sw * dir, -(k[w].y - k[s].y) / sw] : null, mx = (k[11].x + k[12].x) / 2, my = (k[11].y + k[12].y) / 2;
       S.seen = true; S.sw = sw; S.wide = Math.abs(k[11].x - k[12].x); S.hips = ok(23) && ok(24);
       sample(t, [rel(16, 12, d), rel(15, 11, -d)], ok(0) ? [(k[0].x - mx) * A / sw, -(k[0].y - my) / sw] : null, [mx * A / sw, -my / sw]);
@@ -60,7 +59,10 @@ export function makeCool(X, G) {
   }
   const gone = () => pl.src === 'cam' && !S.seen, finger = () => pl.src === 'finger';
 
-  /* ---------- sound: small synth sounds of the games (never her voice) ---------- */
+  return X.__coolSee = { S, BAR, see, trav, place, gone, finger, onHit: f => hitFns.push(f) };
+}
+/* SOUND: small synth sounds of the games and the touches (never her voice) */
+export function makeSnd(X) {
   const dest = () => { try { return X.out ? X.out() : X.AC.destination; } catch (e) { return X.AC.destination; } };
   let noiseB = null; const noise = ac => noiseB || (noiseB = (() => { const b = ac.createBuffer(1, 4410, 44100), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length); return b; })());
   function snd(kind, vol = 1, a = 1) {
@@ -77,6 +79,12 @@ export function makeCool(X, G) {
     else if (kind === 'ding') { osc('sine', 1046 * a, 1046 * a, .3, .3); osc('sine', 1568 * a, 1568 * a, .4, .2); }
     else if (kind === 'whoosh') { hiss(.22, .3, 900); }
   }
+  return snd;
+}
+
+export function makeCool(X, G) {
+  const { pl, $ } = X, K = makeTalk(X), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const SEE = makeSee(X), { S, BAR, see, trav, place, gone, finger } = SEE, snd = makeSnd(X), layers = [];
 
   /* ---------- screen: stars in his half, the pop word on the turn sign, the ending card ---------- */
   const css = document.createElement('style'); css.textContent = `
@@ -122,6 +130,7 @@ export function makeCool(X, G) {
     yield* line(rec.n ? 'c_back' : 'c_hi'); X.go(X.mover('talk'), .4);
     if (finger()) yield* line('c_finger');
     else { const ok = yield* until(() => S.seen, 2.5); if (ok) { yield* line('c_see', { pad: .05 }); } else if (gone()) { yield* line('c_where'); if (yield* until(() => S.seen, 8)) yield* line('c_see', { pad: .05 }); } }
+    if (X.cool) { if (X.cool.fav(G.id)) word('YOUR FAVOURITE!', 1.6); if (finger() || S.seen) yield* X.cool.shake(); }   /* the touches (mods/cool.js), when the page has them */
     K.S.skip = false; if (today) yield* line(today); stE.hidden = false;
   }
 
@@ -150,11 +159,11 @@ export function makeCool(X, G) {
     X.go(() => { const p = X.MV.idle(X.clock); X.arm(p, true, ...PLACES.up); X.arm(p, false, ...PLACES.up); return p; }, .25); yield* line('c_last', { sure: true, pad: 0 });
     const up = yield* until(() => tap > 0 || (finger() ? false : place(0) === 'up' && place(1) === 'up'), 3.5); snd('boom', up ? .9 : .5); X.gold = up ? 1 : .5; X.burst(up ? 44 : 18, 0, 1.2, .35, 1.3); if (up && X.cheer) X.cheer('big'); X.fire('cool', { k: 'lastmove', up }); yield .7;
     /* 6 she says bye first, gladly; then the buttons of the page (Play again, All games) */
-    X.go(X.mover('wave'), .35); yield* line('c_bye', { sure: true, pad: .2 }); endE.hidden = true; X.go(X.mover('idle'), .5);
+    X.go(X.mover('wave'), .35); yield* line('c_bye', { sure: true, pad: .2 }); endE.hidden = true; X.go(X.mover('idle'), .5); if (X.cool && n > 0) X.cool.card((G.title || G.id).toUpperCase());
   }
 
   X.on('start', () => { endE.hidden = true; stE.hidden = true; CS.parts = []; CS.hit = CS.near = null; CS.cue = false; popT = 0; });
-  const kit = { S, K, BAR, CS, MEM, see, trav, place, gone, finger, snd, star, word, counted, line, remark, until, hello, ending, layers, calm, get rec() { return rec; }, onHit: f => hitFns.push(f),
+  const kit = { S, K, BAR, CS, MEM, see, trav, place, gone, finger, snd, star, word, counted, line, remark, until, hello, ending, layers, calm, get rec() { return rec; }, onHit: SEE.onHit,
     /* she stands in a shape: a = her left arm, b = her right arm (places); fade seconds */
     shape(a, b, fade = .12) { X.go(() => { const p = X.MV.idle(X.clock); X.arm(p, true, ...PLACES[a]); X.arm(p, false, ...PLACES[b]); return p; }, fade); },
     turn(who, words) { popT = 0; popWas = null; K.sign.classList.remove('pop'); K.turn(who, words); },

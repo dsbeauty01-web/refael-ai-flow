@@ -19,7 +19,7 @@
 "b_today": "Today: the hit. Watch!",
 "b_show": "Boom! And stop.",
 "b_idea": "A fast move. Then freeze, like a photo.",
-"b_you": "Your turn. Hit!",
+"b_you": "Your turn. Hit it!",
 "b_got": "Boom! I heard that one!",
 "b_stop": "You stopped so sharp!",
 "b_beat": "Now hit on the drum. Listen!",
@@ -47,5 +47,7 @@
 "m_trick": "Careful. I might trick you!",
 "m_ha": "Ha! That was my trick!",
 "m_caught": "You caught my trick!",
-"m_end": "You made my shapes with sharp corners!"
+"m_end": "You made my shapes with sharp corners!",
+"b_hold": "Now hit, and hold it. Like a photo!",
+"b_photo": "You held it, like a photo!"
 }

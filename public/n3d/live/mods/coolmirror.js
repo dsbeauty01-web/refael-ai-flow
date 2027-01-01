@@ -8,7 +8,7 @@
    Page json: "mods+": ["coolmirror"], show step {"mod": "coolmirror"}, optional "coolmirror": { lead, slow, fast }. Debug: window.COOLMIRROR. */
 import { makeCool } from '../coolkit.js';
 export async function make(X) {
-  const C = Object.assign({ lead: 9, slow: 4.6, fast: 3.1 }, X.CFG.coolmirror), kit = makeCool(X, { id: 'mirror', stars: 3 }), { S, K, CS } = kit;
+  const C = Object.assign({ lead: 9, slow: 4.6, fast: 3.1 }, X.CFG.coolmirror), kit = makeCool(X, { id: 'mirror', title: 'Trick Mirror', stars: 3 }), { S, K, CS } = kit;
   const D = window.COOLMIRROR = { phase: '', want: null, got: 0, n: [0, 0, 0], led: 0, log: [], kit };
   let land = 0, holdT = 0, following = false;
   /* she copies him: his arms go into hers, inside safe limits (the same sums as the engine's own follow) */
@@ -17,7 +17,7 @@ export async function make(X) {
   function* shapes(list, sec, round, fakes = {}) {
     let ha = false, caught = false, at = X.clock, helped = false;
     for (let i = 0; i < list.length && !K.S.skip; i++) { const [a, b] = list[i], fk = fakes[i]; D.want = null; holdT = 0;
-      if (fk) { kit.shape(fk[0], fk[1], .14); yield .5; kit.snd('whoosh', .8); kit.shape(a, b, .08); if (!ha) { ha = true; kit.remark('m_ha'); } } else { kit.shape(a, b, .1); kit.snd('tick', .8, 1.1); }
+      if (fk) { kit.shape(fk[0], fk[1], .14); yield .5; kit.snd('whoosh', .8); kit.shape(a, b, .08); if (!ha && S.seen) { ha = true; kit.remark('m_ha'); } } else { kit.shape(a, b, .1); kit.snd('tick', .8, 1.1); }
       D.want = [a, b]; land = X.clock + .95; CS.parts = ['hands']; CS.rings = ['hands']; CS.cue = true; X.fire('cue', { part: 'hands', parts: ['hands'], at: land, mode: 'mirror' }); const t0 = X.clock; let ok = false;
       while (X.clock - t0 < sec && !K.S.skip) { yield .03; if (X.clock > land + .15) CS.cue = false; if (match()) { holdT += .03; if (holdT >= .35) { ok = true; break; } } else holdT = 0;
         if (S.idle > 4.5 && X.clock - at > 6.5 && !X.talking) { at = X.clock; K.join(); X.fire('miss', { part: 'shape', why: kit.gone() ? 'gone' : 'still' }); if (!helped) { helped = true; kit.remark(kit.gone() ? 'c_where' : 'c_tiny'); } } }

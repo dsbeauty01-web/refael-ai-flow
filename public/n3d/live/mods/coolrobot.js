@@ -11,7 +11,7 @@
 import { makeCool, PLACES } from '../coolkit.js';
 import { makeNovaCues } from '../cuekit.js';
 export async function make(X) {
-  const C = Object.assign({ win: 9, fast: 3.2, n: 8 }, X.CFG.coolrobot), kit = makeCool(X, { id: 'robot', stars: 3 }), { S, K, CS } = kit, T = X.T;
+  const C = Object.assign({ win: 9, fast: 3.2, n: 8 }, X.CFG.coolrobot), kit = makeCool(X, { id: 'robot', title: 'Robot Parts', stars: 3 }), { S, K, CS } = kit, T = X.T;
   const D = window.COOLROBOT = { part: '', phase: '', got: 0, n1: 0, n2: 0, clean: 0, moved: 0, ease: 1, log: [], kit };
   /* her own lights: the same band on the same part (cue kit). Another skeleton = no lights on her, she still shows it with her body */
   const nk = makeNovaCues(X, { light: 0, parts: ['handA', 'handB', 'head'], spots: [{ p: 'handA', bone: 'LeftForeArm', to: 'LeftHand', r: .095, along: .93 }, { p: 'handB', bone: 'RightForeArm', to: 'RightHand', r: .095, along: .93 }, { p: 'head', bone: 'Head', to: null, r: .21, top: .80, flip: true }] });
@@ -42,6 +42,7 @@ export async function make(X) {
   }
   function* step() {
     Object.assign(D, { part: '', phase: '', got: 0, n1: 0, n2: 0, clean: 0, moved: 0, ease: 1 }); D.log.length = 0; K.ui.firstChild.hidden = true;
+    X.coolQuiet = true;   /* this game makes its own sounds for his moves: the power sound of the touches stays out */
     yield* kit.hello('r_today');
     X.P('watch'); X.shot = 'game'; kit.turn('me'); D.phase = 'show'; X.fire('step', { id: 'robot show', i: 0, of: 3 }); herShow('A'); yield* kit.line('r_show'); yield 1.2; D.phase = '';
     /* 1 each part once, as long as he needs (9 s at most) */

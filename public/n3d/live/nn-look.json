@@ -1,5 +1,5 @@
 {
- "on": false,
+ "on": true,
  "after": "nn",
  "mods": [
   "star",

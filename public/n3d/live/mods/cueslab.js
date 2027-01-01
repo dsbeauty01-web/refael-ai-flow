@@ -1,0 +1,67 @@
+/* CUES LAB (lane n53, 1 Jan 2027): the test page c=cues-lab. New Nova and four short tasks that try every smart cue (mods/scues.js): raise a hand, wrist wave, freeze, bounce. Twice: first his left side, then his right.
+   A row of buttons plays each pretend child (live/cues5/kids5.js) in place of the camera. No voice lines (nothing was recorded for it), the cues must do the telling.
+   The judging here is small and only for this page. It keeps the laws: his shoulder width is the ruler, nothing counts that the tracker did not see, no fail sign, a child who is not seen well gets help and the task waits.
+   Debug: window.CLAB = { task, side, t0, v, tips, tip, tipT, res: [{ task, side, grade | null, sec, level, slow }], done }. */
+const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, k) => a + (b - a) * k, ss = x => { x = cl(x); return x * x * (3 - 2 * x); }, PI = Math.PI;
+const TASKS = [['raise', 'HAND UP'], ['wave', 'WAVE'], ['freeze', 'DANCE'], ['bounce', 'BOUNCE']];
+const CSS = `#c5k{position:fixed;z-index:6;display:flex;gap:8px;overflow-x:auto;padding:0 8px;height:48px;align-items:center;scrollbar-width:none}#c5k::-webkit-scrollbar{display:none}
+#c5k button{flex:none;height:48px;min-width:48px;padding:0 14px;border:0;border-radius:999px;background:#fffffff2;color:#34205f;font:800 16px/1 'Baloo 2','Nunito',system-ui,sans-serif;box-shadow:0 3px 0 #34205f40;cursor:pointer}#c5k button[aria-pressed=true]{background:#ffd23f}`;
+export async function make(API) {
+  const C = API.cues5 || window.CUES5; if (!C) { console.error('cueslab: the add-on scues must be listed before cueslab'); return { name: 'cueslab', *step() { yield 1; } }; }
+  const { makeKids } = await import('../cues5/kids5.js'), KIDS = window.KIDS5 = makeKids(API), L = window.CLAB = { task: null, side: 0, t0: 0, v: 0, tips: 0, tip: '', tipT: -9, res: [], done: false, restart: false, on: false };
+  const st = document.createElement('style'); st.textContent = CSS; document.head.append(st); const row = document.createElement('div'); row.id = 'c5k'; row.hidden = true; document.body.append(row);
+  for (const n of ['camera', ...KIDS.names]) { const b = document.createElement('button'); b.textContent = n === 'halfout' ? 'half out' : n === 'close' ? 'too close' : n; b.dataset.k = n; b.setAttribute('aria-pressed', 'false'); b.onclick = () => pick(n, +(API.Q.get('fps') || 20)); row.append(b); }
+  function pick(n, fps = 20, worker = false) { for (const b of row.children) b.setAttribute('aria-pressed', b.dataset.k === n); if (n === 'camera') { location.search = '?c=cues-lab'; return; } KIDS.play(n, { fps, worker }); L.restart = true; }
+  L.pick = pick;
+  const place = () => { const y = API.$('you'), r = y && y.getBoundingClientRect(); if (r && r.width > 40) { row.style.left = r.left + 'px'; row.style.width = r.width + 'px'; row.style.top = (r.bottom - 56) + 'px'; } else { row.style.left = '0'; row.style.width = '100vw'; row.style.top = (innerHeight - 56) + 'px'; } };
+
+  /* ---------- the small judge: numbers in shoulder widths, y up, from the newest sure tracker result ---------- */
+  const H = []; let lastK = null, u = .13;
+  function read() { const k = API.pl.pts, t = API.clock; if (!k || k === lastK) return; lastK = k; if (!API.pl.seen) return; const A = API.vid && API.vid.videoHeight ? API.vid.videoWidth / API.vid.videoHeight : 4 / 3, p = i => [(1 - k[i].x) * A, -k[i].y], ok = i => k[i].visibility >= .5 && k[i].x > .005 && k[i].x < .995 && k[i].y > .005 && k[i].y < .995;
+    const a = p(11), b = p(12), w = Math.hypot(a[0] - b[0], a[1] - b[1]); u = H.length < 3 ? w : mix(u, w, .15); const r = { t, ok: [0, 1].map(s => ok(15 + s) && ok(13 + s) && ok(11 + s)), mx: (a[0] + b[0]) / 2 / u, my: (a[1] + b[1]) / 2 / u };
+    for (const s of [0, 1]) { const S = p(11 + s), E = p(13 + s), Wr = p(15 + s); r['yW' + s] = (Wr[1] - S[1]) / u; r['xW' + s] = (Wr[0] - E[0]) / u; r['yE' + s] = (E[1] - S[1]) / u; r['ax' + s] = Wr[0] / u; r['ay' + s] = Wr[1] / u; } H.push(r); while (H[0].t < t - 8) H.shift(); }
+  const rng = (key, sec, from = 0) => { const t1 = API.clock - from, t0 = t1 - sec; let lo = 1e9, hi = -1e9, n = 0; for (let i = H.length - 1; i >= 0 && H[i].t >= t0; i--) if (H[i].t <= t1) { const v = H[i][key]; if (v < lo) lo = v; if (v > hi) hi = v; n++; } return n > 1 ? hi - lo : 0; };
+  const path = (keys, t0) => { let d = 0; for (let i = 1; i < H.length; i++) if (H[i - 1].t >= t0) for (let j = 0; j < keys.length; j += 2) d += Math.hypot(H[i][keys[j]] - H[i - 1][keys[j]], H[i][keys[j + 1]] - H[i - 1][keys[j + 1]]); return d; };
+  const cur = () => H.length && API.clock - H[H.length - 1].t < Math.max(.6, 2.5 / Math.max(1, C.hz)) ? H[H.length - 1] : null;
+
+  /* ---------- her body: she shows the move with the arm on the same side of the screen as his ---------- */
+  const hang = [[.26, -1, .05], [.12, -1, .22]], lerp3 = (a, b, k) => a.map((x, i) => mix(x, b[i], k));
+  const show = (task, s) => { const t0 = API.clock; return () => { const t = API.clock, e = ss((t - t0) / .55), p = API.MV.idle(t), Lh = s ? 1 : 0;
+      if (task === 'raise') API.arm(p, Lh, lerp3(hang[0], [.42, .9, .14], e), lerp3(hang[1], [.28, 1, .12], e), -.3 * e);
+      else if (task === 'wave') { const w = Math.sin((t - t0) * 9.5); API.arm(p, Lh, lerp3(hang[0], [.80, -.18, .34], e), lerp3(hang[1], [.34 + .30 * w, 1, .20], e), -.4 * e); }
+      else if (task === 'dance') return API.MV.groove((t - t0) * 2.2);
+      else if (task === 'hold') { const q = API.pose(); for (const l of [1, 0]) API.arm(q, l, [1, .42, .08], [1, .5, .08], 0); return q; }
+      else if (task === 'bounce') { const q = API.MV.idle(t); API.hip(q, 0, -.03 - .075 * (1 - Math.cos((t - t0) * 2 * PI * 1.6 * C.pace)) / 2, 0); return q; }
+      return p; }; };
+  const sign = (tx, col = '#ffd23f', d = 1.6) => API.big(tx, col, d);
+  const cheer = n => { API.smile = 1; API.go(API.mover('cheer'), .2); API.snd && API.snd('win', .25 + .1 * n); };
+
+  function* one(task, word, side, idx) {
+    const T0 = API.clock; L.side = side; L.v = 0; L.tips = 0; L.tip = ''; let grade = null, hold = 0, tipN = 0, waited = 0, vmax = 0, moved = 0, amp = 0, danced = 0, stillSum = 0, stillN = 0, lastTipT = 0;
+    const ease = () => C.level === 2 ? .74 : 1, fin = g => { grade = g; };
+    const phase = function* (tk, mv, part, sd, limit, fn) { L.task = tk; L.t0 = API.clock; API.fire('step', { id: tk, i: idx, of: 8 }); API.go(show(tk, side), .3); API.shot = tk === 'raise' || tk === 'wave' ? 'arm' : 'dance'; C.want(part, sd, mv, { judged: tk !== 'dance' }); let tt = 0;
+      while (tt < limit / C.pace && grade == null && !L.restart) { yield .02; read(); const s = C.seen(); if (!s.sure && waited < 12) { waited += .02; continue; } /* she does not see him well: the task waits and the help shows (R10) */ tt += .02; const r = cur(); if (!r) continue; if (fn(r, tt) === 'end') break;
+        if (grade == null && tt > 3.5 + tipN * 3 && tt - lastTipT > 3 && L.v < .6 && tk !== 'dance') { const k = C.help(tips(tk, r)); if (k) { tipN++; L.tips++; L.tip = k; L.tipT = API.clock; lastTipT = tt; } } } };
+    const tips = (tk, r) => { const o = 1 - side, otherUp = r.ok[o] && (r['yW' + o] > -.25 || rng('xW' + o, .8) > .3) && !(r['yW' + side] > -.25); return tk === 'raise' ? [otherUp && 'other', 'higher', 'watch'] : tk === 'wave' ? [otherUp && 'other', rng('yE' + side, .7) > .45 && 'slow', 'bigger', 'watch'] : tk === 'hold' ? ['still', 'watch'] : ['bigger', 'watch']; };
+    sign(word);
+    if (task === 'raise') yield* phase('raise', 'raise', 'wrist', side, 8, (r, tt) => { if (!r.ok[side]) return; const v = cl((r['yW' + side] + .6) / (1.5 * ease())); vmax = Math.max(vmax, (r['yW' + side] + .6) / 1.5); L.v = v; C.near(v); hold = v >= 1 ? hold + .02 : 0; if (hold > (C.slow ? .1 : .22)) fin(vmax >= 1.1 ? 'perfect' : vmax >= 1 ? 'good' : 'ok'); });
+    else if (task === 'wave') yield* phase('wave', 'wave', 'wrist', side, 9, (r, tt) => { if (!r.ok[side]) return; const a = rng('xW' + side, .7), wild = rng('yE' + side, .7) > .45 || rng('my', .7) > .3, mv = a > .16 * ease() && !wild && r['yE' + side] > -.75; moved = mv ? moved + .02 : Math.max(0, moved - .01); amp = Math.max(amp, mv ? a : 0); const v = cl(moved / 1.5); L.v = v; C.near(v); if (v >= 1) fin(amp >= .5 ? 'perfect' : amp >= .3 ? 'good' : 'ok'); });
+    else if (task === 'freeze') { const need = 3.2 * ease() * cl(C.hz / 12, .45, 1); /* a slow tracker sees a shorter path of the same dance */
+      yield* phase('dance', '', 'body', 2, 4.2, (r, tt) => { danced = path(['ax0', 'ay0', 'ax1', 'ay1'], L.t0); const v = cl(danced / need); L.v = v; C.near(v); });
+      if (!L.restart) { sign('FREEZE!', '#bfe8ff', 1.4); API.snd && API.snd('freeze', .5); hold = 0; yield* phase('hold', 'hold', 'body', 2, 3.2, (r, tt) => { if (tt < (C.slow ? .75 : .45)) return; const m = Math.max(rng('ax0', .6), rng('ay0', .6), rng('ax1', .6), rng('ay1', .6), rng('mx', .6), rng('my', .6)), v = cl(1 - (m - .06) / .4); stillSum += m; stillN++; L.v = danced >= need ? v : Math.min(v, .5); if (danced >= need) C.near(L.v); hold = v >= .6 ? hold + .02 : 0; if (hold > 1.6 && danced >= need) fin(stillSum / stillN < .09 ? 'perfect' : stillSum / stillN < .16 ? 'good' : 'ok'); if (tt > 2.2 && danced < need && !L.tips) { const k = C.help(['move']); if (k) { L.tips++; L.tip = k; L.tipT = API.clock; } } }); } }
+    else yield* phase('bounce', 'bounce', 'hip', 2, 9, (r, tt) => { const a = rng('my', .7), arms = Math.max(rng('yW0', .7), rng('yW1', .7)), mv = a > .09 * ease() && arms < a + .55; moved = mv ? moved + .02 : Math.max(0, moved - .01); amp = Math.max(amp, mv ? a : 0); const v = cl(moved / 1.5); L.v = v; C.near(v); if (v >= 1) fin(amp >= .26 ? 'perfect' : amp >= .16 ? 'good' : 'ok'); });
+    if (L.restart) return;
+    const shown = grade ? C.hit(grade) : false; L.res.push({ task, side, grade: shown ? grade : null, sec: +(API.clock - T0).toFixed(1), level: C.level, slow: C.slow, tips: L.tips }); L.task = null;
+    if (shown) { cheer(grade === 'perfect' ? 3 : grade === 'good' ? 2 : 1); yield 1.25; } else { C.want(null); API.go(() => API.MV.idle(API.clock), .4); API.smile = .7; yield .8; }   /* no hit: no fail sign, she smiles and goes on */
+    C.want(null);
+  }
+  function* step() {
+    L.on = true; row.hidden = API.Q.get('kids') === 'off'; place(); addEventListener('resize', place); API.P('dance', 1); API.shot = 'dance'; if (window.UI && window.UI.say) try { window.UI.say('copy'); } catch (e) { } API.smile = .8;
+    for (;;) { L.restart = false; L.res = []; L.done = false; C.reset(); H.length = 0; API.go(() => API.MV.idle(API.clock), .3); yield 1.2; place();
+      let i = 0; out: for (const side of [0, 1]) for (const [task, word] of TASKS) { yield* one(task, word, side, i++); if (L.restart) break out; }
+      if (L.restart) continue; const n = L.res.filter(r => r.grade).length; L.done = true; L.task = null; C.want(null); if (n) { sign(n >= 6 ? 'WOW!' : 'YOU DID IT', '#5dff9a', 2.2); cheer(2); } else API.go(API.mover('wave'), .3); API.fire('win', {});
+      let w = 0; while (w < 6 && !L.restart) { yield .05; w += .05; } if (!L.restart && API.Q.get('loop') !== '1') break; }
+    L.on = false;
+  }
+  return { name: 'cueslab', step };
+}

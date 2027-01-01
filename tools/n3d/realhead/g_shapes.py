@@ -84,13 +84,16 @@ for i, nm in enumerate(NAMES):
     lk = D[i][LU_]-D[i][LO_]
 # ---------- round and open mouths drawn as a mouth: half width, height of the corners, upper and lower lip in the middle, how far forward (mm, from the middle of the resting lip line)
 RL = P[LU_]; c0_ = np.array([0, RL[len(RL)//2, 1], RL[len(RL)//2, 2]]); o2 = np.argsort(np.abs(RL[:, 0])); zc = np.interp(np.arange(28.), np.abs(RL[o2, 0])*1e3, ndi.gaussian_filter1d(RL[o2, 2]*1e3, 2)); zc = zc-zc[0]
-MO = dict(viseme_aa=(19.5, -5.5, 2.4, -19.5, .0), jawOpen=(21, -6., 1.0, -21., 0.), viseme_O=(11.8, -5.2, 2.2, -13.5, 2.6), viseme_U=(8.2, -2.0, 1.2, -5.6, 4.0), mouthPucker=(8.6, -.2, .5, -.5, 4.2), wow=(14.5, -6., 3.4, -19., 1.2), viseme_RR=(15., -1.6, .6, -4.2, 2.2), viseme_CH=(14., -1.2, 1.0, -4.0, 2.6))
+MO = dict(viseme_aa=(19.5, -5.5, 2.4, -19.5, .0), jawOpen=(21, -6., 1.0, -21., 0.), viseme_O=(11.0, -5.6, .9, -13.5, 3.0), viseme_U=(7.6, -2.4, .3, -6.0, 4.4), mouthPucker=(8.6, -.2, .5, -.5, 4.2), wow=(14.5, -6., 3.4, -19., 1.2), viseme_RR=(15., -1.6, .6, -4.2, 2.2), viseme_CH=(14., -1.2, 1.0, -4.0, 2.6))
 for nm, (a_, yc_, yu, yl, fw_) in MO.items():
     i = J[nm]; th = uL*np.pi/2; x_ = a_*np.sin(th)*(.25+.75*np.abs(np.sin(th))**.0); env = np.cos(th)**.85; bow = .9*np.exp(-(uL/.34)**2)-.9*np.exp(-(uL/.10)**2)*.45 if yu-yl > 3 else 0*uL
     zz = np.interp(np.abs(x_), np.arange(28), zc)*.9+fw_*np.exp(-(x_/(a_*1.1))**2)*.8+fw_*.35; jawz = (yl/23.)*8.2
     yU = yc_+(yu-yc_)*env; yL = yc_+(yl-yc_)*env; rad_ = sm(1-np.maximum(dl_-.0005, 0)/.019)[:, None]
     tU = np.c_[x_, yU, zz+.15*yc_]*1e-3+c0_; tL = np.c_[x_, yL, zz+.15*yc_-(env**1.2)*(-jawz)+0*env]*1e-3+c0_; cU = tU-(RL+D[i][LU_]); cL = tL-(RL+D[i][LO_]); D[i][lmask] += np.where(isup[lmask][:, None], cU[jl_], cL[jl_])*rad_
     for _ in range(10): t_ = A@D[i]; edge = np.zeros(n); edge[LU_] = edge[LO_] = 1; D[i][has] = (D[i]+(.55*mz*(1-edge))[:, None]*(t_-D[i]))[has]
+# the lower lids come up only half as far in the big smiles: bright round eyes
+for nm in ('smileOpen', 'laugh'):
+    i = J[nm]; de_ = np.minimum(*[np.linalg.norm(P-e_, axis=1) for e_ in EC]); w = sm((.040-de_)/.012)*(part != 3); D[i] *= (1-.60*w)[:, None]
 # ---------- inside of the lips
 for nm in ('lipU', 'lipL'):
     I = m[nm]
@@ -102,6 +105,12 @@ Fv = F0; Nb = vnormals(P, Fv)
 # ---------- points with seams; normals
 src = u_['src']; F = u_['F']; uv = u_['uv']; X = P[src]; Nn = N0[src]; nt = len(X); TP = D[:, src]; TN = np.zeros_like(TP)
 for i in range(len(NAMES)): TN[i] = (vnormals(P+D[i], Fv)-Nb)[src]
+# the folds of the closed smile are in her fine normals: where a round mouth pulls the corners in, the cheek gets smooth ones
+cc_ = np.minimum(np.linalg.norm(P-P[LU_[0]], axis=1), np.linalg.norm(P-P[LU_[-1]], axis=1)); wc = (sm((.020-cc_)/.010)*(part == 0))
+for nm, am in (('viseme_O', 1.), ('viseme_U', 1.), ('mouthPucker', 1.), ('wow', .8), ('viseme_RR', .6), ('viseme_CH', .6), ('viseme_aa', .5), ('jawOpen', .5)):
+    i = J[nm]; M_ = vnormals(P+D[i], Fv)
+    for _ in range(25): M_[has] = .4*M_[has]+.6*(A@M_)[has]
+    M_ /= np.maximum(np.linalg.norm(M_, axis=1), 1e-9)[:, None]; lipd = np.minimum(cKDTree(P[LU_]).query(P)[0]/.004, 1); w_ = (wc*am*lipd)[src][:, None]; TN[i] = TN[i]*(1-w_)+(M_[src]-Nn)*w_
 neckw = sm((1.112-X[:, 1])/.045)*sm((.052-np.hypot(X[:, 0], X[:, 2]+.0))/.012)
 # ---------- lash cards
 def lashes(D_, clo):
@@ -129,6 +138,8 @@ B0 = lashes(np.zeros((n, 3)), (0, 0)); LT = np.stack([lashes(D[i], [1. if nm in 
 # ---------- teeth, tongue, mouth cave: her present parts, moved to the new lip line
 fp = rd('FaceParts.pos.f32', 3); fn = rd('FaceParts.nor.f32', 3); fu_ = rd('FaceParts.uv.f32', 2); fi = np.fromfile(d+'FaceParts.idx.u32', np.uint32).reshape(-1, 3).astype(int); ft = np.fromfile(d+'FaceParts.tpos.f32', np.float32).reshape(len(NAMES), -1, 3).astype(float); kp = fu_[:, 1] > .2; mpx = np.cumsum(kp)-1; fi = mpx[fi[kp[fi].all(1)]]; dy = np.array([0, np.interp(0, LN[:, 0], LN[:, 1])-np.interp(0, xs, ly), np.interp(0, LN[:, 0], LN[:, 2])-np.interp(0, xs, lz)]); print('mouth parts moved mm', (dy*1e3).round(2)); fp = fp[kp]+dy+[0, ev('TY', 0), ev('TZ', -.0012)]
 lw = np.arange(len(fp)); lw = (lw >= 438)&(lw < 804); ut = np.arange(len(fp)) < 438; ra_ = np.radians(ev('TROLL', 2.)); pv = fp[ut].mean(0); q_ = fp[ut]-pv; fp[ut] = np.c_[q_[:, 0]*np.cos(ra_)-q_[:, 1]*np.sin(ra_), q_[:, 0]*np.sin(ra_)+q_[:, 1]*np.cos(ra_), q_[:, 2]]+pv; fp[lw] = fp[lw]*[.84, 1, 1]+[0, -.0034, -.0030]; ft = ft[:, kp]; ft[:, lw, 0] *= .86
+fp[ut, 1] += .0024*fu_[kp][ut, 0]**2
+for nm, up_ in (('viseme_O', .0030), ('viseme_U', .0030), ('mouthPucker', .0020)): ft[J[nm]][ut, 1] += up_
 ms = {'Face': dict(P=X, N=Nn, UV=uv, F=F, T=TP, TN=TN, W=np.stack([1-neckw, neckw], 1)), 'FaceParts': dict(P=fp, N=fn[kp], UV=fu_[kp], F=fi, T=ft), 'Lashes': dict(P=B0, N=np.tile([0, 0, 1.], (len(B0), 1)), UV=np.array(LU), F=np.array(LF), T=LT)}
 # ---------- the old neck tube: as wide as the new neck, hidden inside it, colours from the new picture
 nk = rd('Neck.pos.f32', 3); cx, cy, hw = u_['g2uv']; up = nk[:, 1] > 1.0; k = sm((nk[:, 1]-1.045)/.018)*up; ax = np.array([0, 0, .0]); yy_ = nk[:, 1]; cz = np.interp(yy_, [1.049, 1.069, 1.084, 1.098, 1.111, 1.132], [-.013, -.010, .005, .0095, .0135, .013]); q = nk-np.c_[np.zeros(len(nk)), np.zeros(len(nk)), cz]; tz = np.interp(yy_, [1.05, 1.07, 1.10], [.004, .006, .004]); f = 1+(ev('NECKW', .80)-1)*k; nk2 = np.c_[q[:, 0]*f, nk[:, 1], q[:, 2]*f+cz]; g = m2g(d2m(nk-C)); nuv = np.stack([(g[:, 0]-cx)/hw/2+.5, (g[:, 1]-cy)/hw/2+.5], 1); nuv[~up] = nuv[up][np.argmin(nk[up, 1])]; nuv = np.clip(nuv, .01, .99)

@@ -82,5 +82,20 @@
    "smile": 0.6
   }
  ],
- "credit": "Spring Rig (CC-BY) Blender Foundation | studio.blender.org (changed by us)"
+ "credit": "Spring Rig (CC-BY) Blender Foundation | studio.blender.org (changed by us)",
+ "realhead": {
+  "rest": 0.4,
+  "open": 0.9,
+  "dimple": [
+   0.427246,
+   0.501465,
+   0.564941,
+   0.018066,
+   0.571777,
+   0.496582,
+   0.601074,
+   0.018066,
+   0.01709
+  ]
+ }
 }

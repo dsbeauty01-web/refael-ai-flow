@@ -8,7 +8,7 @@
 const NC = 79, NP = 69;
 export async function make(API) {
   const { T, CFG, Q, part } = API; if (!CFG.groove || Q.get('groove') === '0') return {};
-  const O = Object.assign({ data: 'groove/nova', dance: 1, lesson: 1, half: 1, deep: 1.5, judge: 0 }, CFG.groove === true ? null : CFG.groove);
+  const O = Object.assign({ data: 'groove/nova', dance: 1, lesson: 1, half: 1, deep: 1.5, frame: [0, 749, 818, 560] /* the dance: her knees and feet stand free above the sign */ }, CFG.groove === true ? null : CFG.groove);
   const red = t => { const d = document.createElement('div'); d.textContent = t; d.setAttribute('role', 'alert'); d.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99;background:#c81e1e;color:#fff;font:700 15px/1.3 system-ui,sans-serif;padding:10px 14px;text-align:center'; document.body.append(d); console.error(t); };
   let M, BIN; try { const u = f => new URL('../' + O.data + f, import.meta.url).href, ok = r => { if (!r.ok) throw Error(r.status); return r; }; [M, BIN] = await Promise.all([fetch(u('.json')).then(ok).then(r => r.json()), fetch(u('.bin')).then(ok).then(r => r.arrayBuffer()).then(b => new Int16Array(b))]); } catch (e) { red('Her groove did not load (' + e.message + ').'); return {}; }
   const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ss = x => { x = cl(x); return x * x * (3 - 2 * x); }, mix = (a, b, k) => a + (b - a) * k, ez = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
@@ -63,8 +63,9 @@ export async function make(API) {
   function shoulders() { const g = game(); for (const i of [0, 1]) { const c = CLV[i], v = g && g.shrug ? g.shrug[i] : 0; if (S.l < .01 && !c.on) continue; const k = S.l, over = Math.max(0, v - MAXS) * k; if (g && g.shrug) g.shrug[i] = v - over; c.on = S.l >= .01; c.b.position.copy(c.p); if (over > 0) { up3.set(0, 1, 0).applyQuaternion(c.b.parent.getWorldQuaternion(q1).invert()); c.b.position.addScaledVector(up3, Math.min(.024, over * .022) / (c.sc = c.sc || c.b.parent.getWorldScale(new T.Vector3()).y)); } } }
   /* the page's own shrug and chin lift are added by the engine: not on top of the film */
   function zero(w) { const g = game(); S.w = w; if (g && g.shrug && w > .01) { g.shrug[0] *= 1 - w; g.shrug[1] *= 1 - w; } }
+  { const e = document.createElement('style'); e.textContent = '@media (max-aspect-ratio:1/1){body.gdance.gdance #uturn#uturn#uturn{width:max-content!important;left:auto!important;right:10px!important;top:10px!important;bottom:auto!important;transform:none!important}}'; document.head.append(e); }   /* on an upright phone the sign DANCE! lay on her knees: it stands in the corner while she dances */
   return {
-    before() { const s = st(); if (!s) return; if (s.jam && O.dance) { API.closer = 0; return; } /* she stands on her feet here: no gliding nearer while she dances */ if (!O.lesson || s.jam) return;
+    before() { const s = st(); if (!s) return; document.body.classList.toggle('gdance', !!(s.jam && O.dance)); if (s.jam && O.dance) { API.closer = 0; if (O.frame && API.HALF && API.HALF.on && CFG.shotsSplit) { CFG.shotsSplit.groove = O.frame; API.shot = 'groove'; } return; } /* she stands on her feet here: no gliding nearer while she dances */ if (!O.lesson || s.jam) return;
       if (!s.env) { if (ownEnv && s.env === null) { } s.env = ownEnv = { t0: 0, beat: shape(soft), own: 1 }; } else if (s.env.beat && !s.env.beat.g) s.env.beat = shape(s.env.beat); },
     after() { if (probe < 2) { for (const f of FB) for (const x of f) x[probe ? 'z' : 'a'] = x.b.quaternion.clone(); probe++; return; }
       if (S.k > .01) for (let i = 0; i < 10; i++) for (const x of FB[i]) { q1.copy(x.a).slerp(x.z, FC[i]); x.b.quaternion.slerp(q1, S.k); }

@@ -29,7 +29,7 @@ export async function makeVoice(API, who) {
   async function say(id, o) { const parts = typeof id === 'string' ? (pick(id) || []).map((p, i) => Object.assign(p, { id: id + (i ? i + 1 : '') })) : [Object.assign({ id: id.id || 'x' }, id)]; let total = 0;
     for (const p of parts) { await ready(p); const buf = await sound(p); if (live()) { bubble(p.t, p.d); total += p.d; continue; } const w = API.say('magic_' + p.id, o && o.pr || 1, { t: p.t, m: p.m, d: p.d, buf, by: 'magic', show: true }); if (!w) continue; bubble(p.t, w, w - p.d); total += w; API.fire('log', { k: 'magic.say', id: p.id, text: p.t, voice: buf ? 'recorded' : 'stand-in' }); } return total; }
   /* the engine shows a bubble only for longer lines; hers are short, and they must be readable with the sound off */
-  let bT = 0, bT2 = 0; function bubble(t, d, wait = 0) { clearTimeout(bT); bT = setTimeout(() => { const s = API.$('say'); if (!s) return; s.textContent = t; s.style.opacity = 1; document.body.classList.add('arvtalk'); clearTimeout(bT2); bT2 = setTimeout(() => document.body.classList.remove('arvtalk'), (d - wait + .8) * 1000); }, Math.max(0, wait * 1000 + 30)); }   /* arvtalk: while her words stand at the top, the test builds' question about recording (log.js, #nrq) waits */
+  let bT = 0, bT2 = 0; function bubble(t, d, wait = 0) { const show = () => { const s = API.$('say'); if (!s) return; s.textContent = t; s.style.opacity = 1; document.body.classList.add('arvtalk'); clearTimeout(bT2); bT2 = setTimeout(() => document.body.classList.remove('arvtalk'), (d - wait + .8) * 1000); }; clearTimeout(bT); if (wait <= .05) show(); else bT = setTimeout(show, wait * 1000 + 30); }   /* [n48 round 6] a line said at once shows at once: the second part of a two-part hello (Rio) used to cancel the first part's bubble, so his words stood 1.2 s late */   /* arvtalk: while her words stand at the top, the test builds' question about recording (log.js, #nrq) waits */
   return { say, L, pick, ready, text: id => (pick(id) || []).map(p => p.t).join(' ') };
 }
 
@@ -54,6 +54,7 @@ export async function make(API) {
     R.scale.set(s0.x * s, s0.y * sy, s0.z * s); R.position.y += y; R.position.z += z; }
   const leave = (way, dur = .9) => new Promise(ok => { if (A.calm || A.simple) { leaving = null; return ok(); } leaving = { way, ph: 'in', k: 1, t: 0, dur, ok }; });
   A.bodyLeave = leave; A.bodyHide = () => { leaving = { way: A.way, ph: 'hide', k: 0 }; }; A.bodyBack = () => { leaving = null; R.scale.copy(s0); };
+  A.cv = API.renderer.domElement;   /* [n48 round 6] the landing's small camera move is a CSS move of this picture */
   A.at3 = () => { const v = new T.Vector3(); (API.B.Spine2 || API.B.Spine || API.B.Hips).getWorldPosition(v); v.project(API.cam); const c = API.renderer.domElement.getBoundingClientRect(); return [c.left + (v.x * .5 + .5) * c.width, c.top + (-v.y * .5 + .5) * c.height]; };
 
   /* ---------- 2. her words ---------- */

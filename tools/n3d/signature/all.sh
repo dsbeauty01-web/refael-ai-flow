@@ -1,0 +1,3 @@
+#!/bin/bash
+# every pretend child on every signature page, no pictures: bash tools/n3d/signature/all.sh [page]   (2 at a time; one line each)
+cd "$(dirname "$0")/../../.."; for p in ${1:-freeze-world energy-crew up-band}; do for k in good wild active shy small still nobody finger "good track=5" "good size=1536x826" "still size=1536x826" "good calm=1"; do echo "$p $k"; done; done | xargs -P2 -I{} bash -c 'set -- {}; r=$(node tools/n3d/signature/film.cjs "$@" v=1 2>&1); echo "== {} :: $(echo "$r" | grep -E "^(freeze-world|energy-crew|up-band) " | cut -c1-1000)  $(echo "$r" | grep -E "^errors|CRASH" | head -c 300) :: $(echo "$r" | grep NOVA | sed "s/.*(\(.*\))/\1/" | tr "\n" " ")"'

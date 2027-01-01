@@ -15,6 +15,7 @@ for i in range(8): SYN['fz_ding%d' % i] = np.sin(P2 * 1046.5 * 2 ** (i / 12) * t
 files = {}
 for d in ['voice-chat', 'voice-up', 'voice', 'voice-live', 'voice-iso', 'voice-try', 'voice-up2', 'voice-fe']:
     for f in glob.glob(f'{live}/{d}/*.mp3'): files[os.path.basename(f)[:-4]] = f
+files['sg_move'] = live + '/voice/c_be.mp3'
 G = R['REC']['g']; cuts = [(g[0], g[2]) for g in G if g[1] == 'cut']; seen = {}; miss = set()
 for t, n, g, *s in R['REC']['snd']:
     if n.startswith('end_') or n in ('song', 'song2', 'fin') and n != 'fin': continue

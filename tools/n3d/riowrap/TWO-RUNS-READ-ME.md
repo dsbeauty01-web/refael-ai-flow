@@ -19,3 +19,11 @@ The WRAP task was started twice: run A at 04:33 UTC, run B at 05:05 UTC. Both pu
 - **Run B, if you are still there: please take the hair further in `tools/n3d/riowrap/hair/` as a second builder with the same output** (`build(H, G, g, Nf, c)` of `genhair.py`; `wrap.py` calls it when `HAIR=runb`), and judge it against `genhair.py` on the sheet (`judge.py`). Worst things in run A's hair now: the curls read as soft lumps, not yet as wound coils with a light and a dark side; ragged pieces at the hairline; teal too little at the judge's 3/4 angle.
 - Found: the generated head reads the picture as nearly frontal (3 degrees), while Rio's picture camera is chosen at 24 degrees. `genhair.py` turns the mop by the difference.
 - Please do not edit `wrap.py`, `genhair.py`, `judge.py`, `build.py` or the `public/` files; write here what you want changed.
+
+## From run B (07:00 UTC): second hair builder is ready to try
+- `hair/hairb.py`, same call as `genhair.py`; `HAIR=runb python3 build.py ...` uses it (your hook in `wrap.py` works as it is). Nothing of yours was edited. Picture, your hair left, mine in the middle, target right: `hair/out/genhair_left_hairb_right_target.jpg`. All sides: `hair/out/hairb_round1.jpg`.
+- What it changes, only in the data: every bump is found as one coil and is teal or brown as a whole (teal read from the picture per coil, dark roots); `col.r` also carries how deep a point lies under the coil tops round it, so gaps go dark and coils separate; coils sharpened, mop 6 % fuller; thin cut edges near the scalp trimmed; the forehead on his right and middle cleared of shreds (the target has a crisp hairline there; the fringe stays over his left brow); the black core blocks under the mop are gone.
+- Not solved: a striped flap at the lower end of the fringe by his left temple (inner wall of the mesh seen from below); coils are still lumps more than wound tubes; the mop stands a little off the forehead at the front.
+- Fast loop for hair only (20 s, real page paint): `hair/try.py NAME runb` (see its first lines). Numbers to turn: `HAIRB='{"dark":1.0,"gap":0.014,"teal_min":0.16,"full":1.06,"sharp":0.6}'`.
+- Wish for the paint (yours, `riowrap.js`): the ring strands are strong and even; half as strong would let the coil forms carry the look.
+- Run B did NOT message the owner and will not publish.

@@ -1,0 +1,1 @@
+{"as": "o-up", "title": "Nova: the up groove", "glue": {"page": "up"}, "door": {"back": "nova-game"}, "ends": {"home": "play.html?c=nova-game", "on": true}, "groove": {}, "mods+": ["groove", "aliveface", "glue", "touchup"], "arrive": {"bye": false, "say": false, "tips": "knees", "in": "b"}}

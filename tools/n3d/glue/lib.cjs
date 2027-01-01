@@ -1,0 +1,10 @@
+/* GLUE tools (lane n71): one browser context = one child's phone: saved play goes from page to page, as in life. */
+const L = require('../test/lib.cjs'), fs = require('fs'), path = require('path'), MP = process.env.MP_DIR || '/dev/shm/p/mp/package', THREE = process.env.THREE_DIR || '/dev/shm/t/package/';
+const mime = f => f.endsWith('.wasm') ? 'application/wasm' : 'text/javascript', CO = { 'access-control-allow-origin': '*' };
+async function phone(size = '384x693', o = {}) { const [w, h] = size.split('x').map(Number), b = await L.chromium.launch({ args: [...L.ARGS, ...(o.args || [])] }), ctx = await b.newContext({ viewport: { width: w, height: h }, hasTouch: w < 700, deviceScaleFactor: o.dpr || 1, permissions: o.cam ? ['camera'] : [], reducedMotion: o.calm ? 'reduce' : 'no-preference' });
+  await ctx.route('**/npm/three@0.188.0/**', r => r.fulfill({ contentType: 'text/javascript', headers: CO, body: fs.readFileSync(THREE + r.request().url().split('three@0.188.0/')[1]) }));
+  await ctx.route('**/@mediapipe/tasks-vision@0.10.14/**', r => { const f = path.join(MP, r.request().url().split('0.10.14/')[1].split('?')[0]); r.fulfill({ contentType: mime(f), headers: CO, body: fs.readFileSync(f) }); });
+  await ctx.route('**/mp/**', r => { const f = path.join(MP, r.request().url().split('/mp/')[1].split('?')[0]); fs.existsSync(f) ? r.fulfill({ contentType: mime(f), body: fs.readFileSync(f) }) : r.fulfill({ status: 404, body: '' }); });
+  const p = await ctx.newPage(), err = [], sent = []; p.setDefaultTimeout(120000); p.on('pageerror', e => err.push('PAGE ' + e.message.slice(0, 200))); p.on('console', m => { const t = m.text(); if (m.type() === 'error' && !/GL Driver|GPU stall|ReadPixels|INFO|XNNPACK|__l5e|W0000|I0000|gl_context|KHR_/.test(t)) err.push(t.slice(0, 220)); }); p.on('response', r => { if (r.status() >= 400 && !/\/mp\/|__l5e/.test(r.url())) err.push(r.status() + ' ' + r.url().slice(-90)); }); p.on('request', r => { if (r.method() !== 'GET' && !/__l5e/.test(r.url())) sent.push(r.method() + ' ' + r.url().slice(0, 90)); });
+  return { b, ctx, p, err, sent, w, h, size, close: () => b.close() }; }
+module.exports = { L, phone, fs, path };

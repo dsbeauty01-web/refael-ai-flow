@@ -1,0 +1,1 @@
+{"as": "o-freeze", "title": "Nova: freeze", "glue": {"page": "freeze"}, "door": {"back": "nova-game"}, "ends": {"home": "play.html?c=nova-game", "ice": 1}, "mods+": ["aliveface", "glue", "touchup"], "arrive": {"bye": false, "say": false, "tips": "knees", "in": "b"}}

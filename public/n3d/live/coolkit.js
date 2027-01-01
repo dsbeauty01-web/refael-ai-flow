@@ -19,13 +19,13 @@ export const PLACES = { up: [[.22, 1, .1], [.08, 1, .16]], out: [[1, .02, .1], [
 export function makeSee(X) {
   if (X.__coolSee) return X.__coolSee; const { pl } = X;
   const S = { src: '', seen: false, hand: [null, null], v: [0, 0], vr: [0, 0], head: null, mid: null, wide: 0, noise: .3, idle: 0, hist: [], pts: null, stars: 0, count: 0, log: [] }, BAR = { hit: 2.2, soft: 1.3, min: 1.45 };
-  const hitFns = []; let lastK = null, lastT = 0, movedAt = 0, swS = 0, swT = -9;
+  const hitFns = [], softFns = []; let lastK = null, lastT = 0, movedAt = 0, swS = 0, swT = -9;
   const HS = [0, 1].map(() => ({ arm: false, low: 0, peak: 0, tUp: 0, tLast: 0, cool: -9 })); const P2 = [null, null];
   function detect(t) {
     const stop = cl(S.noise * 2.4 + .35, .7, 1.4), soft = Math.max(BAR.soft, S.noise * 3.2), hit = Math.max(BAR.hit, S.noise * 4.8); S.bars = [stop, soft, hit];
     for (const i of [0, 1]) { const s = HS[i], v = S.vr[i]; if (!S.hand[i]) { s.arm = false; continue; }
       if (v > soft) { if (!s.arm && t > s.cool) { s.arm = true; s.peak = 0; s.tUp = t; } if (s.arm) { s.low = 0; s.peak = Math.max(s.peak, v); s.tLast = t; if (t - s.tUp > 1.1) { s.arm = false; s.cool = t + .4; } } }
-      else if (s.arm && v < stop && ++s.low < 2) { /* one slow picture can be a turn of the hand; two in a row is a stop */ }
+      else if (s.arm && v < stop && ++s.low < 2) { /* one slow picture can be a turn of the hand; two in a row is a stop */ for (const f of softFns) f({ t: t - .07, hand: i, peak: s.peak }); }
       else if (s.arm && v < stop) { s.arm = false; s.low = 0; s.cool = t + .28; const h = S.hand[i], rest = pl.src !== 'finger' && h[1] < -.9 && h[0] < .7;   /* the hand ends hanging by the body: the arm only fell back, that is no hit */
         const e = { t: t - .13 /* the camera sees the stop about .13 s late (two pictures) [CLI-FILL] */, seen: t, hand: i, peak: +s.peak.toFixed(2), ok: s.peak >= hit && !rest, rest, k: cl((s.peak - hit) / hit), at: h.slice() }; S.lastHit = e; if (rest) s.cool = t; /* an arm that fell back does not block the next hit */ else for (const f of hitFns) f(e); }
       else if (s.arm && t - s.tLast > .35) s.arm = false; }
@@ -61,7 +61,7 @@ export function makeSee(X) {
   }
   const gone = () => pl.src === 'cam' && !S.seen, finger = () => pl.src === 'finger';
 
-  return X.__coolSee = { S, BAR, see, trav, place, gone, finger, onHit: f => hitFns.push(f) };
+  return X.__coolSee = { S, BAR, see, trav, place, gone, finger, onHit: f => hitFns.push(f), onSoft: f => softFns.push(f) /* the first slow picture after a fast move: a stop that is not sure yet (for a sound that must not come late) */ };
 }
 /* SOUND: small synth sounds of the games and the touches (never her voice) */
 export function makeSnd(X) {
@@ -103,11 +103,12 @@ export function makeCool(X, G) {
   const el = (id, html = '') => { const e = document.createElement('div'); e.id = id; e.hidden = true; e.innerHTML = html; document.body.append(e); return e; };
   const stE = el('ckst'), endE = el('ckend'); stE.setAttribute('role', 'img'); endE.setAttribute('role', 'status');
   const N = G.stars || 3; stE.innerHTML = '<i>\u2605</i>'.repeat(N);
-  function star(n) { if (n <= S.stars) return; S.stars = Math.min(N, n); [...stE.children].forEach((s, i) => { s.classList.toggle('on', i < S.stars); if (i === S.stars - 1) s.classList.add('pop'); }); stE.setAttribute('aria-label', S.stars + ' of ' + N + ' stars'); snd('ding', .8, 1 + .12 * S.stars); X.gold = .8; X.burst(26 + 10 * S.stars, 0, 1.05, .35, 1.2); X.smile = 1; if (X.cheer) X.cheer(S.stars >= N ? 'party' : 'big'); X.fire('stepdone', { id: G.id + ' star ' + S.stars }); }
+  function star() { if (S.stars >= N) return; S.stars++;   /* every star is one thing he did; a star that was not earned is not skipped over */ [...stE.children].forEach((s, i) => { s.classList.toggle('on', i < S.stars); if (i === S.stars - 1) s.classList.add('pop'); }); stE.setAttribute('aria-label', S.stars + ' of ' + N + ' stars'); snd('ding', .8, 1 + .12 * S.stars); X.gold = .8; X.burst(26 + 10 * S.stars, 0, 1.05, .35, 1.2); X.smile = 1; if (X.cheer) X.cheer(S.stars >= N ? 'party' : 'big'); X.fire('stepdone', { id: G.id + ' star ' + S.stars }); }
   let popT = 0, popWas = null;
   /* one big word for a moment, on the one sign (never a second sign) */
   function word(t, sec = .9) { const s = K.sign; if (s.hidden || !s.lastChild) { X.big(t, '#ffd23f', sec); return; } if (popWas === null) popWas = s.lastChild.textContent; s.lastChild.textContent = t; s.classList.add('pop'); popT = X.clock + sec; }
-  const counted = (part, grade = 'good') => { S.count++; X.fire('lift', { part, grade, n: S.count }); MEM.note({ facts: { [G.id]: S.count } }); };
+  let fingerN = 0; /* a finger is not a body: by finger every second move counts, so it cannot outscore a child who dances */
+  const counted = (part, grade = 'good') => { if (finger() && fingerN++ % 2) return; S.count++; X.fire('lift', { part, grade, n: S.count }); MEM.note({ facts: { [G.id]: S.count } }); };
 
   /* ---------- lights on his picture (the cue kit's own bands; a game hands over a cue state and, when it wants, its own bands) ---------- */
   X.youLive = true; { const prev = X.youDraw; X.youDraw = (g, Kp, o) => { if (prev) prev(g, Kp, o); for (const f of layers) f(g, Kp, o); }; }
@@ -128,7 +129,7 @@ export function makeCool(X, G) {
   let visit = null, rec = null, goneT = 0;
   function* hello(o = {}) {
     rec = MEM.game(G.id) || { n: 0, last: 0, best: 0, hist: [], have: 0, day: '' }; visit = MEM.begin({ game: G.id, who: 'newnova' }); MEM.stat('cool.' + G.id + '.start');
-    Object.assign(S, { stars: 0, count: 0 }); [...stE.children].forEach(s => s.className = ''); stE.hidden = true; endE.hidden = true; K.turn(''); K.ui.hidden = true; K.S.skip = K.S.again = false; goneT = 0;
+    Object.assign(S, { stars: 0, count: 0 }); fingerN = 0; kit.tiny = 0; [...stE.children].forEach(s => s.className = ''); stE.hidden = true; endE.hidden = true; K.turn(''); K.ui.hidden = true; K.S.skip = K.S.again = false; goneT = 0;
     X.P('hello'); X.shot = 'alive'; X.smile = 1; if (o.first) o.first(); else X.go(X.mover('wave'), .35); yield .35;
     yield* line(rec.n ? 'c_back' : 'c_hi', { pad: .05 }); if (o.after) o.after(); else X.go(X.mover('talk'), .4);
     if (finger()) yield* line('c_finger'); else if (gone() && !(yield* until(() => S.seen, 1.2))) { yield* line('c_where'); yield* until(() => S.seen, 7); }
@@ -146,7 +147,7 @@ export function makeCool(X, G) {
     MEM.game(G.id, R); MEM.end({ done: true, won: S.stars >= N, stars: S.stars, facts: { [G.id]: n } }); if (n > 0 && MEM.stick('cool-' + G.id)) MEM.stat('cool.sticker'); MEM.stat('cool.' + G.id + '.end');   /* saved at the start of the ending: leaving now loses nothing */
     K.turn(''); K.ui.hidden = true; stE.hidden = true; X.P('end'); X.shot = 'alive'; popT = 0; tap = 0;
     /* 1 REWARD, at once; the thing that lands and the promise stand on the same card (nothing to read is needed: number, picture, sound) */
-    endE.innerHTML = `<div class="n">${n > 0 ? n + `<small>${o.unit}</small>` : '\u2728'}</div><div class="l">${n > 0 ? (first ? 'Your first ' + o.unit.toLowerCase() + '!' : rec.n >= 4 ? 'Your best: ' + R.best : 'Last time ' + last + '. Today ' + n + '!') : 'Thanks for playing!'}</div><div class="c">${Array.from({ length: 5 }, (_, i) => `<i class="${i < have ? 'on' : i === have ? 'open' : ''}${grew && i === have - 1 ? ' new' : ''}">${o.icon || '\u2605'}</i>`).join('')}</div><div class="p">${n > 0 ? 'Next time: more than ' + R.best : 'Next time: your first ' + o.unit.toLowerCase().replace(/s$/, '')}</div>`; endE.hidden = false;
+    endE.innerHTML = `<div class="n">${n > 0 ? n + `<small>${o.unit}</small>` : '\u2728'}</div><div class="l">${n > 0 ? (first ? 'Your first ' + o.unit.toLowerCase() + '!' : rec.n >= 4 ? 'Your best: ' + R.best : 'Last time ' + last + '. Today ' + n + '!') : 'Thanks for playing!'}</div><div class="c">${Array.from({ length: 5 }, (_, i) => `<i class="${i < have ? 'on' : i === have ? 'open' : ''}${grew && i === have - 1 ? ' new' : ''}">${o.icon || '\u2605'}</i>`).join('')}</div><div class="p">${n > 0 ? 'Your number to beat: ' + R.best : 'Next time: your first ' + o.unit.toLowerCase().replace(/s$/, '')}</div>`; endE.hidden = false;
     if (n > 0) { snd('ding', 1); X.snd('win', .8); X.gold = 1; X.burst(50, 0, 1.03, .38, 1.3); X.go(X.mover('cheer'), .25); X.smile = 1; if (X.party && S.stars >= N) X.party(3); } else { snd('ding', .4, .7); X.go(X.mover('wave'), .35); X.smile = .8; }
     X.fire('cool', { k: 'end', game: G.id, n, stars: S.stars, first, last }); yield* beat(1.0);
     /* 2 ONE TRUE LINE */
@@ -161,10 +162,12 @@ export function makeCool(X, G) {
   }
 
   X.on('start', () => { endE.hidden = true; stE.hidden = true; CS.parts = []; CS.hit = CS.near = null; CS.cue = false; popT = 0; });
-  const kit = { S, K, BAR, CS, MEM, see, trav, place, gone, finger, snd, star, word, counted, line, remark, until, hello, ending, layers, calm, get rec() { return rec; }, onHit: SEE.onHit,
+  const kit = { S, K, BAR, CS, MEM, see, trav, place, gone, finger, snd, star, word, counted, line, remark, until, hello, ending, layers, calm, get rec() { return rec; }, onHit: SEE.onHit, onSoft: SEE.onSoft,
     /* she stands in a shape: a = her left arm, b = her right arm (places); fade seconds */
     shape(a, b, fade = .12) { X.go(() => { const p = X.MV.idle(X.clock); X.arm(p, true, ...PLACES[a]); X.arm(p, false, ...PLACES[b]); return p; }, fade); },
     turn(who, words) { popT = 0; popWas = null; K.sign.classList.remove('pop'); K.turn(who, words); },
+    /* a still child is invited in words ONCE a game (then the friends wave and she shows it again: something new, not the same sentence); an empty picture hears "step into the picture" at most twice */
+    invite() { K.join(); X.fire('miss', { part: G.id, why: gone() ? 'gone' : 'still' }); if (kit.tiny++ < (gone() ? 2 : 1)) remark(gone() ? 'c_where' : 'c_tiny'); },
     absent, music(on, k = 1) { if (on) { X.play(); X.songGain(k, .2); } else X.halt(); },
     /* the clock time of a beat of the song (whole numbers = the clicks) */
     beatAt: b => X.clock + (b - X.beat()) / ((X.CFG.song && X.CFG.song.bps) || 2),

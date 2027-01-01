@@ -12,7 +12,8 @@
     if (kind === 'finger') { let f = [0, -.6], tgt = [0, -.6], mode = ''; const t0 = QA.tick;
       QA.tick = dt => { const t = clock(), B = window.COOLBOOM, R = window.COOLROBOT, M = window.COOLMIRROR; tgt = [0, -.6];
         if (game === 'boom' && B && B.phase) { const u = t % 1.5; tgt = u < .75 ? [.7, .5] : [-.6, -.3]; if (B.phase === 'drum' && B.click) { const d = t - B.click; tgt = d > -.12 && d < .7 ? [.7, .5] : [-.6, -.3]; } const k = Math.min(1, dt * 40); f = [mix(f[0], tgt[0], k), mix(f[1], tgt[1], k)]; }
-        else if (game === 'robot' && R && R.part) { const s = R.part === 'A' ? .5 : -.5; f = [s + .3 * Math.sin(t * 9), .2 * Math.cos(t * 9)]; }
+        else if (game === 'robot' && R && R.part) { const s = R.part === 'A' ? .5 : -.5; if (t % 1.8 < 1) f = [s + .3 * Math.sin(t * 9), .2 * Math.cos(t * 9)]; }   /* wiggles on that side, then holds still */
+        else if (game === 'robot' && R && R.phase === 'dance') { const u = t % 1.6; tgt = u < .8 ? [.6, .5] : [.3, -.3]; const k = Math.min(1, dt * 40); f = [mix(f[0], tgt[0], k), mix(f[1], tgt[1], k)]; }
         else if (game === 'mirror' && M) { if (M.phase === 'lead') f = [.6 * Math.sin(t * 3), .5 * Math.cos(t * 2.2)]; else if (M.want) { tgt = { up: [0, .8], out: [.8, 0], down: [0, -.8], corner: [.8, .8] }[M.want[0]]; const k = Math.min(1, dt * 6); f = [mix(f[0], tgt[0], k), mix(f[1], tgt[1], k)]; } }
         dispatchEvent(new PointerEvent('pointermove', { clientX: (f[0] + 1) / 2 * innerWidth, clientY: (1 - f[1]) / 2 * innerHeight })); return t0(dt); };
       return; }
@@ -21,7 +22,8 @@
     const to = (i, tg, sp, dt) => { const dx = tg[0] - H[i][0], dy = tg[1] - H[i][1], d = Math.hypot(dx, dy), m = sp * dt; if (d <= m) { H[i][0] = tg[0]; H[i][1] = tg[1]; } else { H[i][0] += dx / d * m; H[i][1] += dy / d * m; } };
     function move(t, dt) {
       let sx = Math.sin(t * .7) * .03, sy = 0; headX = 0; const B = window.COOLBOOM, R = window.COOLROBOT, M = window.COOLMIRROR;
-      if (wild) { if (t - wAt > .17) { wAt = t; W[0] = [rnd() * 3, rnd() * 3]; W[1] = [rnd() * 3, rnd() * 3]; } to(0, W[0], 9, dt); to(1, W[1], 9, dt); sx = Math.sin(t * 2.3) * .35; sy = Math.abs(Math.sin(t * 8)) * .16; headX = Math.sin(t * 5) * .2; return [sx, sy]; }
+      if (kind === 'active' && B && B.freezeCall && t - B.freezeCall > .6 && t - B.freezeCall < 2.4) return [Math.sin(2.3 * B.freezeCall) * .35, 0];   /* the very active child: flails like the wild one, but freezes when she calls it */
+      if (wild || kind === 'active') { if (t - wAt > .17) { wAt = t; W[0] = [rnd() * 3, rnd() * 3]; W[1] = [rnd() * 3, rnd() * 3]; } to(0, W[0], 9, dt); to(1, W[1], 9, dt); sx = Math.sin(t * 2.3) * .35; sy = Math.abs(Math.sin(t * 8)) * .16; headX = Math.sin(t * 5) * .2; return [sx, sy]; }
       if (game === 'lab') { const u = t % 10; to(0, u > 6 && u < 8 ? SPOT.up : (t % 1.8) < .8 ? [1.5, .1] : REST, u > 6 && u < 8 ? 7 : (t % 1.8) < .8 ? 14 : 2.6, dt); to(1, u > 6 && u < 8 ? SPOT.up : REST, 7, dt); const j = (t % 5) - 2; sy = j > 0 && j < .4 ? Math.sin(j / .4 * Math.PI) * .6 : 0; return [sx, sy]; }   /* the lab child: hits, both hands high now and then, a jump every 5 s */
       if (kind === 'still') { to(0, REST, 2, dt); to(1, REST, 2, dt); return [sx, sy]; }
       if (game === 'boom') { const ph = B ? B.phase : '', goal = shy ? [.95, -.85] : [1.5, .1], sp = shy ? 2.05 : 14, back = shy ? 1.2 : 2.6; let hit = false;
@@ -29,9 +31,9 @@
         else if (ph === 'drum' && B.click) { const d = t - B.click + (shy ? -.12 : 0); hit = d > -(Math.hypot(goal[0] - REST[0], goal[1] - REST[1]) / sp) && d < .7; }
         to(0, hit ? goal : REST, hit ? sp : back, dt); to(1, REST, 2, dt); return [sx, sy]; }
       if (game === 'robot' && R && R.phase === 'dance') { const u = t % 2.2, h = Math.floor(t / 2.2) % 2, goal = u < 1.1 ? (shy ? [.95, -.5] : [1.3, .3]) : [.9, -.6]; to(h, goal, shy ? 4 : 12, dt); to(1 - h, [.9, -.6], 2, dt); return [sx, sy]; }
-      if (game === 'robot') { const p = R ? R.part : '', a = shy ? .19 : .5, w = shy ? 3.5 : 6; to(0, p === 'A' ? [.9 + a * Math.sin(t * w), .1 + a * Math.cos(t * w)] : REST, 6, dt); to(1, p === 'B' ? [.9 + a * Math.sin(t * w), .1 + a * Math.cos(t * w)] : REST, 6, dt); headX = p === 'H' ? (shy ? .12 : .28) * Math.sin(t * 4) : 0; return [sx, sy]; }
+      if (game === 'robot') { const p = R ? R.part : '', a = shy ? .3 : .6, u = t % 1.9, go = u < .9, up = [.9 + a * .6, .1 + a], lo = [.9, -.3]; to(0, p === 'A' ? (go ? up : H[0]) : (p ? REST : H[0]), shy ? 2.5 : 5, dt); to(1, p === 'B' ? (go ? up : H[1]) : (p ? REST : H[1]), shy ? 2.5 : 5, dt); if (p === 'A' && !go && u > 1.6) to(0, lo, 5, dt); if (p === 'B' && !go && u > 1.6) to(1, lo, 5, dt); headX = p === 'H' ? (shy ? .18 : .3) * (u < .5 ? u / .5 : u < .9 ? 1 : u < 1.4 ? 1 - (u - .9) / .5 : 0) : 0; return [sx, sy]; }   /* moves the lit part, then holds it still */
       if (game === 'mirror') { const S_ = shy ? SHY : SPOT; if (M && M.phase === 'lead') { to(0, [1.1, Math.sin(t * 3) * (shy ? .4 : 1)], 6, dt); to(1, [1.1, -Math.sin(t * 3) * (shy ? .4 : 1)], 6, dt); return [sx, sy]; }
-        const w = M && M.want, k = w ? w.join() : ''; if (k !== wantK) { wantK = k; wantAt = t + (shy ? 1.5 : .7); } const go = w && t >= wantAt; to(0, go ? S_[w[0]] : H[0], shy ? 3 : 7, dt); to(1, go ? S_[w[1]] : H[1], shy ? 3 : 7, dt); return [sx, sy]; }
+        const w = M && (M.want || (kind === 'faller' ? M.fake : null)), k = w ? w.join() : '';   /* the faller goes into her fake too */ if (k !== wantK) { wantK = k; wantAt = t + (shy ? 1.5 : kind === 'faller' ? .35 : .7); } const go = w && t >= wantAt; to(0, go ? S_[w[0]] : H[0], shy ? 3 : 7, dt); to(1, go ? S_[w[1]] : H[1], shy ? 3 : 7, dt); return [sx, sy]; }
       return [sx, sy];
     }
     const inner = () => { const t = clock(), dt = cl(t - pt, 0, .2); pt = t; const [sx, sy] = move(t, dt), at = (x, y, v = .93) => ({ x: .5 + (x + sx) * sw / A + rnd() * nz, y: y0 - (y + sy) * sw + rnd() * nz, z: 0, visibility: v }), k = Array.from({ length: 33 }, () => at(0, 0));

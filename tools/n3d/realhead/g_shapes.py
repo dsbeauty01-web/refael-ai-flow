@@ -85,7 +85,7 @@ for i, nm in enumerate(NAMES):
 ROUND = ('viseme_O', 'viseme_U', 'mouthPucker')
 # ---------- round and open mouths drawn as a mouth: half width, height of the corners, upper and lower lip in the middle, how far forward (mm, from the middle of the resting lip line)
 RL = P[LU_]; c0_ = np.array([0, RL[len(RL)//2, 1], RL[len(RL)//2, 2]]); o2 = np.argsort(np.abs(RL[:, 0])); zc = np.interp(np.arange(28.), np.abs(RL[o2, 0])*1e3, ndi.gaussian_filter1d(RL[o2, 2]*1e3, 2)); zc = zc-zc[0]
-MO = dict(viseme_aa=(19.5, -5.5, 2.4, -19.5, .0), jawOpen=(21, -6., 1.0, -21., 0.), viseme_O=(13.0, -5.0, 1.6, -11.5, 2.2), viseme_U=(9.2, -2.2, .6, -5.0, 3.6), mouthPucker=(8.6, -.2, .5, -.5, 4.2), wow=(14.5, -6., 3.4, -19., 1.2), viseme_RR=(15., -1.6, .6, -4.2, 2.2), viseme_CH=(14., -1.2, 1.0, -4.0, 2.6))
+MO = dict(viseme_aa=(19.5, -5.5, 2.4, -19.5, .0), jawOpen=(21, -6., 1.0, -21., 0.), viseme_O=(12.6, -5.2, 1.4, -13.0, 2.4), viseme_U=(8.8, -2.2, 1.0, -6.2, 3.6), mouthPucker=(8.6, -.2, .5, -.5, 4.2), wow=(14.5, -6., 3.4, -19., 1.2), viseme_RR=(15., -1.6, .6, -4.2, 2.2), viseme_CH=(14., -1.2, 1.0, -4.0, 2.6))
 for nm, (a_, yc_, yu, yl, fw_) in MO.items():
     i = J[nm]; th = uL*np.pi/2; x_ = a_*np.sin(th)*(.25+.75*np.abs(np.sin(th))**.0); env = np.cos(th)**.85; bow = .9*np.exp(-(uL/.34)**2)-.9*np.exp(-(uL/.10)**2)*.45 if yu-yl > 3 else 0*uL
     zz = np.interp(np.abs(x_), np.arange(28), zc)*.9+fw_*np.exp(-(x_/(a_*1.1))**2)*.8+fw_*.35; jawz = (yl/23.)*8.2
@@ -106,7 +106,7 @@ Fv = F0; Nb = vnormals(P, Fv)
 # ---------- points with seams; normals
 src = u_['src']; F = u_['F']; uv = u_['uv']
 # the back of the lids: past the eyeball, from the side, one looks at their inner face (a second set of triangles the other way round, instead of drawing the whole skin from both sides)
-inr = np.zeros(n, bool); inr[np.concatenate([e_[:4].ravel() for e_ in m['eyes']])] = True; inr[np.r_[m['rim0'].ravel(), m['rim1'].ravel()]] = True
+inr = np.zeros(n, bool); inr[np.concatenate([e_[:3].ravel() for e_ in m['eyes']])] = True; inr[np.r_[m['rim0'].ravel(), m['rim1'].ravel()]] = True
 ib = inr[src[F]].all(1); F = np.r_[F, F[ib][:, ::-1]]; print('inner lid triangles', ib.sum())
 X = P[src]; Nn = N0[src]; nt = len(X); TP = D[:, src]; TN = np.zeros_like(TP)
 for i in range(len(NAMES)): TN[i] = (vnormals(P+D[i], Fv)-Nb)[src]
@@ -127,10 +127,10 @@ def lashes(D_, clo):
             for _ in range(8): c[1:-1] = .5*c[1:-1]+.25*(c[2:]+c[:-2])
             tg = np.gradient(c, axis=0); tg = nrm(tg); r = nrm(c-e); nn = np.cross(r, tg); nn = nrm(nn); nn *= np.sign(nn[:, 1].mean())*(1 if up else -1); nn = np.stack([ndi.gaussian_filter1d(nn[:, a], 6) for a in range(3)], 1); nn = nrm(nn)
             i = np.linspace(0, 180, M_).round().astype(int); c, tg, r, nn, s1 = c[i], tg[i], r[i], nn[i], ss[i]; cl = clo[kk]; o = 1-s1      # o: 1 at the outer corner
-            if up: Ln = (ev('LU0', .0040)+ev('LU1', .0064)*np.clip(o, 0, 1)**1.15)*np.clip(s1*0+1, 0, 1)*np.clip((1-s1)/.16, .18, 1); fan = -(.06+.72*o**1.3); lift = 1-1.42*cl
+            if up: Ln = (ev('LU0', .0024)+ev('LU1', .0080)*np.clip(o, 0, 1)**1.5)*np.clip(s1*0+1, 0, 1)*np.clip((1-s1)/.16, .18, 1); fan = -(.06+.72*o**1.3); lift = 1-1.42*cl
             else: Ln = (.0016+.0017*o)*np.clip((1-s1)/.3, .2, 1)*(1-cl); fan = -(.1+.6*o); lift = 1-.9*cl; Ln = Ln*(1-cl)
             for k_ in range(K_):
-                t = k_/(K_-1); rt = .62*(t-.38*t*t); nt_ = (.50*t+.62*t**1.9)*lift; p = c+(r*.0004-nn*.0006*(1-t))*(1 if up else 1-cl)+Ln[:, None]*(r*rt+nn*nt_*(1. if up else .9)+tg*(fan*.62*(.5*t+.5*t*t))[:, None]); out.append(p)
+                t = k_/(K_-1); rt = .62*(t-.38*t*t); nt_ = (.50*t+.62*t**1.9)*lift; p = c+(r*.0004-nn*(.0011 if up else .0005)*(1-t))*(1 if up else 1-cl)+Ln[:, None]*(r*rt+nn*nt_*(1. if up else .9)+tg*(fan*.62*(.5*t+.5*t*t))[:, None]); out.append(p)
     return np.concatenate(out)
 LF, LU = [], []; b = 0
 for kk in (0, 1):
@@ -144,7 +144,7 @@ B0 = lashes(np.zeros((n, 3)), (0, 0)); LT = np.stack([lashes(D[i], [1. if nm in 
 fp = rd('FaceParts.pos.f32', 3); fn = rd('FaceParts.nor.f32', 3); fu_ = rd('FaceParts.uv.f32', 2); fi = np.fromfile(d+'FaceParts.idx.u32', np.uint32).reshape(-1, 3).astype(int); ft = np.fromfile(d+'FaceParts.tpos.f32', np.float32).reshape(len(NAMES), -1, 3).astype(float); kp = fu_[:, 1] > .2; mpx = np.cumsum(kp)-1; fi = mpx[fi[kp[fi].all(1)]]; dy = np.array([0, np.interp(0, LN[:, 0], LN[:, 1])-np.interp(0, xs, ly), np.interp(0, LN[:, 0], LN[:, 2])-np.interp(0, xs, lz)]); print('mouth parts moved mm', (dy*1e3).round(2)); fp = fp[kp]+dy+[0, ev('TY', 0), ev('TZ', -.0012)]
 lw = np.arange(len(fp)); lw = (lw >= 438)&(lw < 804); ut = np.arange(len(fp)) < 438; ra_ = np.radians(ev('TROLL', 2.)); pv = fp[ut].mean(0); q_ = fp[ut]-pv; fp[ut] = np.c_[q_[:, 0]*np.cos(ra_)-q_[:, 1]*np.sin(ra_), q_[:, 0]*np.sin(ra_)+q_[:, 1]*np.cos(ra_), q_[:, 2]]+pv; fp[lw] = fp[lw]*[.84, 1, 1]+[0, -.0034, -.0030]; ft = ft[:, kp]; ft[:, lw, 0] *= .86
 fp[ut, 1] += .0024*fu_[kp][ut, 0]**2
-for nm, up_ in (('viseme_O', .0030), ('viseme_U', .0030), ('mouthPucker', .0020)): ft[J[nm]][ut, 1] += up_
+for nm, up_ in (('viseme_O', .0030), ('viseme_U', .0030), ('mouthPucker', .0020)): ft[J[nm]][ut, 1] += up_; tg_ = (np.arange(len(fp)) >= 804)&(np.arange(len(fp)) < 969); ft[J[nm]][tg_, 1] -= up_*1.25; ft[J[nm]][tg_, 2] -= .004
 ms = {'Face': dict(P=X, N=Nn, UV=uv, F=F, T=TP, TN=TN, W=np.stack([1-neckw, neckw], 1)), 'FaceParts': dict(P=fp, N=fn[kp], UV=fu_[kp], F=fi, T=ft), 'Lashes': dict(P=B0, N=np.tile([0, 0, 1.], (len(B0), 1)), UV=np.array(LU), F=np.array(LF), T=LT)}
 # ---------- the old neck tube: as wide as the new neck, hidden inside it, colours from the new picture
 nk = rd('Neck.pos.f32', 3); cx, cy, hw = u_['g2uv']; up = nk[:, 1] > 1.0; k = sm((nk[:, 1]-1.045)/.018)*up; ax = np.array([0, 0, .0]); yy_ = nk[:, 1]; cz = np.interp(yy_, [1.049, 1.069, 1.084, 1.098, 1.111, 1.132], [-.013, -.010, .005, .0095, .0135, .013]); q = nk-np.c_[np.zeros(len(nk)), np.zeros(len(nk)), cz]; tz = np.interp(yy_, [1.05, 1.07, 1.10], [.004, .006, .004]); f = 1+(ev('NECKW', .80)-1)*k; nk2 = np.c_[q[:, 0]*f, nk[:, 1], q[:, 2]*f+cz]; g = m2g(d2m(nk-C)); nuv = np.stack([(g[:, 0]-cx)/hw/2+.5, (g[:, 1]-cy)/hw/2+.5], 1); nuv[~up] = nuv[up][np.argmin(nk[up, 1])]; nuv = np.clip(nuv, .01, .99)

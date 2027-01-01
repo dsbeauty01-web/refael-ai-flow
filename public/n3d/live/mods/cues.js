@@ -167,7 +167,7 @@ body.c2g #enr{left:27%}body.c2g #ent{bottom:auto;top:max(64px,9vh);font-size:18p
     const E = API.energy || window.ENERGY, t = API.clock; S.calm = null; S.cue = false; S.rings = []; S.b = API.beat(); D.bar = -1;
     if (!E || !(E.on || part.n === 'dance' && E.level >= (E.of || 3))) { D.phase = ''; S.parts = []; S.aura = 0; S.rise = {}; en.cueOn = false; return; }
     const N = E.of || 3, lv = clamp(E.live || 0); D.phase = E.on ? 'fill' : 'lap'; S.parts = E.parts || ['shoulders', 'hands']; S.rise = Object.fromEntries(S.parts.map(p => [p, lv])); S.aura = clamp((E.level + (E.on ? E.charge : 0)) / N);
-    if (E.on && (E.charge > C.ring || E.due)) { S.cue = true; S.rings = ['shoulders']; if (!en.cueOn) API.fire('cue', { part: 'shoulders', parts: S.parts, at: t, mode: 'energy' }); } en.cueOn = S.cue;
+    if (E.on && (E.charge > C.ring || E.due)) { S.cue = true; S.rings = E.ring || ['shoulders'] /* [n67] o-energy: round the hips, a ring round the shoulders lay over two faces */; if (!en.cueOn) API.fire('cue', { part: 'shoulders', parts: S.parts, at: t, mode: 'energy' }); } en.cueOn = S.cue;
     if (!CONV && en.more && t - en.more < 8 && t > en.more + .5) { if (speak('more')) en.more = 0; }
   }
 

@@ -17,7 +17,7 @@ bad |= ear
 # eyes: everything inside the lashes is new: from the opening (on the eyeball) to the first clean skin
 eyeM = np.zeros((NG, NG), bool); curves = []
 for k, e in enumerate(EC):
-    q = P.m['eye'+'LR'[k]]; px = P.p2v(q, .5); edge = sphere(px, e, RAD*1.030); mp = d2m(edge-C); gp = m2g(mp); curves.append((gp, np.linalg.norm(edge-C, axis=1), edge)); hole = np.zeros((NG, NG), np.uint8); cv2.fillPoly(hole, [np.round(gp-.5).astype(np.int32)], 1)
+    q = P.m['eye'+'LR'[k]]; qc = q.mean(0); q = qc+(q-qc)*[1.025, 1.065]; px = P.p2v(q, .5); edge = sphere(px, e, RAD*1.030); mp = d2m(edge-C); gp = m2g(mp); curves.append((gp, np.linalg.norm(edge-C, axis=1), edge)); hole = np.zeros((NG, NG), np.uint8); cv2.fillPoly(hole, [np.round(gp-.5).astype(np.int32)], 1)
     dd = ndi.distance_transform_edt(hole == 0); up = np.linspace(0, 1, 1); a = np.arctan2(-(yy-gp[:, 1].mean()), (xx-gp[:, 0].mean())*(1 if k == 0 else -1)); lim = 13+6*np.clip(np.sin(a), 0, 1)+7*np.clip(np.cos(a), 0, 1)**2; eyeM |= dd < lim; bad |= dd < lim
     print('eye', k, 'opening mm', (np.ptp(edge, axis=0)*1e3).round(1), 'centre', edge.mean(0).round(4))
 # the hole in her neck and everything far behind: guided by the template, then smooth

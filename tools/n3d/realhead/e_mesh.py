@@ -34,7 +34,7 @@ kn0 = z['known']|z['eyeM']; X = Xf; kn0 &= X[..., 1] > 1.072; lab, n = ndi.label
 ct = max(cv2.findContours(area.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0], key=len)[:, 0].astype(float)+.5; outer = add(resample(ct, 150, True), True); cap = (X[..., 1] < 1.0705)&(np.hypot(X[..., 0], X[..., 2]) < .06); cap = ndi.gaussian_filter(ndi.binary_closing(cap, iterations=6).astype(float), 5) > .5; lab, n = ndi.label(cap); cap = lab == np.bincount(lab[lab > 0]).argmax(); nc = max(cv2.findContours(cap.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0], key=len)[:, 0].astype(float)+.5; nring = add(resample(nc, 48, True), True); ncen = nc.mean(0); area &= ~cap; nfix = len(V); print('neck ring mm', [(C+m2d(g2m(nc))*samp(r, nc)[:, None]).min(0).round(3), (C+m2d(g2m(nc))*samp(r, nc)[:, None]).max(0).round(3)])
 # wanted triangle edge in mm
 def want(g):
-    p = C+m2d(g2m(g))*samp(r, g)[:, None]; w = np.full(len(g), 5.2); fr = sm((p[:, 2]-.0)/.05)*sm((p[:, 1]-1.085)/.01)*sm((1.245-p[:, 1])/.02); w = w*(1-fr)+2.15*fr; no = np.exp(-(np.linalg.norm((p-[0, 1.148, .098])/[.017, .016, .03], axis=1))**4); w = w*(1-no)+1.15*no; mo = np.exp(-(np.linalg.norm((p-[0, 1.128, .08])/[.040, .022, .04], axis=1))**4); w = np.minimum(w, w*(1-mo)+1.65*mo); return w
+    p = C+m2d(g2m(g))*samp(r, g)[:, None]; w = np.full(len(g), 6.6); fr = sm((p[:, 2]-.0)/.05)*sm((p[:, 1]-1.085)/.01)*sm((1.245-p[:, 1])/.02); w = w*(1-fr)+2.40*fr; no = np.exp(-(np.linalg.norm((p-[0, 1.148, .098])/[.017, .016, .03], axis=1))**4); w = w*(1-no)+1.15*no; mo = np.exp(-(np.linalg.norm((p-[0, 1.128, .08])/[.040, .022, .04], axis=1))**4); w = np.minimum(w, w*(1-mo)+1.65*mo); return w
 cand = rng.uniform(0, NG, (400000, 2)); ok = area[cand[:, 1].astype(int), cand[:, 0].astype(int)]; cand = cand[ok]; h = want(cand)/PX(cand); VV = np.array(V)
 blk = np.zeros((NG, NG), np.uint8)
 for e in eyes: cv2.fillPoly(blk, [np.round(VV[e[-1]]-.5).astype(np.int32)], 1)
@@ -81,6 +81,10 @@ U3 = P[up]; c0 = U3.mean(0); rw = lambda b, y, s=1.: U3*[s, 1, 1]+np.c_[np.zeros
 aux['lipU'] = grid([U3, rw(.0007, .0003), rw(.0022, .0013), rw(.0046, .0040), rw(.0066, .0085, .97)], True, 1, (up, False)); L3 = P[lo]; aux['lipL'] = grid([L3, rw(.0007, -.0003), rw(.0022, -.0014), rw(.0046, -.0044), rw(.0062, -.0090, .97)], False, 1, (lo, False))
 for k in (0, 1):
     a = eyes[k][0]; e = EC[k]; cc = P[a].mean(0)-e; v = P[a]-e; v = v/np.linalg.norm(v, axis=1)[:, None]; cn = cc/np.linalg.norm(cc); w = v+(cn-v)*.045; w /= np.linalg.norm(w, axis=1)[:, None]; w2 = v+(cn-v)*.06; w2 /= np.linalg.norm(w2, axis=1)[:, None]; cr = np.cross(P[a][10]-P[a][0], P[a][30]-P[a][0])@cn > 0; aux['rim%d' % k] = grid([P[a], e+w*RAD*1.022, e+w2*RAD*1.004], not cr, 2, (a, True))
+# a rosy socket behind each eyeball, so no side look goes past the ball into the empty head
+socks = []
+for k in (0, 1):
+    b = sum(len(a) for a in XT); nu, nv = 24, 5; th = np.linspace(0, 2*np.pi, nu, endpoint=False); ph = np.radians([87.5, 91., 97., 110., 128.]); rr_ = np.array([.985, 1.012, 1.022, .96, .80]); G_ = np.array([[np.sin(p_)*np.cos(t_), np.sin(p_)*np.sin(t_), np.cos(p_)] for p_ in ph for t_ in th]); XT.append(EC[k]+G_*RAD*np.repeat(rr_, nu)[:, None]); NT.append(G_); PT.append(np.full(nu*nv, 5)); FT.append(np.array([t for i in range(nv-1) for j in range(nu) for t in ([b+i*nu+j, b+(i+1)*nu+j, b+i*nu+(j+1) % nu], [b+i*nu+(j+1) % nu, b+(i+1)*nu+j, b+(i+1)*nu+(j+1) % nu])])); sx = 1 if k == 0 else -1; b2 = b+nu*nv; wx = EC[k][0]-sx*RAD*1.075; W_ = np.array([[wx, y_, z_] for z_ in (.022, .078) for y_ in (1.156, 1.203)]); XT.append(W_); NT.append(np.tile([sx*.8, 0, .6], (4, 1))); PT.append(np.full(4, 5)); t_ = [[b2, b2+1, b2+2], [b2+1, b2+3, b2+2]]; FT.append(np.array(t_+[q[::-1] for q in t_])); socks.append(np.arange(b, b2+4))      # and a small wall inside the bridge of the nose
 # the neck goes on down into the scarf
 rn = nring; top = P[rn].copy(); rowsN = [top]
 for y_, f_ in ((1.066, .97), (1.050, .97), (1.030, 1.0)): q = top.copy(); t_ = np.clip((top[:, 1]-y_)/np.maximum(top[:, 1]-1.03, 1e-4), 0, 1); q[:, 1] = np.minimum(y_, top[:, 1]-.002*(1.07-y_)/.01); q[:, 0] *= f_; q[:, 2] = (q[:, 2]-.0)*f_-.012*t_; rowsN.append(q)
@@ -91,17 +95,18 @@ q = d2m(Xw-C); rm = samp(r, m2g(q)); out_ = np.linalg.norm(Xw-C, axis=1)-rm; ear
 for sgn in (1, -1):
     ev = (Xw[:, 0]*sgn > .066)&(Xw[:, 1] > 1.095)&(Xw[:, 1] < 1.225)&(Xw[:, 2] < .040)&(Xw[:, 2] > -.05)&skinp&(out_ > -.0025); f = Fw[ev[Fw].all(1)]
     from scipy.sparse.csgraph import connected_components; from scipy.sparse import coo_matrix
-    _, l = connected_components(coo_matrix((np.ones(len(f)*3), (f[:, [0, 1, 2]].ravel(), f[:, [1, 2, 0]].ravel())), shape=(len(Xw),)*2), directed=False); l_ = l[f[:, 0]]; f = f[l_ == np.bincount(l_).argmax()]; uq, f2 = np.unique(f, return_inverse=True); f2 = f2.reshape(-1, 3); p0 = Xw[uq]; n0 = raw['NW'][uq]; tgt = 1500
+    _, l = connected_components(coo_matrix((np.ones(len(f)*3), (f[:, [0, 1, 2]].ravel(), f[:, [1, 2, 0]].ravel())), shape=(len(Xw),)*2), directed=False); l_ = l[f[:, 0]]; f = f[l_ == np.bincount(l_).argmax()]; uq, f2 = np.unique(f, return_inverse=True); f2 = f2.reshape(-1, 3); p0 = Xw[uq]; n0 = raw['NW'][uq]; tgt = 800
     p1, f1 = fs.simplify((p0*1000).astype(np.float32), f2.astype(np.int32), target_count=tgt) if len(f2) > tgt else (p0*1000, f2); p1 = p1.astype(float)/1000; n1 = n0[cKDTree(p0).query(p1)[1]]; b = sum(len(a) for a in XT); XT.append(p1); NT.append(n1); PT.append(np.full(len(p1), 3)); FT.append(f1+b); ears.append(np.arange(b, b+len(p1))); print('ear', sgn, len(f2), '->', len(f1), p1.min(0).round(3), p1.max(0).round(3))
 nq = len(P); P = np.concatenate(XT); part = np.concatenate(PT); F = np.concatenate(FT); N_ = vnormals(P, F); i = 0
 for a, b in zip(XT, NT): N_[i:i+len(a)] = b if b is not None else N_[i:i+len(a)]; i += len(a)
+for a in aux['neck'][1:]: N_[a] = N_[aux['neck'][0]]
 ok = np.linalg.norm(np.cross(P[F[:, 1]]-P[F[:, 0]], P[F[:, 2]]-P[F[:, 0]]), axis=1) > 1e-12; F = F[ok]
 # nothing of the skin may stand inside an eyeball (the temple beside the outer corner)
 for e3 in EC:
     v = P-e3; l = np.linalg.norm(v, axis=1); ins_ = (part == 0)&(l < RAD*1.03)&(l > 1e-6); P[ins_] = e3+v[ins_]/l[ins_, None]*RAD*1.03; print('points lifted off the eyeball', ins_.sum(), 'most mm', ((RAD*1.03-l[ins_]).max()*1e3).round(2) if ins_.any() else 0)
 # check the facing
 f0 = F[(part[F] == 0).all(1)]; fn = np.cross(P[f0[:, 1]]-P[f0[:, 0]], P[f0[:, 2]]-P[f0[:, 0]]); print('mask triangles facing in:', ((fn*N_[f0].mean(1)).sum(1) < 0).sum(), 'of', len(f0))
-np.savez(RH+'mesh.npz', P=P, N=N_, F=F, part=part, Q=Q, nq=nq, eyes=np.array(eyes), lipup=up, liplo=lo, lipU=np.array(aux['lipU']), lipL=np.array(aux['lipL']), rim0=np.array(aux['rim0']), rim1=np.array(aux['rim1']), neck=np.array(aux['neck']), earL=ears[0], earR=ears[1], outer=outer, area=ndi.binary_fill_holes(area), Nm=Nm.astype(np.float32), rr=r, liprows=np.concatenate(liprows))
+np.savez(RH+'mesh.npz', P=P, N=N_, F=F, part=part, Q=Q, nq=nq, eyes=np.array(eyes), lipup=up, liplo=lo, lipU=np.array(aux['lipU']), lipL=np.array(aux['lipL']), rim0=np.array(aux['rim0']), rim1=np.array(aux['rim1']), neck=np.array(aux['neck']), sock0=socks[0], sock1=socks[1], earL=ears[0], earR=ears[1], outer=outer, area=ndi.binary_fill_holes(area), Nm=Nm.astype(np.float32), rr=r, liprows=np.concatenate(liprows))
 from collections import Counter; print('points', len(P), 'triangles', len(F), Counter(part[F[:, 0]].tolist()))
 E_ = np.linalg.norm(P[f0[:, 0]]-P[f0[:, 1]], axis=1)*1e3; print('edge mm', np.percentile(E_, [5, 50, 95]).round(2))
 import trimesh.proximity

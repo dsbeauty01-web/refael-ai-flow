@@ -31,7 +31,7 @@
  },
  "real": {
   "face": 1,
-  "head": 1.15
+  "head": 1.16
  },
  "smooth": true,
  "pace": {
@@ -82,5 +82,20 @@
    "smile": 0.6
   }
  ],
- "credit": "Spring Rig (CC-BY) Blender Foundation | studio.blender.org (changed by us)"
+ "credit": "Spring Rig (CC-BY) Blender Foundation | studio.blender.org (changed by us)",
+ "realhead": {
+  "rest": 0.4,
+  "open": 0.9,
+  "dimple": [
+   0.425293,
+   0.501465,
+   0.572754,
+   0.025879,
+   0.57373,
+   0.496582,
+   0.624512,
+   0.025879,
+   0.024902
+  ]
+ }
 }

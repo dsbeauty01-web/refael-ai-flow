@@ -7,7 +7,7 @@ Reading taken: his words of 1 Jan 11:34 Bangkok; decided alone.
 ## Where it is
 - Branch `lane/n54-cool` of refael-ai-flow (pushed, 77 new files, no existing file changed). NOT merged to main, so the pages are not on the live site.
 - To look at it on a computer: check out the branch, serve `public/`, open `/n3d/play.html?c=cool-1` (Boom Hit), `cool-2` (Robot Parts), `cool-3` (Trick Mirror), `cool-lab` (the touches alone).
-- Films of the last version with sound (384x693, a drawn pretend child) were sent by message: Boom Hit 70 s, Robot Parts 74 s, Trick Mirror 64 s.
+- Films with sound (384x693, a drawn pretend child) were sent by message: Boom Hit 70 s, Robot Parts 74 s, Trick Mirror 64 s. They are the films the last judge saw, so the two small fixes made after that round are not in them.
 - Plan with the ranking of 10 games and 12 touches and the sources: `claude/PLAN-COOL.md`. Notes for the next builder: `tools/n3d/cool/README.md`. Every score of every judge: `tools/n3d/cool/SCORES.md`.
 
 ## What was built
@@ -69,9 +69,9 @@ The judges saw pictures 10 a second and read the sound as text. They could not h
 - A real pop cannot be judged by a phone camera. Games about the pop will always be told "that is not a pop" by a dancer. Games about what the camera CAN see (the stop, the hold, the isolation, the beat) should be named for those things.
 - The better road for the real thing: Refael's own filmed moves on her body (tools/n3d/motion/clip.sh). She would then SHOW a true hit, robot and tut instead of my hand-made arm poses, which the teacher called a reach and a flag signal.
 
-## Lines (54, all in the free voice, folder `live/voice-cool/`, list `tools/n3d/cool/lines.json`)
-Made with the recipe the other lanes use for Nova (a made-up speaker, Chatterbox-turbo, each take read back by Whisper, Rhubarb mouth shapes). Whisper heard three of them a little differently than written ("Both hands. Nice!", "Hi! I'm Nova!" as a statement, "Ooh" as "Oh"). Nobody has listened by ear.
-Would deserve a recording if a game is kept (21 lines, about 560 letters): c_hi, c_back, c_bye, c_shake, b_you, b_got, b_show, b_beat, b_freeze, b_yes, b_hold, r_today, r_arm, r_other, r_fast, r_dance, m_lead, m_swap, m_trick, m_ha, m_caught.
+## Lines (56, all in the free voice, folder `live/voice-cool/`, list `tools/n3d/cool/lines.json`)
+Made with the recipe the other lanes use for Nova (a made-up speaker, Chatterbox-turbo, each take read back by Whisper, Rhubarb mouth shapes). Whisper heard a few of them a little differently than written (for example "slide your finger" as "side your finger", "Ooh" as "Oh", "my shapes" as "my shape"). Nobody has listened by ear.
+Would deserve a recording if a game is kept (21 lines): c_hi, c_back, c_bye, c_shake, b_you, b_got, b_show, b_beat, b_freeze, b_yes, b_hold, r_today, r_arm, r_other, r_fast, r_dance, m_lead, m_swap, m_trick, m_ha, m_caught.
 
 ## One key to switch a touch on in an existing game (not done: only my own pages have them)
 Add `"cool"` to the page's `"mods"` and `"cool": {"echo": 1}` (or `trails`, `thump`, `room`, `season`). Trails and the ring need the You box of `mods/cues.js` (Freeze, Energy). `shake`, `card` and `fav` need one call from the game. Details: `tools/n3d/cool/README.md`.

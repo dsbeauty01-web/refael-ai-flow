@@ -100,7 +100,7 @@ def bones(bj, film=None):
             if j - i >= 6:
                 s = t[i + 2:j - 1][:, [0, 2]]; d = nrm(s - np.median(s, 0)) * 100 / sc * 2; raw += list(d); segs += 1    # x2: from the middle to both ends
                 if film is not None and CONTACT:                        # round 6: a foot that slides in the FILM (a glide) is not a fault: only drift beyond the film's own toe drift in the picture counts (depth shows small in the picture, so this stays strict)
-                    q = film[S][i + 2:j - 1]; d = np.maximum(0, d - nrm(q - np.median(q, 0)) * 2 * cmsw)
+                    q = film[S][i + 2:j - 1]; c2 = film['c' + S][i + 2:j - 1]; d = np.maximum(0, np.minimum(d, nrm(c2 - np.median(c2, 0)) * 2 * cmsw) - nrm(q - np.median(q, 0)) * 2 * cmsw)   # like against like: the character's drift as the same tracker sees it in the picture (never more than its true drift on the floor), against the film's
                 drift += list(d)
             i = j
     ax = g('LeftArm') - g('RightArm'); hw = np.median(nrm(ax)) / 2; ax /= nrm(ax)[:, None]; up = g('Neck') - g('Hips'); H = nrm(up); up /= H[:, None]; fw = np.cross(ax, up); bad = np.zeros(len(P), bool); where = {}
@@ -133,7 +133,7 @@ def run(film, char, bj, out, label=''):
     for i in range(4):
         u = ff[:, i]; a = [(fc[:, i][u] == True).mean()] * int(u.mean() > .03) + [(fc[:, i][~u] == False).mean()] * int((~u).mean() > .03); acc.append(float(np.mean(a)))
     R['contact'] = dict(agree=float(np.mean(acc)), part=dict(zip(['heel L', 'toe L', 'heel R', 'toe R'], np.round(acc, 2).tolist())), filmUp=np.round(ff.mean(0), 2).tolist(), charUp=np.round(fc.mean(0), 2).tolist())
-    from scipy.ndimage import median_filter as _mf; R.update(bones(bj, {S: _mf(bf['xy'][:, k], (5, 1)) / bf['sw'] for S, k in (('Left', 17), ('Right', 20))})); jit = lambda P: float(np.median(nrm(P[2:, :9] - 2 * P[1:-1, :9] + P[:-2, :9]))); R['shake'] = dict(film=jit(Pf), char=jit(Pc), ratio=jit(Pc) / (jit(Pf) + 1e-9))
+    from scipy.ndimage import median_filter as _mf; R.update(bones(bj, {p + S: _mf(b_['xy'][:, k], (5, 1)) / b_['sw'] for S, k in (('Left', 17), ('Right', 20)) for p, b_ in (('', bf), ('c', bc))})); jit = lambda P: float(np.median(nrm(P[2:, :9] - 2 * P[1:-1, :9] + P[:-2, :9]))); R['shake'] = dict(film=jit(Pf), char=jit(Pc), ratio=jit(Pc) / (jit(Pf) + 1e-9))
     hf, hc = hand_state(bf), hand_state(bc); ag = []; hs = {}
     for s, nm in ((0, 'L'), (1, 'R')):
         ok = hf[s][1] & hc[s][1]; hs[nm] = dict(seen=round(float(ok.mean()), 2), agree=round(float((hf[s][0][ok] == hc[s][0][ok]).mean()), 2) if ok.sum() > 10 else None, film=[round(float((hf[s][0][hf[s][1]] == k).mean()), 2) if hf[s][1].any() else None for k in (0, 1, 2)], char=[round(float((hc[s][0][hc[s][1]] == k).mean()), 2) if hc[s][1].any() else None for k in (0, 1, 2)])

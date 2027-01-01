@@ -39,6 +39,7 @@ def run(name):
         if not on[i].any() and sol[i].min()<.028:on[i,int(np.argmin(score[i])),1]=True
     # standing feet: flat on the floor, one place, one direction for the whole time they stand
     yaw=np.unwrap(np.arctan2(rf[:,:,0,2],rf[:,:,2,2]),axis=0);yaw0=yaw.copy();yaw=gf(median_filter(yaw,(5,1)),1.6*fps/24,axis=0);dy_=yaw-thf[:,3:4];yaw=yaw-(dy_-np.round(dy_/(2*np.pi))*2*np.pi)*(1-FYAW);   # (whole turns between foot and hips are not a turn-out)
+    kt_=np.load(f'mo/{name}.w.npz')['k'][:N];tp_=np.stack([median_filter((kt_[:,17+3*f_,:2]+kt_[:,18+3*f_,:2])/2,(5,1)) for f_ in (0,1)],1)*float(d['sc'])*k   # the toes in the picture, in her metres
     glide=np.zeros((N,2),bool);flat=np.zeros((N,2),bool);A=fa.copy();RF=rf.copy();C=np.zeros((N,2));tc=np.zeros((N,2),bool);segs=[]
     for f in (0,1):
         h,t=[median_filter(on[:,f,q].astype(int),3).astype(bool) for q in (0,1)]
@@ -56,7 +57,8 @@ def run(name):
                         if not m_[a_]:a_+=1;continue
                         e_=a_
                         while e_<j-i and m_[e_]:e_+=1
-                        if np.linalg.norm(b_[min(e_,j-i-1)]-b_[max(a_-1,0)])>=SPLIT:cuts.append((i+a_,i+e_))
+                        d3=np.linalg.norm(b_[min(e_,j-i-1)]-b_[max(a_-1,0)]);d2=np.linalg.norm(tp_[min(i+e_,N-1),f]-tp_[max(i+a_-1,0),f])   # the toes must also move in the PICTURE (3 cm and a quarter of the way at least: a move in depth shows small). A heel swivel moved the fitted foot by 8 cm where the film's toes stay: that is no slide
+                        if d3>=SPLIT and d2>=max(SPLIT,.25*d3):cuts.append((i+a_,i+e_))   # (thresholds set on the six test clips: a heel swivel with toes moving 1 to 2.5 cm stays nailed, a foot whose toes move 3 cm or more slides)
                         a_=e_
                 p_=i
                 for a_,e_ in cuts+[(j,j)]:
@@ -157,7 +159,7 @@ def run(name):
     for s_,S in ((0,'Left'),(1,'Right')):
         for nm_,r_ in (('Hand',.0),('HandMiddle1',.0),('HandMiddle3',.0)):
             p=T[:,9+4*s_]+np.einsum('nij,j->ni',G[:,9+4*s_],P0[S+nm_]-P0[S+'Hand']);q=np.einsum('nji,nj->ni',G[:,5],p-T[:,5]-np.einsum('nij,j->ni',G[:,5],np.array([0,.078,.004])));pen=max(pen,(1-np.sqrt((q*q/np.array([.098,.118,.105])**2).sum(-1))).max())
-    print(name,str(r.message)[:40],'hand inside head, worst:',round(float(pen),2),'cost',round(r.fun,2),'steps',r.nit,round(time.time()-t0),'s | mean turn away from the film, deg:',{J[i]:round(float(af[i]),1) for i in (0,3,5,7,8,9,11,12,13)},'| stands L/R',kn.mean(0).round(2),flush=True)
+    print(name,str(r.message)[:40],'hand inside head, worst:',round(float(pen),2),'cost',round(r.fun,2),'steps',r.nit,round(time.time()-t0),'s | mean turn away from the film, deg:',{J[i]:round(float(af[i]),1) for i in (0,3,5,7,8,9,11,12,13)},'| stands L/R',kn.mean(0).round(2),'| pictures sliding on the floor L/R',glide.sum(0),flush=True)
     # toe bend: ball on the floor and heel up
     pitch=np.arcsin(np.clip(-RF[...,1,2]*1.0,-1,1));up=(A+np.einsum('nfij,j->nfi',RF,HEEL))[...,1]-(A+np.einsum('nfij,j->nfi',RF,BALL))[...,1];bl=(A+np.einsum('nfij,j->nfi',RF,BALL))[...,1];toe=np.clip(np.arcsin(np.clip(up/.147,0,.8)),0,.8)*np.clip(1-bl/.05,0,1)
     cu,sp=fingers(name,N,fps);F=np.load(f'mo/{name}.face.npz',allow_pickle=True);nm=list(F['names']);B=F['B'][:N];t=np.arange(N);g=lambda *n:np.mean([np.interp(t,t[~np.isnan(B[:,0])],B[~np.isnan(B[:,0]),nm.index(q)]) for q in n],0)

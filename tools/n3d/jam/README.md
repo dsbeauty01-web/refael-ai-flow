@@ -36,6 +36,9 @@ Rio is a picture atlas made from his own page (`rio.cjs`, `rio_pack.py`), not a 
 13. Music file came after a fast tap: music and voice now load side by side; if late it joins on its beat.
 14. "Next time" twice on the card: now one promise.
 
+15. She only swayed during the free dance and stood stiff in the last bar before the freeze: now she dances through both, and the sign stays.
+16. The site's own badge lay over the corner of AGAIN: the card sits higher.
+
 ## Traps
 - An mp3 gets a different silence in every browser: the tick at .1 s is the ruler.
 - Stills that draw only once show ghosts of the cut-out and a dark band: draw twice.

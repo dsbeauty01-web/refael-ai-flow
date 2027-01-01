@@ -22,6 +22,7 @@ def kuwahara(im, r=4):
         if best is None: best, var = m, v
         else: best = np.where(v < var, m, best); var = np.minimum(v, var)
     return best
+def half(im): return cv2.resize(im, (1024, 576), interpolation=cv2.INTER_AREA) if im.shape[1] > 1024 else im   # colour and cover are soft: half size is enough, only the light is kept sharp
 def save(n, im, q): cv2.imwrite(f'{OUT}/{n}.webp', (np.clip(im, 0, 1)[..., ::-1] * 255 + .5).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, q])
 comp = None
 for l in ('far', 'mid', 'near'):
@@ -37,7 +38,7 @@ for l in ('far', 'mid', 'near'):
     for sg, w in ((3, .55), (9, .36), (28, .24), (80, .16)): g += cv2.GaussianBlur(e, (0, 0), sg * s) * w
     vis = 1 - .62 * k * (l != 'near'); li = tm(col * 0 + e * .75 * vis + g * vis * .9)
     sgn = (np.abs(d['Index'] if 'Index' in d else d['Object Index']) > .5).astype(np.float32); sgn = sgn.reshape(H, W, -1)[..., 0]; sb = np.clip(cv2.GaussianBlur(sgn, (0, 0), 14 * s) * 2.2 + sgn, 0, 1)
-    save(f'{LOOK}-{l}-b', bd * a, 82); save(f'{LOOK}-{l}-l', li, 80); save(f'{LOOK}-{l}-m', np.dstack([a[..., 0], sb, sb * 0]), 84)
+    save(f'{LOOK}-{l}-b', half((bd * a).astype(np.float32)), 84); save(f'{LOOK}-{l}-l', li, 80); save(f'{LOOK}-{l}-m', half(np.dstack([a[..., 0], sb, sb * 0]).astype(np.float32)), 86)
     if comp is None: t = np.clip((ty + .1) / .4, 0, 1); comp = np.array(P['lo']) * (1 - t) + np.array(P['hi']) * t; comp = np.broadcast_to(comp, bd.shape).copy()
     comp = comp * (1 - a) + bd * a; comp = 1 - (1 - comp) * (1 - li)
 if PREV: cv2.imwrite(PREV, (np.clip(comp, 0, 1)[..., ::-1] * 255).astype(np.uint8))

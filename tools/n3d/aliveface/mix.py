@@ -6,6 +6,10 @@ for d in ['.','voice-chat','iso','ends','ui','voice','voice-live','voice-up','fr
     if d=='wave3' and 'wave' not in R['page'] and R['page']!='o-alive' and page.get('title','').find('wave')<0: continue
     for f in glob.glob(f'{H}/{d}/*.mp3'): files[os.path.basename(f)[:-4]]=f
 C={}
+try:
+    for k,q in json.load(open(H+'/wave3/lines.json')).items():
+        if isinstance(q,dict) and q.get('file') and 'wave' in json.dumps(page.get('title','')): files['w3_'+k]=os.path.normpath(H+'/wave3/'+q['file'])
+except FileNotFoundError: pass
 def load(n):
     if n not in C:
         f=files.get(n) or files.get(n.replace('w3_','')); C[n]=None if not f else np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',f,'-f','f32le','-ac','1','-ar',str(SR),'-'],capture_output=True).stdout,np.float32)

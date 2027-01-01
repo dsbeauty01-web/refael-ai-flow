@@ -7,9 +7,9 @@
    Levels: mods/film.js switches Tail / TailMid / TailFar by their names; when it does not run (?film0=1, a page without "film") the same rule runs here. Force a level: ?hair=0|1|2.
    Page json, optional: "wrap": { "shine": 1.6, "swing": 1, "rim": 1.2, "gain": 0.86 } (these are the defaults). Off (her hair then shows with the plain cloth paint): ?wrap0=1. Debug: window.WRAP (WRAP.mat, WRAP.level, WRAP.meshes). */
 /* ---------- the face (lane n63, job REALHEAD). Her skin is the generated head itself with the approved picture on it (tools/n3d/realhead). That picture already holds the light of the drawing, so the page adds little: a soft warm key from the front, a soft shade, a thin edge. */
-const SKIN = `for(int i=0;i<2;i++){vec4 q=i==0?uDim:uDim2;vec2 d=abs(vMapUv-q.xy)/uDimK.y;float w=uDimK.x*(1.-smoothstep(.55,.92,length(d)));vec3 k=textureGrad(map,clamp(vMapUv-q.xy,-uDimK.y,uDimK.y)+q.zw,dFdx(vMapUv),dFdy(vMapUv)).rgb;A=mix(A,k,w);}float w3=smoothstep(0.,1.,clamp((nl+.62)/1.42,0.,1.));vec3 kl=uKeyC/vec3(1.17,1.01,.86),sk=uSky/vec3(.49,.45,.57);
+const SKIN = `vec2 gx=dFdx(vMapUv),gy=dFdy(vMapUv);for(int i=0;i<2;i++){vec4 q=i==0?uDim:uDim2;vec2 d=abs(vMapUv-q.xy)/uDimK.y;if(dot(d,d)<.84&&uDimK.x>.01){float w=uDimK.x*(1.-smoothstep(.55,.92,length(d)));A=mix(A,textureGrad(map,vMapUv-q.xy+q.zw,gx,gy).rgb,w);}}float w3=smoothstep(0.,1.,clamp((nl+.62)/1.42,0.,1.));vec3 kl=uKeyC/vec3(1.17,1.01,.86),sk=uSky/vec3(.49,.45,.57);
   vec3 c=A*mix(vec3(.70,.57,.57)*sk,vec3(1.045,1.035,1.03)*kl,w3);c+=A*uFillC*clamp(dot(N,vdir(uFill))*.6+.4,0.,1.)*.06;c+=A*vec3(.10,.018,.010)*exp(-pow((nl+.12)/.30,2.))*.5;
-  vec3 H=normalize(L+V);float nh=clamp(dot(N,H),0.,1.);c+=vec3(1.,.93,.84)*pow(nh,26.)*.014*uGloss*smoothstep(.03,.14,A.g);float r=rimOf(N,V,3.6);c+=mix(uRimC,A*1.5,.75)*r*.16*smoothstep(.03,.14,A.g);if(!gl_FrontFacing)c=vec3(.16,.045,.038);outgoingLight=shoulder(icy(c));`;
+  vec3 H=normalize(L+V);float nh=clamp(dot(N,H),0.,1.);c+=vec3(1.,.93,.84)*pow(nh,26.)*.014*uGloss*smoothstep(.03,.14,A.g);float r=rimOf(N,V,3.6);c+=mix(uRimC,A*1.5,.75)*r*.16*smoothstep(.03,.14,A.g);outgoingLight=shoulder(icy(c));`;
 const EYE = `px=min(px,.15);R=.520;r=length(q)/R;f=length(p)/R;float fk=clamp(1.-fwidth(an)*9.,0.,1.),fib=(sin(an*31.+sin(an*5.)*1.7)*.5+sin(an*57.+2.+f*4.)*.38+sin(an*19.+1.)*.35)*fk;float fa=smoothstep(.09,.30,fwidth(r));pu=(.535+.05*fa)*uPupil;
   vec3 g=mix(vec3(.014,.060,.026),vec3(.082,.205,.074),clamp(.52-.60*p.y/R+.42*fib*smoothstep(.5,.75,f),0.,1.));g=mix(g,vec3(.215,.180,.024),exp(-pow((f-.625)/.095,2.))*(.84+.30*fib));
   g+=vec3(.070,.135,.045)*exp(-dot(p/R-vec2(.04,-.70),p/R-vec2(.04,-.70))/.22);g=mix(g,vec3(.007,.024,.014),smoothstep(.78,.98,f)*.92);g=mix(vec3(.0032,.0032,.0045),g,smoothstep(pu-px*1.2,pu+px*1.8+.02,f));
@@ -31,7 +31,7 @@ function face(API) {
   const skin = h => { h.uniforms.uDim = uDim; h.uniforms.uDim2 = uDim2; h.uniforms.uDimK = uDimK; h.fragmentShader = h.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uDim,uDim2;uniform vec2 uDimK;'); h.vertexShader = h.vertexShader.replace('/uRad))*.62;', '/uRad))*.15;'); cut(h, 'vec3 sh=pow(A', 'outgoingLight=shoulder(icy(c));', SKIN, 'skin'); }, eye = h => { h.vertexShader = h.vertexShader.replace('vec3(.030*sd,-.02,1.)', 'vec3(-.232*sd,.095,1.)'); cut(h, 'float fib=', 'outgoingLight=icy(c);}', EYE, 'eyes'); };
   const ball = 'uniform vec3 uEL,uER,uFw;uniform float uRad;', plain = s => s.replace('#include <lights_lambert_fragment>', '').replace('#include <lights_fragment_begin>', '').replace('#include <lights_fragment_maps>', '').replace('#include <lights_fragment_end>', '');
   root.traverse(o => { if (!o.isMesh) return; const n = o.name;
-    if (n === 'Face' || n === 'Neck') { o.material = F3[n] = patch(o.material, n === 'Neck' ? 'neck' : 'skin', skin); o.material.vertexColors = false; o.material.side = T.DoubleSide; /* the inside of a lid is seen past the eyeball from the side: dark and rosy, never the wall behind her */ }
+    if (n === 'Face' || n === 'Neck') { o.material = F3[n] = patch(o.material, n === 'Neck' ? 'neck' : 'skin', skin); o.material.vertexColors = false; }
     else if (n === 'Eyes') o.material = F3.eye = patch(o.material, 'eye', eye);
     else if (n === 'Lashes') { const m = F3.lash = new T.MeshLambertMaterial({ side: T.DoubleSide, toneMapped: false, transparent: true, depthWrite: false }); m.name = 'nova_reallash'; m.defines = { USE_UV: '' }; m.forceSinglePass = true; o.castShadow = o.receiveShadow = false; o.renderOrder = 2;
       m.onBeforeCompile = h => { for (const k of ['uIce', 'uEL', 'uER', 'uFw', 'uRad']) h.uniforms[k] = U[k]; h.vertexShader = h.vertexShader.replace('#include <common>', '#include <common>\n' + ball).replace('#include <project_vertex>', `{vec4 wp=modelMatrix*vec4(transformed,1.);float R=uRad*1.035;for(int i=0;i<2;i++){vec3 c=i==0?uEL:uER,d=wp.xyz-c;float l=max(length(d),1e-5);if(l<R&&dot(d,uFw)>0.)wp.xyz=c+d*(R/l);}transformed=(inverse(modelMatrix)*wp).xyz;}
@@ -57,8 +57,8 @@ function face(API) {
 const VS = `
 #include <common>
 #include <skinning_pars_vertex>
-attribute vec3 _tan;attribute vec4 color;uniform vec3 uSw,uSwH;uniform float uTm,uAir,uSwing;varying vec2 vUv;varying vec3 vN,vT,vV;varying vec4 vC;
-void main(){vUv=uv;vC=color;vec3 objectNormal=normal,transformed=position,tn=_tan;
+attribute vec3 _tan;attribute vec4 color;uniform vec3 uSw,uSwH;uniform float uTm,uAir,uSwing;varying vec2 vUv;varying vec3 vN,vT,vV,vP,vQ;varying vec4 vC;uniform float uMm;
+void main(){vUv=uv;vP=position*uMm;vQ=cross(normalize(_tan),normal);vC=color;vec3 objectNormal=normal,transformed=position,tn=_tan;
 #include <skinbase_vertex>
 #include <skinnormal_vertex>
 #ifdef USE_SKINNING
@@ -71,11 +71,12 @@ vec3 s=uSw*tl*g*g*(.65+.7*ph)+uSwH*st*g*g*(.7+.6*ph);                           
 s+=uAir*g*(.35*st+tl)*vec3(sin(uTm*1.9+ph*5.),.5*sin(uTm*1.3+ph*4.),cos(uTm*1.6+ph*4.5));
 mv.xyz+=(viewMatrix*vec4(s*uSwing,0.)).xyz;vV=-mv.xyz;gl_Position=projectionMatrix*mv;}`;
 const FS = `
-uniform sampler2D map;uniform vec3 uKey,uKeyC,uFill,uFillC,uSky,uRimC;uniform float uIce,uBeat,uShine,uRim,uGain;varying vec2 vUv;varying vec3 vN,vT,vV;varying vec4 vC;
+uniform sampler2D map;uniform vec3 uKey,uKeyC,uFill,uFillC,uSky,uRimC;uniform float uIce,uBeat,uShine,uRim,uGain;varying vec2 vUv;varying vec3 vN,vT,vV,vP,vQ;varying vec4 vC;
+float h1(float n){return fract(sin(n*91.17)*43758.5453);}float n1(float x){float i=floor(x),f=x-i;f=f*f*(3.-2.*f);return mix(h1(i),h1(i+1.),f);}
 vec3 vdir(vec3 w){return normalize((viewMatrix*vec4(w,0.)).xyz);}
 vec3 shoulder(vec3 c){return mix(c,1.-exp(-(c-.62)/.38)*.38,step(.62,c));}
 vec3 icy(vec3 c){float l=dot(c,vec3(.3,.59,.11));return mix(c,mix(c,l*vec3(.78,.95,1.22),.42),uIce);}
-void main(){vec3 N=normalize(vN);bool ft=gl_FrontFacing;if(!ft)N=-N;vec3 V=normalize(vV),L=vdir(uKey),A=texture2D(map,vUv).rgb*uGain;{float l0=dot(A,vec3(.45,.35,.2));if(!(vC.b>.2&&vC.b<.3)){float sk=smoothstep(.13,.30,A.g/max(A.r,.001));A=mix(A,A.r*vec3(.50,.040,.125),sk);l0=dot(A,vec3(.45,.35,.2));A*=mix(.50,1.22,smoothstep(.012,.105,l0));A=min(A,vec3(.56,A.r*.15+.003,A.r*.35+.005));}}A=mix(A,A*1.18+vec3(.025,.002,.010),vC.g*vC.g*step(.4,vC.b));
+void main(){vec3 N=normalize(vN);bool ft=gl_FrontFacing;if(!ft)N=-N;vec3 V=normalize(vV),L=vdir(uKey),A=texture2D(map,vUv).rgb*uGain;{float l0=dot(A,vec3(.45,.35,.2));if(!(vC.b>.2&&vC.b<.3)){float sk=smoothstep(.13,.30,A.g/max(A.r,.001));A=mix(A,A.r*vec3(.50,.040,.125),sk);l0=dot(A,vec3(.45,.35,.2));A*=mix(.50,1.22,smoothstep(.012,.105,l0));{float x=dot(vP,normalize(vQ)),fw=fwidth(x)+1e-4,k1=clamp(1.6-fw*1.5,0.,1.),k2=clamp(1.6-fw*3.6,0.,1.);float st=(n1(x*1.15)-.5)*.50*k1+(n1(x*3.1+7.)-.5)*.62*k2;A=mix(A,A*(1.+st),.95)+vec3(.05,.004,.016)*max(st,0.)*k1;}A=min(A,vec3(.56,A.r*.15+.003,A.r*.35+.005));}}A=mix(A,A*1.18+vec3(.025,.002,.010),vC.g*vC.g*step(.4,vC.b));
  float hairK=vC.b>.2&&vC.b<.3?0.:1.,lum=dot(A,vec3(.45,.35,.2)),nl=dot(N,L),w=smoothstep(0.,1.,clamp((nl+.55)/1.55,0.,1.));
  vec3 kl=uKeyC/vec3(1.17,1.01,.86),sk=uSky/vec3(.49,.45,.57),c=A*(mix(vec3(.56,.50,.56)*sk,vec3(1.05)*kl,w)+uFillC*.25*clamp(dot(N,vdir(uFill)),0.,1.));
  vec3 T=normalize(vT-N*dot(vT,N)+N*1e-4),H=normalize(L+vec3(0.,.25,0.)+V);float st=clamp(lum*5.2,0.,1.),a=dot(normalize(T+N*(st*.40-.26)),H),b=dot(normalize(T+N*(st*.46-.04)),H),vis=smoothstep(-.2,.6,nl)*vC.r*vC.r*hairK*uShine;
@@ -99,7 +100,8 @@ export async function make(API) {
   map.colorSpace = T.SRGBColorSpace; map.anisotropy = 8; map.needsUpdate = true;
   /* her lamps: the very uniform objects of STAR, so every later change (film light, ice, beat, tail swing) arrives by itself. Without STAR: the same start numbers, a console warning, hair still drawn */
   const S = window.STAR && window.STAR.U, v = a => ({ value: V3(...a).normalize() }), c = a => ({ value: V3(...a) }); if (!S) console.warn('realhead hair: STAR is missing (mods/star.js must come before "wrap"): the hair is drawn with fixed lamps and without the swing of the tail tips');
-  const U = W.U = { map: { value: map }, uKey: S ? S.uKey : v([-.36, .62, .66]), uKeyC: S ? S.uKeyC : c([1.17, 1.01, .86]), uFill: S ? S.uFill : v([.78, .10, .62]), uFillC: S ? S.uFillC : c([.29, .25, .36]), uSky: S ? S.uSky : c([.49, .45, .57]), uRimC: S ? S.uRimC : c([1, .8, .9]),
+  { const e = (list[0].skeleton && list[0].skeleton.boneInverses[0] || new T.Matrix4()).elements; W.mm = Math.hypot(e[0], e[1], e[2]) * 1000; }
+  const U = W.U = { uMm: { value: W.mm || 200 }, map: { value: map }, uKey: S ? S.uKey : v([-.36, .62, .66]), uKeyC: S ? S.uKeyC : c([1.17, 1.01, .86]), uFill: S ? S.uFill : v([.78, .10, .62]), uFillC: S ? S.uFillC : c([.29, .25, .36]), uSky: S ? S.uSky : c([.49, .45, .57]), uRimC: S ? S.uRimC : c([1, .8, .9]),
     uIce: S ? S.uIce : { value: 0 }, uBeat: S ? S.uBeat : { value: 0 }, uSw: S ? S.uSw : c([0, 0, 0]), uTm: S ? S.uTm : { value: 0 }, uAir: S && S.uAir ? S.uAir : { value: .0019 }, uSwH: c([0, 0, 0]), uShine: { value: O.shine }, uRim: { value: O.rim }, uGain: { value: O.gain }, uSwing: { value: O.swing } };
   let mat; try { mat = W.mat = new T.ShaderMaterial({ name: 'nova_face3mane', uniforms: U, vertexShader: VS, fragmentShader: FS, side: T.DoubleSide, toneMapped: false }); mat.forceSinglePass = true; } catch (e) { console.warn('realhead hair: own hair paint failed, the plain paint stays', e); return { after() { level(); } }; }
   for (const o of list) { if (!o.geometry.attributes._tan || !o.geometry.attributes.color) { console.warn('realhead hair: mesh ' + o.name + ' has no strand direction or point colours, it keeps the plain paint'); continue; } o.userData.wrapOld = o.material; o.material = mat; o.castShadow = false; o.receiveShadow = false; }

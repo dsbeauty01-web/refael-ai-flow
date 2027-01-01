@@ -74,7 +74,7 @@ for nm, k_ in (('viseme_O', 1.05), ('viseme_U', .95), ('mouthPucker', .90), ('wo
 for i in range(len(NAMES)):
     for _ in range(9): t_ = A@D[i]; D[i][has] = (D[i]+(.6*mz)[:, None]*(t_-D[i]))[has]
 # ---------- the opening of the mouth is an oval: full in the middle, closed at the corners. The difference is given to both lips and fades out over the skin round them
-uL = np.linspace(-1, 1, len(m['lipup'])); LU_, LO_ = m['lipup'], m['liplo']; lmask = np.where((part == 0)&(np.linalg.norm((P-[0, P[LU_, 1].mean(), .075])*[1, 1, .7], axis=1) < .050))[0]; dl_, jl_ = cKDTree(P[LU_]).query(P[lmask]); isup = np.zeros(n, bool); isup[lmask] = side[lmask]
+uL = np.linspace(-1, 1, len(m['lipup'])); LU_, LO_ = m['lipup'], m['liplo']; lmask = np.where((part == 0)&(np.linalg.norm((P-[0, P[LU_, 1].mean(), .075])*[1, 1, .7], axis=1) < .056))[0]; dl_, jl_ = cKDTree(P[LU_]).query(P[lmask]); isup = np.zeros(n, bool); isup[lmask] = side[lmask]
 for i, nm in enumerate(NAMES):
     gp = D[i][LU_]-D[i][LO_]; op = np.linalg.norm(gp, axis=1); mx_ = op.max()
     if mx_ < .0015: continue
@@ -82,18 +82,19 @@ for i, nm in enumerate(NAMES):
     for a in range(3): cu[:, a] = ndi.gaussian_filter1d(cu[:, a], 1); cl_[:, a] = ndi.gaussian_filter1d(cl_[:, a], 1)
     cu[[0, -1]] = cl_[[0, -1]] = 0; w = sm(1-dl_/.011)[:, None]; D[i][lmask] += np.where(isup[lmask][:, None], cu[jl_], cl_[jl_])*w
     lk = D[i][LU_]-D[i][LO_]
+ROUND = ('viseme_O', 'viseme_U', 'mouthPucker')
 # ---------- round and open mouths drawn as a mouth: half width, height of the corners, upper and lower lip in the middle, how far forward (mm, from the middle of the resting lip line)
 RL = P[LU_]; c0_ = np.array([0, RL[len(RL)//2, 1], RL[len(RL)//2, 2]]); o2 = np.argsort(np.abs(RL[:, 0])); zc = np.interp(np.arange(28.), np.abs(RL[o2, 0])*1e3, ndi.gaussian_filter1d(RL[o2, 2]*1e3, 2)); zc = zc-zc[0]
-MO = dict(viseme_aa=(19.5, -5.5, 2.4, -19.5, .0), jawOpen=(21, -6., 1.0, -21., 0.), viseme_O=(11.0, -5.6, .9, -13.5, 3.0), viseme_U=(7.6, -2.4, .3, -6.0, 4.4), mouthPucker=(8.6, -.2, .5, -.5, 4.2), wow=(14.5, -6., 3.4, -19., 1.2), viseme_RR=(15., -1.6, .6, -4.2, 2.2), viseme_CH=(14., -1.2, 1.0, -4.0, 2.6))
+MO = dict(viseme_aa=(19.5, -5.5, 2.4, -19.5, .0), jawOpen=(21, -6., 1.0, -21., 0.), viseme_O=(13.0, -5.0, 1.6, -11.5, 2.2), viseme_U=(9.2, -2.2, .6, -5.0, 3.6), mouthPucker=(8.6, -.2, .5, -.5, 4.2), wow=(14.5, -6., 3.4, -19., 1.2), viseme_RR=(15., -1.6, .6, -4.2, 2.2), viseme_CH=(14., -1.2, 1.0, -4.0, 2.6))
 for nm, (a_, yc_, yu, yl, fw_) in MO.items():
     i = J[nm]; th = uL*np.pi/2; x_ = a_*np.sin(th)*(.25+.75*np.abs(np.sin(th))**.0); env = np.cos(th)**.85; bow = .9*np.exp(-(uL/.34)**2)-.9*np.exp(-(uL/.10)**2)*.45 if yu-yl > 3 else 0*uL
     zz = np.interp(np.abs(x_), np.arange(28), zc)*.9+fw_*np.exp(-(x_/(a_*1.1))**2)*.8+fw_*.35; jawz = (yl/23.)*8.2
-    yU = yc_+(yu-yc_)*env; yL = yc_+(yl-yc_)*env; rad_ = sm(1-np.maximum(dl_-.0005, 0)/.019)[:, None]
+    yU = yc_+(yu-yc_)*env; yL = yc_+(yl-yc_)*env; rad_ = sm(1-np.maximum(dl_-.0005, 0)/(.030 if nm in ROUND else .019))[:, None]
     tU = np.c_[x_, yU, zz+.15*yc_]*1e-3+c0_; tL = np.c_[x_, yL, zz+.15*yc_-(env**1.2)*(-jawz)+0*env]*1e-3+c0_; cU = tU-(RL+D[i][LU_]); cL = tL-(RL+D[i][LO_]); D[i][lmask] += np.where(isup[lmask][:, None], cU[jl_], cL[jl_])*rad_
-    for _ in range(10): t_ = A@D[i]; edge = np.zeros(n); edge[LU_] = edge[LO_] = 1; D[i][has] = (D[i]+(.55*mz*(1-edge))[:, None]*(t_-D[i]))[has]
+    for _ in range(40 if nm in ROUND else 10): t_ = A@D[i]; edge = np.zeros(n); edge[LU_] = edge[LO_] = 1; D[i][has] = (D[i]+(.55*mz*(1-edge))[:, None]*(t_-D[i]))[has]
 # the lower lids come up only half as far in the big smiles: bright round eyes
 for nm in ('smileOpen', 'laugh'):
-    i = J[nm]; de_ = np.minimum(*[np.linalg.norm(P-e_, axis=1) for e_ in EC]); w = sm((.040-de_)/.012)*(part != 3); D[i] *= (1-.60*w)[:, None]
+    i = J[nm]; de_ = np.minimum(*[np.linalg.norm(P-e_, axis=1) for e_ in EC]); w = sm((.040-de_)/.012)*(part != 3); D[i] *= (1-.60*w)[:, None]; D[i] += .55*(D[J['cheekSquintLeft']]+D[J['cheekSquintRight']])*(1-w)[:, None]+.45*(D[J['eyeSquintLeft']]+D[J['eyeSquintRight']])*w[:, None]
 # ---------- inside of the lips
 for nm in ('lipU', 'lipL'):
     I = m[nm]
@@ -103,13 +104,17 @@ for a in m['neck'][1:]: D[:, a] = 0
 for k_ in ('sock0', 'sock1'): D[:, m[k_]] = 0
 Fv = F0; Nb = vnormals(P, Fv)
 # ---------- points with seams; normals
-src = u_['src']; F = u_['F']; uv = u_['uv']; X = P[src]; Nn = N0[src]; nt = len(X); TP = D[:, src]; TN = np.zeros_like(TP)
+src = u_['src']; F = u_['F']; uv = u_['uv']
+# the back of the lids: past the eyeball, from the side, one looks at their inner face (a second set of triangles the other way round, instead of drawing the whole skin from both sides)
+inr = np.zeros(n, bool); inr[np.concatenate([e_[:4].ravel() for e_ in m['eyes']])] = True; inr[np.r_[m['rim0'].ravel(), m['rim1'].ravel()]] = True
+ib = inr[src[F]].all(1); F = np.r_[F, F[ib][:, ::-1]]; print('inner lid triangles', ib.sum())
+X = P[src]; Nn = N0[src]; nt = len(X); TP = D[:, src]; TN = np.zeros_like(TP)
 for i in range(len(NAMES)): TN[i] = (vnormals(P+D[i], Fv)-Nb)[src]
 # the folds of the closed smile are in her fine normals: where a round mouth pulls the corners in, the cheek gets smooth ones
-cc_ = np.minimum(np.linalg.norm(P-P[LU_[0]], axis=1), np.linalg.norm(P-P[LU_[-1]], axis=1)); wc = (sm((.020-cc_)/.010)*(part == 0))
+cc_ = np.minimum(np.linalg.norm(P-P[LU_[0]], axis=1), np.linalg.norm(P-P[LU_[-1]], axis=1)); wc = (sm((.026-cc_)/.014)*(part == 0))
 for nm, am in (('viseme_O', 1.), ('viseme_U', 1.), ('mouthPucker', 1.), ('wow', .8), ('viseme_RR', .6), ('viseme_CH', .6), ('viseme_aa', .5), ('jawOpen', .5)):
     i = J[nm]; M_ = vnormals(P+D[i], Fv)
-    for _ in range(25): M_[has] = .4*M_[has]+.6*(A@M_)[has]
+    for _ in range(40): M_[has] = .4*M_[has]+.6*(A@M_)[has]
     M_ /= np.maximum(np.linalg.norm(M_, axis=1), 1e-9)[:, None]; lipd = np.minimum(cKDTree(P[LU_]).query(P)[0]/.004, 1); w_ = (wc*am*lipd)[src][:, None]; TN[i] = TN[i]*(1-w_)+(M_[src]-Nn)*w_
 neckw = sm((1.112-X[:, 1])/.045)*sm((.052-np.hypot(X[:, 0], X[:, 2]+.0))/.012)
 # ---------- lash cards

@@ -1,0 +1,52 @@
+"""Step 4: the colours. Her Face UVs (2048) get: in front the approved PICTURE itself (through a smooth warp made from 468 face marks), at the sides and behind the painted generated head, matched in tone to the picture.
+Hair, lashes and eyes of both sources are never taken: skin from around fills those places. The inside of the mouth keeps her old paint. Writes skin.webp (her own UVs, finished face only)."""
+from common import *; import os
+import sculpt
+from scipy.spatial import cKDTree
+from scipy import ndimage as ndi
+from scipy.interpolate import RBFInterpolator
+from scipy.sparse.csgraph import dijkstra
+WH='/dev/shm/nw/head/'; HERE=os.path.dirname(os.path.abspath(__file__)); S=2048; ev=lambda k,d:float(os.environ.get(k,d)); ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
+M=sculpt.Model(WH+'m/nova',['Face','FaceParts']); f=np.load(WH+'fit.npz'); rz=np.load(WH+'rest.npz'); tp=np.load(WH+'tp.npz'); TX,TFc,cls,Tuv_=tp['X'].astype(float),tp['F'],tp['cls'],tp['uv'].astype(float)
+Y=f['Y1'][M.wi]; inside=rz['inside'][M.wi]; NYw=M.wnormals(f['Y1']); NY=NYw[M.wi]; old=np.asarray(Image.open(WH+'m/nova/tex_skin_color.webp').convert('RGB'),np.float32)/255
+fid,bar,_=rast(uv*S,np.zeros(len(uv)),F,S,S); m=fid>=0; ff=F[fid[m]]; b=bar[m].astype(float); it=lambda q:(q[ff]*b[:,:,None]).sum(1) if q.ndim>1 else (q[ff]*b).sum(1); pos=it(Y); nor=it(NY); nor/=np.linalg.norm(nor,axis=1)[:,None]; t_in=inside[ff].all(1)
+# ---- generated head
+ty=cKDTree(f['Y1']); cen=TX[TFc].mean(1); near=ty.query(cen,distance_upper_bound=.012)[0]<.012; Tn=TFc[near]; ar=np.linalg.norm(np.cross(TX[Tn[:,1]]-TX[Tn[:,0]],TX[Tn[:,2]]-TX[Tn[:,0]]),axis=1)
+rng=np.random.default_rng(1); cnt=np.maximum(1,np.round(ar/ar.sum()*3e6).astype(int)); ti=np.repeat(np.arange(len(Tn)),cnt); r1=np.sqrt(rng.random(len(ti))); r2=rng.random(len(ti)); bc=np.stack([1-r1,r1*(1-r2),r1*r2],1); sp=(TX[Tn[ti]]*bc[:,:,None]).sum(1).astype(np.float32); su=(Tuv_[Tn[ti]]*bc[:,:,None]).sum(1); c0_=cls[Tn].max(1)[ti]
+fn=np.cross(TX[Tn[:,1]]-TX[Tn[:,0]],TX[Tn[:,2]]-TX[Tn[:,0]]); fn/=np.maximum(np.linalg.norm(fn,axis=1),1e-12)[:,None]; d,j=cKDTree(sp).query(pos.astype(np.float32),workers=2); gc=tex(timg,su[j])[:,:3]; c=c0_[j]; lg=dijkstra(M.G,indices=f['lidv'][:136],min_only=True,limit=.02); lg=np.where(np.isfinite(lg),lg,9.)[M.wi]; rimd=it(lg)
+ec_=np.where(pos[:,:1]>0,ec[0],ec[1]); upper=pos[:,1]>ec_[:,1]-.002; RIM=np.where(upper,ev('RIMU',.0085),ev('RIML',.0030))
+okG=(c==0)&(d<.0035)&((nor*fn[ti[j]]).sum(1)>.2)&~t_in&(rimd>RIM)
+# ---- the picture
+pic=np.asarray(Image.open('/dev/shm/nw/raw/target.png').convert('RGB'),np.float32)/255; L,LP=tp['L2'][:468],tp['LP'][:468]; VS,sc=tp['view'][:2]; vc=tp['view'][2:5]; front=(lambda x,y:x)(0,0); key=np.unique(L.round(2),axis=0,return_index=True)[1]
+w=RBFInterpolator(L[key]/1000,LP[key]/1000,smoothing=1e-5,kernel='linear'); gy,gx=np.mgrid[0:VS+1:20,0:VS+1:20]; g=w(np.stack([gx.ravel(),gy.ravel()],1)/1000)*1000; g=g.reshape(*gx.shape,2); g=ndi.gaussian_filter(g,(1,1,0)); v2=np.stack([(pos[:,0]-vc[0])*sc+VS/2,-(pos[:,1]-vc[1])*sc+VS/2],1); pp=np.stack([ndi.map_coordinates(g[...,k],[v2[:,1]/20,v2[:,0]/20],order=1,mode='nearest') for k in(0,1)],1)
+hsv=cv2.cvtColor(pic,cv2.COLOR_RGB2HSV); H=(hsv[...,0]+180)%360-180; hair=(H<-6)&(H>-75)&(hsv[...,1]>.42)&(pic[...,0]<.78); brow=np.zeros(hair.shape,np.uint8); BR=[[70,63,105,66,107,55,65,52,53,46],[300,293,334,296,336,285,295,282,283,276]]; [cv2.fillPoly(brow,[cv2.convexHull(LP[r].astype(np.int32))],1) for r in BR]; brow=ndi.binary_dilation(brow>0,iterations=int(5)); lips=np.zeros(hair.shape,np.uint8); cv2.fillPoly(lips,[cv2.convexHull(LP[[61,185,40,39,37,0,267,269,270,409,291,375,321,405,314,17,84,181,91,146]].astype(np.int32))],1); hair&=~brow&~ndi.binary_dilation(lips>0,iterations=5)
+lab,n=ndi.label(hair); big=np.bincount(lab.ravel()); big[0]=0; hair=np.isin(lab,np.where(big>25)[0]); hair=ndi.binary_dilation(hair,iterations=3); skinp=(pic[...,0]>pic[...,2]*1.12)&~hair|brow; skinp=ndi.binary_erosion(skinp,iterations=1).astype(np.float32); lk=lambda im:ndi.map_coordinates(im,[pp[:,1],pp[:,0]],order=1,mode='nearest')
+pc=np.stack([ndi.map_coordinates(pic[...,k],[pp[:,1],pp[:,0]],order=3,mode='nearest') for k in range(3)],1); wp=ss(.50,.78,nor[:,2])*(lk(skinp)>.97)*okG*(pos[:,2]>.02)*(pos[:,1]>vc[1]-.085)
+# ---- light of the picture taken out softly: the warm broad lamp from the upper left and the shade at the rims; the page puts its own light on
+lam=nor@(np.array([-.35,.45,.82])/np.linalg.norm([-.35,.45,.82])); light=ev('DL0',.86)+(1-ev('DL0',.86))*ss(-.1,.95,lam); pa=np.clip(pc,0,1)/light[:,None]
+both=(wp>.9)&okG; mid=both&(lk(brow.astype(np.float32))<.01)&(lk(lips.astype(np.float32))<.01); a_=cv2.GaussianBlur(np.zeros((2,2),np.float32),(0,0),1); gain=np.median(pa[mid],0)/np.median(gc[mid],0); edge=mid&(nor[:,2]<.9); ge=np.median(pa[edge],0)/np.median(gc[edge],0); print('tone: picture / generated, all',gain.round(3),'towards the sides',ge.round(3)); ga=np.clip(gc*ge,0,1)
+img=np.zeros((S,S,3),np.float32); P_=img.copy(); G_=img.copy(); W_=np.zeros((S,S),np.float32); OK=np.zeros((S,S),bool); P_[m]=pa; G_[m]=ga; W_[m]=wp; OK[m]=okG
+def fill(im,ok,sg=(3,8,20)):
+    _,(iy,ix)=ndi.distance_transform_edt(~ok,return_indices=True); dd=ndi.distance_transform_edt(~ok); o=im[iy,ix]
+    for s in sg: q=cv2.GaussianBlur(o,(0,0),s); k=np.clip(dd/(s*1.5),0,1)[...,None]; o=o*(1-k)+q*k
+    return o
+okp=ndi.binary_erosion(W_>.15,iterations=3); Wb=cv2.GaussianBlur(ndi.binary_erosion(W_>.15,iterations=14).astype(np.float32),(0,0),6)*np.minimum(1,W_*3); okg=ndi.binary_erosion(OK,iterations=5)
+Gf=fill(G_,okg); Pf=fill(P_,okp)
+# the generated paint is led to the picture's colours near the border (slow ratio, no step)
+lo=lambda x,k,s:cv2.GaussianBlur(x*k[...,None],(0,0),s)/np.maximum(cv2.GaussianBlur(k,(0,0),s),1e-4)[...,None]; bw=np.zeros((S,S),np.float32); bw[m]=lk(brow.astype(np.float32)); bw=ndi.binary_dilation(bw>.02,iterations=22); kk=(okp&okg&~bw).astype(np.float32); ratio=lo(P_/np.maximum(G_,.05),kk,24); cov=cv2.GaussianBlur(kk,(0,0),60)[...,None]; cov=np.clip(cov*3,0,1); Gf=Gf*(1+(np.clip(ratio,.9,1.15)-1)*cov)
+new=Gf*(1-Wb[...,None])+Pf*Wb[...,None]
+# lid rims, a soft warm line under the lashes (not make up: the shade of the lid)
+R_=np.full((S,S),9.,np.float32); R_[m]=rimd; U_=np.zeros((S,S),np.float32); U_[m]=upper; rimm=np.zeros((S,S),bool); rimm[m]=(rimd<RIM)
+q=fill(new,~ndi.binary_dilation(rimm,iterations=2)&m,(3,8)); k=cv2.GaussianBlur(ndi.binary_dilation(rimm,iterations=2).astype(np.float32),(0,0),2)[...,None]; new=new*(1-k)+q*k
+zl=np.zeros((S,S),np.float32); bw=np.zeros((S,S),np.float32); bw[m]=lk(brow.astype(np.float32)); bw=ndi.binary_dilation(bw>.02,iterations=14); zl[(R_<.015)&(U_>0)&~bw]=1; zs=cv2.GaussianBlur(zl,(0,0),8)*np.clip(1-bw,0,1); bl=lo(new,zl+1e-4,30); new=new*(1-zs[...,None]*.85)+bl*zs[...,None]*.85      # the lid: one calm skin colour, no streaks when it closes
+cm_=np.zeros((S,S),np.float32); cx=np.minimum(np.linalg.norm((pos-[.0300,1.1345,.072])*[1,1,.5],axis=1),np.linalg.norm((pos-[-.0300,1.1345,.072])*[1,1,.5],axis=1)); cm_[m]=ss(.0085,.0025,cx)*(1-np.clip(lk(ndi.gaussian_filter(lips.astype(np.float32),1)),0,1)); ms=(m&(cm_<.05)).astype(np.float32); calm=lo(new,(m&(cv2.GaussianBlur(cm_,(0,0),3)<.35)).astype(np.float32)+1e-4,12); new=new*(1-.8*cm_[...,None])+calm*.8*cm_[...,None]      # the painted smile line outside the mouth corner is calmed: the form makes it, and it must not stay when she says O
+sh=np.exp(-(R_/.0022)**2)*(.25+.75*U_)*ev('LIDSH',.45); sh=cv2.GaussianBlur(sh.astype(np.float32),(0,0),3)[...,None]; new=new*(1-sh*np.array([.55,.80,.85]))
+ins=np.zeros((S,S),np.float32); ins[m]=t_in; iw=cv2.GaussianBlur(ins,(0,0),2)[...,None]; new=new*(1-iw)+np.array([.56,.25,.235],np.float32)*iw
+# under the hair far from the face: dark root colour, so no light skin shines between locks
+hz=np.zeros((S,S),np.float32); far=~okG&(c==1)&((pos[:,1]>1.235)|(pos[:,2]<-.03)&(pos[:,1]>1.14)); hz[m]=far; hz=cv2.GaussianBlur(hz,(0,0),12)[...,None]; new=new*(1-hz)+np.array([.22,.045,.10],np.float32)*hz
+Nuv=A('Neck','uv.f32',2); ch=okG&(pos[:,1]<pos[:,1].min()+.03)&(pos[:,2]<.06); tone=np.median(ga[ch],0) if ch.sum()>500 else np.median(ga[okG],0); x0,y0=int(Nuv[:,0].min()*S)-6,int(Nuv[:,1].min()*S)-6; patch=np.zeros((S,S),bool); patch[y0:,x0:]=True; print('neck tone',tone.round(3),'old',old[patch].mean(0).round(3))
+mask=m&~patch; out=old.copy(); _,(iy,ix)=ndi.distance_transform_edt(~mask,return_indices=True); grow=ndi.binary_dilation(mask,iterations=6); out[grow]=new[iy,ix][grow]; out[patch]=tone*ev('NECKK',1.)
+COR=WH+'correct.npy'      # slow colour correction measured on the page against the picture (see match.py)
+if os.path.exists(COR) and not os.environ.get('NOCOR'): out=np.clip(out*cv2.resize(np.load(COR),(S,S),interpolation=cv2.INTER_LINEAR),0,1)
+im=Image.fromarray((np.clip(out,0,1)*255).astype(np.uint8)); im.save(WH+'out/skin_new.png'); im.save(HERE+'/skin.webp',quality=int(ev('Q',88)),method=6); print('skin.webp',os.path.getsize(HERE+'/skin.webp')//1024,'KB; from the picture %.0f %%, generated head %.0f %% of the face texels'%(100*(Wb[m]>.5).mean(),100*okG.mean()))
+im.resize((1024,1024)).save(WH+'out/skin_s.jpg')

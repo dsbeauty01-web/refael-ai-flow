@@ -1,0 +1,18 @@
+/* RIOWRAP (lane n52): look at any mesh file (glb) with plain light, software drawing.
+   node view.cjs JOBS.json ; job {glb, out, size:[w,h], views:[{yaw,pitch,roll}], fov, flat:1 (grey clay, no colours), zoom}
+   W = work folder with npm/node_modules/three */
+const {chromium}=require('playwright'),fs=require('fs'),http=require('http'),path=require('path');const W=process.env.W||'/dev/shm/wrap/';const J=[].concat(JSON.parse(fs.readFileSync(process.argv[2])));
+const srv=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[0]);if(u==='/v.html'){r.writeHead(200,{'content-type':'text/html'});return r.end(`<canvas id=c></canvas><script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script><script type=module>
+import * as T from 'three';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+const r=new T.WebGLRenderer({canvas:document.getElementById('c'),antialias:true,preserveDrawingBuffer:true});r.outputColorSpace=T.SRGBColorSpace;
+window.shot=async(j,v)=>{const [w,h]=j.size||[512,512];r.setPixelRatio(1);r.setSize(w,h,false);const sc=new T.Scene();sc.background=new T.Color(j.bg||0x8a8a8a);const L=new GLTFLoader();L.setMeshoptDecoder(MeshoptDecoder);const g=(await L.loadAsync('/f?p='+encodeURIComponent(j.glb))).scene;
+ g.traverse(o=>{if(o.isMesh){o.frustumCulled=false;const vc=!!o.geometry.attributes.color;if(!o.geometry.attributes.normal)o.geometry.computeVertexNormals();if(j.flat)o.material=new T.MeshStandardMaterial({color:0xb0b0b0,roughness:.75,side:T.DoubleSide});else if(vc&&!o.material.map)o.material=new T.MeshStandardMaterial({vertexColors:true,roughness:.8,side:T.DoubleSide});else{o.material.side=T.DoubleSide}}});
+ const piv=new T.Group();piv.add(g);sc.add(piv);const bb=new T.Box3().setFromObject(g),c=bb.getCenter(new T.Vector3()),s=bb.getSize(new T.Vector3()).length();g.position.sub(c);
+ if(j.pre)piv.rotation.set(...j.pre.map(a=>a*Math.PI/180));const out=new T.Group();out.add(piv);sc.add(out);out.rotation.order='ZXY';out.rotation.set((v.pitch||0)*Math.PI/180,(v.yaw||0)*Math.PI/180,(v.roll||0)*Math.PI/180);
+ sc.add(new T.HemisphereLight(0xffffff,0x555566,j.flat?1.1:1.6));const d=new T.DirectionalLight(0xffffff,j.flat?2.2:1.4);d.position.set(-1,1.5,2);sc.add(d);
+ const fov=j.fov||20,cam=new T.PerspectiveCamera(fov,w/h,.01,100),D=s*.5/Math.tan(fov*Math.PI/360)/(j.zoom||1);cam.position.set(0,0,D);cam.lookAt(0,0,0);r.render(sc,cam);return document.getElementById('c').toDataURL('image/png')};window.ok=1</script>`)}
+ let f=u.startsWith('/three/')?W+'npm/node_modules/three/'+u.slice(7):u==='/f'?new URL(q.url,'http://x').searchParams.get('p'):null;if(!f||!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':/js$/.test(f)?'text/javascript':'application/octet-stream'});r.end(fs.readFileSync(f))}).listen(0);
+(async()=>{const port=srv.address().port,b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage();p.on('pageerror',e=>console.log('PAGE',e.message));await p.goto(`http://127.0.0.1:${port}/v.html`);await p.waitForFunction('window.ok');
+ for(const j of J){const fr=[];for(const [i,v] of (j.views||[{}]).entries()){const d=await p.evaluate(([j,v])=>shot(j,v),[j,v]);const f=`${W}tmp/v${process.pid}_${i}.png`;fs.writeFileSync(f,Buffer.from(d.split(',')[1],'base64'));fr.push(f)}
+  require('child_process').execSync(`montage ${fr.join(' ')} -tile ${j.cols||fr.length}x -geometry +2+2 ${j.out}`);console.log('wrote',j.out)}
+ await b.close();srv.close()})();

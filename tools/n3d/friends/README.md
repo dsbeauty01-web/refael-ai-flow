@@ -10,7 +10,14 @@ One shared file, `public/n3d/live/mods/friend.js`. The full call list stands at 
 | Energy (lane n60) | `"mods+": ["friend"], "friend": {"who": "dottie"}` |
 | Up Groove (lane n60) | `"mods+": ["friend"], "friend": {"who": "klik"}` |
 
-State: **Nalu is ready.** Tobi, Klik and Dottie follow today (a name that is not ready shows a red line on the page, so wait for this table to say so).
+State: **all four are ready** (1 Jan 2027). Places that fit a full phone picture: nalu [0.5, 0.45], klik [0.48, 0.6], tobi [0.5, 0.45], dottie [0.5, 0.1]; on a half screen try "size" smaller and "at" nearer the middle, and look at it.
+
+| Friend | Dance idea | `pass(power, dir)` does | Good for |
+|---|---|---|---|
+| nalu | the wave | a wave with a light from one hand through her to the other, 1.05 s | the arm wave |
+| klik | isolation, the hit | the whole robot hits and lights up, .55 s | robot parts, lifts |
+| tobi | slow motion, the glide, the freeze | his long neck carries it slowly, 1.5 s. `calm(0..1)` = his gold spiral | freeze, slow motion |
+| dottie | locking, the point | she throws a point to that side, .45 s | "your turn", energy |
 
 With that line alone the friend stands in the room, lives, dances while the game's song plays, lets each counted lift run through its body, cheers at a streak, a step, a win, is a statue between `freeze` and `held`, nods at a miss. Pom and Mog step aside (`"pals": "pom"` keeps one of them): at most two friends on a phone.
 "at" = [left/right, back/front] in metres, she stands at [0, 0], the camera is at z 3.95. "atWide" = the same for a wide screen, "size" in metres.

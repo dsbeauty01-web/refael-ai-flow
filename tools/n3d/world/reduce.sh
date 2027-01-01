@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # WORLD lane (n55, 1 Jan 2027). ONE COMMAND: a generated GLB in, the phone version out.
 #
-#   tools/n3d/world/reduce.sh model.glb [prop|friend|main|head] [out folder] [triangles] [longest picture side]
+#   tools/n3d/world/reduce.sh model.glb [prop|friend|hair|head|main] [out folder] [triangles] [longest picture side]
 #
 # What it does (gltf-transform and meshoptimizer from npm, free, no account, no graphics card):
 #   1. joins the parts into one mesh (only when the file has no bones), welds points that lie on each other;
-#   2. cuts the triangles down to the target of its kind: prop 5,000 / friend 15,000 / head 40,000 / main 90,000;
+#   2. cuts the triangles down to the target of its kind: prop 5,000 / friend 15,000 / hair 20,000 / head 40,000 / main 90,000;
 #   3. pictures to at most 1024 (prop, friend) or 2048 (head, main) as JPEG; a see-through picture stays PNG;
 #   4. packs it (meshopt, the packing our pages already unpack);
 #   5. writes three levels of detail: NAME.glb (near), NAME.mid.glb (half), NAME.far.glb (a fifth), and NAME.report.json;

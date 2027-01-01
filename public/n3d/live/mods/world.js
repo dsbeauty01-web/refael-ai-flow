@@ -18,10 +18,10 @@ export async function make(API) {
 
   /* ---- light painted into the colours, once ---- */
   const gl0 = p => Math.exp(-Math.hypot(p.x, p.y - CY, p.z - ZW) * .45), c0 = new T.Color(), lit = (p, n, base, o = {}) => {
-    let r = .27, g = .26, b = .40;                                                                      /* dusk: a violet room light */
+    let r = .22, g = .27, b = .42;                                                                      /* dusk: a violet room light */
     const ndl = Math.max(0, n.x * -.30 + n.y * .62 + n.z * .72), kf = o.form ? 1.55 : 1; r += .50 * ndl * kf; g += .45 * ndl * kf; b += .42 * ndl * kf;
     if (o.form) { const dn = Math.max(0, -n.y), bk = Math.max(0, -n.z * .6 + n.x * Math.sign(-p.x) * .5); r += .10 * dn - .07; g += .05 * dn - .07; b += .02 * dn - .05; r += .30 * bk * gl0(p); g += .10 * bk * gl0(p); b += .24 * bk * gl0(p); }   /* things: rounder. Warm light from the floor below, the ring's pink on the side that faces it */          /* the key light: warm, from the front and above */
-    const dr = Math.hypot(Math.hypot(p.x, p.y - CY) - R, (p.z - ZW) * .8), gl = Math.exp(-dr * 2.5) * (o.ring ?? 1); r += .85 * gl; g += .38 * gl; b += .66 * gl;   /* the neon ring */
+    const dr = Math.hypot(Math.hypot(p.x, p.y - CY) - R, (p.z - ZW) * .8), gl = Math.exp(-dr * 2.5) * (o.ring ?? 1); r += .80 * gl; g += .52 * gl; b += .50 * gl;   /* the neon ring */
     const dl = p.distanceTo(LAMP), la = 1.15 / (1 + dl * dl * 2.2) * (o.lamp ?? 1); r += 1.0 * la; g += .72 * la; b += .40 * la;                                       /* the floor lamp: a warm pool */
     const fy = Math.exp(-((Math.hypot(p.x, p.y - CY) - R - .27) ** 2) / .03) * Math.exp(-Math.abs(p.z - ZW) * 2) * (p.y > CY ? .16 : 0); r += fy; g += fy * .78; b += fy * .45;                                /* fairy lights on the wall */
     let ao = 1; ao *= 1 - .42 * Math.exp(-Math.max(0, p.y) * 5) * Math.exp(-Math.max(0, p.z - ZW) * 5);                                                                /* dark where wall meets floor */
@@ -43,17 +43,17 @@ export async function make(API) {
     const NA = 72, NR = 11, p = [], ix = []; for (let j = 0; j <= NA; j++) { const a = j / NA * 2 * PI, cx = Math.cos(a), sy = Math.sin(a), tx = cx > 1e-6 ? XB / cx : cx < -1e-6 ? -XB / cx : 1e9, ty = sy > 1e-6 ? (HW - CY) / sy : sy < -1e-6 ? -CY / sy : 1e9, to = Math.min(tx, ty);
       for (let i = 0; i <= NR; i++) { const r = R + (to - R) * (i / NR) ** 1.5; p.push(cx * r, CY + sy * r, ZW); } }
     for (let j = 0; j < NA; j++) for (let i = 0; i < NR; i++) { const a = j * (NR + 1) + i, b = a + NR + 1; ix.push(a, a + 1, b, b, a + 1, b + 1); }
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals(); put(g, null, 0x6f68c2, { n: V(0, 0, 1), dado: 1 });
-    const tube = new T.CylinderGeometry(R, R * .97, .34, 64, 2, true); tube.scale(1, 1, -1); put(tube, M(0, CY, ZW - .17, PI / 2), 0xb79ae6, { ring: 1.5 });                      /* the thickness of the wall in the window: depth you can see */
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals(); put(g, null, 0x4f6ab4, { n: V(0, 0, 1), dado: 1 });
+    const tube = new T.CylinderGeometry(R, R * .97, .34, 64, 2, true); tube.scale(1, 1, -1); put(tube, M(0, CY, ZW - .17, PI / 2), 0x9ab0e6, { ring: 1.5 });                      /* the thickness of the wall in the window: depth you can see */
   }
   { /* side walls, turned in a little so their lines run to the back */
-    for (const s of [-1, 1]) { const g = new T.PlaneGeometry(5.2, HW, 14, 10); put(g, M(s * (XB + Math.sin(SA) * 2.6), HW / 2, ZW + Math.cos(SA) * 2.6, 0, -s * (PI / 2 - SA)), 0x6a5cb0, { dado: 1 }); box(XB - .76, .035, .03, s * (XB + .76) / 2, .62, ZW + .015, 0xb9a6ea, 0, {}); }
-    box(2 * XB, .09, .035, 0, 0, ZW + .018, 0x9a86d8, 0, {});                                                                   /* skirting board and a picture rail */
+    for (const s of [-1, 1]) { const g = new T.PlaneGeometry(5.2, HW, 14, 10); put(g, M(s * (XB + Math.sin(SA) * 2.6), HW / 2, ZW + Math.cos(SA) * 2.6, 0, -s * (PI / 2 - SA)), 0x4660a8, { dado: 1 }); box(XB - .76, .035, .03, s * (XB + .76) / 2, .62, ZW + .015, 0x9ab4ea, 0, {}); }
+    box(2 * XB, .09, .035, 0, 0, ZW + .018, 0x7f9ad8, 0, {});                                                                   /* skirting board and a picture rail */
   }
   /* things in the room (all plain shapes, painted by `lit`) */
-  box(.36, .80, .32, -1.38, 0, -1.85, 0x4e3c86, .22); box(.46, .50, .36, 1.40, 0, -1.85, 0x4e3c86, -.2); box(.30, .28, .26, 1.40, .50, -1.85, 0x5a4696, -.2);
-  for (const [x, y, w, h, ry, d] of [[-1.38, .04, .30, .72, .22, .162], [1.40, .04, .40, .42, -.2, .182], [1.40, .53, .24, .22, -.2, .132]]) put(new T.BoxGeometry(w, h, .012), M(x + Math.sin(ry) * d, y + h / 2, -1.85 + Math.cos(ry) * d, 0, ry), 0x8470c6, { form: 1 });   /* a lighter front plate on each box */                  /* speakers: one tall, a stack of two */
-  const CONES = [[-1.38, .57, .095, .22, .165], [-1.38, .25, .125, .22, .165], [1.40, .25, .135, -.2, .185], [1.40, .64, .075, -.2, .135]];   /* x, y, radius, turn, how far the front is from the middle */
+  box(.36, .80, .32, -1.08, 0, -1.85, 0x3c4a8e, .22); box(.46, .50, .36, 1.10, 0, -1.85, 0x3c4a8e, -.2); box(.30, .28, .26, 1.10, .50, -1.85, 0x465698, -.2);
+  for (const [x, y, w, h, ry, d] of [[-1.08, .04, .30, .72, .22, .162], [1.10, .04, .40, .42, -.2, .182], [1.10, .53, .24, .22, -.2, .132]]) put(new T.BoxGeometry(w, h, .012), M(x + Math.sin(ry) * d, y + h / 2, -1.85 + Math.cos(ry) * d, 0, ry), 0x6f86c8, { form: 1 });   /* a lighter front plate on each box */                  /* speakers: one tall, a stack of two */
+  const CONES = [[-1.08, .57, .095, .22, .165], [-1.08, .25, .125, .22, .165], [1.10, .25, .135, -.2, .185], [1.10, .64, .075, -.2, .135]];   /* x, y, radius, turn, how far the front is from the middle */
   for (const [x, y, r, ry, d] of CONES) put(new T.CylinderGeometry(r * 1.2, r * 1.2, .016, 24), M(x + Math.sin(ry) * d, y, -1.85 + Math.cos(ry) * d, PI / 2, ry), 0x2c2052);
   { /* shelves with books, a plant and a star lamp (right); a bean bag, a floor lamp (left); a ball */
     for (const y of [1.12, 1.66]) box(.9, .04, .22, 1.75, y, ZW + .12, 0xd9a878);
@@ -64,7 +64,7 @@ export async function make(API) {
     put(new T.SphereGeometry(.26, 20, 14), M(1.82, .26, -1.1), 0x6fc8c4, { form: 1 });                                                                                                      /* ball */
     cyl(.012, .012, 1.32, LAMP.x, 0, LAMP.z, 0xf3e6ff, 6); cyl(.13, .015, .02, LAMP.x, 0, LAMP.z, 0xf3e6ff, 12); put(new T.CylinderGeometry(.10, .19, .25, 18, 1, true), M(LAMP.x, LAMP.y, LAMP.z), 0xffdc9a, { glow: .55, lamp: 0 });
     /* on the wall: her jacket's own signs (star and lightning) as two big soft shapes, and a little flag line */
-    put(star(.2, .09), M(-1.38, 1.66, ZW + .012, 0, 0, -.2), 0x9a7ad8, { ring: .8 }); const bolt = new T.Shape(); [[0, .3], [.14, .3], [.04, .05], [.16, .05], [-.08, -.32], [-.02, -.04], [-.14, -.04]].forEach(([a, b], i) => bolt[i ? 'lineTo' : 'moveTo'](a, b)); put(new T.ShapeGeometry(bolt), M(1.2, 1.62, ZW + .012, 0, 0, -.12, .62), 0x9a7ad8, { ring: .8 });
+    put(star(.2, .09), M(-1.5, 1.66, ZW + .012, 0, 0, -.2), 0x7f96dc, { ring: .8 }); const bolt = new T.Shape(); [[0, .3], [.14, .3], [.04, .05], [.16, .05], [-.08, -.32], [-.02, -.04], [-.14, -.04]].forEach(([a, b], i) => bolt[i ? 'lineTo' : 'moveTo'](a, b)); put(new T.ShapeGeometry(bolt), M(1.2, 1.62, ZW + .012, 0, 0, -.12, .62), 0x7f96dc, { ring: .8 });
   }
   const mat0 = new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), g0 = new T.BufferGeometry(); g0.setAttribute('position', new T.Float32BufferAttribute(POS, 3)); g0.setAttribute('color', new T.Float32BufferAttribute(COL, 3));
   const STATIC = new T.Mesh(g0, mat0); STATIC.frustumCulled = false; G.add(STATIC);
@@ -81,7 +81,7 @@ export async function make(API) {
 
   /* ---- soft dark patches where things stand on the floor or hang on the wall: shadows without a shadow map ---- */
   const blobT = tex(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 1, 32, 32, 31); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.3, 'rgba(255,255,255,.45)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
-  { const F = [[-1.74, -1.1, 1.5, 1.0], [1.82, -1.08, .95, .6], [-1.36, -1.78, .85, .7], [1.38, -1.78, 1.0, .75], [LAMP.x, LAMP.z + .03, .5, .36]], W = [[1.75, 1.05, 1.25, .26], [1.75, 1.59, 1.25, .26], [-1.42, .42, .8, 1.2], [1.44, .36, .95, .95], [0, CY, 0, 0]];
+  { const F = [[-1.74, -1.1, 1.5, 1.0], [1.82, -1.08, .95, .6], [-1.06, -1.78, .85, .7], [1.08, -1.78, 1.0, .75], [LAMP.x, LAMP.z + .03, .5, .36]], W = [[1.75, 1.05, 1.25, .26], [1.75, 1.59, 1.25, .26], [-1.12, .42, .8, 1.2], [1.14, .36, .95, .95], [0, CY, 0, 0]];
     const sh = new T.InstancedMesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: blobT, color: 0x160c34, transparent: true, opacity: .62, depthWrite: false, toneMapped: false }), F.length + W.length - 1), qf = new T.Quaternion().setFromAxisAngle(V(1, 0, 0), -PI / 2), q0 = new T.Quaternion(), mm = new T.Matrix4();
     F.forEach(([x, z, w, d], i) => sh.setMatrixAt(i, mm.compose(V(x, -.0018, z), qf, V(w, d, 1)))); W.slice(0, 4).forEach(([x, y, w, h], i) => sh.setMatrixAt(F.length + i, mm.compose(V(x, y, ZW + .006), q0, V(w, h, 1)))); sh.frustumCulled = false; sh.renderOrder = -1; G.add(sh); }
 
@@ -91,21 +91,21 @@ export async function make(API) {
     void main(){vec2 p=v;float hz=-.36;float y=(p.y-hz)/(1.-hz);
       vec3 c=mix(vec3(1.,.62,.52),vec3(.50,.28,.68),smoothstep(0.,.26,y));c=mix(c,vec3(.14,.13,.42),smoothstep(.14,.62,y));c=mix(c,vec3(.06,.07,.25),smoothstep(.55,1.2,y));       /* dusk: peach at the hills, violet, deep blue above */
       c+=vec3(1.,.5,.35)*exp(-abs(p.y-hz)*7.)*.22;
-      vec2 g=floor(p*26.),f=fract(p*26.)-.5;float s=h(g);vec2 o=vec2(h(g+3.1),h(g+7.7))-.5;float tw=.55+.45*sin(tm*(1.+s*3.)+s*40.);c+=step(.88,s)*smoothstep(.16,.0,length(f-o*.6))*tw*smoothstep(.12,.5,y)*vec3(1.,.96,.88);   /* stars */
-      vec2 m=p-vec2(-.50,.52);float d=length(m);c=mix(c,vec3(1.,.97,.86),smoothstep(.155,.14,d));c-=smoothstep(.05,.03,length(m-vec2(.045,.03)))*.05+smoothstep(.03,.02,length(m-vec2(-.05,-.05)))*.04;c+=vec3(1.,.9,.75)*exp(-d*4.5)*(.30+.05*sin(tm*.7));   /* the moon breathes */
+      vec2 g=floor(p*26.),f=fract(p*26.)-.5;float s=h(g);vec2 o=vec2(h(g+3.1),h(g+7.7))-.5;float tw=.55+.45*sin(tm*(1.+s*3.)+s*40.);c+=step(.88,s)*smoothstep(.16,.0,length(f-o*.6))*tw*smoothstep(.12,.5,y)*(.35+.65*smoothstep(.22,.5,abs(p.x)))*vec3(1.,.96,.88);   /* stars */
+      vec2 m=p-vec2(-.56,.58);float d=length(m);c=mix(c,vec3(1.,.97,.86),smoothstep(.155,.14,d));c-=smoothstep(.05,.03,length(m-vec2(.045,.03)))*.05+smoothstep(.03,.02,length(m-vec2(-.05,-.05)))*.04;c+=vec3(1.,.9,.75)*exp(-d*4.5)*(.30+.05*sin(tm*.7));   /* the moon breathes */
       float w=sin(p.x*3.1+tm*.25)*.05+sin(p.x*7.3-tm*.18)*.025;float band=exp(-pow((y-.42-w)*7.,2.));c+=mix(vec3(.45,1.,.8),vec3(1.,.6,.9),.5+.5*sin(p.x*2.+tm*.3))*band*(.10+.16*beat);            /* a ribbon of light that sways, brighter on the beat */
       float h1=hz+.10+.07*sin(p.x*2.3+1.)+.035*sin(p.x*6.1),h2=hz+.02+.05*sin(p.x*3.7+4.)+.02*sin(p.x*11.);
       c=mix(c,vec3(.27,.23,.55),smoothstep(.006,-.006,p.y-h1));c=mix(c,vec3(.11,.11,.32),smoothstep(.006,-.006,p.y-h2));                                                         /* far hills, near hills */
-      vec2 q=vec2(floor(p.x*34.),floor((p.y-h2)*34.));float l=h(q);float on=step(.72,l)*step(p.y,h2-.012)*step(h2-.2,p.y);float bl=.55+.45*sin(tm*.8+l*30.)+beat*step(.9,l)*1.2;c+=on*smoothstep(.42,.1,length(fract(vec2(p.x,p.y-h2)*34.)-.5))*vec3(1.,.82,.5)*bl*.8;   /* the town */
+      vec2 q=vec2(floor(p.x*34.),floor((p.y-h2)*34.));float l=h(q);float on=step(.72,l)*step(p.y,h2-.012)*step(h2-.2,p.y)*smoothstep(.30,.48,abs(p.x));float bl=.55+.45*sin(tm*.8+l*30.)+beat*step(.9,l)*1.2;c+=on*smoothstep(.42,.1,length(fract(vec2(p.x,p.y-h2)*34.)-.5))*vec3(1.,.82,.5)*bl*.8;   /* the town */
       vec3 hue=.5+.5*cos(6.2832*(p.x*.6+p.y*.3+tm*.33+vec3(0.,.33,.67)));c=mix(c,c*(.7+.6*hue),party*.55);c=mix(c,vec3(dot(c,vec3(.3,.5,.2)))*vec3(.62,.86,1.25)+vec3(.0,.03,.08),ice*.8);c+=vec3(1.,.78,.3)*gold*.16;
       gl_FragColor=vec4(c,1.);}` });
   const SKY = new T.Mesh(new T.PlaneGeometry(2 * R + .1, 2 * R + .1), sky); SKY.position.set(0, CY, ZW - .33); G.add(SKY);
 
   /* ---- the neon ring round the window, its glow on the wall and its shine on the floor ---- */
-  const ringA = new T.MeshBasicMaterial({ color: 0xff8fd6, toneMapped: false }), ringB = new T.MeshBasicMaterial({ color: 0xcfe0ff, toneMapped: false });
+  const ringA = new T.MeshBasicMaterial({ color: 0xffc9a8, toneMapped: false }), ringB = new T.MeshBasicMaterial({ color: 0xcfe0ff, toneMapped: false });
   const RA = new T.Mesh(new T.TorusGeometry(R + .035, .026, 8, 72), ringA), RB = new T.Mesh(new T.TorusGeometry(R + .125, .013, 6, 72), ringB); RA.position.set(0, CY, ZW + .05); RB.position.set(0, CY, ZW + .035); G.add(RA, RB); RB.matrixAutoUpdate = false; RB.updateMatrix();
   const haloT = tex(256, 256, (g, w) => { const k = w / 2, r0 = k * .70, gr = g.createRadialGradient(k, k, r0 * .62, k, k, k); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.42, 'rgba(255,255,255,.75)'); gr.addColorStop(.5, 'rgba(255,255,255,1)'); gr.addColorStop(.6, 'rgba(255,255,255,.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, w); });
-  const haloM = new T.MeshBasicMaterial({ map: haloT, color: 0xff7fd0, transparent: true, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false, opacity: .5 }), hs = (R + .08) / .70 * 2 * .985;
+  const haloM = new T.MeshBasicMaterial({ map: haloT, color: 0xff9f90, transparent: true, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false, opacity: .4 }), hs = (R + .08) / .70 * 2 * .985;
   const HALO = new T.Mesh(new T.PlaneGeometry(hs, hs), haloM); HALO.position.set(0, CY, ZW + .03); G.add(HALO);
   const shineM = haloM.clone(); shineM.opacity = .16; const SHINE = new T.Mesh(new T.PlaneGeometry(hs * 1.05, hs * 1.5), shineM); SHINE.rotation.x = -PI / 2; SHINE.position.set(0, -.0015, ZW + 1.32); G.add(SHINE);   /* the ring mirrored in a polished floor */
 
@@ -168,12 +168,12 @@ export async function make(API) {
     S.t += dt; if (song && n !== beatN) { beatN = n; kick = 1; } kick = song ? Math.exp(-ph * 4.5) : ez(kick, 0, 5, dt); const breathe = .5 + .5 * Math.sin(S.t * 1.1);
     sky.uniforms.tm.value = still ? 0 : S.t; sky.uniforms.beat.value = kick; sky.uniforms.ice.value = ice; sky.uniforms.party.value = party; sky.uniforms.gold.value = gold;
     /* ring: pink, gold when the game fills the room, ice blue in a freeze; it breathes without music and hits with it */
-    const k = song ? .78 + .42 * kick : .82 + .12 * breathe; cc.setHex(0xff8fd6).lerp(K.gold, Math.min(1, gold * 1.3)).lerp(K.ice, ice); if (party > .01) cc.offsetHSL(S.t * .35 % 1 * party, 0, 0); ringA.color.copy(cc).multiplyScalar(k + .15); haloM.color.copy(cc); haloM.opacity = .34 + .3 * (song ? kick : breathe * .4); shineM.color.copy(cc); shineM.opacity = .10 + .12 * (song ? kick : breathe * .3);
+    const k = song ? .80 + .20 * kick : .82 + .12 * breathe; cc.setHex(0xffb89a).lerp(K.gold, Math.min(1, gold * 1.3)).lerp(K.ice, ice); if (party > .01) cc.offsetHSL(S.t * .35 % 1 * party, 0, 0); ringA.color.copy(cc).multiplyScalar(k + .15); haloM.color.copy(cc); haloM.opacity = .30 + .18 * (song ? kick : breathe * .5);   /* FLASH LAW: nothing in the room changes its brightness by more than about a fifth on a beat, and never to white */ shineM.color.copy(cc); shineM.opacity = .10 + .12 * (song ? kick : breathe * .3);
     const s = 1 + (song ? .012 * kick : 0); RA.scale.setScalar(s); HALO.scale.setScalar(1 + (song ? .03 * kick : 0));
     mat0.color.setRGB(1 + gold * .10 - ice * .28, 1 + gold * .04 - ice * .08, 1 - gold * .12 + ice * .22);                    /* the whole room warms to gold or cools to ice with the game */
-    disc.uniforms.ph.value = song ? ph : (S.t * .18) % 1; disc.uniforms.k.value = song ? .55 + .45 * kick : .22; disc.uniforms.c1.value.setHex(0xffd23f).lerp(K.ice2, ice); disc.uniforms.c2.value.copy(cc);
+    disc.uniforms.ph.value = song ? ph : (S.t * .18) % 1; disc.uniforms.k.value = song ? .55 + .45 * kick : .22; disc.uniforms.c1.value.setHex(0xffd23f).lerp(K.ice2, ice); disc.uniforms.c2.value.setHex(0xff7fd0).lerp(K.ice, ice);
     if (slow && S.t - tPrev < .2) { S.info.ms = performance.now() - t0; return; } tPrev = S.t;
-    for (let i = 0; i < NE; i++) { const want = song ? .07 + .36 * kick * (.35 + .65 * (.5 + .5 * Math.sin(i * 1.7 + n * 2.1))) + .05 * Math.sin(S.t * 6 + i) ** 2 : .06 + .05 * (.5 + .5 * Math.sin(S.t * 1.3 + i * .45)); EH[i] = ez(EH[i], want, want > EH[i] ? 30 : 7, slow ? .2 : dt); bars.setMatrixAt(i, m4.makeScale(1, EH[i], 1).setPosition(EX(i), 0, ZW + .07)); } bars.instanceMatrix.needsUpdate = true;
+    for (let i = 0; i < NE; i++) { const want = song ? .06 + .24 * kick * (.35 + .65 * (.5 + .5 * Math.sin(i * 1.7 + n * 2.1))) + .05 * Math.sin(S.t * 6 + i) ** 2 : .06 + .05 * (.5 + .5 * Math.sin(S.t * 1.3 + i * .45)); EH[i] = ez(EH[i], want, want > EH[i] ? 30 : 7, slow ? .2 : dt); bars.setMatrixAt(i, m4.makeScale(1, EH[i], 1).setPosition(EX(i), 0, ZW + .07)); } bars.instanceMatrix.needsUpdate = true;
     for (let i = 0; i < NB; i++) { const lamp = i >= 30, onb = song ? ((i + n) % 3 === 0 ? 1 : .25) * (.45 + .55 * kick) + .35 : .62 + .3 * Math.sin(S.t * (1 + (i % 5) * .3) + i * 2.4), v = lamp ? .85 + .3 * (song ? kick : breathe * .3) : Math.min(1.25, onb); cc.copy(BC[i]); if (party > .01) cc.offsetHSL((i * .13 + S.t * .4) % 1 * party, 0, 0); cc.lerp(K.ice2, ice * .7); bulbs.setColorAt(i, c0.copy(cc).multiplyScalar(.75 + .45 * v)); glows.setColorAt(i, c0.copy(cc).multiplyScalar(.28 + .5 * v)); }
     bulbs.instanceColor.needsUpdate = glows.instanceColor.needsUpdate = true;
     CONES.forEach(([x, y, r, ry, d0], i) => { const push = song ? kick * .03 : 0, d = d0 + .004 + push; cones.setMatrixAt(i, m4.compose(v1.set(x + Math.sin(ry) * d, y, -1.85 + Math.cos(ry) * d), CQ[i], v2.set(r * (1 + push * 2), r * (1 + push * 2), r))); }); cones.instanceMatrix.needsUpdate = true;

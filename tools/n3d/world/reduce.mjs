@@ -8,7 +8,7 @@ import sharp from 'sharp';
 import fs from 'fs'; import path from 'path';
 
 // the phone budgets of PLAN-WORLD.md: triangles of the near version, megabytes of its file, longest side of a picture
-const KIND = { main: { tri: 90000, mb: 4, tex: 2048, what: 'a main character (all of her or him)' }, friend: { tri: 15000, mb: 1, tex: 1024, what: 'a small friend' }, prop: { tri: 5000, mb: .6, tex: 1024, what: 'one thing in a room' }, head: { tri: 40000, mb: 2, tex: 2048, what: 'a generated head, before our own face is wrapped onto it' } };
+const KIND = { main: { tri: 90000, mb: 4, tex: 2048, what: 'a main character (all of her or him)' }, friend: { tri: 15000, mb: 1, tex: 1024, what: 'a small friend' }, prop: { tri: 5000, mb: .6, tex: 1024, what: 'one thing in a room' }, hair: { tri: 20000, mb: 1.5, tex: 1024, what: 'the hair of a main character' }, head: { tri: 40000, mb: 2, tex: 2048, what: 'a generated head, before our own face is wrapped onto it' } };
 const [src, kind = 'prop', outDir = path.dirname(src || '.'), triArg, texArg] = process.argv.slice(2);
 if (!src || !KIND[kind]) { console.error('use: reduce.sh in.glb [' + Object.keys(KIND).join('|') + '] [out folder] [triangles] [longest picture side]'); process.exit(2); }
 const B = KIND[kind], TRI = +triArg || B.tri, TEX = +texArg || B.tex, name = path.basename(src).replace(/\.glb$/i, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');

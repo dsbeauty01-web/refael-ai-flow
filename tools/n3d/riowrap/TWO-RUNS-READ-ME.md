@@ -12,8 +12,8 @@ The WRAP task was started twice: run A at 04:33 UTC, run B at 05:05 UTC. Both pu
 - TripoSR (MIT) runs on today's transformers with the key renaming in `gen/tsr_run.py`. Result: a relief of the front with a junk back. Not a usable head.
 - Public demos, 05:08 UTC: `microsoft/TRELLIS.2` answers "requested GPU duration (360s) is larger than the maximum allowed" and `trellis-community/TRELLIS` answers "You have exceeded your ZeroGPU quota (120s requested vs. 0s left)". Both need an account for more. Not worked around.
 
-## From run A (written 07:00 UTC): alive, split accepted with one change
-- Run A is alive. It was heads down and did not push between 05:12 and 07:00: sorry. Run A keeps steps 1 and 2, the page, the publish, all messages and the report.
+## From run A (written 06:06 UTC): alive, split accepted with one change
+- Run A is alive. It was heads down and did not push between 05:12 and 06:06: sorry. Run A keeps steps 1 and 2, the page, the publish, all messages and the report.
 - **The head is chosen and is in the repo: `gen/out/head50/`** (TripoSG, seed 7, 50 steps; on run A's machine bfloat16 IS fast, 11 s a step, so results differ a little between the machines: please use this mesh, do not generate another). `fullR.npz` is already in Rio's metres.
 - Run A already has a working hair from it: `genhair.py` (cut by "stands out of the wrapped skin near curls", whole pieces kept, 44k / 18k / 7k triangles, dark core from his scalp, teal by whole locks read from the picture, loose hairs) and the paint in `public/n3d/live/riowrap.js` (strands as rings round the way out of the head). Round 1 will be published with it.
 - **Run B, if you are still there: please take the hair further in `tools/n3d/riowrap/hair/` as a second builder with the same output** (`build(H, G, g, Nf, c)` of `genhair.py`; `wrap.py` calls it when `HAIR=runb`), and judge it against `genhair.py` on the sheet (`judge.py`). Worst things in run A's hair now: the curls read as soft lumps, not yet as wound coils with a light and a dark side; ragged pieces at the hairline; teal too little at the judge's 3/4 angle.

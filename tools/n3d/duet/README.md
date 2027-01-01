@@ -3,7 +3,7 @@
 The owner after his test of c=wave-together on his phone: "As for the wave game, I disappeared. The idea is the regular Wave game, and on the highlight we dance the wave with each other. The other look is a bit bad and flashy." And: "Old Nova is the original one, the skinny. So far she is better than the new characters, also her room."
 
 So: the page is t-wave3 (the first Nova, her lilac room, her voice; lesson, music, cues, score and timing untouched). Only the highlight is another one.
-**State: NOT on main, not live.** Five judge rounds gave 6.0, 6.9, 6.3, 6.6, 6.5 (SCORES.md). The bar for the test page was 7. It waits on branch lane/n66-duet.
+**State: on main as a TEST page (1 Jan 2027).** Five judge rounds gave 6.0, 6.9, 6.3, 6.6, 6.5 (SCORES.md). The bar for the test page was 7; the product manager lifted it: AI scores are not proof, the owner tries it on his phone. No real game uses it.
 
 ## Files
 - `public/n3d/live/wave-duet.json` the page: `"as": "t-wave3"` + `"wave3": {"duet": 1}` + add-on `duet`

@@ -1,0 +1,8 @@
+#!/usr/bin/env node
+/* approved | live: her whole body in the same crop as the approved picture. node cmp.cjs <page> <out.png> [WxH] [seconds] [extra] [shot x,y,h] [px] [js] [ui] : without "ui" the page's own buttons and words are hidden for the picture */
+const R = require('../wave3/robots.cjs'), L = R.L, [c, out, size = '384x693', t = '2', extra = '&split=off', shot = '68,746,970', px = '2', js = '', ui = ''] = process.argv.slice(2);
+(async () => { const srv = await L.serve(0); const P = /wave|o-tree$|o-look/.test(c) ? await R.open('cooperative', srv.port, { c, size, extra }) : await (async () => { const P = await L.open({ c, size, port: srv.port, bot: false, wb: '', extra }); await L.begin(P, false); return P; })(), p = P.p;
+  await p.evaluate(s => { window.__shot = s; }, shot.split(',').map(Number)); await p.evaluate(s => Object.assign(__n.api.view, { x: s[0], y: s[1], h: s[2] }), shot.split(',').map(Number)); await p.evaluate(t => QA.run(t), +t); if (js) console.log(await p.evaluate(js));
+  await p.evaluate(x => { __n.renderer.setPixelRatio(x); QA.draw(); QA.draw(); }, +px); if (!ui) await p.addStyleTag({ content: 'body>*:not(#c){visibility:hidden!important}' }); await p.waitForTimeout(120);
+  const pg = await p.context().newPage ? p : p; const url = await p.evaluate(() => { QA.draw(); QA.draw(); return document.getElementById('c').toDataURL('image/png'); }); if (ui) await p.screenshot({ path: out }); else L.fs.writeFileSync(out, Buffer.from(url.split(',')[1], 'base64'));
+  console.log(c, await p.evaluate('JSON.stringify([P.n,window.stats,window.TREE&&TREE.pic])'), P.log.errors.slice(0, 4), P.log.bad.slice(0, 3)); await L.closeBrowser(); srv.close(); })().catch(e => { console.error('CRASH', String(e).slice(0, 600)); process.exit(2); });

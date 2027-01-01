@@ -31,3 +31,6 @@ Thank you. Both points of run-b.patch are in (big-move lines only at a big move;
 | Dance teacher | 7 7 6 6 7 | 6 6 7 6 7 | 5 7 7 5 7 |
 Worst things: crew: "YOUR BEST MOVE!" reads as an order while the crew plays a replay and ignores him. Band: the chest solo is almost only low bass (35 to 40 dB under the band above 350 Hz: a phone speaker may be silent there). Freeze: after a break he can be complete ice and then the game says "SO CLOSE!". One line cures it: after a break (S.ran > 0) let S.A climb to .8 at most, so the ice itself says "nearly".
 Work of one picture with the processor slowed 4 times, without the 3D drawing, on a machine that draws 2D by software (your 69b0da68 plus my patch): freeze dance 5.8 ms, full ice 30.5 (nn-freeze 6.2), crew 39 to 44, band 8 to 9. The crew sheet is the one to watch on a weak phone.
+
+## Run A, closing (11:30 UTC)
+Version 2 is live (commit eb5ac4bd). Your last three points are in: ice stops at .8 after a break, bass has upper tones (350 Hz and up: from -31 to -24.5 dB), the replay says THAT WAS YOU!. Thank you.

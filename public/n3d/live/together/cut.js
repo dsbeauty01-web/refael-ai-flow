@@ -11,9 +11,9 @@ import { makeTrack } from '../magic/track.js';
 const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, k) => a + (b - a) * k, ez = (a, b, r, d) => a + (b - a) * (1 - Math.exp(-r * d)), ss = x => { x = cl(x); return x * x * (3 - 2 * x); };
 export function makeCut(API, O) {
   const { T, pl, scene, renderer, cam } = API, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), TR = makeTrack(API, new URL('../magic/', import.meta.url).href, { face: false });
-  const C = { TR, kind: '', k: null, pts: null, A: 4 / 3, n: 0, e: 0, melt: 0, line: 0, a: 0, show: 1, x: -.4, y: 0, z: -.06, s: 1, feet: false, cutY: 0, gain: 1, glow: 0, lag: 0, rate: 0, weak: false, jump: 0, log: [] };
+  const C = { TR, kind: '', k: null, pts: null, A: 4 / 3, n: 0, e: 0, melt: 0, line: 0, a: 0, show: 1, px: -.36, x: -.4, y: 0, z: -.06, s: 1, feet: false, cutY: 0, gain: 1, glow: 0, lag: 0, rate: 0, weak: false, jump: 0, log: [] };
   const say = (k, d) => { C.log.push([+API.clock.toFixed(2), k, d]); API.fire('log', { k: 'tg.' + k, ...(d || {}) }); };
-  const RW = API.LITE ? 224 : 352, RH = API.LITE ? 168 : 264, rt = [0, 1].map(() => new T.WebGLRenderTarget(RW, RH, { depthBuffer: false, type: T.UnsignedByteType })); let cur = 0, fresh = true;
+  const paint = renderer.render.bind(renderer); const RW = API.LITE ? 224 : 352, RH = API.LITE ? 168 : 264, rt = [0, 1].map(() => new T.WebGLRenderTarget(RW, RH, { depthBuffer: false, type: T.UnsignedByteType })); let cur = 0, fresh = true;
   const white = new T.DataTexture(new Uint8Array([0]), 1, 1, T.RedFormat); white.needsUpdate = true; let mt = null, pt = new T.CanvasTexture(TR.pic); pt.generateMipmaps = false; pt.minFilter = pt.magFilter = T.LinearFilter; pt.colorSpace = T.NoColorSpace;
   /* ---- 1: the shape ---- */
   const q = new T.Scene(), qc = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), R = { t: { value: pt }, m: { value: white }, p: { value: null }, keep: { value: 0 }, r: { value: new T.Vector2(1 / RW, 1 / RH) } };
@@ -52,7 +52,7 @@ void main(){vec2 o=px*1.6;float m0=M(u),gx=M(u+vec2(o.x,0.))-M(u-vec2(o.x,0.)),g
   C.stop = () => { if (on) { on = false; TR.stop().then(() => TR.cool()).catch(() => { }); } mesh.visible = sh.visible = false; C.a = 0; };
   const shape = k => { if (!globalThis.MGCORE) return; fb = globalThis.MGCORE.mask(null, k, fb && fb.a); return fb; };
   const upMask = m => { if (!mt || mt.image.width !== m.w || mt.image.height !== m.h) { if (mt) mt.dispose(); mt = new T.DataTexture(m.a, m.w, m.h, T.RedFormat); mt.minFilter = mt.magFilter = T.LinearFilter; mt.flipY = true; mt.unpackAlignment = 1; } mt.image.data = m.a; mt.needsUpdate = true; R.m.value = mt; };
-  const refine = keep => { const o = renderer.getRenderTarget(), ac = renderer.autoClear; R.p.value = rt[cur].texture; R.keep.value = fresh ? 0 : keep; cur ^= 1; renderer.setRenderTarget(rt[cur]); renderer.render(q, qc); renderer.setRenderTarget(o); renderer.autoClear = ac; U.m.value = rt[cur].texture; fresh = false; };
+  const refine = keep => { const o = renderer.getRenderTarget(), ac = renderer.autoClear; R.p.value = rt[cur].texture; R.keep.value = fresh ? 0 : keep; cur ^= 1; renderer.setRenderTarget(rt[cur]); paint(q, qc); renderer.setRenderTarget(o); renderer.autoClear = ac; U.m.value = rt[cur].texture; fresh = false; };
   const sc = document.createElement('canvas'); sc.width = 32; sc.height = 24; const sg = sc.getContext('2d', { willReadFrequently: true }); let gN = 0;
   const light = m => { if (gN++ % 6) return; sg.drawImage(TR.pic, 0, 0, 32, 24); const d = sg.getImageData(0, 0, 32, 24).data; let s = 0, n = 0; for (let y = 0; y < 24; y++) for (let x = 0; x < 32; x++) { if (m.a[((y + .5) * m.h / 24 | 0) * m.w + ((x + .5) * m.w / 32 | 0)] < 190) continue; const i = (y * 32 + x) * 4; s += .3 * d[i] + .59 * d[i + 1] + .11 * d[i + 2]; n++; } if (n > 4) { const L = s / n / 255; C.lum = L; C.gainT = cl(.47 / Math.max(.08, L), .72, 1.75); } };
   C.reset = () => { fresh = true; C.pts = null; C.k = null; H.length = 0; C.ruler = 0; C.placed = false; };

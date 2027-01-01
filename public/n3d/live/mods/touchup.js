@@ -3,7 +3,7 @@
    1. skin: the brown smudges under her eyes become a soft blush, the dark under the chin is lifted warm, a soft sheen;  2. hair: shine along the strands, the green dots in her hair tie are gone;
    3. eyes: one clean light and a small second one instead of a broken glitter, warm brown low in the iris, a soft lid shade;  4. the light of HER ring on her outline (rose low, lilac high);
    5. a darker, softer shadow where she stands;  6. the room picture finished by tools/n3d/touchup/plate.py (live/touchup/*.webp, 1 file a page), and no steps in the wall;  7. smoother edges on a phone that is fast enough.
-   Works for the first Nova (materials p_*) and for Rio (materials rs_*). No new draw call, no new light. Weak phone (?lite=1 or the engine's level 3 and lower): everything that costs goes off by itself.
+   Works for the first Nova (materials p_*) and for Rio (materials rs_*). No new draw call, no new light. Weak phone: ?lite=1 = only the room picture; the engine's lowest step (level 4) = her first materials come back by themselves, softly. Address &touchup=1 = stay on, always (for pictures on a computer without a graphics card).
    Debug: window.TOUCHUP. Tools, numbers, pictures: tools/n3d/touchup/README.md */
 const P = `vec3 tuV=normalize(vViewPosition),tuN=normalize(normal);float tuF=1.-clamp(dot(tuN,tuV),0.,1.);
  vec3 tuRing=mix(uTuA,uTuB,smoothstep(-.35,.75,tuN.y));`;
@@ -47,7 +47,7 @@ function eyePlace(T, g) { const p = g.attributes.position, c = g.attributes.colo
 
 export async function make(API) {
   const { T, CFG, Q, B, root, renderer, bg, scene, cam } = API; if (Q.get('touchup') === '0') return {};
-  const O = { amount: 1, low: [1, .40, .74], high: [.66, .62, 1], shadow: 1, room: 1, sharp: 1, ...CFG.touchup }, rio = !!window.RIOSTAR, calmPhone = () => API.LITE || (API.level >= 3);
+  const O = { amount: 1, low: [1, .40, .74], high: [.66, .62, 1], shadow: 1, room: 1, sharp: 1, ...CFG.touchup }, rio = !!window.RIOSTAR, stay = Q.get('touchup') === '1'; let weak = 0;
   const U = { uTu: { value: O.amount }, uTuA: { value: new T.Vector3(...O.low) }, uTuB: { value: new T.Vector3(...O.high) }, uTuU: { value: new T.Vector3(0, 1, 0) } }, undo = [], S = window.TOUCHUP = { U, state: 'on', undo: () => { undo.forEach(f => f()); undo.length = 0; S.state = 'off'; } };
   if (API.LITE) { S.state = 'lite: room picture only'; }
   const head = 'uniform float uTu;uniform vec3 uTuA,uTuB,uTuU;\n', OP = '#include <opaque_fragment>', CO = '#include <roughnessmap_fragment>', done = new Set();
@@ -59,7 +59,7 @@ export async function make(API) {
     m.customProgramCacheKey = () => key + '|touchup|' + n; if (n === 'p_eyes') { m.roughness = .5; m.envMapIntensity = .5; } m.needsUpdate = true;
     undo.push(() => { m.onBeforeCompile = f0; m.customProgramCacheKey = k0; m.roughness = r0; m.envMapIntensity = e0; m.needsUpdate = true; }); });
   /* a phone that cannot build these materials keeps the look it had; nobody sees a message for a touch-up */
-  const d0 = renderer.debug.onShaderError; renderer.debug.onShaderError = (...a) => { if (S.state !== 'off') { console.warn('touchup: back to the look before'); S.undo(); } else if (d0) d0(...a); };
+  const d0 = renderer.debug.onShaderError; renderer.debug.onShaderError = (...a) => { if (S.state.slice(0, 3) !== 'off') { console.warn('touchup: back to the look before'); S.undo(); } else if (d0) d0(...a); };
   /* the room: the same picture, finished. Another room ("room" in the page json) stays as it is */
   let pic = null, old = null; if (O.room && !CFG.room) new T.TextureLoader().load(new URL('../touchup/' + (rio ? 'room-rio' : 'room') + '.webp', import.meta.url).href, t => { t.colorSpace = T.NoColorSpace; t.minFilter = T.LinearFilter; t.generateMipmaps = false; renderer.initTexture(t); pic = t; }, undefined, () => { S.room = 'did not load, the old picture stays'; });
   if (!API.LITE) { const f = bg.fragmentShader, a = 'gl_FragColor=vec4(c,1.)'; if (f.includes(a)) { bg.fragmentShader = f.replace(a, 'c+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)*.0065;' + a); bg.needsUpdate = true; } }
@@ -70,9 +70,10 @@ export async function make(API) {
   const friends = () => { const k = 1 - T.MathUtils.smoothstep(API.view.h, 500, 640); for (const n of near) { const f = n.p.conf; if (k < .002) { f.px = null; continue; } A.set(n.at[0], 0, n.at[1]).project(cam); A2.set(n.at[0], n.h, n.at[1]).project(cam); const q = [(A.x + 1) / 2, (1 - A.y) / 2, (A2.y - A.y) / 2], m = (a, b) => a + (b - a) * k; f.px = [m(q[0], n.c[0]), m(q[1], n.c[1]), m(q[2], n.c[2])]; f.z = m(n.at[1], 1.1); } };
   /* edges: 1.5 pixels a point on a phone shows steps. Only when the card has time to spare: 2. At the first sign of work it goes back, before the engine's own rule has to act */
   const dpr = Math.min(window.devicePixelRatio || 1, 2), sharp = O.sharp && !CFG.sharp && API.phone && !API.FILM && dpr > 1.55; let t = 0, good = 0, up = 0, base = 0, tries = 0; const HQ = new T.Quaternion(), AX = new T.Vector3(0, 1, 0);
-  return { before() { if (near.length && S.state !== 'off') friends(); const u = bg.uniforms.t; if (pic && u.value !== pic) { old = u.value; u.value = pic; if (old && old.dispose) old.dispose(); } },
+  const dots = v => requestAnimationFrame(() => { if (API.level !== 0) return; renderer.setPixelRatio(v); window.step(1e-4); });   /* a canvas of a new size is empty: it is drawn in the same picture */
+  return { before() { if (near.length && S.state.slice(0, 3) !== 'off') friends(); const u = bg.uniforms.t; if (pic && u.value !== pic) { old = u.value; u.value = pic; if (old && old.dispose) old.dispose(); } },
     after(dt) { t += dt;
-      if (S.state === 'on') { U.uTu.value = calmPhone() ? 0 : O.amount; B.Head.getWorldQuaternion(HQ); U.uTuU.value.copy(AX).applyQuaternion(HQ).transformDirection(cam.matrixWorldInverse); }
+      if (S.state === 'on') { if (weak || API.level >= 4 && !stay) { weak += dt; U.uTu.value = O.amount * Math.max(0, 1 - weak / .6); if (weak > .6) { S.undo(); S.state = 'off: weak phone'; } } B.Head.getWorldQuaternion(HQ); U.uTuU.value.copy(AX).applyQuaternion(HQ).transformDirection(cam.matrixWorldInverse); }
       for (let i = 0; i < BL.length; i++) { const m = BL[i]; if (i < 2) { m.scale.x *= 1.12; m.scale.y *= 1.10; m.material.opacity = Math.min(.9, m.material.opacity * 1.32 * O.shadow); } else { m.scale.x *= 1.12; m.scale.y *= 1.18; m.material.opacity *= 1.75 * O.shadow; } }
-      if (sharp && t > 1) { const sl = window.__n ? window.__n.slow : .02, g = API.perf.gpu || 0; t = .5; if (!up && API.level === 0 && tries < 2) { good = API.started && sl < .0185 && g < 7 ? good + 1 : 0; if (good > 8) { base = renderer.getPixelRatio(); renderer.setPixelRatio(dpr); up = 1; good = 0; tries++; } } else if (up && (sl > .0205 || g > 13) && API.level === 0) { renderer.setPixelRatio(base); up = 0; good = -20; } else if (up && API.level > 0) up = 0; S.px = renderer.getPixelRatio(); } } };
+      if (sharp && t > 1) { const sl = window.__n ? window.__n.slow : .02, g = API.perf.gpu || 0; t = .5; if (!up && API.level === 0 && tries < 2) { good = API.started && sl < .0185 && g < 7 ? good + 1 : 0; if (good > 8) { base = renderer.getPixelRatio(); dots(dpr); up = 1; good = 0; tries++; } } else if (up && (sl > .0205 || g > 13) && API.level === 0) { dots(base); up = 0; good = -20; } else if (up && API.level > 0) up = 0; S.px = renderer.getPixelRatio(); } } };
 }

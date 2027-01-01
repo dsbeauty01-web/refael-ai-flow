@@ -1,7 +1,7 @@
 # HOW TO test a new cue add-on and a page c=cues-lab (lane n53, 1 Jan 2027)
 
 Every command here was run on 1 Jan 2027 in this checkout, unless a line says NOT VERIFIED.
-New files of this lane (nothing old was changed): `feed.js` (page side: your own body points), `lab.cjs`, `shots-wave.cjs`, `shots-any.cjs`, `events.cjs`, pictures in `audit/`.
+New files of this lane (nothing old was changed): `feed.js` (page side: your own body points), `lab.cjs`, `shots-wave.cjs`, `shots-any.cjs`, `help.cjs`, `events.cjs`, `kit.cjs`, `skeleton/` (a tested start for the add-on and for c=cues-lab), pictures in `audit/`.
 
 ## 0. Once per machine
 ```
@@ -22,6 +22,7 @@ ffmpeg: `/usr/local/bin/ffmpeg`. Two processor cores here.
 - Start: `await L.begin(P, false)` = the page's own `begin(useCam)` without a real camera. No tap is needed. The name question is skipped with `sessionStorage['nova.door.v1'] = {"name":"Rafi"}` in `init` (Wave 3), or answered with `__n.api.fire('name', { name: 'Rafi', by: 'typed' })` when `START.step === 'name'` (Freeze; `freeze3/play.cjs` does this).
 - Clock: `QA.run(seconds, dt = 1/30)` runs without drawing, `QA.until(fn or 'js text', max, dt)`, `QA.draw()` draws one picture, then `page.screenshot`. Game clock `__n.now`, test clock `QA.t`, part `P.n` (`done` = the game is over).
 - Ready for tests = `window.ready === true`; in the game = `W3.on` / `FZ.on`.
+- TRAP, found and measured here: call `QA.draw()` TWICE before a still. `QA.run` plays without drawing, and then the camera of the 3D picture is not brought up to date. The first real picture does that, but every 2D light of that same step (the game's own rings on her, and an add-on's) was still placed with the old camera. Measured in nn-wave after `QA.run(20)`: her wrist ring at x -9 after the run and in the first picture, at x 106 (on her wrist) from the second picture on. `test/lib.cjs still()` and the old shot tools draw once. The tools of this folder draw twice.
 
 Shortest working run (prints the step, pl.seen, results a second, API.camPic; 2 to 6 s of wall time):
 ```
@@ -69,7 +70,7 @@ SITE_DIR=/dev/shm/cues/site-her FPS=10 node tools/n3d/wave3/film.cjs cooperative
 ```
 Result here: h264 384x692 (the height is made even), 10 a second, aac, 12.0 s, 0.98 MB, 51 s of wall time. `film.cjs "<player>" <out.mp4> [WxH] [from] [to]`; it writes `out.mp4.txt` (her lines and counted moves with the film seconds). The page name is fixed to `t-wave3`, so New Nova needs `SITE_DIR` from `as-her.py`.
 ```
-node tools/n3d/freeze3/play.cjs good 384x693 --c nn-freeze --film /dev/shm/cues/tmp/fz.mp4 --fps 10 --from 20 --to 50      # NOT VERIFIED (only --shots was run)
+node tools/n3d/freeze3/play.cjs good 384x693 --c nn-freeze --film /dev/shm/cues/tmp/fz.mp4 --fps 10 --from 40 --to 50      # verified: h264 384x692 + aac, 10.0 s, 26 s of wall time
 node tools/n3d/freeze3/play.cjs good 384x693 --c nn-freeze --shots 42,46,54,70 --dir /dev/shm/cues/tmp/fz                   # verified, 16 s
 bash tools/n3d/newgames/films.sh OUT 384x693 10                                                                             # all four New Nova games, NOT VERIFIED
 node tools/n3d/cues/film.cjs shy wave 32 78 out.mp4                                                                         # old t-wave, REAL tracker, NOT VERIFIED
@@ -138,7 +139,8 @@ Mirror: his RIGHT arm (points 12, 14, 16, right of the screen) is her LEFT arm. 
 - `o.spots` = `[{ p: 'part name', bone, to (next bone, or null), r (radius in her hips-to-head lengths), along (0..1 between bone and to), flip, top, reach, tilt }]`, `o.parts` = the part names, `o.hands: true` = the six standard parts with wrists, `o.light: 0` = no extra lamps, `o.rate`, `o.calm`, `o.top`.
 - It returns `{ update, where, band, glow, ring, lamps }`. Every picture: `kit.update(S)` with `S = { t, b, parts, rings, done, cue, hit, near, dim, rise, unseen, calm, aura }` (header of cuekit.js). `kit.where('part')` = world place of a part.
 - Callers: `mods/cues.js` line 27 `makeNovaCues(API, { hands: true, light: 0 })`, line 203 `kit.update(S)`; `uppulse.js` `makeNovaCues(X, W.cue)`; old `wave.js` `makeNovaCues(Object.create(X, { B: { value: B2 } }), { ...SP2, light: 0, rate: 26, calm })` with its own spots.
-- `wave3show.js` does NOT use the kit: it draws 2D glows on `#w3c` at projected bones. In nn-freeze the kit is made (`cues` add-on) but the page key `"cues": {"lights": 0}` leaves the lights to `freeze3.js`. So neither of the two New Nova games shows a cue-kit band on her today. A kit call on nova-real.glb in a running page is NOT VERIFIED by a picture in this lane (the standard spots need `LeftLeg, LeftFoot, Hips, Spine, Spine1, Spine2, LeftArm, LeftForeArm, Head, LeftHand`: all are there).
+- `wave3show.js` does NOT use the kit: it draws 2D glows on `#w3c` at projected bones. In nn-freeze the kit is made (`cues` add-on) but the page key `"cues": {"lights": 0}` leaves the lights to `freeze3.js`. So neither of the two New Nova games shows a cue-kit band on her today.
+- VERIFIED from outside the game code: `node tools/n3d/cues5/kit.cjs nn-wave` imports `live/cuekit.js` in the running page, calls `makeNovaCues(__n.api, { hands: true, light: 0 })` and `kit.update(S)` after every step with `S.parts = ['hands','shoulders','knees']`, `S.rings = ['hands']`, `S.cue = true`. Gold bands and closing rings stand on her wrists, bands on her shoulders (small, half under the jacket), no console error: ![kit on her](audit/proof-kit-on-her.jpg). The kit adds its meshes to `API.scene` and there is no remove call in what it returns, so make it once.
 
 ## g. Tests that must stay green, and today's numbers BEFORE any change
 Env as in 0. Test clock, so the time is wall time on 2 cores with other jobs running.
@@ -208,3 +210,17 @@ What is missing for a shared add-on, found while testing:
 - Freeze and Energy have no `API.game`; they are reached through window objects only.
 - `near` and `miss` are not fired by Wave 3 or Freeze 3.
 - Wave 3's camera crop is private; only `SH.his()` gives places. In PLAY he is a 3D plate beside her, so a light for him must be drawn on a full-screen canvas.
+
+## i. A tested start: the add-on and the page c=cues-lab (without touching public/)
+```
+bash tools/n3d/cues5/skeleton/try.sh 20        # 20 game seconds, a still to audit/proof-cues-lab.jpg
+```
+It copies the site to `/dev/shm/cues/site-lab`, adds `live/mods/cueslab.js` (from `skeleton/cueslab.js`) and `live/cues-lab.json`, and plays it with `SITE_DIR`. Output today:
+`mods: [room, pals, alive, move, door, chat, start, live, ends, nn, life, nnfeet, cueslab]`, `want: {j: 0, side: 0, mine: true, close: .66}`, her wrist at (106, 226), his wrist at (67, 502), 5.0 tracker results a second counted by the add-on itself.
+![cues-lab](audit/proof-cues-lab.jpg)  white ring = the add-on on HER wanted joint, green ring = the add-on on HIS wanted joint (bigger with `EY.m.a`), blue rings and thread = the game's own.
+What it proves:
+- Add-on contract (`live/mods/README.md`): `export async function make(API)` returns `{ before(dt), after(dt), draw(renderer, cam) }`. Bones are final in `after`. Never throw at load; a missing thing = a red banner.
+- Page json: `{"as": "t-wave3", ..., "mods+": [...], "mods-": [...]}`. `as` is followed ONE step only (engine.js line 13: it reads the named json and does not look for an `as` inside it). So `cues-lab.json` must name the game page itself (`t-wave3`, `t-freeze`) and carry the New Nova keys of `nn-wave.json`; `{"as": "nn-wave"}` would not work (read in the code, NOT run). `"set": {"a.b": value}` changes one nested key. An add-on listed last runs after `nnfeet`.
+- A page that should switch the game (wave or freeze) inside one lab page: NOT VERIFIED; today one json = one game.
+- The add-on counts the tracker rate itself: `pl.pts` is a new array for every result. `API.camPic` exists only for the background tracker. `API.perf.trip` was 0 in film mode.
+- `API.youDraw` (set by `freeze3.js`, called by `mods/cues.js` while it paints the You canvas, in core units 240 x 320 with `g.__m` already set) is the hook Freeze uses to draw inside his picture. Only one owner at a time; a shared add-on should draw on its own canvas instead. Its call signature was read, NOT run.

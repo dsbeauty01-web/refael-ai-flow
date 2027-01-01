@@ -7,7 +7,7 @@ const HER = `(() => { const n = __n, vp = window.__vp || { w: innerWidth, h: inn
   if (game === 'wave') { const R = require('../wave3/robots.cjs'); L = R.L; srv = await L.serve(0); P = await R.open('cooperative', srv.port, { c, size: '384x693', doll: true }); }
   else { const F = require('../freeze3/play.cjs'); L = F.L; const r = await F.play('good', { c, size: '384x693' }); P = r.P; srv = r.srv; }
   await P.p.evaluate(N => { window.EV = {}; window.EV1 = {}; for (const k of N) __n.api.on(k, d => { EV[k] = (EV[k] || 0) + 1; if (!EV1[k]) EV1[k] = JSON.stringify(d || {}).slice(0, 110); }); }, NAMES);
-  await P.p.evaluate(g => QA.until(() => g === 'wave' ? W3.step === 'elbow' && W3.copy : FZ.phase === 'hold' && FZ.round >= 2, 200, 1 / 30), game); await P.p.evaluate('QA.run(.8)'); await P.p.evaluate('QA.draw()');
+  await P.p.evaluate(g => QA.until(() => g === 'wave' ? W3.step === 'elbow' && W3.copy : FZ.phase === 'hold' && FZ.round >= 2, 200, 1 / 30), game); await P.p.evaluate('QA.run(.8)'); await P.p.evaluate('QA.draw(), QA.draw()');
   console.log('her joints (CSS px)', await P.p.evaluate(HER)); if (out) await P.p.screenshot({ path: out, type: 'jpeg', quality: 60 });
   console.log('game object', await P.p.evaluate(() => { const g = __n.api.game; return JSON.stringify({ keys: g && Object.keys(g), st: g && g.st && Object.keys(g.st), task: g && g.st && g.st.task, trying: !!__n.api.trying, tryingNow: __n.api.trying && __n.api.trying.now }); }));
   await P.p.evaluate(() => QA.until(() => window.P.n === 'done', 300, 1 / 30)); console.log('events', JSON.stringify(await P.p.evaluate('EV'))); console.log('first of each', JSON.stringify(await P.p.evaluate('EV1'), null, 0));

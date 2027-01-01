@@ -1,0 +1,6 @@
+/* his song with its stops, as the page lays it (live/freeze3/song.js, not changed), as a wav for the film: node laysong.mjs OUT.wav [plan.json] [song.mp3] */
+import { lay } from '../../../public/n3d/live/freeze3/song.js'; import fs from 'fs'; import { spawnSync } from 'child_process';
+const D = new URL('../../../public/n3d/live/', import.meta.url).pathname, [out, plan = D + 'jam/plan.json', song = D + 'jam/song.mp3'] = process.argv.slice(2), P = JSON.parse(fs.readFileSync(plan)), sr = 44100;
+const raw = spawnSync('ffmpeg', ['-v', 'error', '-i', song, '-ac', '2', '-ar', String(sr), '-f', 'f32le', '-'], { maxBuffer: 1 << 30 }).stdout, a = new Float32Array(raw.buffer, raw.byteOffset, raw.length >> 2), n = a.length >> 1, src = [new Float32Array(n), new Float32Array(n)]; for (let i = 0; i < n; i++) { src[0][i] = a[2 * i]; src[1][i] = a[2 * i + 1]; }
+const q = lay(src, sr, P, m => [new Float32Array(m), new Float32Array(m)]), b = new Float32Array(q.n * 2); for (let i = 0; i < q.n; i++) { b[2 * i] = q.out[0][i]; b[2 * i + 1] = q.out[1][i]; }
+spawnSync('ffmpeg', ['-y', '-v', 'error', '-f', 'f32le', '-ar', String(sr), '-ac', '2', '-i', '-', '-c:a', 'pcm_s16le', out], { input: Buffer.from(b.buffer) }); console.log('moved', q.off, 'beats', P.len);

@@ -11,5 +11,5 @@ Tests (NODE_PATH with playwright):
 - FILM=DIR,N,FPS node stills.cjs film OUT WxH t1,t2   the real tracker on a film (never commit a film of a person)
 - node cam.cjs CAM.mjpeg OUTDIR WxH SECONDS [SLOW]   the real camera road in real time
 - bash pack.sh FRAMES OUT FPS   sheets for a judge
-Debug: window.TG (step, passes, log), ?look=s|d|h chooses the place, ?cut=0 turns the cut-out off.
+Debug: window.TG (step, passes, log), ?place=sky|dawn|hall chooses the place, ?cut=0 turns the cut-out off.
 SCORES.md holds every score.

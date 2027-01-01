@@ -83,7 +83,7 @@
     A.banner = banner;
 
     /* ---- the room: colours at once, a small picture, then the room's own picture, framed exactly like the engine will frame it ---- */
-    var PW = 1707, PH = 1500, RING = [878, 592, 232];   /* the neon ring in the room picture: centre and radius in its pixels (measured on puppet/plate_w.jpg) */
+    var PW = 1707, PH = 1500, TREE = CFG.treehouse && new URLSearchParams(location.search).get('treehouse') !== '0' ? (innerWidth < innerHeight ? 'p' : 'w') : '' /* [n72] the treehouse: its own small room picture, the ring of light hangs in the round window */, RING = TREE === 'p' ? [838, 560, 150] : TREE ? [969, 458, 240] : [878, 592, 232];   /* the neon ring in the room picture: centre and radius in its pixels (measured on puppet/plate_w.jpg) */
     function rect() { if (A.rect) return A.rect; var iw = innerWidth, ih = innerHeight, ar = iw / ih, wide = ar > 1, sh0 = (CFG.shots || {}).wait || [0, 560, 760], sw = wide && (CFG.shotsWide || {}).wait, s = sw || sh0, vh = Math.min(PH, sw ? s[2] : wide ? s[2] * .92 : Math.max(s[2], (s[3] || 330) / ar)), vw = vh * ar; if (vw > PW) { vw = PW; vh = vw / ar; }
       return { x: Math.min(PW - vw, Math.max(0, PW / 2 - 15 + s[0] - vw / 2)), y: Math.min(PH - vh, Math.max(0, s[1] - vh / 2)), w: vw, h: vh }; }
     var px = function (x, y) { var r = rect(); return [(x - r.x) * innerWidth / r.w, (y - r.y) * innerHeight / r.h]; }, sc = function () { return innerHeight / rect().h; };
@@ -108,6 +108,7 @@
       '#arvsnd{position:fixed;left:10px;bottom:calc(max(6px,env(safe-area-inset-bottom)) + 34px);z-index:9;background:#34205fd9;color:#fff;font:700 13px/1 system-ui,sans-serif;padding:8px 12px;border-radius:999px;pointer-events:none;opacity:0;transition:opacity .5s}' +
       'body.arv #nrq{visibility:hidden}body.arvgo #arvsnd{display:none}body.arv #say,body.arv #cr{z-index:9}body.arv #go{z-index:9;visibility:hidden;pointer-events:none}body.arv.arvgo #go{visibility:visible;pointer-events:auto;animation:arvup .45s cubic-bezier(.34,1.4,.64,1)}@keyframes arvup{0%{transform:translateY(60px);opacity:0}}' +
       '@media (prefers-reduced-motion:reduce){.arvs,#arvring,#arvshake{animation:none}body.arv.arvgo #go{animation:none}#arvdoor b,#arvsil,#arvstar{transition:none}}';
+    if (TREE) css.textContent += '#arv{background:linear-gradient(#8a5230 0,#b0713f 56%,#c98a4e 56.2%,#a8612f 100%)}#arvdim{background:radial-gradient(circle at var(--px,50%) var(--py,45%),#2a100000 0,#2a100066 78%)}#arvdoor b{background:linear-gradient(90deg,#7a4526,#a8683a);border-color:#f0c48a}';
     var root = D.createElement('div'); root.id = 'arv'; root.setAttribute('aria-hidden', 'true');
     root.innerHTML = '<i id="arvroom"></i><i id="arvroom2"></i><i id="arvdim"></i><div id="arvprop"></div><canvas id="arvfx"></canvas><div id="arvrim"></div><div id="arvshelf"></div><div id="arvline" role="status"></div>';
     var flash = D.createElement('div'); flash.id = 'arvflash';
@@ -168,7 +169,7 @@
       setTimeout(function () { e.remove(); }, 1100); }
     A.leave = leave; A.fxLayer = fxLayer; A.fxOff = fxOff; A.enter = function (cb) { if (cb) cb('settle', 1); };
     if (!visual) { if (hold) hold.remove(); A.state = 'here'; return; }
-    pic($('arvroom'), 'live/arrive/room-s.webp', 'pic'); setTimeout(function () { pic($('arvroom2'), room, 'room'); }, 60);
+    if (TREE) room = 'live/treehouse/plate-' + TREE + '.webp'; pic($('arvroom'), TREE ? room : 'live/arrive/room-s.webp', 'pic'); setTimeout(function () { pic($('arvroom2'), room, 'room'); }, 60);
     D.head.appendChild(css); if (hold) { hold.remove(); hold = null; }
     build(); put(); root.addEventListener('pointerdown', tapAt); W.addEventListener('resize', function () { if (root.parentNode) layout(); });
     A.sparks(A.introOn ? 4 : way === 'c' ? 9 : 14, 'to'); requestAnimationFrame(frame);

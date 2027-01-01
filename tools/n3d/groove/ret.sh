@@ -1,0 +1,1 @@
+. /dev/shm/g/env.sh; cd /dev/shm/g/w/ellie; CHAR=ellie BODYK=1 HDIR=${HDIR:-500} ../../venv/bin/python ../../tools/retarget.py up 2>&1 | grep "inside head\|Error"; cd ../..; venv/bin/python mkbeats.py | sed -n 1,2p; venv/bin/python /home/claude/refael-ai-flow/tools/n3d/groove/pack.py w/ellie up beats.json

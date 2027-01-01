@@ -54,6 +54,7 @@ export async function make(API) {
     R.scale.set(s0.x * s, s0.y * sy, s0.z * s); R.position.y += y; R.position.z += z; }
   const leave = (way, dur = .9) => new Promise(ok => { if (A.calm || A.simple) { leaving = null; return ok(); } leaving = { way, ph: 'in', k: 1, t: 0, dur, ok }; });
   A.bodyLeave = leave; A.bodyHide = () => { leaving = { way: A.way, ph: 'hide', k: 0 }; }; A.bodyBack = () => { leaving = null; R.scale.copy(s0); };
+  A.cv = API.renderer.domElement;   /* [n48 round 6] the landing's small camera move is a CSS move of this picture */
   A.at3 = () => { const v = new T.Vector3(); (API.B.Spine2 || API.B.Spine || API.B.Hips).getWorldPosition(v); v.project(API.cam); const c = API.renderer.domElement.getBoundingClientRect(); return [c.left + (v.x * .5 + .5) * c.width, c.top + (-v.y * .5 + .5) * c.height]; };
 
   /* ---------- 2. her words ---------- */

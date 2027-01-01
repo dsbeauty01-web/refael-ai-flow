@@ -36,7 +36,9 @@
     giggle: function () { var n = rio ? 3 : 5, f = rio ? 420 : 1250; for (var i = 0; i < n; i++) sweep(f * (1 - i * .06), f * (1 - i * .06) * .78, i * (rio ? .15 : .11), rio ? .12 : .09, .085, 'triangle'); },
     slide: function (len) { noise(0, len, .11, 600, 2600, .7); sweep(1900, 2700, len - .05, .07, .06, 'square'); sweep(115, 48, len, .28, .24); },
     ting: function (at) { sweep(2637, 2640, at, .6, .07); sweep(3951, 3955, at + .02, .4, .03); },
-    land: function () { sweep(120, 50, 0, .22, .22); if (A.chord) A.chord(false); }
+    open: function (len) { noise(0, len + .05, .07, 400, 2400, .7); sweep(330, 660, 0, len, .05); },   /* the door of light opens; then nothing sounds until her first stride */
+    leap: function (at, len) { sweep(300 * lo, 1100 * lo, at, len * .8, .07); },
+    land: function (big) { sweep(big ? 150 : 120, big ? 38 : 50, 0, big ? .34 : .22, big ? .3 : .22); if (big) { noise(0, .16, .13, 1400, 240, .6); sweep(2093, 2100, .05, .5, .045); sweep(3136, 3140, .09, .4, .03); } if (A.chord) A.chord(!!big); }
   };
   I.SND = SND;
 
@@ -82,11 +84,13 @@
     body: '<path d="M24 26V12h14M96 26V12H82M24 82v14h14M96 82v14H82" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><g class="tp-fit">' + FIG(60, 62, 1.25) + '</g><g class="tp-ok"><circle cx="92" cy="22" r="12" fill="#5ad1b0"/><path d="M86 22l4 5 8-9" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></g>',
     sound: '<path d="M22 44h16l20-17v54L38 64H22z" fill="#fff"/><path class="tp-w1" d="M68 42q8 12 0 24" fill="none" stroke="#ffd23f" stroke-width="6" stroke-linecap="round"/><path class="tp-w2" d="M80 33q14 21 0 42" fill="none" stroke="#ffd23f" stroke-width="6" stroke-linecap="round"/><path class="tp-w3" d="M92 24q20 30 0 60" fill="none" stroke="#ffd23f" stroke-width="6" stroke-linecap="round"/>',
     room: '<g class="tp-bl"><rect x="34" y="60" width="20" height="22" rx="4" fill="#ff8fc7"/></g><g class="tp-br"><rect x="66" y="56" width="20" height="26" rx="4" fill="#5ad1b0"/></g><g class="tp-spin">' + FIG(60, 60, 1) + '</g><path d="M30 96H10m8-6l-8 6 8 6M90 96h20m-8-6l8 6-8 6" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity=".7"/>',
+    knees: '<path d="M24 26V12h14M96 26V12H82M24 82v14h14M96 82v14H82" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><g class="tp-fit">' + FIG(60, 58, 1.2) + '<circle class="tp-kn" cx="54.5" cy="72" r="6" fill="none" stroke="#ff8fc7" stroke-width="3.5"/><circle class="tp-kn" cx="65.5" cy="72" r="6" fill="none" stroke="#ff8fc7" stroke-width="3.5"/></g><g class="tp-ok"><circle cx="92" cy="22" r="12" fill="#5ad1b0"/><path d="M86 22l4 5 8-9" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></g>',
+    arms: '<path d="M14 30V16h14M106 30V16H92M14 78v14h14M106 78v14H92" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><g transform="translate(60 62) scale(1.15)"><circle cx="0" cy="-30" r="8" fill="#ffd23f"/><path d="M0-21V2M0 2l-8 18M0 2l8 18" fill="none" stroke="#ffd23f" stroke-width="6" stroke-linecap="round"/><g class="tp-arm"><path d="M0-14l-30-4M0-14l30-4" fill="none" stroke="#ffd23f" stroke-width="6" stroke-linecap="round"/><circle class="tp-kn" cx="-32" cy="-18" r="6" fill="none" stroke="#ff8fc7" stroke-width="3.5"/><circle class="tp-kn" cx="32" cy="-18" r="6" fill="none" stroke="#ff8fc7" stroke-width="3.5"/></g></g><g class="tp-ok"><circle cx="96" cy="20" r="11" fill="#5ad1b0"/><path d="M90 20l4 5 8-9" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></g>',
     tap: '<circle class="tp-rip" cx="60" cy="44" r="14" fill="none" stroke="#ffd23f" stroke-width="5"/><g class="tp-fing"><path d="M53 50v-20a7 7 0 0 1 14 0v22l14 3q7 2 6 9l-3 22H56L42 66q-3-6 3-8z" fill="#fff"/></g>'
   };
-  var TXT = { nova: { back: '2 big steps back', body: 'Show your whole body', sound: 'Turn the sound up', room: 'Make room to dance', tap: 'Tap to play' },
-    rio: { back: 'Back up 2 steps', body: 'Whole body in view', sound: 'Sound way up', room: 'Clear the floor', tap: 'Tap to play' } };
-  var SETS = { body: ['back', 'body', 'sound', 'room'], finger: ['sound', 'tap'], talk: ['sound'] };
+  var TXT = { nova: { back: '2 big steps back', body: 'Show your whole body', sound: 'Turn the sound up', room: 'Make room to dance', tap: 'Tap to play', knees: 'Show me your knees', arms: 'Show both your arms' },
+    rio: { back: 'Back up 2 steps', body: 'Whole body in view', sound: 'Sound way up', room: 'Clear the floor', tap: 'Tap to play', knees: 'Knees in view', arms: 'Both arms in view' } };
+  var SETS = { body: ['back', 'body', 'sound', 'room'], knees: ['back', 'knees', 'sound', 'room'], arms: ['back', 'arms', 'sound', 'room'], move: ['back', 'sound', 'room'], finger: ['sound', 'tap'], talk: ['sound'] };   /* knees: games that need the child down to the knees (Freeze, Energy, Up Groove) · arms: the Wave · move: a camera game with no set framing */
   var kind = SETS[O.tips] ? O.tips : 'body', tips = SETS[kind].slice(); if (back && tips.length > 2) tips = [tips[nth % 2 ? 1 : 0], 'sound'];   /* return visit: shorter */
   I.tipSet = kind;
 
@@ -129,7 +133,7 @@
     /* the tip card */
     '#intip{position:absolute;z-index:3;left:50%;transform:translate(-50%,-50%) scale(.6);opacity:0;transition:opacity .28s,transform .28s cubic-bezier(.34,1.5,.64,1);background:#34205fd9;border-radius:26px;padding:10px 18px 12px;text-align:center;color:#fff;font-weight:800;font-size:24px;line-height:1.12;white-space:nowrap;width:max-content;max-width:94vw;box-shadow:0 0 0 3px #ffffff40}#intip.on{opacity:1;transform:translate(-50%,-50%) scale(1)}#intip svg{display:block;margin:0 auto 2px;width:112px;height:100px;overflow:hidden}' +
     '.tp-back{animation:tpback 2.6s ease-in-out infinite}@keyframes tpback{0%,12%{transform:translateX(-14px)}30%,36%{transform:translateX(6px)}54%,82%{transform:translateX(28px)}100%{transform:translateX(-14px)}}.tp-f1,.tp-f2{opacity:0;animation:tpf 2.6s steps(1) infinite}.tp-f2{animation-name:tpf2}@keyframes tpf{0%,26%{opacity:0}27%,90%{opacity:1}}@keyframes tpf2{0%,50%{opacity:0}51%,90%{opacity:1}}' +
-    '.tp-fit{transform-origin:60px 40px;animation:tpfit 2.8s ease-in-out infinite}@keyframes tpfit{0%,18%{transform:scale(1.75) translateY(14px)}50%,100%{transform:scale(1)}}.tp-ok{transform-origin:92px 22px;animation:tpok 2.8s ease-in-out infinite}@keyframes tpok{0%,48%{transform:scale(0)}60%{transform:scale(1.25)}68%,96%{transform:scale(1)}100%{transform:scale(0)}}' +
+    '.tp-fit{transform-origin:60px 40px;animation:tpfit 2.8s ease-in-out infinite}@keyframes tpfit{0%,18%{transform:scale(1.75) translateY(14px)}50%,100%{transform:scale(1)}}.tp-ok{transform-origin:92px 22px;animation:tpok 2.8s ease-in-out infinite}.tp-kn{transform-box:fill-box;transform-origin:center;animation:tpkn 1.1s ease-in-out infinite}@keyframes tpkn{50%{transform:scale(1.5);opacity:.5}}.tp-arm{transform-origin:0 -14px;animation:tparm 2.2s ease-in-out infinite}@keyframes tparm{0%,100%{transform:scaleX(.45)}40%,80%{transform:scaleX(1)}}@keyframes tpok{0%,48%{transform:scale(0)}60%{transform:scale(1.25)}68%,96%{transform:scale(1)}100%{transform:scale(0)}}' +
     '.tp-w1,.tp-w2,.tp-w3{opacity:.15;animation:tpw 1.8s steps(1) infinite}.tp-w2{animation-name:tpw2}.tp-w3{animation-name:tpw3}@keyframes tpw{20%,100%{opacity:1}}@keyframes tpw2{0%{opacity:.15}45%,100%{opacity:1}}@keyframes tpw3{0%{opacity:.15}70%,100%{opacity:1}}' +
     '.tp-bl{animation:tpbl 2.6s ease-in-out infinite}.tp-br{animation:tpbr 2.6s ease-in-out infinite}@keyframes tpbl{0%,15%{transform:none}55%,100%{transform:translateX(-26px)}}@keyframes tpbr{0%,15%{transform:none}55%,100%{transform:translateX(26px)}}.tp-spin{transform-origin:60px 56px;animation:tpspin 2.6s ease-in-out infinite}@keyframes tpspin{0%,55%{transform:scale(.8)}70%{transform:scale(1.05) rotate(-12deg)}85%{transform:scale(1.05) rotate(12deg)}100%{transform:scale(.8)}}' +
     '.tp-fing{animation:tpfing 1.2s ease-in-out infinite}@keyframes tpfing{0%,100%{transform:translateY(10px)}40%{transform:translateY(0)}}.tp-rip{transform-origin:60px 44px;animation:tprip 1.2s ease-out infinite}@keyframes tprip{0%,38%{opacity:0;transform:scale(.4)}45%{opacity:1}100%{opacity:0;transform:scale(1.7)}}' +
@@ -163,7 +167,7 @@
     var s = $('inspot'); s.style.left = G.feet[0] + 'px'; s.style.top = Math.min(ih - 30, G.feet[1]) + 'px'; }
   function mount() { if (!D.body) return requestAnimationFrame(mount); D.body.appendChild(st); layout(); I.t.first = Math.round(now()); }
   setAct(cast[0], I.acts[0]); setAct(cast[1], I.acts[1]); mount(); W.addEventListener('resize', function () { if (st.parentNode) layout(); });
-  if (back) setTimeout(function () { if (state === 'wait') { sign(cast[1], 'You came back! <em>\u2665</em>'); setTimeout(function () { if (state === 'wait' && !still) { sign(cast[1], ''); setAct(cast[1], I.acts[1]); } }, 3200); } }, 500);
+  if (back) setTimeout(function () { if (state === 'wait') { sign(cast[1], 'You came back! <em>\u2665</em>'); setTimeout(function () { if (state === 'wait' && !still) { sign(cast[1], ''); setAct(cast[1], I.acts[1]); } }, 3200); } }, 200);
   var lastT = 0; function hint(on) { layout(); cast.forEach(function (c, i) { c.el.classList.toggle('hint', on && i === (G.hi || 0)); }); $('inhand').classList.toggle('on', on && cast[G.hi || 0].act !== 'sweep' && cast[G.hi || 0].act !== 'carry'); }
   setTimeout(function () { if (!I.taps && state === 'wait') hint(true); }, 1200); var hintT = setInterval(function () { if (state !== 'wait') { clearInterval(hintT); return hint(false); } if (now() - lastT > 6000 && !$('inhand').classList.contains('on')) hint(true); }, 1000);   /* nobody has tapped: a ring on one animal says "tap me" without a word */
 
@@ -183,7 +187,7 @@
   function tip() { if (state !== 'wait') return; ti++; var id = tips[ti % tips.length], t = (TXT[rio ? 'rio' : 'nova'])[id]; tipEl.classList.remove('on');
     setTimeout(function () { if (state !== 'wait') return; tipEl.innerHTML = '<svg viewBox="0 0 120 108">' + PIC[id] + '</svg>' + t; tipEl.classList.add('on'); if (I.tips.indexOf(t) < 0) I.tips.push(t); }, ti ? 300 : 0);
     tipT = setTimeout(tip, ti === 0 ? 3000 : 3600); }   /* [CLI-FILL] 3 to 3.6 s a tip: long enough to copy the little figure once */
-  setTimeout(tip, 450);
+  setTimeout(tip, 60);   /* [round 6] the first tip is there with the first picture */
   /* slow: every 10 s something new happens */
   var slowT = setInterval(function () { if (state !== 'wait') return clearInterval(slowT); still++; var a = cast[still % 2 ? 0 : 1], b = cast[still % 2 ? 1 : 0];
     sign(b, ''); setAct(b, ACTS[(ap[still % 2] + still + 1) % 5]); sign(a, (rio ? 'Still coming' : 'Still coming') + '<b></b><b></b><b></b>'); if (I.acts.indexOf(b.act) < 0) I.acts.push(b.act); SND.squeak(still); if (A.stat) A.stat('introStill'); }, STILL);
@@ -191,11 +195,18 @@
   /* ---------- the entrance ---------- */
   var out = function (k) { return 1 - Math.pow(1 - k, 3); }, io = function (k) { return k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; }, bk = function (k) { var c = 2.2; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); }, cl = function (x) { return Math.min(1, Math.max(0, x)); }, sin = Math.sin, PI = Math.PI;
   var V = I.n === 2 ? 'pop' : I.n === 3 ? 'curtain' : rio ? 'slide' : 'door'; I.way = V;
+  var DO = .12, DB = .26, DW = .74, DL = .8;   /* [CLI-FILL] the parts of entrance 1: door open, end of the held beat, end of the strides, start of the leap */
   /* her real body, as numbers (mods/arrive.js puts them on the 3D body every picture). ph: hide | ant | in | settle, k 0..1.
      s = size, sy = height, x y z = metres, ry rz = turn (rad), move = which move she is in */
   I.body = function (ph, k) { var o = { s: 1, sy: 1, x: 0, y: 0, z: 0, ry: 0, rz: 0, move: '' }, hid = ph === 'hide' || ph === 'ant';
     if (hid) { ph = 'in'; k = 0; }   /* while hidden she already stands where the entrance starts, so nothing eases across the picture */
-    if (V === 'door') { if (ph === 'in') { var q = cl(k / .86), h = cl((k - .86) / .14); o.z = -2.1 * (1 - io(q)); o.y = Math.abs(sin(q * PI * 4)) * .09 * (1 - q * .4) + sin(h * PI) * .1; o.rz = sin(q * PI * 4) * .05 * (1 - q); o.move = k < .8 ? 'step|groove' : 'idle'; } else { o.sy = 1 - .05 * sin(cl(k * 1.5) * PI); o.s = 1 + .025 * sin(cl(k * 1.5) * PI); } }
+    if (V === 'door') { if (ph === 'in') { /* [round 6] 0-.12 the door opens, she is seen in the light and ducks · .12-.26 THE HELD BEAT: nothing moves, no sound · .26-.74 three strides towards us · .74-.8 she dips · .8-1 the leap */
+        var q = cl((k - DB) / (DW - DB)), dip = cl((k - DW) / (DL - DW)), h = cl((k - DL) / (1 - DL)), duck = out(cl(k / DO));
+        o.z = -2.1 + 1.72 * io(q) + .38 * out(h); o.x = sin(q * PI * 3) * .07 * (1 - q * .5); o.rz = -sin(q * PI * 3) * .06 * (1 - q * .4);
+        o.y = Math.abs(sin(q * PI * 3)) * .1 * (q < 1 ? 1 : 0) + sin(h * PI) * .34;
+        o.sy = (1 - .1 * duck * (1 - cl(q * 5))) * (1 - .09 * sin(dip * PI / 2) * (h > 0 ? 0 : 1)) * (1 + .08 * sin(h * PI)); o.s = 1 + .03 * duck * (1 - cl(q * 5));
+        o.move = k < DB ? 'idle' : k < DW - .06 ? 'step|groove' : 'cheer|groove'; }   /* her arms go up as she dips, so they are up in the air */
+      else { var sp = Math.exp(-4.6 * k) * sin(k * PI * 3.1); o.sy = 1 - .17 * sp; o.s = 1 + .075 * sp; o.move = 'idle'; } }
     else if (V === 'pop') { if (ph === 'in') { var u = cl(k / .62); o.y = -2.4 * (1 - out(u)) + .3 * sin(PI * cl((k - .3) / .7)); o.ry = -(1 - io(cl((k - .22) / .68))) * PI * 2; o.sy = 1 + .06 * (1 - u); } else { o.sy = 1 - .055 * sin(cl(k * 1.4) * PI); o.s = 1 + .03 * sin(cl(k * 1.4) * PI); } }
     else if (V === 'curtain') { if (ph === 'in') { o.move = k < .3 ? 'groove' : k < .76 ? 'cheer' : 'idle'; if (k >= .76 && k < .86) o.y = sin((k - .76) / .1 * PI) * .12; if (k >= .86) { o.y = Math.abs(sin((k - .86) / .14 * PI * 2)) * .07; o.sy = 1 + .04 * sin((k - .86) / .14 * PI * 4); o.laugh = 1; } } else { o.move = 'idle'; o.y = Math.abs(sin(k * PI * 2)) * .06 * (1 - k); o.laugh = k < .5 ? 1 : 0; } }
     else { if (ph === 'in') { var p = cl(k / .9), e = 1 - Math.pow(1 - p, 1.6); o.x = -.85 * (1 - e) + .14 * sin(PI * cl((p - .62) / .38)); o.rz = .2 * (1 - p) - .1 * sin(cl((k - .8) / .2) * PI); o.ry = -.55 * (1 - p); o.sy = .97; }   /* he comes from the left of the picture, leans into the slide, skids a little past his spot and rocks back */ else { o.rz = .045 * sin(k * PI); o.sy = 1 - .05 * sin(cl(k * 1.5) * PI); } }
@@ -208,11 +219,12 @@
   function ripple(x, y) { var e = D.createElement('i'); e.className = 'inripple'; e.style.left = x + 'px'; e.style.top = y + 'px'; st.appendChild(e); setTimeout(function () { e.remove(); }, 700); }
   /* her laugh also shows with the sound off: two small "ha!" beside her shoulders, never over her face */
   function haha() { var at = [G.iw / 2, G.ih * .45]; try { if (A.at3) at = A.at3(); } catch (e) { } [-1, 1].forEach(function (d, i) { var e = D.createElement('i'); e.className = 'inha'; e.textContent = 'ha!'; e.style.left = Math.max(34, Math.min(G.iw - 34, at[0] + d * Math.min(G.iw * .36, 190))) + 'px'; e.style.top = (at[1] - G.ih * .02 + i * 26) + 'px'; e.style.animationDelay = (i * .14) + 's'; st.appendChild(e); setTimeout(function () { e.remove(); }, 1300); }); }
+  function bump(f) { var c = A.cv; if (!c || !c.animate || calm) return; try { var r = c.getBoundingClientRect(); c.animate([{ transform: 'none' }, { transform: 'translateY(9px) scale(1.055)', offset: .16 }, { transform: 'translateY(-3px) scale(1.012)', offset: .5 }, { transform: 'translateY(1px) scale(1.003)', offset: .78 }, { transform: 'none' }], { duration: 620, easing: 'cubic-bezier(.2,.7,.3,1)' }).onfinish = function () { }; c.style.transformOrigin = (f[0] - r.left) + 'px ' + (f[1] - r.top) + 'px'; } catch (e) { } }
   A.introEnter = function (cb) { if (cb) cb0 = cb; };
   /* THE CHARGE (anticipation) starts while the last parts still load, so the longer entrance costs almost no time: the ring glows and beats, the animals run to their places and cheer.
      It holds until her body is really ready (never a timer), at least ANT. Then the entrance itself (IN) and the landing (SET). */
-  var IN0 = { door: 1500, pop: 1400, slide: 1300, curtain: 2100 }[V] * (back ? .9 : 1), ANT0 = V === 'curtain' ? 700 : back ? 400 : 500, SET0 = back ? 400 : 500;   /* [CLI-FILL] within the task's 2 to 3 s */
-  function charge() { state = 'charge'; tCharge = now(); I.t.charge = Math.round(tCharge); clearTimeout(tipT); clearInterval(slowT); tipEl.classList.remove('on'); layout();
+  var IN0 = { door: 1450, pop: 1400, slide: 1300, curtain: 2100 }[V] * (back ? .9 : 1), ANT0 = V === 'curtain' ? 700 : back ? 400 : 500, SET0 = back ? 400 : 500;   /* [CLI-FILL] within the task's 2 to 3 s */
+  function charge() { state = 'charge'; tCharge = now(); I.t.charge = Math.round(tCharge); clearTimeout(tipT); clearInterval(slowT); if (tipEl.innerHTML) tipEl.classList.add('on'); layout();
     var ring = root.querySelector('#arvring'), glow = $('inglow'), spot = $('inspot');
     cast.forEach(function (a, i) { sign(a, ''); a.el.classList.remove('hint'); a.moved = 1; setAct(a, V === 'curtain' ? 'pull' : 'cheer'); a.el.style.left = (i ? G.iw - 38 * G.k : 38 * G.k) + 'px'; if (V === 'curtain') a.el.style.zIndex = 4; });
     $('inhand').style.display = 'none'; if (ring) ring.style.animation = 'inbeat .5s ease-in-out infinite';
@@ -226,19 +238,20 @@
     if (calm || A.simple) return;
     if (state === 'wait' && (B.parts !== undefined || s === 'ready') && t - (I.t.first || 0) >= MIN - ANT0) charge();
     if (state === 'charge' && s === 'ready' && t - tCharge >= ANT0 * SLOW && (cb0 || t - (A.t.ready || t) > 1500)) { clearInterval(poll); run(); } }, 40);
-  function run() { state = 'in'; I.t.enter = Math.round(now()); A.begin(); $('inprog').style.opacity = 0; st.querySelectorAll('.infly').forEach(function (h) { h.remove(); });
+  function run() { state = 'in'; I.t.enter = Math.round(now()); tipEl.style.transition = 'opacity .14s,transform .14s'; tipEl.classList.remove('on'); A.begin(); $('inprog').style.opacity = 0; st.querySelectorAll('.infly').forEach(function (h) { h.remove(); });
     var t0 = now(), IN = IN0 * SLOW, SET = SET0 * SLOW, r = G.ring, R = G.R, f = [G.feet[0], Math.min(G.ih - 20, G.feet[1])], FULL = Math.hypot(G.iw, G.ih) + 60, landed = false, cue = {}, once = function (n, fn) { if (!cue[n]) { cue[n] = 1; fn(); } };
     var ring = root.querySelector('#arvring'), glow = $('inglow'), spot = $('inspot'); if (ring) { ring.style.animation = 'none'; } glow.style.animation = 'none'; spot.style.animation = 'none'; var bead = $('inbead'); if (bead) bead.style.display = 'none'; var cl_ = st.querySelector('.incur.l'), cr_ = st.querySelector('.incur.r'), val = $('inval');
-    if (V === 'door') { glow.style.transition = 'opacity .9s ease-in'; glow.style.opacity = 0; if (A.whoosh) A.whoosh(true); [0, 1, 2].forEach(function (i) { SND.step((.2 + i * .23) * IN / 1000); }); fadeCast(500); }
+    if (V === 'door') { glow.style.transition = 'opacity .16s'; glow.style.opacity = .42; setTimeout(function () { glow.style.transition = 'opacity .5s ease-in'; glow.style.opacity = 0; }, DB * IN);   /* the light thins at once, so she is seen clearly in the held beat */ SND.open(DO * IN / 1000); [1, 2, 3].forEach(function (i) { SND.step((DB + (DW - DB) * i / 3) * IN / 1000); }); SND.leap(DL * IN / 1000, (1 - DL) * IN / 1000); setTimeout(function () { fadeCast(420); }, DB * IN); }
     else if (V === 'slide') { var sd2 = $('inside'); sd2.style.animation = 'none'; sd2.style.transition = 'opacity .5s'; sd2.style.opacity = 0; SND.slide(IN * .72 / 1000); fadeCast(350); }
     else if (V === 'pop') { spot.style.transition = 'opacity .12s'; spot.style.opacity = 0; SND.boing(); SND.whirl(IN * .7 / 1000); if (A.pop) A.pop(f[0], f[1], 26, 1.8); fadeCast(350); }
     else { SND.swish(0, false); cast.forEach(function (a) { a.el.style.transition = 'opacity .3s'; }); }
     function land() { if (landed) return; landed = true; I.t.land = Math.round(now()); A.done(); if (A.pop && A.fxLayer) { A.fxLayer(); A.pop(f[0], f[1], 22, 1.5); setTimeout(function () { if (A.fxOff) A.fxOff(); }, 900); }
-      if (V === 'slide') { SND.ting(.1); var g = $('inglint'), at = [G.iw / 2, G.ih * .42]; try { if (A.at3) at = A.at3(); } catch (e) { } g.style.left = (at[0] - G.iw * .07) + 'px'; g.style.top = (at[1] + G.ih * .01) + 'px'; setTimeout(function () { g.classList.add('on'); }, 100); } else if (V !== 'curtain') SND.land(); else if (A.chord) A.chord(false);
+      if (V === 'slide') { SND.ting(.1); var g = $('inglint'), at = [G.iw / 2, G.ih * .42]; try { if (A.at3) at = A.at3(); } catch (e) { } g.style.left = (at[0] - G.iw * .07) + 'px'; g.style.top = (at[1] + G.ih * .01) + 'px'; setTimeout(function () { g.classList.add('on'); }, 100); } else if (V !== 'curtain') SND.land(V === 'door'); else if (A.chord) A.chord(false);
+      if (V === 'door') { bump(f); setTimeout(function () { ripple(f[0], f[1]); }, 130); if (A.pop) { A.pop(f[0] - G.iw * .16, f[1], 10, 1.2); A.pop(f[0] + G.iw * .16, f[1], 10, 1.2); } }
       if (V === 'door' || V === 'pop') ripple(f[0], f[1]); if (V === 'slide') ripple(f[0] + G.iw * .1, f[1]); }
     (function fr() { var t = now() - t0, k, ph;
       if (t < IN) { ph = 'in'; k = t / IN;
-        if (V === 'door') { var a = cl(k / .16), b = cl((k - .3) / .62), rr = R * .96 * out(a) + FULL * Math.pow(b, 2.4); hole(r[0], r[1], rr, 18 + b * 40); ringRim(r[0], r[1], rr, cl(3 * (1 - b)) * a); if (ring && rr > R * .9) ring.style.opacity = cl(1 - (rr - R * .9) / (R * .5)); }
+        if (V === 'door') { var a = cl(k / DO), bt = cl((k - DO) / (DB - DO)), b = cl((k - DB) / .5), rr = R * .96 * out(a) * (1 - .07 * sin(bt * PI / 2) * (b > 0 ? 0 : 1)) + FULL * Math.pow(b, 2.2); hole(r[0], r[1], rr, 18 + b * 40); ringRim(r[0], r[1], rr, cl(3 * (1 - b)) * a); if (ring && rr > R * .9) ring.style.opacity = cl(1 - (rr - R * .9) / (R * .5)); }
         else if (V === 'slide') { var e2 = out(cl(k / .3)), hy = G.ih * .48; hole(0, hy, FULL * e2, 150); ringRim(0, hy, FULL * e2, cl(1.2 * (1 - e2))); if (k > .25 && k < .8 && A.pop) A.pop(G.iw * (.1 + k * .5), f[1], 1, .5); }
         else if (V === 'pop') { var e3 = out(cl(k / .3)); hole(f[0], f[1], FULL * e3, 40); ringRim(f[0], f[1], FULL * e3, cl(2 * (1 - e3))); if (k > .7) spot.style.opacity = cl((1 - k) / .3); }
         else { /* the curtain: the two animals hold its edges, run it shut, tug twice, and pull it open. Every picture is placed here, so they really carry it */

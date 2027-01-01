@@ -1,8 +1,8 @@
-"""Step 1 of the fit: the Tripo head in her space with a class for every point. Needs the raw Tripo file (never in the repo) and align.json.
+"""Step 1 of the fit: the Tripo head in her space with a class for every point. Needs the raw Tripo file (never in the repo) and align.json. [round 3] FACE_ALIGN=1 fits at the landmark best-fit size (face_align.json, 0.2038) instead: tried, and it fails (her 23.8 mm eyeballs do not fit the Tripo sockets at that size: sunken eyes, balls through the temples). Her size and proportions are kept in rest.py instead.
 python3 prep.py  ->  $W/head/tp.npz : X (points in her space), N, F, uv, cls (0 skin, 1 hair, 2 cloth, 3 eyeball, 4 inside of the mouth), eye opening outlines, landmark lifts."""
 from common import *; import json, lm
 from scipy import ndimage as ndi
-WH='/dev/shm/nw/head/'; al=json.load(open('/dev/shm/nw/align.json')); s,R,t=al['s'],np.array(al['R']),np.array(al['t']); X=s*TP@R.T+t; N=vnormals(X,TF)
+WH='/dev/shm/nw/head/'; import os; al=json.load(open(os.path.dirname(os.path.abspath(__file__))+'/face_align.json' if os.environ.get('FACE_ALIGN') else '/dev/shm/nw/align.json')); s,R,t=al['s'],np.array(al['R']),np.array(al['t']); X=s*TP@R.T+t; N=vnormals(X,TF)
 tc=tex(timg,Tuv)[:,:3]; r,g,b=tc.T
 hair=(g<r*.42)&(b>g*1.25)&(r>.2); cloth=((b<r*.38)&(g>r*.55)&(r>.45))|((b>r*1.05)&(b>g*1.2)); cls=np.zeros(len(X),np.int8); cls[hair]=1; cls[cloth]=2
 # the front picture: eye openings and landmarks

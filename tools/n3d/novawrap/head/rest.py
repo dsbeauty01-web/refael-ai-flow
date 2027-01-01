@@ -15,19 +15,43 @@ for _ in range(int(os.environ.get('SMIT',80))): u=u+(.7*k)[:,None]*(M.A@u-u)
 u*=(1-m)[:,None]
 for _ in range(6): u=u+(.7*np.minimum(1,m*4+k))[:,None]*(M.A@u-u)
 X1=Ra+u; print('mouth: inside points',inside.sum(),'lip zone',(m>.5).sum(),'smoothed zone',(k>.5).sum(),'rest moved by the smoothing mm mean',np.linalg.norm(X1-Xraw,axis=1)[k>.5].mean()*1e3)
+# [round 3] SIZE and PROPORTIONS stay hers, Tripo gives the local forms: the move from today's skin to the fitted skin is split into a broad part (longer, further forward, bigger: what made her read older) and a fine part
+# (nose, lips, brow arch, cheek roundness, eye corner). Only a share of the broad part is kept; round the eyes all of it (the lids are fitted to her eyeball there).
+dd_=X1-M.Pw; lp=dd_.copy()
+for _ in range(int(os.environ.get('BROADIT',120))): lp=lp+.7*(M.A@lp-lp)
+eyed=np.minimum(np.linalg.norm(M.Pw-ec[0],axis=1),np.linalg.norm(M.Pw-ec[1],axis=1)); keepb=np.maximum(float(os.environ.get('BROAD',.45)),sculpt.sm((.036-eyed)/.014)); lp[:,:2]=0; X1=M.Pw+dd_-lp*(1-keepb)[:,None]   # only the DEPTH of the broad part is cut (nose, mouth and chin stood about 1 cm further out than today's: an older profile); taking the broad part out in all directions left the fit's small bumps standing alone (tried)
+print('broad part of the change mm mean %.1f (kept share %.2f away from the eyes), fine part mm mean %.2f'%(np.linalg.norm(lp,axis=1)[vis].mean()*1e3,float(os.environ.get('BROAD',.45)),np.linalg.norm(dd_-lp,axis=1)[vis].mean()*1e3))
 # [round 2] the lower face at rest: the Tripo jaw hangs in its open smile and the smooth warp spread that drop over mouth and chin. It is taken back by one smooth squeeze of space below the nose
 # (lips stay closed, under-chin and neck top follow without a step); the drop goes into the smile instead (below).
-nose=X1[vis][X1[vis][:,2].argmax()]; yp=nose[1]-.004; chin=X1[vis&(np.abs(M.Pw[:,0])<.02)&(M.Pw[:,2]>.03)][:,1].min(); want=1.178-float(os.environ.get('CHIN',.082)); fq=np.clip((yp-want)/(yp-chin),.6,1)
+nose=X1[vis][X1[vis][:,2].argmax()]; yp=nose[1]-.004; chin=X1[vis&(np.abs(M.Pw[:,0])<.02)&(M.Pw[:,2]>.03)][:,1].min(); want=1.178-float(os.environ.get('CHIN',.0785)); fq=np.clip((yp-want)/(yp-chin),.6,1)
 def squeeze(X): t=np.maximum(yp-X[:,1],0); soft=t*t/(t+.004); o=X.copy(); o[:,1]+=(1-fq)*soft; o[:,2]-=float(os.environ.get('CHINZ',.25))*(1-fq)*soft; return o
 Xlong=X1.copy(); X1=squeeze(X1); print('lower face: chin y %.4f -> %.4f (eye to chin %.1f -> %.1f mm), squeeze %.3f below y %.4f'%(chin,squeeze(np.array([[0,chin,0.]]))[0,1],(1.178-chin)*1e3,(1.178-squeeze(np.array([[0,chin,0.]]))[0,1])*1e3,fq,yp))
+# [round 3] no smile folds at rest: the skin along the line from the nose wing to the mouth corner is relaxed (surface smoothing, lips and nostrils left alone)
+def band(r_=.012):
+    w=np.zeros(nw)
+    for sx in (1,-1):
+        a_=np.array([.014*sx,1.152,.088]); b_=np.array([.029*sx,1.124,.072]); ab=b_-a_; t_=np.clip(((M.Pw-a_)@ab)/(ab@ab),0,1.25); d_=np.linalg.norm(M.Pw-(a_+t_[:,None]*ab),axis=1); w=np.maximum(w,sculpt.sm(1-d_/r_))
+    return w*(1-m)*vis
+fold=band()
+def relax(X,w,it,k=.5):
+    X=X.copy()
+    for _ in range(it): X+= (k*w)[:,None]*(M.A@X-X)
+    return X
+X1=relax(X1,fold,int(os.environ.get('FOLD',14))); print('fold band points',(fold>.3).sum())
+# [round 3] only the FACE takes the new shape: skull under the hair, ears and nape stay exactly today's (today's hair must still fit). Face = what today's picture paints as skin, in front of the ears
+oldpic=np.asarray(Image.open(WH+'m/nova/tex_skin_color.webp').convert('RGB'),np.float32)/255; uvw=np.zeros((nw,2)); np.add.at(uvw,M.wi,uv); uvw/=np.bincount(M.wi)[:,None]; lum=tex(oldpic,uvw)[:,:3].mean(1)
+face=(lum>.42)&(np.abs(M.Pw[:,0])<.074)&(M.Pw[:,2]>.012)|inside|(m>0); wf=face.astype(float)
+for _ in range(int(os.environ.get('FACEBLEND',25))): wf=np.minimum(wf,M.A@wf)   # shrink ...
+for _ in range(25): wf=.5*wf+.5*(M.A@wf)                                       # ... and soften: a blend band of about 1 cm inside the face edge
+wf=np.where(face,wf,0); wf=sculpt.sm(wf*1.6); X1=M.Pw+wf[:,None]*(X1-M.Pw); print('face points (weight over .5):',(wf>.5).sum(),'of',nw,'; points kept exactly as today:',(wf==0).sum())
 # the open smile of the picture = her own open smile at 0.67 carried to the new face, plus the broad part of what the Tripo smile does more (cheeks, jaw drop, lower lip down, upper lip up); the fine part of the lips stays her own clean shape
 s2,R2=local(M,M.Pw,X1); car=carry(s2,R2,DE); ex=(Y1-X1)-car; m2=sculpt.sm((.016-g)/.012)
 for _ in range(40): ex=ex+.7*(M.A@ex-ex)
 jws=M.jw.copy()
 for _ in range(8): jws=.5*jws+.5*(M.A@jws)
-ex*=float(os.environ.get('SMEX',1.))*(1-m2*(1-jws*float(os.environ.get('LIPEX',1.))))[:,None]; ex[inside]*=jws[inside,None]   # round the mouth only what hangs on the jaw takes the extra drop: the upper lip stays where her own smile puts it (the mouth must not slide down the face)
+ex*=float(os.environ.get('SMEX',.55))*(1-m2*(1-jws*float(os.environ.get('LIPEX',1.))))[:,None]; ex[inside]*=jws[inside,None]   # round the mouth only what hangs on the jaw takes the extra drop: the upper lip stays where her own smile puts it (the mouth must not slide down the face)
 for _ in range(10): ex=ex+.7*np.maximum(m2,.3)[:,None]*(M.A@ex-ex)
-Ds=car+ex; print('new open smile: her own carried, plus Tripo extra mm mean',np.linalg.norm(ex,axis=1)[vis].mean()*1e3,'max',np.linalg.norm(ex,axis=1).max()*1e3)
+Ds=(car+ex)*wf[:,None]; Ds=relax(X1+Ds,band(.013)*.8,int(os.environ.get('FOLDS',8)))-X1; print('new open smile: her own carried, plus Tripo extra mm mean',np.linalg.norm(ex,axis=1)[vis].mean()*1e3,'max',np.linalg.norm(ex,axis=1).max()*1e3)
 j,dj=mirror_w(M); MI=mirror_i(M); print('mirror twins: distance mm p99',np.percentile(dj,99)*1e3,'worst',dj.max()*1e3,'over 1 mm:',(dj>.001).sum()); asym=np.linalg.norm(X1-X1[j]*[-1,1,1],axis=1); X1u=X1.copy(); X1=M.Pw+symi(X1-M.Pw,MI); Ds=symi(Ds,MI)
 print('left/right difference of the fitted rest face mm mean',asym[vis].mean()*1e3,'p95',np.percentile(asym[vis],95)*1e3)
 np.savez(WH+'rest.npz',X1=X1,X1u=X1u,Xraw=Xraw,Xsm=X1+Ds,Ds=Ds,m=m,inside=inside)
@@ -41,7 +65,7 @@ jo=np.linalg.norm(M.old['jawOpen'][M.sl['FaceParts']],axis=1); ut=tm&(jo<.0004);
 XS_=X1+Ds; col_=vis&(np.abs(M.Pw[:,0])<.004)&(np.abs(XS_[:,1]-X1[lipc][:,1].mean())<.03)&(XS_[:,2]>X1[lipc][:,2].mean()-.012); ys=np.sort(XS_[col_][:,1]); gi=np.diff(ys).argmax(); lips_s=ys[gi+1]; low_s=ys[gi]; lipy=X1[lipc][:,1].mean(); print('mouth opening in the smile, middle column: upper lip edge y %.4f, lower lip edge y %.4f, gap mm %.1f'%(lips_s,low_s,(lips_s-low_s)*1e3)); top=T0[ut][:,1].max(); zc=T0[ut][:,2].max(); TS=np.array([float(os.environ.get('TEETHW',1.12)),float(os.environ.get('TEETHH',1.30)),1.])
 tb[ut]=(T0[ut]-[0,top,zc])*TS+[0,top,zc]; yb=tb[utf][:,1].min(); sh=(lipy-float(os.environ.get('TEETHLOW',.003)))-yb; tb[ut,1]+=sh; yb+=sh   # at rest the row ends 3 mm under the lip line, behind the lower lip (as her old row did)
 show=float(os.environ.get('TEETHSHOW',.0058)); tsm=ts*M.old['smileOpen'][M.sl['FaceParts']]@tR.T*float(f['smile']); tsm[ut]=0; tsm[ut,1]=min(0,(lips_s-min(show,.62*(lips_s-low_s)))-yb)
-chinv=vis&(M.jw>.8); exj=ex[chinv].mean(0); jwp=np.clip(jo/np.percentile(jo[tm],98),0,1); tsm[tm&~ut]+=jwp[tm&~ut,None]*exj
+chinv=vis&(M.jw>.8); exj=ex[chinv].mean(0); jwp=np.clip(jo/np.percentile(jo[tm],98),0,1); tsm[tm&~ut]+=jwp[tm&~ut,None]*exj; tb[tm&~ut,2]-=float(os.environ.get('TONGUEBACK',.0025))
 print('upper teeth: %d points, scaled %s, lower edge at rest y %.4f (lip line %.4f), upper lip edge in the smile y %.4f, row let down in the smile mm %.1f; jaw extra for lower teeth mm %s'%(ut.sum(),TS[:2],yb,lipy,lips_s,-tsm[ut,1].mean()*1e3,(exj*1e3).round(1)))
 tbd=np.zeros_like(Xp); tbd[tm]=(tb-Xp)[tm]; tsd=np.zeros_like(Xp); tsd[tm]=tsm[tm]
 np.savez_compressed(HERE+'/wrap.npz',tb=tbd.astype(np.float16),tsm=tsd.astype(np.float16),teeth=np.r_[ts,tR.ravel(),tt],dX=(X1-M.Pw).astype(np.float16),dS=Ds.astype(np.float16),dY=(Y1-M.Pw).astype(np.float16),ref=M.Pw.astype(np.float32),smile=f['smile'])

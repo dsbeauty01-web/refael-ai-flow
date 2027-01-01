@@ -85,6 +85,7 @@ def build(M, d, C=None, log=print):
     for k in range(3): np.add.at(nn, NI[:, k], fn)
     # welded normals for the tube (points are doubled along the uv seam)
     key = np.round(Nn / 2e-5).astype(np.int64); _, inv = np.unique(key, axis=0, return_inverse=True); inv = inv.ravel(); acc = np.zeros((inv.max() + 1, 3)); np.add.at(acc, inv, nn); nn = acc[inv]; nn /= np.maximum(np.linalg.norm(nn, axis=1), 1e-12)[:, None]; NN[up] = nn[up]
-    Nn.astype(np.float32).tofile(d + '/Neck.new.pos.f32'); NN.astype(np.float32).tofile(d + '/Neck.new.nor.f32'); o = json.load(open(d + '/out.json')); o['Neck'] = {'base': True}; json.dump(o, open(d + '/out.json', 'w'))
+    tint = np.load(HERE + '/necktint.npy').astype(float) if os.path.exists(HERE + '/necktint.npy') else np.ones(3); NC = np.fromfile(d + '/Neck.col.f32', np.float32).reshape(-1, 4).astype(float); NC[up, :3] = np.clip(NC[up, :3] * tint, 0, 1); NC.astype(np.float32).tofile(d + '/Neck.new.col.f32')   # [round 3] the neck tube takes the face's skin tone through its point colours; the ankles (same mesh, same colour patch) stay as they were
+    Nn.astype(np.float32).tofile(d + '/Neck.new.pos.f32'); NN.astype(np.float32).tofile(d + '/Neck.new.nor.f32'); o = json.load(open(d + '/out.json')); o['Neck'] = {'base': True, 'col': True}; json.dump(o, open(d + '/out.json', 'w'))
     log('neck: top ring moved mm %.1f, lowest ring moved mm %.3f' % (np.linalg.norm(mv[Nk[:, 1] > 1.12], axis=1).mean() * 1e3, np.linalg.norm(mv[up & (Nk[:, 1] < 1.052)], axis=1).max() * 1e3))
     return dict(X1=X1, Dw=Dw, s=s, R=R)

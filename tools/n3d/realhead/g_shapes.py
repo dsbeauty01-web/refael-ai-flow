@@ -82,12 +82,22 @@ for i, nm in enumerate(NAMES):
     for a in range(3): cu[:, a] = ndi.gaussian_filter1d(cu[:, a], 1); cl_[:, a] = ndi.gaussian_filter1d(cl_[:, a], 1)
     cu[[0, -1]] = cl_[[0, -1]] = 0; w = sm(1-dl_/.011)[:, None]; D[i][lmask] += np.where(isup[lmask][:, None], cu[jl_], cl_[jl_])*w
     lk = D[i][LU_]-D[i][LO_]
+# ---------- round and open mouths drawn as a mouth: half width, height of the corners, upper and lower lip in the middle, how far forward (mm, from the middle of the resting lip line)
+RL = P[LU_]; c0_ = np.array([0, RL[len(RL)//2, 1], RL[len(RL)//2, 2]]); o2 = np.argsort(np.abs(RL[:, 0])); zc = np.interp(np.arange(28.), np.abs(RL[o2, 0])*1e3, ndi.gaussian_filter1d(RL[o2, 2]*1e3, 2)); zc = zc-zc[0]
+MO = dict(viseme_aa=(19.5, -5.5, 2.4, -19.5, .0), jawOpen=(21, -6., 1.0, -21., 0.), viseme_O=(11.8, -5.2, 2.2, -13.5, 2.6), viseme_U=(8.2, -2.0, 1.2, -5.6, 4.0), mouthPucker=(8.6, -.2, .5, -.5, 4.2), wow=(14.5, -6., 3.4, -19., 1.2), viseme_RR=(15., -1.6, .6, -4.2, 2.2), viseme_CH=(14., -1.2, 1.0, -4.0, 2.6))
+for nm, (a_, yc_, yu, yl, fw_) in MO.items():
+    i = J[nm]; th = uL*np.pi/2; x_ = a_*np.sin(th)*(.25+.75*np.abs(np.sin(th))**.0); env = np.cos(th)**.85; bow = .9*np.exp(-(uL/.34)**2)-.9*np.exp(-(uL/.10)**2)*.45 if yu-yl > 3 else 0*uL
+    zz = np.interp(np.abs(x_), np.arange(28), zc)*.9+fw_*np.exp(-(x_/(a_*1.1))**2)*.8+fw_*.35; jawz = (yl/23.)*8.2
+    yU = yc_+(yu-yc_)*env; yL = yc_+(yl-yc_)*env; rad_ = sm(1-np.maximum(dl_-.0005, 0)/.019)[:, None]
+    tU = np.c_[x_, yU, zz+.15*yc_]*1e-3+c0_; tL = np.c_[x_, yL, zz+.15*yc_-(env**1.2)*(-jawz)+0*env]*1e-3+c0_; cU = tU-(RL+D[i][LU_]); cL = tL-(RL+D[i][LO_]); D[i][lmask] += np.where(isup[lmask][:, None], cU[jl_], cL[jl_])*rad_
+    for _ in range(10): t_ = A@D[i]; edge = np.zeros(n); edge[LU_] = edge[LO_] = 1; D[i][has] = (D[i]+(.55*mz*(1-edge))[:, None]*(t_-D[i]))[has]
 # ---------- inside of the lips
 for nm in ('lipU', 'lipL'):
     I = m[nm]
     for a, w in zip(range(1, len(I)), (1., .97, .86, .66)):
         for i in range(len(NAMES)): D[i][I[a]] = D[i][I[0]]*w
 for a in m['neck'][1:]: D[:, a] = 0
+for k_ in ('sock0', 'sock1'): D[:, m[k_]] = 0
 Fv = F0; Nb = vnormals(P, Fv)
 # ---------- points with seams; normals
 src = u_['src']; F = u_['F']; uv = u_['uv']; X = P[src]; Nn = N0[src]; nt = len(X); TP = D[:, src]; TN = np.zeros_like(TP)
@@ -103,10 +113,10 @@ def lashes(D_, clo):
             for _ in range(8): c[1:-1] = .5*c[1:-1]+.25*(c[2:]+c[:-2])
             tg = np.gradient(c, axis=0); tg = nrm(tg); r = nrm(c-e); nn = np.cross(r, tg); nn = nrm(nn); nn *= np.sign(nn[:, 1].mean())*(1 if up else -1); nn = np.stack([ndi.gaussian_filter1d(nn[:, a], 6) for a in range(3)], 1); nn = nrm(nn)
             i = np.linspace(0, 180, M_).round().astype(int); c, tg, r, nn, s1 = c[i], tg[i], r[i], nn[i], ss[i]; cl = clo[kk]; o = 1-s1      # o: 1 at the outer corner
-            if up: Ln = (ev('LU0', .0040)+ev('LU1', .0078)*np.clip(o, 0, 1)**1.15)*np.clip(s1*0+1, 0, 1)*np.clip((1-s1)/.16, .18, 1); fan = -(.10+.95*o**1.4); lift = 1-1.42*cl
+            if up: Ln = (ev('LU0', .0040)+ev('LU1', .0064)*np.clip(o, 0, 1)**1.15)*np.clip(s1*0+1, 0, 1)*np.clip((1-s1)/.16, .18, 1); fan = -(.06+.72*o**1.3); lift = 1-1.42*cl
             else: Ln = (.0016+.0017*o)*np.clip((1-s1)/.3, .2, 1)*(1-cl); fan = -(.1+.6*o); lift = 1-.9*cl; Ln = Ln*(1-cl)
             for k_ in range(K_):
-                t = k_/(K_-1); rt = .62*(t-.38*t*t); nt_ = (.50*t+.50*t**1.7)*lift; p = c+(r*.0004-nn*.0006*(1-t))*(1 if up else 1-cl)+Ln[:, None]*(r*rt+nn*nt_*(1. if up else .9)+tg*(fan*.62*(.5*t+.5*t*t))[:, None]); out.append(p)
+                t = k_/(K_-1); rt = .62*(t-.38*t*t); nt_ = (.50*t+.62*t**1.9)*lift; p = c+(r*.0004-nn*.0006*(1-t))*(1 if up else 1-cl)+Ln[:, None]*(r*rt+nn*nt_*(1. if up else .9)+tg*(fan*.62*(.5*t+.5*t*t))[:, None]); out.append(p)
     return np.concatenate(out)
 LF, LU = [], []; b = 0
 for kk in (0, 1):

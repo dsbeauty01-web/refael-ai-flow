@@ -33,20 +33,21 @@ hz = ((c[..., 1] < c[..., 0]*.50)&(c[..., 2] > c[..., 1]*1.08)&(c[..., 0] > .1))
 # the skin round the eyes: what is left of the painted lashes goes; the broad shade of the picture stays (a wide soft mean of the clean skin)
 mmt = r[int(cy), int(cx)]*2*AMAX/NG*2*hw/S*1e3; zl = np.zeros((S, S), np.float32); brt = samp(ndi.gaussian_filter(brs.astype(float), 2), q).reshape(S, S)*(X[:, 2] > .03).reshape(S, S)
 for k in (0, 1):
-    e = g2uv(z['e'+'LR'[k]])*S; im = np.zeros((S, S), np.uint8); cv2.fillPoly(im, [np.round(e).astype(np.int32)], 1); d = ndi.distance_transform_edt(im == 0)*mmt; a = np.arctan2(-(yy-e[:, 1].mean()), (xx-e[:, 0].mean())*(1 if k == 0 else -1)); far_ = 5.0+5.*np.clip(np.sin(a), 0, 1)+4.5*np.clip(np.cos(a), 0, 1)**2; zl = np.maximum(zl, 1-sm((d-far_)/2.5).astype(np.float32))
-zl *= (1-np.clip(brt*1.6, 0, 1)).astype(np.float32); wk_ = (known*(known > .8)*(1-np.clip(brt*2, 0, 1))).astype(np.float32); sg_ = 2.6/mmt; lo_ = cv2.GaussianBlur((out*wk_[..., None]).astype(np.float32), (0, 0), sg_)/np.maximum(cv2.GaussianBlur(wk_, (0, 0), sg_), 1e-3)[..., None]; lo_ = np.where((cv2.GaussianBlur(wk_, (0, 0), sg_) > .05)[..., None], lo_, fill(out.astype(np.float32), wk_)); out = out*(1-zl[..., None])+lo_*zl[..., None]
+    e = g2uv(z['e'+'LR'[k]])*S; im = np.zeros((S, S), np.uint8); cv2.fillPoly(im, [np.round(e).astype(np.int32)], 1); d = ndi.distance_transform_edt(im == 0)*mmt; a = np.arctan2(-(yy-e[:, 1].mean()), (xx-e[:, 0].mean())*(1 if k == 0 else -1)); far_ = 5.0+5.*np.clip(np.sin(a), 0, 1)+4.5*np.clip(np.cos(a), 0, 1)**2; zl = np.maximum(zl, 1-sm((d-far_+1.)/4.5).astype(np.float32))
+zl *= (1-np.clip(brt*1.6, 0, 1)).astype(np.float32); wk_ = (known*(known > .8)*(1-np.clip(brt*2, 0, 1))).astype(np.float32); sg_ = 3.6/mmt; lo_ = cv2.GaussianBlur((out*wk_[..., None]).astype(np.float32), (0, 0), sg_)/np.maximum(cv2.GaussianBlur(wk_, (0, 0), sg_), 1e-3)[..., None]; kw = np.clip(cv2.GaussianBlur(wk_, (0, 0), sg_)*2.5, 0, 1)[..., None]; kw = kw*kw*(3-2*kw); fl_ = cv2.GaussianBlur(fill(out.astype(np.float32), wk_), (0, 0), sg_*.7); lo_ = lo_*kw+fl_*(1-kw); lo_ = cv2.GaussianBlur(lo_.astype(np.float32), (0, 0), sg_*.5); out = out*(1-zl[..., None])+lo_*zl[..., None]
 # the painted dark mouth corners: half as dark (the lips have real corners now, and the paint would travel into the cheek in an O)
 ww_ = np.zeros((S, S), np.float32); uvc = g2uv(z['lip'])*S
 for p_ in (uvc[0], uvc[-1]): ww_ = np.maximum(ww_, np.exp(-((np.hypot(xx-p_[0], yy-p_[1])*mmt/4.2)**4)).astype(np.float32))
-bl_ = cv2.GaussianBlur(out.astype(np.float32), (0, 0), 3.2/mmt); dk = np.clip((bl_-out).mean(2), 0, 1)[..., None]; out = out+ww_[..., None]*(bl_-out)*(dk > 0)*float(os.environ.get('CORN', .5))
+bl_ = cv2.GaussianBlur(out.astype(np.float32), (0, 0), 3.2/mmt); dk = np.clip((bl_-out).mean(2), 0, 1)[..., None]; out = out+ww_[..., None]*(bl_-out)*(dk > 0)*float(os.environ.get('CORN', .12))
 # the hair line of the picture, strand by strand, painted on the skin from the brow up (the locks of the hair stand in front of it)
 pz = (sm((X[:, 1]-1.2045)/.006)*sm((.060-np.abs(X[:, 0]))/.010)*np.clip((fa-.30)/.2, 0, 1)*(X[:, 2] > .03)).reshape(S, S, 1)*(1-np.clip(brt*1.6, 0, 1))[..., None]; pz = ndi.gaussian_filter(pz, (2, 2, 0)); out = out*(1-pz)+pc*pz
-free_ = (z['known']&(Xg[:, 1].reshape(NG, NG) > 1.196)&(np.abs(Xg[:, 0]).reshape(NG, NG) < .050)&(Xg[:, 2].reshape(NG, NG) > .03)); free_ = ndi.binary_dilation(free_, iterations=4); free_.astype(np.uint8).tofile(RH+'hairfree.u8'); r.astype(np.float32).tofile(RH+'hairfree_r.f32')
+sd = ndi.distance_transform_edt(~ndi.binary_opening((c[..., 1] < c[..., 0]*.50)&(c[..., 2] > c[..., 1]*1.08)&(c[..., 0] > .08), iterations=3)); sdz = ndi.gaussian_filter((np.exp(-(sd*(r*(2*AMAX/NG)*1e3)/2.6)**1.5)*(~z['eyeM'])*(np.abs(Xg[:, 0]).reshape(NG, NG) > .050)*(Xg[:, 1].reshape(NG, NG) > 1.185)).astype(float), 1.5); sdz = samp(sdz, g).reshape(S, S)[..., None]*.72; out = out*(1-sdz)+np.array([.34, .085, .15])*sdz      # the hair line at the temples grows out of the skin, no hard cut
+free_ = (z['known']&(Xg[:, 1].reshape(NG, NG) > 1.196)&(np.abs(Xg[:, 0]).reshape(NG, NG) < .050)&(Xg[:, 2].reshape(NG, NG) > .03)); free_ = ndi.binary_dilation(free_, iterations=4)|((np.abs(Xg[:, 0]).reshape(NG, NG) > .064)&(Xg[:, 1].reshape(NG, NG) > 1.13)&(Xg[:, 1].reshape(NG, NG) < 1.205)&(Xg[:, 2].reshape(NG, NG) > -.02)); ez_ = (np.abs(Xg[:, 0]).reshape(NG, NG) > .066)&(Xg[:, 1].reshape(NG, NG) > 1.13)&(Xg[:, 1].reshape(NG, NG) < 1.193)&(Xg[:, 2].reshape(NG, NG) < .016)&(Xg[:, 2].reshape(NG, NG) > -.02); (free_.astype(np.uint8)+2*ez_.astype(np.uint8)).tofile(RH+'hairfree.u8'); r.astype(np.float32).tofile(RH+'hairfree_r.f32')
 # 3. lids: the brown blush of the picture's upper lid, darker to the edge; a rosy thin lower edge
 uvE = []
 for k in (0, 1):
     e = g2uv(z['e'+'LR'[k]])*S; im = np.zeros((S, S), np.uint8); cv2.fillPoly(im, [np.round(e).astype(np.int32)], 1); d = ndi.distance_transform_edt(im == 0)*(r[int(cy), int(cx)]*2*AMAX/NG*2*hw/S*1e3); a = np.arctan2(-(yy-e[:, 1].mean()), (xx-e[:, 0].mean())*(1 if k == 0 else -1)); upk = sm((np.sin(a)+.25)/.6)
-    w = np.exp(-(d/2.2)**2)*upk*.60+np.exp(-(d/5.5)**2)*upk*.22; out = out*(1-w[..., None])+np.array([.50, .285, .205], np.float32)*w[..., None]; w = np.exp(-(d/.8)**2)*(1-upk)*.45; out = out*(1-w[..., None])+np.array([.62, .36, .30], np.float32)*w[..., None]; out[im > 0] = [.50, .29, .22]
+    w = np.exp(-(d/1.3)**2)*upk*.50+np.exp(-(d/4.5)**2)*upk*.12; out = out*(1-w[..., None])+np.array([.56, .31, .24], np.float32)*w[..., None]; w = np.exp(-(d/.8)**2)*(1-upk)*.45; out = out*(1-w[..., None])+np.array([.62, .36, .30], np.float32)*w[..., None]; out[im > 0] = [.50, .29, .22]
 # 4. uv of every point; ears, lips inside and lid rims get their own little places in the corners
 n = len(P0); uv = np.zeros((n, 2)); mk = part == 0; uv[mk] = g2uv(m['Q'][:mk.sum()]) if mk.sum() == len(m['Q']) else g2uv(m2g(d2m(P0[mk]-C)))
 lipc = lambda ids: uv[ids[0]]
@@ -74,6 +75,7 @@ for nm in ('lipU', 'lipL'):      # inside of the lips: the colour of the lip, da
     for a in range(1, k): uv[I[a], 0] = x+.004+np.linspace(0, 1, I.shape[1])*w; uv[I[a], 1] = y+.004+(a-1)/(k-2)*h
     xx_ = np.clip((np.arange(int((w+.008)*S))/S-.004)/w, 0, 1); rowc = np.stack([np.interp(xx_, np.linspace(0, 1, I.shape[1]), ndi.gaussian_filter1d(base_[:, j], 2)) for j in range(3)], 1); H2 = int((h+.008)*S); t = np.clip((np.arange(H2)/S-.004)/h, 0, 1)[:, None, None]; y0, x0 = int(round(y*S)), int(round(x*S)); out[y0:y0+H2, x0:x0+len(xx_)] = rowc[None]*(1-t)*np.array([.92, .80, .80])+rowc[None]*t*np.array([.42, .16, .16])
 x, y = place(.03, .03); out[patch(x, y, .03, .03)] = [.60, .36, .31]
+for k in ('sock0', 'sock1'): uv[m[k]] = [x+.015, y+.015]
 for k in ('rim0', 'rim1'): uv[m[k][1:].ravel()] = [x+.015, y+.015]
 nk_ = m['neck']
 for a in range(1, len(nk_)): uv[nk_[a]] = uv[nk_[0]]

@@ -9,13 +9,13 @@
 /* ---------- the face (lane n63, job REALHEAD). Her skin is the generated head itself with the approved picture on it (tools/n3d/realhead). That picture already holds the light of the drawing, so the page adds little: a soft warm key from the front, a soft shade, a thin edge. */
 const SKIN = `float w3=smoothstep(0.,1.,clamp((nl+.62)/1.42,0.,1.));vec3 kl=uKeyC/vec3(1.17,1.01,.86),sk=uSky/vec3(.49,.45,.57);
   vec3 c=A*mix(vec3(.70,.57,.57)*sk,vec3(1.045,1.035,1.03)*kl,w3);c+=A*uFillC*clamp(dot(N,vdir(uFill))*.6+.4,0.,1.)*.06;c+=A*vec3(.10,.018,.010)*exp(-pow((nl+.12)/.30,2.))*.5;
-  vec3 H=normalize(L+V);float nh=clamp(dot(N,H),0.,1.);c+=vec3(1.,.93,.84)*pow(nh,26.)*.014*uGloss*smoothstep(.03,.14,A.g);float r=rimOf(N,V,3.6);c+=mix(uRimC,A*1.5,.75)*r*.16*smoothstep(.03,.14,A.g);outgoingLight=shoulder(icy(c));`;
-const EYE = `px=min(px,.15);R=.495;r=length(q)/R;f=length(p)/R;float fk=clamp(1.-fwidth(an)*9.,0.,1.),fib=(sin(an*31.+sin(an*5.)*1.7)*.5+sin(an*57.+2.+f*4.)*.38+sin(an*19.+1.)*.35)*fk;float fa=smoothstep(.09,.30,fwidth(r));pu=(.495+.06*fa)*uPupil;
-  vec3 g=mix(vec3(.018,.078,.040),vec3(.080,.232,.100),clamp(.52-.60*p.y/R+.42*fib*smoothstep(.5,.75,f),0.,1.));g=mix(g,vec3(.200,.175,.028),exp(-pow((f-.575)/.095,2.))*(.74+.30*fib));
-  g+=vec3(.070,.135,.045)*exp(-dot(p/R-vec2(.04,-.70),p/R-vec2(.04,-.70))/.22);g=mix(g,vec3(.012,.040,.022),smoothstep(.82,1.0,f)*.85);g=mix(vec3(.0032,.0032,.0045),g,smoothstep(pu-px*1.2,pu+px*1.8+.02,f));
+  vec3 H=normalize(L+V);float nh=clamp(dot(N,H),0.,1.);c+=vec3(1.,.93,.84)*pow(nh,26.)*.014*uGloss*smoothstep(.03,.14,A.g);float r=rimOf(N,V,3.6);c+=mix(uRimC,A*1.5,.75)*r*.16*smoothstep(.03,.14,A.g);if(!gl_FrontFacing)c=vec3(.16,.045,.038);outgoingLight=shoulder(icy(c));`;
+const EYE = `px=min(px,.15);R=.520;r=length(q)/R;f=length(p)/R;float fk=clamp(1.-fwidth(an)*9.,0.,1.),fib=(sin(an*31.+sin(an*5.)*1.7)*.5+sin(an*57.+2.+f*4.)*.38+sin(an*19.+1.)*.35)*fk;float fa=smoothstep(.09,.30,fwidth(r));pu=(.535+.05*fa)*uPupil;
+  vec3 g=mix(vec3(.014,.060,.026),vec3(.082,.205,.074),clamp(.52-.60*p.y/R+.42*fib*smoothstep(.5,.75,f),0.,1.));g=mix(g,vec3(.215,.180,.024),exp(-pow((f-.625)/.095,2.))*(.84+.30*fib));
+  g+=vec3(.070,.135,.045)*exp(-dot(p/R-vec2(.04,-.70),p/R-vec2(.04,-.70))/.22);g=mix(g,vec3(.007,.024,.014),smoothstep(.78,.98,f)*.92);g=mix(vec3(.0032,.0032,.0045),g,smoothstep(pu-px*1.2,pu+px*1.8+.02,f));
   vec3 wh=mix(vec3(.72,.66,.635),vec3(.50,.40,.375),smoothstep(.50,1.05,length(q)));vec3 c=mix(g,wh,smoothstep(1.-px*1.5,1.+px*1.5,r));
   float top=dot(n,Y)+.03;c*=mix(vec3(1.),vec3(.16,.13,.13),smoothstep(.02,.50,top+.10*abs(n.x)));c*=mix(vec3(1.),vec3(.88,.80,.78),smoothstep(-.34,-.52,top));
-  vec2 h=(q-v2*.12)/R;float ca=cos(.5),sa=sin(.5);vec2 hh=h-vec2(-.34,.33);hh=vec2(ca*hh.x+sa*hh.y,(ca*hh.y-sa*hh.x)*1.16);c=mix(c,vec3(.74,.76,.77)*(.86+.2*hh.y/.19),(.93-.15*fa)*(1.-smoothstep(.165-px*.7,.205+px*.9,length(hh))));c+=vec3(.020,.026,.036)*(1.-smoothstep(.1,.42,length(h-vec2(.20,.24))))*step(f,pu);
+  vec2 h=(q-v2*.12)/R;float ca=cos(.5),sa=sin(.5);vec2 hh=h-vec2(-.34,.33);hh=vec2(ca*hh.x+sa*hh.y,(ca*hh.y-sa*hh.x)*1.16);c=mix(c,vec3(.74,.76,.77)*(.86+.2*hh.y/.19),(.93-.15*fa)*(1.-smoothstep(.165-px*.7,.205+px*.9,length(hh))));c+=vec3(.009,.012,.018)*(1.-smoothstep(.1,.42,length(h-vec2(.20,.24))))*step(f,pu);
   outgoingLight=icy(c);}`;
 const LASH = `{float u=vUv.x,v=vUv.y,lo=step(1.5,v);v-=2.*lo;float a=0.;
   for(int i=0;i<4;i++){float k=float(i),n=mix(23.+k*7.,19.+k*6.,lo),cu=(fract(k*.618)-.5)*1.5,x=u*n+k*.37+v*v*cu,id=floor(x),r1=fract(sin(id*12.99+k*7.1)*4375.5),r2=fract(sin(id*78.2+k*3.3)*9631.7),len=mix(.50+.50*r1,.40+.60*r1,lo),t=clamp(v/len,0.,1.),wd=mix(.30,.15,lo)*pow(1.-t,.75)*(.75+.5*r2),fw=fwidth(x)*.8+.001,d=abs(fract(x)-.5-(r2-.5)*.45*(1.-.5*t));
@@ -27,10 +27,10 @@ function face(API) {
   const { T, root, CFG } = API, ST = window.STAR, F3 = window.REALHEAD = {}; if (!ST || !ST.U) { console.error('realhead: mods/star.js must come before "realhead"'); return; } const U = ST.U;
   const cut = (h, a, b, t, who) => { const s = h.fragmentShader, i = s.indexOf(a), j = s.indexOf(b, i); if (i < 0 || j < 0) return console.error('realhead: the paint of ' + who + ' has changed in live/novastar.js'); h.fragmentShader = s.slice(0, i) + t + s.slice(j + b.length); };
   /* the irises sit as in the picture: a little to the nose and a little up in the opening */
-  const skin = h => { h.vertexShader = h.vertexShader.replace('/uRad))*.62;', '/uRad))*.15;'); cut(h, 'vec3 sh=pow(A', 'outgoingLight=shoulder(icy(c));', SKIN, 'skin'); }, eye = h => { h.vertexShader = h.vertexShader.replace('vec3(.030*sd,-.02,1.)', 'vec3(-.185*sd,.095,1.)'); cut(h, 'float fib=', 'outgoingLight=icy(c);}', EYE, 'eyes'); };
+  const skin = h => { h.vertexShader = h.vertexShader.replace('/uRad))*.62;', '/uRad))*.15;'); cut(h, 'vec3 sh=pow(A', 'outgoingLight=shoulder(icy(c));', SKIN, 'skin'); }, eye = h => { h.vertexShader = h.vertexShader.replace('vec3(.030*sd,-.02,1.)', 'vec3(-.262*sd,.095,1.)'); cut(h, 'float fib=', 'outgoingLight=icy(c);}', EYE, 'eyes'); };
   const ball = 'uniform vec3 uEL,uER,uFw;uniform float uRad;', plain = s => s.replace('#include <lights_lambert_fragment>', '').replace('#include <lights_fragment_begin>', '').replace('#include <lights_fragment_maps>', '').replace('#include <lights_fragment_end>', '');
   root.traverse(o => { if (!o.isMesh) return; const n = o.name;
-    if (n === 'Face' || n === 'Neck') { o.material = F3[n] = patch(o.material, n === 'Neck' ? 'neck' : 'skin', skin); o.material.vertexColors = false; }
+    if (n === 'Face' || n === 'Neck') { o.material = F3[n] = patch(o.material, n === 'Neck' ? 'neck' : 'skin', skin); o.material.vertexColors = false; o.material.side = T.DoubleSide; /* the inside of a lid is seen past the eyeball from the side: dark and rosy, never the wall behind her */ }
     else if (n === 'Eyes') o.material = F3.eye = patch(o.material, 'eye', eye);
     else if (n === 'Lashes') { const m = F3.lash = new T.MeshLambertMaterial({ side: T.DoubleSide, toneMapped: false, transparent: true, depthWrite: false }); m.name = 'nova_reallash'; m.defines = { USE_UV: '' }; m.forceSinglePass = true; o.castShadow = o.receiveShadow = false; o.renderOrder = 2;
       m.onBeforeCompile = h => { for (const k of ['uIce', 'uEL', 'uER', 'uFw', 'uRad']) h.uniforms[k] = U[k]; h.vertexShader = h.vertexShader.replace('#include <common>', '#include <common>\n' + ball).replace('#include <project_vertex>', `{vec4 wp=modelMatrix*vec4(transformed,1.);float R=uRad*1.035;for(int i=0;i<2;i++){vec3 c=i==0?uEL:uER,d=wp.xyz-c;float l=max(length(d),1e-5);if(l<R&&dot(d,uFw)>0.)wp.xyz=c+d*(R/l);}transformed=(inverse(modelMatrix)*wp).xyz;}
@@ -41,8 +41,8 @@ function face(API) {
       const m = F3.parts = new T.MeshLambertMaterial({ side: T.DoubleSide, toneMapped: false }); m.defines = { USE_UV: '' }; m.forceSinglePass = true; o.castShadow = false;
       m.onBeforeCompile = h => { for (const k of ['uIce', 'uKey']) h.uniforms[k] = U[k];
         h.fragmentShader = plain(h.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uIce;uniform vec3 uKey;')).replace('#include <opaque_fragment>', `{float k=vUv.y,u=vUv.x;vec3 N=normal,V=normalize(vViewPosition),L=normalize((viewMatrix*vec4(uKey,0.)).xyz);float w=clamp(dot(N,L)*.5+.5,0.,1.),nh=clamp(dot(N,normalize(L+V)),0.,1.);
- if(k<.4)outgoingLight=vec3(.050,.006,.008);
- else {float g=smoothstep(.52,.68,k)*(1.-step(.8,k));vec3 te=mix(vec3(.86,.81,.75),vec3(.42,.31,.26),smoothstep(.25,1.,u)),gu=vec3(.52,.16,.14);if(k>.8){te=mix(vec3(.60,.20,.19),vec3(.16,.03,.035),smoothstep(.15,.85,u));g=0.;}
+ if(k<.4)outgoingLight=mix(vec3(.115,.014,.016),vec3(.030,.004,.006),smoothstep(.1,.75,u));
+ else {float g=smoothstep(.52,.68,k)*(1.-step(.8,k));vec3 te=mix(vec3(.86,.81,.75),vec3(.42,.31,.26),smoothstep(.25,1.,u)),gu=vec3(.52,.16,.14);if(k<.8){float gp=min(min(abs(u),abs(u-.190)),min(min(abs(u-.355),abs(u-.525)),min(abs(u-.686),abs(u-.843)))),fw=fwidth(u);te*=1.-.26*(1.-smoothstep(.004,.016+fw,gp))*(1.-smoothstep(.02,.08,fw));}else{te=mix(vec3(.66,.20,.20),vec3(.20,.035,.04),smoothstep(.25,.95,u));g=0.;}
   vec3 A=mix(te,gu,g);outgoingLight=A*(.55+.50*w)+pow(nh,40.)*.10*(1.-g)*(1.-.7*step(.8,k));}
  outgoingLight=mix(outgoingLight,dot(outgoingLight,vec3(.3,.59,.11))*vec3(.78,.95,1.22),uIce*.4);}
 #include <opaque_fragment>`); }; m.customProgramCacheKey = () => 'realhead-parts'; o.material = m; } });
@@ -73,7 +73,7 @@ uniform sampler2D map;uniform vec3 uKey,uKeyC,uFill,uFillC,uSky,uRimC;uniform fl
 vec3 vdir(vec3 w){return normalize((viewMatrix*vec4(w,0.)).xyz);}
 vec3 shoulder(vec3 c){return mix(c,1.-exp(-(c-.62)/.38)*.38,step(.62,c));}
 vec3 icy(vec3 c){float l=dot(c,vec3(.3,.59,.11));return mix(c,mix(c,l*vec3(.78,.95,1.22),.42),uIce);}
-void main(){vec3 N=normalize(vN);bool ft=gl_FrontFacing;if(!ft)N=-N;vec3 V=normalize(vV),L=vdir(uKey),A=texture2D(map,vUv).rgb*uGain;{float l0=dot(A,vec3(.45,.35,.2));if(!(vC.b>.2&&vC.b<.3)){float sk=smoothstep(.13,.30,A.g/max(A.r,.001));A=mix(A,A.r*vec3(.50,.040,.125),sk);l0=dot(A,vec3(.45,.35,.2));A*=mix(.34,1.22,smoothstep(.012,.105,l0));}}A=mix(A,A*1.18+vec3(.025,.002,.010),vC.g*vC.g*step(.4,vC.b));
+void main(){vec3 N=normalize(vN);bool ft=gl_FrontFacing;if(!ft)N=-N;vec3 V=normalize(vV),L=vdir(uKey),A=texture2D(map,vUv).rgb*uGain;{float l0=dot(A,vec3(.45,.35,.2));if(!(vC.b>.2&&vC.b<.3)){float sk=smoothstep(.13,.30,A.g/max(A.r,.001));A=mix(A,A.r*vec3(.50,.040,.125),sk);l0=dot(A,vec3(.45,.35,.2));A*=mix(.50,1.22,smoothstep(.012,.105,l0));}}A=mix(A,A*1.18+vec3(.025,.002,.010),vC.g*vC.g*step(.4,vC.b));
  float hairK=vC.b>.2&&vC.b<.3?0.:1.,lum=dot(A,vec3(.45,.35,.2)),nl=dot(N,L),w=smoothstep(0.,1.,clamp((nl+.55)/1.55,0.,1.));
  vec3 kl=uKeyC/vec3(1.17,1.01,.86),sk=uSky/vec3(.49,.45,.57),c=A*(mix(vec3(.56,.50,.56)*sk,vec3(1.05)*kl,w)+uFillC*.25*clamp(dot(N,vdir(uFill)),0.,1.));
  vec3 T=normalize(vT-N*dot(vT,N)+N*1e-4),H=normalize(L+vec3(0.,.25,0.)+V);float st=clamp(lum*5.2,0.,1.),a=dot(normalize(T+N*(st*.40-.26)),H),b=dot(normalize(T+N*(st*.46-.04)),H),vis=smoothstep(-.2,.6,nl)*vC.r*vC.r*hairK*uShine;

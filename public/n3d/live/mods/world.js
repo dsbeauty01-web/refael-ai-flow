@@ -42,7 +42,7 @@ export async function make(API) {
     const NA = 72, NR = 11, p = [], ix = []; for (let j = 0; j <= NA; j++) { const a = j / NA * 2 * PI, cx = Math.cos(a), sy = Math.sin(a), tx = cx > 1e-6 ? XB / cx : cx < -1e-6 ? -XB / cx : 1e9, ty = sy > 1e-6 ? (HW - CY) / sy : sy < -1e-6 ? -CY / sy : 1e9, to = Math.min(tx, ty);
       for (let i = 0; i <= NR; i++) { const r = R + (to - R) * (i / NR) ** 1.5; p.push(cx * r, CY + sy * r, ZW); } }
     for (let j = 0; j < NA; j++) for (let i = 0; i < NR; i++) { const a = j * (NR + 1) + i, b = a + NR + 1; ix.push(a, a + 1, b, b, a + 1, b + 1); }
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals(); put(g, null, 0x7a6cc0, { n: V(0, 0, 1), dado: 1 });
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals(); put(g, null, 0x6f68c2, { n: V(0, 0, 1), dado: 1 });
     const tube = new T.CylinderGeometry(R, R * .97, .34, 64, 2, true); tube.scale(1, 1, -1); put(tube, M(0, CY, ZW - .17, PI / 2), 0xb79ae6, { ring: 1.5 });                      /* the thickness of the wall in the window: depth you can see */
   }
   { /* side walls, turned in a little so their lines run to the back */
@@ -95,7 +95,7 @@ export async function make(API) {
 
   /* ---- the neon ring round the window, its glow on the wall and its shine on the floor ---- */
   const ringA = new T.MeshBasicMaterial({ color: 0xff8fd6, toneMapped: false }), ringB = new T.MeshBasicMaterial({ color: 0xcfe0ff, toneMapped: false });
-  const RA = new T.Mesh(new T.TorusGeometry(R + .035, .026, 8, 72), ringA), RB = new T.Mesh(new T.TorusGeometry(R + .125, .013, 6, 72), ringB); RA.position.set(0, CY, ZW + .05); RB.position.set(0, CY, ZW + .035); G.add(RA, RB);
+  const RA = new T.Mesh(new T.TorusGeometry(R + .035, .026, 8, 72), ringA), RB = new T.Mesh(new T.TorusGeometry(R + .125, .013, 6, 72), ringB); RA.position.set(0, CY, ZW + .05); RB.position.set(0, CY, ZW + .035); G.add(RA, RB); RB.matrixAutoUpdate = false; RB.updateMatrix();
   const haloT = tex(256, 256, (g, w) => { const k = w / 2, r0 = k * .70, gr = g.createRadialGradient(k, k, r0 * .62, k, k, k); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.42, 'rgba(255,255,255,.75)'); gr.addColorStop(.5, 'rgba(255,255,255,1)'); gr.addColorStop(.6, 'rgba(255,255,255,.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, w); });
   const haloM = new T.MeshBasicMaterial({ map: haloT, color: 0xff7fd0, transparent: true, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false, opacity: .5 }), hs = (R + .08) / .70 * 2 * .985;
   const HALO = new T.Mesh(new T.PlaneGeometry(hs, hs), haloM); HALO.position.set(0, CY, ZW + .03); G.add(HALO);
@@ -146,27 +146,29 @@ export async function make(API) {
     PROPS.push(rec); S.info.props = PROPS.map(({ name, tri, tex, texMax, size, bytes }) => ({ name, tri, tex, texMax, size, bytes })); return rec; };
   S._props = () => PROPS; S.clear = () => { for (const p of PROPS.splice(0)) { G.remove(p.P); p.P.traverse(x => { if (x.geometry && x.material !== shadowM) { x.geometry.dispose(); for (const mt of [].concat(x.material)) { for (const n in mt) if (mt[n] && mt[n].isTexture) mt[n].dispose(); mt.dispose(); } } }); } S.info.props = []; };
   const base = new URL('../world/', import.meta.url).href, safe = n => /^[a-z0-9][a-z0-9._-]{0,40}$/.test(n) && !n.includes('..');
-  const ask = Q.get('glb'); S.ready = (async () => { try { for (const p of O.props || []) if (safe(p.glb) && !(ask && O.lab)) await S.prop(base + p.glb + '.glb', p);
-    if (O.lab && ask && safe(ask)) { const u2 = base + ask + '.glb', r = await fetch(u2, { method: 'HEAD' }); await S.prop(u2, { h: +Q.get('h') || .4, ry: +Q.get('ry') || 0, at: Q.get('at') ? Q.get('at').split(',').map(Number) : null, bytes: +r.headers.get('content-length') || 0 }); } } catch (e) { S.info.error = String(e.message || e); banner('This model did not load: ' + S.info.error); } })();
+  const get = async (n, o) => { const r = await fetch(base + n + '.glb'); if (!r.ok) throw Error(n + '.glb is not in live/world (' + r.status + ')'); const bl = await r.blob(), u2 = URL.createObjectURL(bl); try { return await S.prop(u2, { ...o, bytes: bl.size, name: n + '.glb' }); } finally { URL.revokeObjectURL(u2); } };   /* fetched once, so its size is known */
+  const ask = Q.get('glb'); S.ready = (async () => { try { for (const p of O.props || []) if (safe(p.glb) && !(ask && O.lab)) await get(p.glb, p);
+    if (O.lab && ask && safe(ask)) await get(ask, { h: +Q.get('h') || .4, ry: +Q.get('ry') || 0, at: Q.get('at') ? Q.get('at').split(',').map(Number) : null }); } catch (e) { S.info.error = String(e.message || e); banner('This model did not load: ' + S.info.error); } })();
   function banner(t) { let b = document.getElementById('wlerr'); if (!b) { b = document.createElement('div'); b.id = 'wlerr'; b.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99;background:#d4183d;color:#fff;font:700 15px/1.3 system-ui,sans-serif;padding:10px 14px;text-align:center'; document.body.appendChild(b); } b.textContent = t; }
 
   if (O.clean || O.lab) (await import('../world/lab.js')).lab(API, S, O);   /* the small bar of the two test pages (old room / new room, music, a model's numbers) */
 
   /* ---- every picture ---- */
-  let beatN = -1, kick = 0, tPrev = 0; const ez = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
+  let beatN = -1, kick = 0, tPrev = 0; const K = { gold: col(0xffd23f), ice: col(0x9fe0ff), ice2: col(0xbfe6ff) }, CQ = CONES.map(c => new T.Quaternion().setFromAxisAngle(V(0, 1, 0), c[3])), v1 = V(), v2 = V(); const ez = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
   return { before(dt) { if (!S.on) return; const t0 = performance.now(), slow = API.LITE || API.level >= 2 || still, song = API.song() && !still, bt = API.beat(), ph = bt % 1, n = Math.floor(bt), ice = u.ice.value, gold = u.gold.value, party = u.party ? u.party.value : 0;
+    const weak = API.level >= 3; if (DUST.visible === weak) DUST.visible = SHINE.visible = glows.visible = !weak;   /* a phone that struggles: the soft glows and the dust go first */
     S.t += dt; if (song && n !== beatN) { beatN = n; kick = 1; } kick = song ? Math.exp(-ph * 4.5) : ez(kick, 0, 5, dt); const breathe = .5 + .5 * Math.sin(S.t * 1.1);
     sky.uniforms.tm.value = still ? 0 : S.t; sky.uniforms.beat.value = kick; sky.uniforms.ice.value = ice; sky.uniforms.party.value = party; sky.uniforms.gold.value = gold;
     /* ring: pink, gold when the game fills the room, ice blue in a freeze; it breathes without music and hits with it */
-    const k = song ? .78 + .42 * kick : .82 + .12 * breathe; cc.setHex(0xff8fd6).lerp(col(0xffd23f), Math.min(1, gold * 1.3)).lerp(col(0x9fe0ff), ice); if (party > .01) cc.offsetHSL(S.t * .35 % 1 * party, 0, 0); ringA.color.copy(cc).multiplyScalar(k + .15); haloM.color.copy(cc); haloM.opacity = .34 + .3 * (song ? kick : breathe * .4); shineM.color.copy(cc); shineM.opacity = .10 + .12 * (song ? kick : breathe * .3);
+    const k = song ? .78 + .42 * kick : .82 + .12 * breathe; cc.setHex(0xff8fd6).lerp(K.gold, Math.min(1, gold * 1.3)).lerp(K.ice, ice); if (party > .01) cc.offsetHSL(S.t * .35 % 1 * party, 0, 0); ringA.color.copy(cc).multiplyScalar(k + .15); haloM.color.copy(cc); haloM.opacity = .34 + .3 * (song ? kick : breathe * .4); shineM.color.copy(cc); shineM.opacity = .10 + .12 * (song ? kick : breathe * .3);
     const s = 1 + (song ? .012 * kick : 0); RA.scale.setScalar(s); HALO.scale.setScalar(1 + (song ? .03 * kick : 0));
     mat0.color.setRGB(1 + gold * .10 - ice * .28, 1 + gold * .04 - ice * .08, 1 - gold * .12 + ice * .22);                    /* the whole room warms to gold or cools to ice with the game */
-    disc.uniforms.ph.value = song ? ph : (S.t * .18) % 1; disc.uniforms.k.value = song ? .55 + .45 * kick : .22; disc.uniforms.c1.value.setHex(0xffd23f).lerp(col(0xbfe6ff), ice); disc.uniforms.c2.value.copy(cc);
+    disc.uniforms.ph.value = song ? ph : (S.t * .18) % 1; disc.uniforms.k.value = song ? .55 + .45 * kick : .22; disc.uniforms.c1.value.setHex(0xffd23f).lerp(K.ice2, ice); disc.uniforms.c2.value.copy(cc);
     if (slow && S.t - tPrev < .2) { S.info.ms = performance.now() - t0; return; } tPrev = S.t;
     for (let i = 0; i < NE; i++) { const want = song ? .07 + .36 * kick * (.35 + .65 * (.5 + .5 * Math.sin(i * 1.7 + n * 2.1))) + .05 * Math.sin(S.t * 6 + i) ** 2 : .06 + .05 * (.5 + .5 * Math.sin(S.t * 1.3 + i * .45)); EH[i] = ez(EH[i], want, want > EH[i] ? 30 : 7, slow ? .2 : dt); bars.setMatrixAt(i, m4.makeScale(1, EH[i], 1).setPosition(EX(i), 0, ZW + .07)); } bars.instanceMatrix.needsUpdate = true;
-    for (let i = 0; i < NB; i++) { const lamp = i >= 30, onb = song ? ((i + n) % 3 === 0 ? 1 : .25) * (.45 + .55 * kick) + .35 : .62 + .3 * Math.sin(S.t * (1 + (i % 5) * .3) + i * 2.4), v = lamp ? .85 + .3 * (song ? kick : breathe * .3) : Math.min(1.25, onb); cc.copy(BC[i]); if (party > .01) cc.offsetHSL((i * .13 + S.t * .4) % 1 * party, 0, 0); cc.lerp(col(0xbfe6ff), ice * .7); bulbs.setColorAt(i, c0.copy(cc).multiplyScalar(.75 + .45 * v)); glows.setColorAt(i, c0.copy(cc).multiplyScalar(.28 + .5 * v)); }
+    for (let i = 0; i < NB; i++) { const lamp = i >= 30, onb = song ? ((i + n) % 3 === 0 ? 1 : .25) * (.45 + .55 * kick) + .35 : .62 + .3 * Math.sin(S.t * (1 + (i % 5) * .3) + i * 2.4), v = lamp ? .85 + .3 * (song ? kick : breathe * .3) : Math.min(1.25, onb); cc.copy(BC[i]); if (party > .01) cc.offsetHSL((i * .13 + S.t * .4) % 1 * party, 0, 0); cc.lerp(K.ice2, ice * .7); bulbs.setColorAt(i, c0.copy(cc).multiplyScalar(.75 + .45 * v)); glows.setColorAt(i, c0.copy(cc).multiplyScalar(.28 + .5 * v)); }
     bulbs.instanceColor.needsUpdate = glows.instanceColor.needsUpdate = true;
-    CONES.forEach(([x, y, r, ry, d0], i) => { const push = song ? kick * .03 : 0, d = d0 + .004 + push; cones.setMatrixAt(i, m4.compose(V(x + Math.sin(ry) * d, y, -1.85 + Math.cos(ry) * d), new T.Quaternion().setFromAxisAngle(V(0, 1, 0), ry), V(r * (1 + push * 2), r * (1 + push * 2), r))); }); cones.instanceMatrix.needsUpdate = true;
+    CONES.forEach(([x, y, r, ry, d0], i) => { const push = song ? kick * .03 : 0, d = d0 + .004 + push; cones.setMatrixAt(i, m4.compose(v1.set(x + Math.sin(ry) * d, y, -1.85 + Math.cos(ry) * d), CQ[i], v2.set(r * (1 + push * 2), r * (1 + push * 2), r))); }); cones.instanceMatrix.needsUpdate = true;
     if (!slow) { for (let i = 0; i < ND; i++) { dp[i * 3 + 1] += dt * (.02 + ds[i] * .03); dp[i * 3] += Math.sin(S.t * .4 + ds[i] * 20) * dt * .02; if (dp[i * 3 + 1] > 2.1) dp[i * 3 + 1] = .3; } dg.attributes.position.needsUpdate = true; DUST.material.opacity = .34 + .2 * kick; }
     S.info.ms = +(S.info.ms * .9 + (performance.now() - t0) * .1).toFixed(3); } };
 }

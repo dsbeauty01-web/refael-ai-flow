@@ -14,7 +14,7 @@ const serve = () => new Promise(ok => { const s = http.createServer((q, r) => { 
   await p.waitForFunction('window.ready === true || window.LABREADY === true', null, { timeout: 180000 }).catch(() => err.push('never ready'));
   if (js) await p.evaluate(js).catch(e => err.push('JS ' + e.message.slice(0, 200)));
   await p.waitForTimeout(+wait);
-  await p.screenshot({ path: out, type: 'jpeg', quality: 85 });
+  await p.screenshot({ path: out, type: 'jpeg', quality: 85, timeout: 180000 });
   const stats = await p.evaluate('JSON.stringify({stats:window.stats||null,perf:window.PERF?{fps:PERF.fps,level:PERF.level}:null,world:window.WORLD?WORLD.info:null})').catch(() => '');
   console.log(out, stats, err.length ? 'ERRORS ' + JSON.stringify(err) : 'no errors'); await b.close(); if (srv) srv.close();
 })();

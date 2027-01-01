@@ -57,3 +57,30 @@ TRAP for the final page: `mods/star.js` takes the small eyeball only when the mo
 - Seen from behind the hair is dark and flat (her key lamp is in front; the old hair was the same).
 - The braid's shine is a guess: strand direction on cap and braid = towards the band, which is wrong across the braid's plaits.
 Credit on the page stays: Spring Rig (CC-BY) Blender Foundation | studio.blender.org (changed by us).
+
+---
+# ROUND 2 (after the lead's look at phone size): what changed. Where this part and the text above differ, this part is right.
+
+1. **Tail, a full volume.** Measured: the generated tail itself is a flat fan (cross section about 80 to 95 mm wide, 14 to 28 mm thick at 2 sigma, raw and reduced the same): the cut, the turn and the reduction had not flattened it. Now apply.py makes it 1.3 times thicker (`FAT`) and the lock grooves come from a NORMAL picture baked from the full surface (geometry + the generator's own normal picture), written relative to the reduced surface. The paint builds the frame from the screen, so no tangents ride in the model and it follows every bend.
+2. **Levels keep the silhouette.** Cap + braid and tail + band are reduced separately, on a copy of the surface in which every bump stands 2.6 times higher over the smoothed surface (`RELIEF`), so plaits and grooves cost more than the smooth cap. The fine layout has 2,300 charts and its seams stop the reducer at 6,400 triangles, so the FAR level is reduced from the joined surface and has a small layout and two 256 pictures of its own (material `nova_wrapmane_far`).
+3. **Loose strands are built, not cut out.** The generated strand surfaces are left out (38,848 high triangles with 3 rings at the cut). apply.py builds 9 clean tapered tubes with a point at the tip: two long curls and two short strands in front of the ears, three wisps on the forehead (they end above the brows), two at the nape. They are rooted 3 mm inside the cap, laid 3 to 13 mm over HER skin as it is in IN, and kept at least their radius + 1.5 mm off it. Their colour is a strip in the lowest 60 rows of the picture (tones of the generated strands). To change them: the list `LIST` in apply.py, points in mm (left, up, forward) from the middle between her eyes.
+4. **Colour and shine.** A cheap occlusion from the shape of the full surface (grooves x 0.77, ridges x 1.23 at the tenths) is baked into the colour; thin dark flying hairs the generator painted on the cap are softened (they read as dirt); the key lamp, the fill and the shine use the normal picture; a soft lamp from behind and above (uRimC) gives the back of the head a shape. wrap.js defaults now: shine 1.6, rim 1.2, gain 1, bump 1, back 1.
+5. **The tail's rest.** The band slides 18 degrees (30 mm) over the cap to the start of Pony1 (12 mm above it). The tail's middle line is bent onto the soft line of Pony1..Pony4 with twist-free frames that start at the band (nothing turns or tears there), `SOFT=9`. At rest it now goes up from the band and falls at her left like today's tail; in the 5 s rest film it does not stand out sideways. `BEND=0` gives the generated shape back.
+
+## Numbers, round 2
+- Triangles (cap + braid + tail + band, + strands): fine 30,966 + 1,824..1,872 = about 32,800; middle 11,197 + 590 = about 11,790; far 4,240 + 330 = about 4,570 (the strands' count moves a little with her face).
+- Pictures: colour 1024 webp 105 KB, normal 1024 webp 94 KB (quality 80), far colour 256 14 KB, far normal 256 18 KB. Four textures instead of one.
+- Model: 3.78 MB on nova-film.glb (was 3.24), 3.91 MB on the lead's nova-film-wrap.glb of 06:56. Running the stage again on its own output adds about 0.02 MB each time (packing again): build the final model once from the chain.
+- Whole model at the finest level 81,608 triangles.
+
+## Traps paid for, round 2
+- Bending a 9 cm wide tail round the sharp corner of the bone line at Pony2 folds it: the bone line must be smoothed wide (SOFT) and the frames must start at the band.
+- A reducer that keeps picture seams cannot go under about a fifth of a layout with 2,300 charts: give the far level its own layout.
+- Tube triangles wound inwards are drawn as back faces: dark, lit from the wrong side.
+- The test page can live outside the repo: srv.cjs also serves W (/dev/shm/nw/live/NAME.json, /dev/shm/nw/puppet/NAME.glb).
+
+## Weak spots, round 2
+- The bent tail is lumpy where the fan was folded round the top of the bone line; from the side it stands tall over the head. It reads as a full ponytail at phone size, in a close-up it looks a little like crumpled cloth.
+- The hairline on the forehead is still a dark ragged edge under the braid; the three wisps lie on it but do not hide it. The target has hair sweeping down from the braid there.
+- The strands are plain tubes: clean, but thinner and simpler than the target's curls; only the long ones curl.
+- Single stills right after a page load still show the tail thrown out; after 3 s it hangs.

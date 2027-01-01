@@ -7,7 +7,7 @@ if os.environ.get('HEAR'):
     from faster_whisper import WhisperModel
     W = WhisperModel('base.en', device='cpu', compute_type='int8', cpu_threads=2); n_ = lambda s: re.sub(r'[^a-z]', '', s.lower()); bad = 0
     for i, t in L.items():
-        h = ' '.join(s.text for s in W.transcribe(OUT + i + '.mp3', language='en', beam_size=3)[0]).strip(); r = difflib.SequenceMatcher(None, n_(t), n_(h)).ratio()
+        h = ' '.join(s.text for s in W.transcribe(np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', OUT + i + '.mp3', '-f', 'f32le', '-ar', '16000', '-ac', '1', '-'], capture_output=True).stdout, np.float32), language='en', beam_size=3)[0]).strip(); r = difflib.SequenceMatcher(None, n_(t), n_(h)).ratio()
         if r < .9: bad += 1; print('%.2f %-12s %s | heard: %s' % (r, i, t, h))
     print(len(L), 'lines read back,', bad, 'heard differently'); sys.exit()
 from kokoro_onnx import Kokoro

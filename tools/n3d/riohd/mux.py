@@ -8,7 +8,7 @@ def load(n):
         if f is None: print('no file for',n)
     return C[n]
 voice=set(json.load(open(R+'live/rio/voice/lines.json')))|set(json.load(open(R+'live/riotalk/voice/lines.json'))); cuts=[e for e in L if e[1]=='cut']; # [n74] a talk film: [t,'cut',line] = he stopped there, [t,'kid',file.wav] = the pretend child's voice
- song=None; seg=[]; g={}
+song=None; seg=[]; g={}
 for e in L:
     t,n=e[0],e[1]
     if n=='stem': g.setdefault(e[2],[]).append((t,e[3])); continue

@@ -66,7 +66,7 @@ export async function makeTalk(API, body) {
   window.CHAT = { TEXT: TXT, lines, open: false, said: '', clip, shut: () => false, read: () => ({}), soft: () => '', reply: k => text(k), seenEl: () => null, faceBox: () => null, input: (i, t, by, r) => { const k = i || (r && r.intent); if (k === 'back') return leave(); if (k === 'tired') return bye(); } };
 
   /* the same page for both files, with four differences: music counts only in the dance, no word of the child leaves in an event, no `done` for the ears until he may answer "Want to go again?", his own recordings */
-  const mine = { start: [] }, CFG = { ...API.CFG, door: undefined, listen: { lang: 'en-US', tail: .4, before: 1.5, quiet: true, settle: .7, ...(O.listen || {}) }, live: { voice: 'riotalk/voice/', about: 'r_helpshow', turn: '', long: 999, breath: .22, finish: .35, word: .2, cap: 25, ...(O.live || {}) } };
+  const mine = { start: [] }, CFG = { ...API.CFG, door: undefined, listen: { lang: 'en-US', tail: .4, before: 0, quiet: true, settle: .7, ...(O.listen || {}) }, live: { voice: 'riotalk/voice/', about: 'r_helpshow', turn: '', long: 999, breath: .22, finish: .35, word: .2, cap: 25, ...(O.live || {}) } };
   const PX = new Proxy(API, { get: (o, k) => k === 'CFG' ? CFG : k === 'song' ? song : k === 'songGain' ? gain : k === 'part' ? (ended() && c() - doneAt < O.after ? { n: 'after' } : o.part) : k === 'fire' ? fire : k === 'on' ? on : o[k], set: (o, k, v) => { o[k] = v; return true; } });
   function gain(k, s) { API.songGain(k, s); API.fire('under', { k }); }   /* his song has layers of its own: they get quieter with it */
   function fire(n, d = {}) { if (n === 'heard' || n === 'live') { const { text: _, ...x } = d; d = x; } API.fire(n, d); }
@@ -98,13 +98,13 @@ export async function makeTalk(API, body) {
     ready: t => { if (ended()) { const a = answer('v_ready', t); later(1.2, replay); return a; } if (song()) return answer('r_helpdance', t); const k = pick('v_ready'); cut(); later(.1, () => { L.utter(k); }); said = k; return { key: k, text: text(k) }; },
     again: t => { if (ended()) { const a = answer('v_once', t); later(1.3, replay); return a; } if (song() || !/^(knees|hips|chest|shoulders|head|hands|all)$/.test(RUP.step)) return song() ? answer('r_both', t) : answer('v_once', t); const k = pick('v_once'); cut(); RUP.redo = 'again'; later(.1, () => { L.utter(k); }); said = k; return { key: k, text: text(k) }; },
     skip: t => { if (ended()) return answer('r_yesno', t); cut(); game.skip(); later(.1, () => { L.utter('r_skip'); }); said = 'r_skip'; return { key: 'r_skip', text: text('r_skip') }; },
-    slow, help: t => answer('@about', t), whose: t => answer(ended() ? 'r_helpgo' : song() ? 'r_both' : RUP.copy ? 'r_yours' : 'r_mine', t), name: t => answer('r_name', t), who: t => answer('v_who', t), like: t => answer('k_fun', t), dislike: t => answer(ended() ? 'v_ohh' : 'r_dislike', t), here: t => answer('k_hi', t), back: () => { cut(); return leave(); },
+    slow, help: t => answer('@about', t), whose: t => answer(ended() ? 'r_helpgo' : song() ? 'r_both' : RUP.copy ? 'r_yours' : 'r_mine', t), name: t => answer('r_name', t), who: t => answer('v_who', t), like: t => answer('k_fun', t), dislike: t => answer(ended() ? 'v_ohh' : 'r_dislike', t), here: t => answer('k_hi', t), tell: t => answer('v_yes', t, { act: 'more' }), back: () => { cut(); return leave(); },
     tired: t => ended() ? endBye(t) : answer('r_tired', t, { act: 'shall' }), stop: t => ended() ? endBye(t) : answer('v_stop', t, { act: 'shall' }) };
   const endBye = t => { const a = answer('r_bye', t); doneAt = c() - O.after + 4; return a; };
   const no = /\b(not|don't|doesn't|didn't|never|can't|isn't|won't)\b/;
   /* what he means, when it is about the game. '' = the big list of meanings (meaning.js): hurt, sad, questions about him, the sound ... */
   function want(x) { const t = norm(x).replace(/[.,!?]+$/g, '').replace(/^(?:(?:hey|hi|hello|ok|okay|please|um|uh|so|yo) )*(?:nova[, ]+)?(?:please )?(?=\S)/, m => /^(hey|hi|hello|yo) $/.test(m) ? '' : ''), raw = norm(x).replace(/[.,!?]+/g, ''), n = raw.split(/\s+/).length;
-    if (/^(?:(?:hi|hello|hey|yo|hiya|good|morning|afternoon|evening|there|nova|hallo|helo)\s*)+$/.test(raw) && !/^(good|there|nova)+$/.test(raw.replace(/\s/g, ''))) return 'hi'; if (/\b(?:can|do|did) you hear me\b|\bare you (?:there|listening)\b/.test(t)) return 'here';
+    if (/^(?:(?:hi|hello|hey|yo|hiya|good|morning|afternoon|evening|there|nova|hallo|helo)\s*)+$/.test(raw) && !/^(good|there|nova)+$/.test(raw.replace(/\s/g, ''))) return 'hi'; if (/\b(?:can|do|did) you hear me\b|\bare you (?:there|listening)\b/.test(t)) return 'here'; if (/^wait(?: please)?$|\b(?:want to|wanna|can i|let me|have to|need to) (?:say|tell|ask)\b|\bi have a question\b/.test(raw)) return 'tell';
     if (/\bwho'?s? turn\b|\bwhose turn\b|\bwho(?:'s| is| goes)? (?:next|first|now)\b|\b(?:is it )?(?:my|your) turn\b/.test(t)) return 'whose';
     if (/\bwhat(?:'s| is|s)? your name\b|\byour name\b/.test(t)) return 'name'; if (/\bwho (?:are|r) you\b|\bwho you are\b|\babout you(?:rself)?$|\bwho is (?:that|this)\b/.test(t)) return 'who';
     if (/\b(?:slow|slower|slowly|too fast|slow motion)\b/.test(t) && !/\b(?:too|so) slow\b|\bnot slow/.test(t) && n <= 8) return 'slow';
@@ -133,7 +133,9 @@ export async function makeTalk(API, body) {
   /* ---------- the game counts exactly as before: while it stands still nothing is measured and no time runs ---------- */
   const EY = game.EY, cam0 = game.cam, feed0 = EY.feed, tick0 = EY.tick; game.cam = (...a) => { if (!API.held) return cam0(...a); }; EY.feed = (...a) => { if (!API.held) return feed0(...a); }; EY.tick = d => { if (!API.held) tick0(d); };
   /* in the dance a small line of the game waits while the child talks or while an answer is due. The praise is counted, only not spoken */
-  const say0 = API.say; API.say = (n, pr, x) => !x && song() && (c() - quiet < 1.2 || L.late) ? 0 : say0(n, pr, x);
+  /* the child has begun to make a sound and no word of it is here yet: a line of the game that wants to start just now waits (at most .8 s). Words come = live.js listens, answers and says the line after it; none = he says it now */
+  let pre = 0; const say0 = API.say; API.say = (n, pr, x) => { if (!x && song() && (c() - quiet < 1.2 || L.late)) return 0; const d = say0(n, pr, x); if (!x && d && E.on && E.hearing && !song() && !ended() && !L.st && !API.held && API.lineNow() && API.lineNow().n === n) { API.hold(); pre = c(); } return d; };
+  const unpre = () => { if (!pre) return; if (L.st || !API.held) { pre = 0; return; } if (c() - pre < .8) return; pre = 0; const l = API.held.line; API.release(true); if (l) say0(l.n, 2); };
 
   /* ---------- his body: a look that listens ---------- */
   const row = new Float32Array(109), s5 = RIO.api.s5, q1 = new API.T.Quaternion(), q2 = new API.T.Quaternion(); let earK = 0;
@@ -153,7 +155,7 @@ export async function makeTalk(API, body) {
       ears.before(dt); live.before(dt); const t = c();
       if (after.on && t - doneAt > O.after) { after.on = false; if (E.on) mic.click(); for (const f of after) f({}); }   /* the visit is over: the microphone goes off, a new tap opens it */
       if (endAfter && t >= slowT) { const f = endAfter; endAfter = null; f(); }
-      if (S.demo) { if (L.st || !API.held) { S.demo = 0; posed = ''; } else if (t > S.demo) undemo(true); }
+      unpre(); if (S.demo) { if (L.st || !API.held) { S.demo = 0; posed = ''; } else if (t > S.demo) undemo(true); }
       if (nameT && t > nameT) { nameT = 0; nm.hidden = true; }
       /* two pictures when he asks yes or no; the twelve when he did not understand; they go away by themselves */
       if (/^(shall|sure|rush|care|care2|sad)$/.test(L.kind) && (L.st === 'ask' || L.st === 'answer')) { if (!S.open || S.yn !== L.kind) pics(true, 'ask', L.kind); picT = t + 1; } else if (S.yn) pics(false); else if (S.open && t > picT) pics(false);
@@ -161,7 +163,7 @@ export async function makeTalk(API, body) {
       const k = E.note; if (k !== bad) { bad = k; if (k === 'none') open.classList.add('call'); if (/^(blocked|nomic|net|service|lang|stops|taken|again)$/.test(k)) pics(true, 'no mic'); } const nt = $('lnote'); if (nt && / or type/.test(nt.textContent)) nt.textContent = nt.textContent.replace(/the buttons or type|the buttons, or type/, 'the pictures').replace('Use the pictures.', 'Tap the pictures!');
       const st = !E.on ? 'off' : E.hearing || L.st === 'floor' || E.text && !E.final && t - quiet < 1 ? 'ear' : API.talking ? 'rio' : E.live ? 'on' : t - (S.onAt || 0) > 4 ? 'on' : 'wait'; if (E.on !== !!S.was) { S.was = E.on; S.onAt = t; mic.classList.remove('call'); if (E.on) pics(false); } if (st !== S.state) { S.state = st; mic.dataset.q = st; mic.dataset.w = WORD[st]; }
       if (E.cfg) E.cfg.settle = /\b(my|name|is|the|a|an|i|i'm|im|to|want|and|you|your|what|who|how|can|do|are|it|this|call|me)$/i.test(E.text || '') && !/\b(who are you|do it|like (it|this)|what do i do)$/i.test(E.text) ? 1.7 : .7;   /* an open sentence gets time, a whole one an answer within a second */
-      if (API.held && !S.demo) { if (L.st === 'floor' || L.st === 'ask' || L.st === 'think' || L.st === 'open' && L.act === 'more') listen(); else if (L.st === 'answer' || L.st === 'bridge' || L.st === 'again' || !L.st) talk(); } else if (!S.demo && posed) back();
+      if (API.held && pre && !L.st) listen(); else if (API.held && !S.demo) { if (L.st === 'floor' || L.st === 'ask' || L.st === 'think' || L.st === 'open' && L.act === 'more') listen(); else if (L.st === 'answer' || L.st === 'bridge' || L.st === 'again' || !L.st) talk(); } else if (!S.demo && posed) back();
       if (L.st === 'floor' && window.AFACE && AFACE.look) AFACE.look('face', .5, 1);   /* his eyes stay on the child */
       RIO.ask = L.st === 'floor' ? 1 : RIO.ask && !RUP.out && posed === '' && S.ak ? 0 : RIO.ask; S.ak = L.st === 'floor'; },
     after() { } };

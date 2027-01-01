@@ -80,6 +80,19 @@ else:
         out+=.005
     Qv=lerp(Mq,u[tl]); V[tl]=Vt_; N[tl]=un(np.einsum('vab,vb->va',Qv,N[tl])); TN[tl]=un(np.einsum('vab,vb->va',Qv,TN[tl]))
     print(f"-- tail: band slid {sl:.0f} degrees over the cap ({np.linalg.norm(band-band0)*1000:.0f} mm) to the start of Pony1 (now {np.linalg.norm(band-P[0])*1000:.0f} mm above it); tail bent onto the bone line (tail {L*1000:.0f} mm, chain {np.sum(seg)*1000:.0f} mm), {FAT:.1f} times thicker, moved out {out*1000:.0f} mm to clear the cap ({int(deep.sum())} points still under it)")
+# ---- round 4: no onion under the tail. The generated cap stands far off her skull at the back of the head; it is drawn in to HUG mm over her skin there (band and tail come along), and the last curl of the tail is made smaller (it read as a hook)
+if os.environ.get('HUG','9')!='0':
+    HUGmm=float(os.environ.get('HUG','9'))/1000; fp=skin('Face'); fi=arr('Face','I'); fn=np.zeros_like(fp); gn=np.cross(fp[fi[:,1]]-fp[fi[:,0]],fp[fi[:,2]]-fp[fi[:,0]])
+    for k in range(3): np.add.at(fn,fi[:,k],gn)
+    fn=un(fn); th=cKDTree(fp); d,j=th.query(V); sdh=((V-fp[j])*fn[j]).sum(1); cm=(kind==0)&(d<.06); back=ss(.01,-.035,V[:,2])*ss(1.135,1.175,V[:,1]); pull=np.where(cm,np.clip(sdh-HUGmm,0,.05)*.8*back,0.)
+    e=np.concatenate([np.r_[f[:,[0,1]],f[:,[1,2]],f[:,[2,0]]] for f in (F[0],F[2])]); e=e[(kind[e]==0).all(1)]
+    for it in range(25):
+        acc=np.zeros(len(V)); cnt=np.zeros(len(V)); np.add.at(acc,e[:,0],pull[e[:,1]]); np.add.at(acc,e[:,1],pull[e[:,0]]); np.add.at(cnt,e[:,0],1); np.add.at(cnt,e[:,1],1); pull=np.where(cm&(cnt>0),.5*pull+.5*acc/np.maximum(cnt,1),pull)
+    key=np.round(V/1e-6).astype(np.int64); _,inv=np.unique(key,axis=0,return_inverse=True); inv=inv.ravel(); mx=np.zeros(inv.max()+1); np.maximum.at(mx,inv,pull); pull=mx[inv]; capi=np.flatnonzero((kind==0)&~skirt); jb=capi[np.argmin(np.linalg.norm(V[capi]-band,axis=1))]; shift=-fn[j[jb]]*pull[jb]; V=V-fn[j]*pull[:,None]; V[tb]+=shift; band=band+shift
+    print(f"-- cap at the back of her head: stood up to {sdh[cm&(back>.5)].max()*1000:.0f} mm off her skull (middle {np.median(sdh[cm&(back>.5)])*1000:.0f} mm), drawn in by up to {pull.max()*1000:.0f} mm; band and tail follow by {np.linalg.norm(shift)*1000:.0f} mm")
+if os.environ.get('TIP','1')!='0':
+    m_=tl&(u>.80); 
+    if m_.any(): c80=V[tl&(np.abs(u-.80)<.04)].mean(0); kk=(1-.42*ss(.80,1.,u[m_]))[:,None]; V[m_]=c80+(V[m_]-c80)*kk
 # ---- 4. loose strands: clean tapered tubes, built here. Points in head terms: (to her left, up, forward) in mm from the middle between her eyes.
 SV=[np.zeros((0,3))]; SN=[np.zeros((0,3))]; ST=[np.zeros((0,3))]; SU=[np.zeros((0,2))]; SG=[np.zeros(0)]; SR=[np.zeros(0)]; SC=[np.zeros((0,3))]; SRad=[np.zeros(0)]; SF=[[],[],[]]; ns=0
 if os.environ.get('STRANDS','1')!='0':
@@ -93,6 +106,13 @@ if os.environ.get('STRANDS','1')!='0':
      ('wisp forehead b',1.7,[(18,91,55),(29,86,61),(40,80,60)]),
      ('nape right',     2.5,[(-52,-10,-70),(-58,-34,-66),(-55,-56,-60),(-60,-72,-56),(-56,-84,-52)]),
      ('nape left',      2.5,[(50,-12,-72),(57,-34,-67),(55,-54,-62),(60,-68,-58)])]
+    # round 4: the strands at half their thickness, and fine flyaways beside them (thin tubes of about 1 mm): every strand gets one or two thin companions that leave it a little
+    rs_=np.random.default_rng(11); FLY=[]
+    for name,rad,pts in LIST:
+        for j in range(2 if 'long' in name else 1):
+            q=np.array(pts,float); t_=np.linspace(0,1,len(q))[:,None]; off=rs_.normal(0,1,3)*np.array([5.,3.,5.]); q=q+off*t_**1.3+rs_.normal(0,1.6,q.shape)*t_; n_=max(3,int(len(q)*rs_.uniform(.55,.9))); FLY.append((name+' fine',2.1,[tuple(x) for x in q[:n_]]))
+    FLY+=[('fine forehead c',2.0,[(-34,88,50),(-46,80,54),(-57,70,50)]),('fine forehead d',2.0,[(33,89,50),(45,82,53),(55,73,49)]),('fine temple r',2.0,[(-74,74,22),(-84,60,24),(-90,44,22)]),('fine temple l',2.0,[(73,75,22),(83,62,24),(89,47,22)])]
+    LIST=[(n,r,p) for n,r,p in LIST]+FLY
     fp=skin('Face'); fi=arr('Face','I'); fn=np.zeros_like(fp); gn=np.cross(fp[fi[:,1]]-fp[fi[:,0]],fp[fi[:,2]]-fp[fi[:,0]])
     for k in range(3): np.add.at(fn,fi[:,k],gn)
     fn=un(fn); rngf=np.random.default_rng(5); tri=fp[fi]; ar=np.linalg.norm(gn,axis=1); pick=rngf.choice(len(fi),90000,p=ar/ar.sum()); bw=rngf.dirichlet([1,1,1],90000); fsp=(tri[pick]*bw[:,:,None]).sum(1); fsn=un((fn[fi[pick]]*bw[:,:,None]).sum(1)); ftree=cKDTree(fsp)
@@ -104,7 +124,7 @@ if os.environ.get('STRANDS','1')!='0':
         for i in range(1,len(q)-2):
             for t in np.linspace(0,1,8,endpoint=False): cur.append(.5*((2*q[i])+(-q[i-1]+q[i+1])*t+(2*q[i-1]-5*q[i]+4*q[i+1]-q[i+2])*t*t+(-q[i-1]+3*q[i]-3*q[i+1]+q[i+2])*t**3))
         cur=np.array(cur+[cp[-1]]); al=np.r_[0,np.cumsum(np.linalg.norm(np.diff(cur,axis=0),axis=1))]; R_=max(6,int(round(al[-1]/.005))|1); v=np.linspace(0,1,R_); c_=np.stack([np.interp(v*al[-1],al,cur[:,k]) for k in range(3)],1)
-        r=1.2*rad/1000*k_*(.55+.45*ss(0,.12,v))*(1-.25*ss(.3,.8,v))*(1-ss(.80,1.,v))+1e-5                                    # thin at the root inside the cap, full, thinner, a point at the tip
+        r=.6*rad/1000*k_*(.55+.45*ss(0,.12,v))*(1-.25*ss(.3,.8,v))*(1-ss(.80,1.,v))+1e-5                                    # thin at the root inside the cap, full, thinner, a point at the tip
         # off her face: every ring at least its own radius + 1.5 mm over her skin; the lift is smoothed along the strand so the curve stays clean
         for it in range(3):
             d,j=ftree.query(c_); sd=((c_-fsp[j])*fsn[j]).sum(1); push=np.where(d<.03,np.clip(r+.0015-sd,0,.02),0.)*ss(.0,.10,v); push=np.maximum(push,gf(push,2.,mode='nearest')); c_=c_+fsn[j]*push[:,None]
@@ -118,9 +138,9 @@ if os.environ.get('STRANDS','1')!='0':
             for a0,a1 in zip(rs[:-1],rs[1:]):
                 for b0,b1 in zip(cs[:-1],cs[1:]): f+=[(base+a0*M_+b0,base+a0*M_+b1,base+a1*M_+b1),(base+a0*M_+b0,base+a1*M_+b1,base+a1*M_+b0)]
             return f
-        rings=list(range(R_)); SF[0]+=faces(rings,list(range(0,M_))); SF[1]+=faces(sorted(set(rings[::2]+[R_-1])),[0,2,4,6] if rad<2.4 else [0,1,3,4,6]); SF[2]+=faces(sorted(set(rings[::3]+[R_-1])),[0,2,4,6])
+        rings=list(range(R_)); SF[0]+=faces(rings,list(range(0,M_))); SF[1]+=faces(sorted(set(rings[::2]+[R_-1])),[0,2,4,6]); SF[2]+=faces(sorted(set(rings[::3]+[R_-1])),[0,2,4,6])
         SV.append(vv.reshape(-1,3)); SN.append(rn.reshape(-1,3)); ST.append(np.repeat(t_,M_,0)); SU.append(uvs.reshape(-1,2)); SG.append(np.repeat(ss(.08,1.,v),M_)); SR.append(np.full(R_*M_,.15+.09*si)); ns+=R_*M_
-    print('-- loose strands:',', '.join(f'{n} {l:.0f} mm (nearest to her skin {g:.1f} mm)' for n,l,g in rep),'; triangles',len(SF[0]),len(SF[1]),len(SF[2]))
+    print('-- loose strands:',len(rep),'(with fine flyaways); nearest to her skin',round(min(g for n,l,g in rep),1),'mm; triangles',len(SF[0]),len(SF[1]),len(SF[2]))
 # ---- 5. cap and braid out of her face
 if os.environ.get('CLEAR','1')!='0':
     fp=skin('Face'); fi=arr('Face','I'); fn=np.zeros_like(fp); gn=np.cross(fp[fi[:,1]]-fp[fi[:,0]],fp[fi[:,2]]-fp[fi[:,0]])

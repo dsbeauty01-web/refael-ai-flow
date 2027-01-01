@@ -94,3 +94,13 @@ Credit on the page stays: Spring Rig (CC-BY) Blender Foundation | studio.blender
 - **HYBRID=1** (`HYBRID=1 python3 apply.py IN.glb OUT.glb`): cap, braid, band and strands from the generated head, her OWN tail kept (meshes Tail / TailMid / TailFar, material nova_lk, today's swing, switched by film.js). The new levels are then named Crown / CrownMid / CrownFar and wrap.js switches them after FILM.hairLevel. IN must carry her own tail (nova-film.glb or a head stage output made from it): on a model that already has the generated tail, hybrid removes it, says so, and she has no tail.
 - Numbers on nova-film.glb: full 3.77 MB, 81,464 triangles at the finest level, 16 draws. Hybrid 3.89 MB, 90,859 triangles at the finest level (859 over the 90,000 budget: her own tail is 20,286), 17 draws.
 - Pictures: proof/r3-1 (today / full / hybrid), proof/r3-2 (dance stills, full on top, hybrid below).
+
+---
+# ROUND 4 (blind round 2: new 3 / 5 / 5, today's 5 / 7 / 8; "sculpted clay, not hair")
+- **Strands in the paint** (wrap.js, key `"wrap": {"strands": 1}`): like today's hair program, fine strand lines per pixel in three sizes that fade before they flicker. The coordinate across the flow = the point's rest place on the direction across the baked strand direction (`_tan`: along the tail, towards the band on cap and braid). They colour the hair, tilt the normal and break up the shine. No new picture.
+- **Soft ends**: tail tip, strand tips and the cut edge of the cap break up into strands (alpha to coverage with smoothing, a ragged cut without); the skirt is not drawn any more (it showed as the hard helmet step).
+- **Loose strands** at 0.6 of their thickness (about 1.1 to 2.2 mm), plus fine flyaways: each strand gets one or two thin companions, four more at forehead and temples; 22 tubes, 3,720 / 930 / 642 triangles.
+- **Back**: the generated cap stood up to 31 mm off her skull at the back (middle 15 mm): it is drawn in to 9 mm (`HUG`), smoothed. The last fifth of the tail is shrunk towards its start by up to 42 % (`TIP`): the end curl is smaller.
+- Numbers on the head stage's newest output: 3.94 MB, 83,492 triangles at the finest level (hair 34,686 / about 12,100 / about 4,900), 16 draws. On nova-film.glb 3.81 MB.
+- Not done: today's braid on the generated cap (the reverse hybrid), plait strands painted diagonally on the lobes.
+- Pictures: proof/r4-1 (sheet, built on the head stage's output), proof/r4-2 (dance and talk stills).

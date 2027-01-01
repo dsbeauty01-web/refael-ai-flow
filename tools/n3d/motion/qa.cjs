@@ -1,0 +1,17 @@
+// MOTION QA, part 1: the character plays a clip on its REAL page, filmed picture by picture from the front (the film's view).
+// node qa.cjs PAGE CLIP out.mp4 out.bones.json   (PAGE = motion-nova | motion-rio). env SHOT='[x,middle,height,least width]', PX=1.5, SIZE=404x716
+const { open } = require('./lib.cjs'), fs = require('fs'), { spawn } = require('child_process'); const [c, clip, out, bj] = process.argv.slice(2);
+const NAMES = ['Hips', 'Spine2', 'Neck', 'Head', 'LeftArm', 'LeftForeArm', 'LeftHand', 'LeftHandMiddle1', 'RightArm', 'RightForeArm', 'RightHand', 'RightHandMiddle1', 'LeftUpLeg', 'LeftLeg', 'LeftFoot', 'LeftToeBase', 'RightUpLeg', 'RightLeg', 'RightFoot', 'RightToeBase'];
+(async () => { const { p, close, errors } = await open(c, { size: process.env.SIZE || '404x716', extra: '&px=' + (process.env.PX || 1.5) + (process.env.MBIN ? '&mbin=' + process.env.MBIN : '') });
+  await p.addStyleTag({ content: '*{transition:none!important}#say,#big,#cr,#go,#you,#mo,#rb,#rt,#rn{display:none!important}' });
+  const shot = JSON.parse(process.env.SHOT || (c.includes('rio') ? '[0,640,900,450]' : '[-12,760,1000,500]')); await p.evaluate(s => { window.__shot = s; }, shot); const fs0 = fs;
+  /* the film's own camera (distance, height, tilt from the fit; file CAMS = {"char-clip": [D, h, tilt]}): the page's lens is widened to hold her, then the picture is framed on her */
+  const CAMS = process.env.CAMS && fs.existsSync(process.env.CAMS) ? JSON.parse(fs.readFileSync(process.env.CAMS)) : {}, cm = CAMS[c.replace('motion-', '') + '-' + clip];
+  if (cm) await p.evaluate(([D, h, t]) => { const c = __n.cam, T = __n.T; c.fov = 58; c.position.set(0, h, D); c.lookAt(0, h - Math.tan(t) * D, 0); c.updateProjectionMatrix(); c.updateMatrixWorld(true); const k = c.clone(); k.clearViewOffset(); k.updateProjectionMatrix(); k.updateMatrixWorld(true);
+    const top = __n.B.Head.getWorldPosition(new T.Vector3()); top.y += .30; top.x = 0; top.z = 0; const a = top.clone().project(k), b = new T.Vector3(0, 0, 0).project(k), py = v => (1 - v.y) / 2 * 1500; window.__shot = [(a.x + 1) / 2 * 1707 - 838.5, (py(a) + py(b)) / 2, (py(b) - py(a)) * 1.42, 300]; }, cm);
+  const m = await p.evaluate(n => { if (!window.MOTION) return null; const r = __n.renderer, o = r.render; r.render = () => { }; for (let i = 0; i < 40; i++) step(1 / 30); MOTION.play(n); MOTION.hold = true; MOTION.t = 0; for (let i = 0; i < 30; i++) step(1 / 30); r.render = o; return MOTION.META[n]; }, clip);
+  if (!m) { console.log('NO MOTION', errors); await close(); process.exit(1); }
+  const f = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', String(m.rate), '-i', '-', '-c:v', 'libx264', '-crf', '14', '-pix_fmt', 'yuv420p', out]), bones = [], t0 = Date.now();
+  for (let i = 0; i < m.n; i++) { const r = await p.evaluate(([i, rate, N]) => { MOTION.t = i / rate; step(1 / rate); const v = new __n.T.Vector3(), B = __n.B; return { b: N.map(n => B[n] ? B[n].getWorldPosition(v).toArray().map(x => +x.toFixed(4)) : null), j: document.getElementById('c').toDataURL('image/jpeg', .93) }; }, [i, m.rate, NAMES]);
+    bones.push(r.b); const j = Buffer.from(r.j.split(',')[1], 'base64'); if (!f.stdin.write(j)) await new Promise(r => f.stdin.once('drain', r)); }
+  f.stdin.end(); await new Promise(r => f.on('close', r)); fs.writeFileSync(bj, JSON.stringify({ names: NAMES, rate: m.rate, p: bones })); console.log(out, m.n, 'pictures', ((Date.now() - t0) / m.n).toFixed(0), 'ms each', errors.slice(0, 3)); await close(); })();

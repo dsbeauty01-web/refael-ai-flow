@@ -52,7 +52,11 @@
   /* ---- which address a file really has: packed (made small, fingerprint in the name) or as it is ---- */
   var early = {}, sets = null, setsP = null;
   function load(u, opt) { var p = rel(u), f = M && M.files[p];
-    if (f && (!f[1] || W.DecompressionStream)) return robust(ROOT + 'live/pack/' + f[0], { cache: 'force-cache' }, !!f[1], p).then(function (r) { if (r.status === 404) { renew(p); return robust(u, opt, false, p); } return f[1] === 'm' && r.ok ? r.arrayBuffer().then(body_) : r; });
+    if (f && (!f[1] || W.DecompressionStream)) { var l = [].concat(f[0]), gone = false;
+      return Promise.all(l.map(function (n, i) { return robust(ROOT + 'live/pack/' + n, { cache: 'force-cache' }, l.length < 2 && !!f[1], l.length > 1 ? p + ' ' + (i + 1) : p).then(function (r) { if (!r.ok) { gone = r.status === 404; throw new Error(n + ' ' + r.status); } return l.length > 1 ? r.arrayBuffer() : r; }); }))
+        .then(function (a) { if (l.length < 2) return a[0]; var b = new Blob(a).stream(), t = /\.(webp|jpg)$/.exec(p); return new Response(f[1] ? b.pipeThrough(new DecompressionStream('gzip')) : b, { status: 200, headers: { 'content-type': t ? 'image/' + (t[1] === 'jpg' ? 'jpeg' : t[1]) : 'application/octet-stream' } }); })
+        .then(function (r) { return f[1] === 'm' ? r.arrayBuffer().then(body_) : r; })
+        .catch(function (e) { if (gone) renew(p); return robust(u, opt, false, p); }); }   /* the small file did not come: the plain one, by its own address, is the last way */
     return robust(u, opt, false, p); }
   /* her body file, put together again: the other half of small() in tools/n3d/ready73/pack.mjs */
   function body_(buf) { var n = new DataView(buf).getUint32(0, true), j = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), R = j.extras.rows, B0 = 4 + n, add = 0, i, L = R[2]; delete j.extras.rows; for (i = 0; i < L.length; i++) add += L[i][1] * 8;

@@ -13,4 +13,5 @@
 | `three188/` | three.js r188 (MIT), the same files the page trusted by hash before, now from our own site |
 
 Work on packs at home: copy public/n3d to a folder, `node pack.mjs <folder>`, `node server.cjs <folder> 8444`. The older tests run on it with `SITE_DIR=<folder>`.
+Big files go in parts of at most 600 KB (Rio, 2.4 MB in one piece, stood still on the live host in 1 of 40 starts, all three tries); if a part never comes, the plain file by its own address is the last way.
 Traps: the published code is the PACK; `&pack=0` in the address = the single files. Pages with &look, &magic, &ui, &freeze, &v, &lesson never use packs. An add-on that imports by a name worked out at run time gets its file from the site, not from the pack. `import * as T from 'three'` must be written exactly so. HOME must be /root for the live site.

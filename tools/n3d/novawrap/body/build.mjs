@@ -1,0 +1,13 @@
+// NOVA-WRAP body (run B): IN.glb + DIR -> OUT.glb. DIR/tex_NAME.png replaces her picture NAME; DIR/pos_MESH.bin (+ nrm_MESH.bin), float32 in the mesh's own packed space, replaces points of MESH (same count, same order).
+// Nothing else is touched (bones, weights, UVs, shapes, other meshes, run A's hair and face). node build.mjs IN.glb OUT.glb DIR   (from a folder with node_modules: @gltf-transform/*, meshoptimizer, sharp)
+import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions'; import { dequantize, meshopt, prune } from '@gltf-transform/functions'; import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer'; import sharp from 'sharp'; import fs from 'fs';
+const [IN, OUT, D] = process.argv.slice(2); await MeshoptDecoder.ready; await MeshoptEncoder.ready;
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder }), doc = await io.read(IN), R = doc.getRoot();
+const Q = +(process.env.WEBP || 88); let geo = false;
+for (const t of R.listTextures()) { const f = `${D}/tex_${t.getName()}.png`; if (fs.existsSync(f)) { t.setImage(new Uint8Array(await sharp(f).webp({ quality: Q }).toBuffer())).setMimeType('image/webp'); console.log('picture', t.getName(), (t.getImage().length / 1e3).toFixed(0), 'kB'); } }
+const f32 = f => { const b = fs.readFileSync(f); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
+if (R.listMeshes().some(m => fs.existsSync(`${D}/pos_${m.getName()}.bin`))) { geo = true; await doc.transform(dequantize()); for (const e of R.listExtensionsUsed()) if (/meshopt|quantization/.test(e.extensionName)) e.dispose();
+  for (const m of R.listMeshes()) for (const [k, s] of [['pos', 'POSITION'], ['nrm', 'NORMAL']]) { const f = `${D}/${k}_${m.getName()}.bin`; if (!fs.existsSync(f)) continue; const p = m.listPrimitives()[0], a = p.getAttribute(s), n = f32(f); if (n.length !== a.getCount() * 3) throw Error(m.getName() + ' ' + s + ' size'); a.setArray(n); console.log(m.getName(), s, a.getCount()); }
+  await doc.transform(prune({ keepExtras: true, keepAttributes: true }), meshopt({ encoder: MeshoptEncoder, level: 'medium', quantizePosition: 14, quantizeNormal: 8, quantizeTexcoord: 12, quantizeColor: 8, quantizeGeneric: 12 })); }
+R.getAsset().copyright = 'Spring Rig (CC-BY) Blender Foundation | studio.blender.org (changed by us)';
+await io.write(OUT, doc); let tri = 0; for (const m of R.listMeshes()) tri += m.listPrimitives()[0].getIndices().getCount() / 3; console.log((fs.statSync(OUT).size / 1e6).toFixed(2), 'MB', tri, 'triangles in the file (all hair levels counted)', geo ? 'points changed' : 'pictures only');

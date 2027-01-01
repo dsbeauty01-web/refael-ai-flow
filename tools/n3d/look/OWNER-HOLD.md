@@ -9,7 +9,7 @@ The owner (Refael) has approved none of the switches of 1 Jan 2027. This order o
 - 1 Jan 2027, 20:04 Bangkok: "Old Nova is the original one, the skinny. So far she is better than the new characters, also her room."
 
 ## What is put back, and must stay so until he says yes
-1. `public/n3d/live/nn-look.json`: `"on": false`. The five nn- pages show New Nova as she was on the morning of 1 Jan, loading picture too. (Lane n62 had switched her new face in at 19:40 without his yes. `?look=new` still shows it for a test.)
+1. `public/n3d/live/nn-look.json`: `"on": false`. The five nn- pages show New Nova as she was on the morning of 1 Jan, loading picture too. (Lane n62 had switched her new face in at 19:40 without his yes. `?look=new` still shows it for a test.) The loading picture follows by one word in `public/n3d/play.html` (search "n66 OWNER HOLD"): it is her morning picture unless the address says `look=new`.
 2. `public/n3d/live/games.json`: `"back": ["wave", "freeze", "energy", "up"]`. The app and the games door open the classic games. (Lane n64 had switched the four new games in.) Direct links to the new pages still work for tests.
 
 ## Rules for every lane

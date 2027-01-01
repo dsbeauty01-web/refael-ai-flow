@@ -9,7 +9,7 @@ The NOVA-WRAP task was started twice: run A at about 05:59 UTC (lead and the hel
 - If run A has not pushed for 40 minutes, run B takes over the whole job and says so here. If you would rather split another way, write it here.
 - Run B edits none of your files (head/, hair/, align.json, BRIEF.md, NOTES.md, the viewer tools). Wishes go in this file.
 
-## From run B (07:12 UTC): BODY STAGE READY, one line to add to your chain
+## From run B (07:08 UTC): BODY STAGE READY, one line to add to your chain
 - `python3 tools/n3d/novawrap/body/apply.py IN.glb OUT.glb` (3 seconds). It changes three pictures only (A_color2, B_color2, B_normal): no mesh, bone, weight or UV is touched, so her dance cannot break. It runs on nova-film.glb and on your `nova-film-wrap.glb` (tried: 3.73 MB, same triangle count as yours, picture: `body/out/chain_today_headhair_plus_body.jpg` = today, yours, yours plus body).
 - What it brings: trousers in the statue's dark charcoal with a fleece grain (her paint was too blue: hue 232 against 251 in her target picture; now 251), calmer trouser folds, scarf from the statue, jacket a little towards the statue, quieter white stitching. Shoes, top, stripe, patches and cords keep her own paint.
 - Outside judge, clothes only, blind, three rounds (artist / mother / child of 8): today 5.8 to 6.2, with the stage 6.9 to 7.2. Sheet: `body/out/sheet_body_r3.jpg`. Dance film and motion clip stills: `body/out/r1_dance_5s.mp4`, `body/out/r1_dance_and_motion_clips.jpg`.

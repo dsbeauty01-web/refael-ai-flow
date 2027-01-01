@@ -27,6 +27,8 @@ W = {
  'still': ['nova', None, ('voice-fe/z_calm',)],
  'like': ['nova', None, ('voice-together/like',)],
  'light': ['nova', 'Come stand next to me.', ('wave3/play', 1.06, 2.31)],
+ 'whoa': ['nova', None, ('voice-together/whoa',)],
+ 'same': ['nova', None, ('voice-together/same',)],
  'send': ['nova', None, ('voice-together/send',)],
  'back': ['nova', None, ('wave3/back',)],
  'got': ['nova', None, ('voice-together/got',)],

@@ -5,6 +5,7 @@
      - she does not teach an empty room: after her hello (and the name question) the game stands still; a child who leaves in the middle gets the same after `grace` s;
      - the sign STEP IN stands in the child's half and she invites, warm and playful, `n` times, `every` s apart (3 times, 15 s: the nudge rule of novapython/CLAUDE.md, as for Rio);
      - nobody came: one quiet friendly line, then the start button "Play again". No praise, no stars, nothing counted, and the game's ending show is not played to an empty room;
+     - a child who PLAYED and then left for good loses nothing: after the same wait the game's own ending runs (mods/ends.js, mods/bye.js), which saves what the game counted;
      - somebody steps in: she greets ("There you are!" / "You're back with me!") and the game goes on exactly where it stood;
      - NOBODY IS STUCK: any tap, NEXT, AGAIN or key = somebody is there: the game goes on at once and she waits again only after she has seen somebody and lost them again.
    SOMEBODY = any body the tracker finds: only a face, cut at the knees, standing still as a statue (Freeze), too close. The games' own placing help looks after those; they are never sent away.
@@ -28,7 +29,7 @@ const GOLD = '#ffd23f';
 const CSS = `#wsign{position:fixed;left:calc(var(--hx,0px) + var(--hw,100vw)/2);top:calc(var(--hy,50vh) + var(--hh,50vh)*.42);transform:translate(-50%,-50%);z-index:5;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 22px 14px;border-radius:26px;background:#34205fe6;color:${GOLD};border:4px solid ${GOLD};font:800 clamp(24px,min(8vw,5.2vh),44px)/1 "Baloo 2","Nunito",system-ui,sans-serif;white-space:nowrap;box-shadow:0 4px 0 #34205f66}
 #wsign[hidden]{display:none}#wsign svg{width:1.5em;height:1.5em}#wsign svg{animation:wsg 1.2s ease-in-out infinite}@keyframes wsg{50%{transform:translateY(5px)}}@media (prefers-reduced-motion:reduce){#wsign svg{animation:none}}
 body.waiton #usign,body.waiton #c2sign{display:none!important}   /* one sign: the game's own "I can't see you" gives way to STEP IN */
-body.waitend #uturn,body.waitend #uui,body.waitend #uher,body.waitend #usign,body.waitend #scard,body.waitend #sname,body.waitend #sarr,body.waitend #big,body.waitend #fzs,body.waitend #fzn,body.waitend #en,body.waitend #ent,body.waitend #enr{display:none!important}   /* after the quiet end: the signs and meters of a game that stopped in the middle (until "Play again") */`;
+body.waitend #uturn,body.waitend #uui,body.waitend #uher,body.waitend #usign,body.waitend #scard,body.waitend #sname,body.waitend #sarr,body.waitend #big,body.waitend #fzs,body.waitend #fzn,body.waitend #en,body.waitend #ent,body.waitend #enr,body.waitend #isign,body.waitend #isoc,body.waitend #w3c,body.waitend #w3s,body.waitend #w3near,body.waitend #ui,body.waitend #fzcard,body.waitend #enh{display:none!important}   /* after the quiet end: the signs and meters of a game that stopped in the middle (until "Play again") */`;
 const PIC = '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="24" cy="9" r="5" fill="currentColor" stroke="none"/><path d="M24 17v14M24 20l-9 7M24 20l9 7M24 31l-6 12M24 31l6 12"/></svg>';
 
 export async function make(API) {
@@ -54,18 +55,21 @@ export async function make(API) {
   const here = () => pl.seen || !!pl.pts || !!(API.dark && API.dark());
   const busy = () => { const W = window.START, b = window.__brain, L = window.LIVE; return !!(W && W.step === 'name' || b && b.pending || L && L.st); };   /* the name question, the microphone question, a talk: not now */
 
-  let gone = 0, seenT = 0, begun = 0, lastEnd = -9, pose = null, moveTill = 0, endAt = 0, was = '';
+  let gone = 0, seenT = 0, begun = 0, lastEnd = -9, pose = null, moveTill = 0, endAt = 0, counted = 0;
+  /* what a game announces when it has counted something of his (the contract in mods/README.md) */
+  for (const k of ['lift', 'stepdone', 'win', 'level']) on(k, () => { counted++; }); on('magic', d => { if (d && (d.k === 'go' || d.k === 'jump')) counted++; }); on('held', d => { if (d && d.good) counted++; }); on('streak', d => { if (d && d.n > 0) counted++; });
   on('say', d => { if (d) { lastEnd = c() + (d.d || 1); if (d.by !== 'wait') S.said++; } });
-  const reset = () => { Object.assign(S, { st: '', kind: '', inv: 0, t0: 0, gone: 0, ever: false, skip: false, ended: '', said: 0 }); S.log.length = 0; gone = seenT = moveTill = endAt = 0; begun = c(); lastEnd = -9; pose = null; show(false); document.body.classList.remove('waitend'); };
+  const reset = () => { Object.assign(S, { st: '', kind: '', inv: 0, t0: 0, gone: 0, ever: false, skip: false, ended: '', said: 0 }); S.log.length = 0; gone = seenT = moveTill = endAt = counted = 0; begun = c(); lastEnd = -9; pose = null; show(false); document.body.classList.remove('waitend'); };
   on('start', () => { reset(); load(); });
   /* the game ended by itself, the camera is gone, the tab is hidden: she stops waiting and keeps nothing still */
   for (const k of ['done', 'camlost', 'pause']) on(k, () => { if (S.st === 'over' || S.st === 'closing') return; if (S.st) { S.st = ''; show(false); if (API.held) API.release(false); } gone = 0; });
 
   function begin() { const h = API.hold(); pose = h.f; S.kind = S.ever ? 'mid' : 'start'; S.st = 'wait'; S.t0 = c(); S.inv = 0; seenT = 0; show(true); try { API.go(API.mover('idle'), .4); } catch (e) { } API.smile = .8; lg('gone', { kind: S.kind, part: API.part.n }); }
   function goOn(why, line) { const kind = S.kind; S.st = ''; show(false); gone = 0; moveTill = 0; if (line) { API.smile = 1; say(line, 2); } if (pose) try { API.go(pose, .3); } catch (e) { } pose = null; if (API.held) API.release(true); lg(why, { kind, line: line || '', after: +(c() - S.t0).toFixed(1) }); }
-  function close() { S.st = 'closing'; show(false); document.body.classList.add('waitend'); if (API.quit) API.quit(); try { const g = API.game; if (g && g.reset) g.reset(); } catch (e) { } /* the show is over: its signs go away, as at every new start */ try { API.go(API.mover('idle'), .5); } catch (e) { } API.P('done'); S.ended = 'nobody'; lg('end', { why: 'nobody', after: +(c() - S.t0).toFixed(1) });
-    /* the game's ending is a show for a child who played. Nobody played: it stays away (its own switch "the ending is on" is held for the moment of `done`) */
-    const E = O.end === 'game' ? [] : [window.ENDS, window.BYE].filter(Boolean).map(o => [o, o.on]); for (const e of E) e[0].on = true; try { fire('done', { why: 'nobody' }); } finally { for (const e of E) e[0].on = e[1]; }
+  function close() { const own = O.end === 'game' || counted > 0, why = counted > 0 ? 'left' : 'nobody'; S.st = 'closing'; show(false); document.body.classList.add('waitend'); if (API.quit) API.quit();
+    if (!own) try { const g = API.game; if (g && g.reset) g.reset(); } catch (e) { } /* the show is over: its signs go away, as at every new start (a game whose ending still reads what it counted is left as it is) */ try { API.go(API.mover('idle'), .5); } catch (e) { } API.P('done'); S.ended = why; lg('end', { why, counted, after: +(c() - S.t0).toFixed(1) });
+    /* the game's ending is a show for a child who played, and it saves what he did. He played and left: it runs. Nobody played: it stays away (its own switch "the ending is on" is held for the moment of `done`) */
+    const E = own ? [] : [window.ENDS, window.BYE].filter(Boolean).map(o => [o, o.on]); for (const e of E) e[0].on = true; try { fire('done', { why }); } finally { for (const e of E) e[0].on = e[1]; }
     if (!API.FILM && API.CFG.start !== 'auto') { const g = $('go'), b = $('cam'), n = $('nocam'); if (g) g.hidden = false; if (b) b.textContent = 'Play again'; if (n) n.hidden = true; const hi = g && g.querySelector('.dhi'); if (hi) hi.textContent = hi.textContent.replace(/^That was fun, (.*)!$/, 'Ready, $1?'); /* the door's "That was fun" is for a child who played */ }
     S.st = 'over'; if (!API.held) API.hold(); }
 
@@ -88,6 +92,6 @@ export async function make(API) {
     const w = t - S.t0;
     if (S.st === 'bye') { if (t >= endAt) close(); return; }
     if (S.inv < O.n && w > O.first + S.inv * O.every && !API.talking && t - lastEnd > O.after) { const n = S.inv === 0 && S.kind === 'start' ? O.down : (LS[S.kind] || [])[S.inv] || 'come', d = say(n); S.inv++; API.smile = 1; try { API.go(API.mover('wave'), .3); } catch (e) { } moveTill = t + Math.max(1.6, d) + .2; lg('invite', { n: S.inv, line: n, said: d > 0 }); return; }
-    if (w > O.first + O.n * O.every) { const d = say(LS.bye); try { API.go(API.mover('wave'), .4); } catch (e) { } moveTill = 0; S.st = 'bye'; endAt = t + Math.max(1.2, d) + .5; lg('bye', { line: LS.bye }); }
+    if (w > O.first + O.n * O.every) { const d = counted ? 0 : say(LS.bye);   /* he played: the game's own ending has the last word */ try { API.go(API.mover('wave'), .4); } catch (e) { } moveTill = 0; S.st = 'bye'; endAt = t + Math.max(1.2, d) + .5; lg('bye', { line: LS.bye }); }
   } };
 }

@@ -45,6 +45,9 @@ export async function make(API) {
   /* straight from the door a game starts by itself: not before she has come in, or the camera looks for her on an empty floor */
   const b0 = window.begin; if (b0) window.begin = async c => { const A = window.ARRIVE; if (A && A.visual && A.state !== 'here' && !API.started) { const t = performance.now(); while (A.state !== 'here' && performance.now() - t < 4000) await new Promise(k => setTimeout(k, 40)); } return b0(c); };
 
+  /* the door starts a game by itself when its page came within 20 s. On a slow line it takes longer: the same start, the same sound check, up to two minutes after the tap (then somebody else may be holding the phone) */
+  { const d = window.DOOR, m = d && d.mem; if (C.page !== 'door' && m && m.src && m.at && Date.now() - m.at >= 19500 && Date.now() - m.at < 12e4 && !API.FILM && !API.BOT) { const iv = setInterval(async () => { if (API.started || d.tapped || Date.now() - m.at > 18e4) return clearInterval(iv); if (!window.ready) return; clearInterval(iv); try { const a = new (window.AudioContext || window.webkitAudioContext)(); await Promise.race([a.resume(), new Promise(r => setTimeout(r, 400))]); const ok = a.state === 'running'; a.close(); if (ok && !API.started && !d.tapped && !d.auto) { d.auto = m.src; note('late start'); window.begin(m.src === 'cam'); } } catch (e) { } }, 120); } }
+
   /* a canvas of a new size is empty until the next picture: draw it at once (her half went dark for a moment when the layout changed) */
   let rz = 0; addEventListener('resize', () => { if (rz || API.FILM || !API.started) return; rz = 1; queueMicrotask(() => { rz = 0; try { window.step(1e-4); } catch (e) { } }); });
 

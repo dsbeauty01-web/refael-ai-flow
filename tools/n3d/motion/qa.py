@@ -4,6 +4,7 @@ python3 qa.py film.mp4 char.mp4 char.bones.json OUTBASE [label]
 Score 0..100, fixed weights (PLAN-MOTION part 3). Times are measured at the film's rate and written as frames at 30 a second. sw = shoulder widths of the film body."""
 import sys, os, json, subprocess, numpy as np, cv2
 from track import qa as track_qa
+CONTACT = os.environ.get('CONTACT', '1') == '1'   # 0 = foot slide measured at the toe bone (the measure of 31 Dec)
 WEIGHT = dict(position=15, angle=15, timing=12, hits=15, isolation=8, waves=5, slide=8, contact=7, through=5, shake=5, hands=5)
 FULL = dict(position=(0, .35), angle=(0, 30), timing=(0, 3), slide=(0, 4), through=(0, 5), shake=(1, 2))        # value with all points, value with none
 nrm = lambda v: np.linalg.norm(v, axis=-1)
@@ -89,6 +90,9 @@ def bones(bj):
     drift = []; segs = 0
     for S in ('Left', 'Right'):                                         # a foot that stands (ball low for 4 pictures or more): how far does it drift?
         t = g(S + 'ToeBase'); low = t[:, 1] < np.percentile(t[:, 1], 5) + .015 * sc; i = 0
+        if CONTACT:                                                     # round 6: drift is measured where the foot touches the floor (under the toe bone, in the foot's own frame), not at the toe bone 2 cm above it:
+            a = g(S + 'Foot'); d = t - a; d /= nrm(d)[:, None]; pit = np.arcsin(np.clip(d[:, 1], -1, 1)); flat = a[:, 1] < np.percentile(a[:, 1], 20); dl = pit - np.median(pit[flat]); h = d * [1, 0, 1]; h /= nrm(h)[:, None] + 1e-9   # a foot that rolls up on its ball (heel swivel) moved that bone forward by up to 1.8 cm and was counted as sliding
+            t = t - np.percentile(t[:, 1], 5) * (-np.sin(dl)[:, None] * h + np.cos(dl)[:, None] * np.array([0, 1., 0]))
         while i < len(t):
             if not low[i]: i += 1; continue
             j = i

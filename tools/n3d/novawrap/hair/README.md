@@ -84,3 +84,13 @@ Credit on the page stays: Spring Rig (CC-BY) Blender Foundation | studio.blender
 - The hairline on the forehead is still a dark ragged edge under the braid; the three wisps lie on it but do not hide it. The target has hair sweeping down from the braid there.
 - The strands are plain tubes: clean, but thinner and simpler than the target's curls; only the long ones curl.
 - Single stills right after a page load still show the tail thrown out; after 3 s it hangs.
+
+---
+# ROUND 3 (after the blind judge: new hair 2 / 3 / 3 against today's 5 / 7 / 7). Where this part and the text above differ, this part is right.
+- **The tail is one rigid piece again (default).** Bending it onto the bone line made the stiff "flame". Now: the band slides 30 mm over the cap to the start of Pony1, then ONE turn round the band (46 degrees) lays the tail's middle line as near her bone line as a rigid turn can (55 -> 44 mm rms). The generated shape (wavy, end curl) is kept. `BEND=1` gives the bent tail of round 2 back (not advised). The late swing of the tips is back to full.
+- **One colour.** The two generated models painted the same hair differently (tail mean 0.62, 0.24, 0.36 against cap 0.47, 0.14, 0.23). The bake now brings the tail's colours to the cap's mean and spread per channel before anything else; both are then deepened less (DEEP 1.2), occlusion 0.8.
+- **Less plastic.** wrap.js defaults: shine 1.1, the wide shine band at a third, bump 0.65 (braid less like beads), back lamp 1.3.
+- **Hairline.** Two small forehead wisps only; the skirt goes 3 mm into her skin.
+- **HYBRID=1** (`HYBRID=1 python3 apply.py IN.glb OUT.glb`): cap, braid, band and strands from the generated head, her OWN tail kept (meshes Tail / TailMid / TailFar, material nova_lk, today's swing, switched by film.js). The new levels are then named Crown / CrownMid / CrownFar and wrap.js switches them after FILM.hairLevel. IN must carry her own tail (nova-film.glb or a head stage output made from it): on a model that already has the generated tail, hybrid removes it, says so, and she has no tail.
+- Numbers on nova-film.glb: full 3.77 MB, 81,464 triangles at the finest level, 16 draws. Hybrid 3.89 MB, 90,859 triangles at the finest level (859 over the 90,000 budget: her own tail is 20,286), 17 draws.
+- Pictures: proof/r3-1 (today / full / hybrid), proof/r3-2 (dance stills, full on top, hybrid below).

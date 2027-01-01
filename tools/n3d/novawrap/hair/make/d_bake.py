@@ -7,7 +7,7 @@ TAILK: the generated tail is painted much lighter than the head's hair, this pul
 import sys,os,cv2; sys.path.insert(0,'/dev/shm/nw/hair/c'); from tl import *
 from scipy.spatial import cKDTree
 from scipy.ndimage import distance_transform_edt,gaussian_filter
-A=np.load(T+'A.npz'); B=np.load(T+'B.npz'); C=np.load(T+'C.npz'); MM=float(B['MM']); TAILK=float(os.environ.get('TAILK','.74')); DEEP=float(os.environ.get('DEEP','1.32')); AO=float(os.environ.get('AO','1.0')); STRIP=int(C['strip']); RES0=int(C['RES'])
+A=np.load(T+'A.npz'); B=np.load(T+'B.npz'); C=np.load(T+'C.npz'); MM=float(B['MM']); TAILK=float(os.environ.get('TAILK','.74')); DEEP=float(os.environ.get('DEEP','1.2')); AO=float(os.environ.get('AO','.8')); STRIP=int(C['strip']); RES0=int(C['RES'])
 un=lambda v:v/(np.linalg.norm(v,axis=-1,keepdims=True)+1e-20)
 imgF=np.asarray(Image.open(T+'face_col.png').convert('RGB')).astype(np.float32)/255; imgB=np.asarray(Image.open(T+'body_col.png').convert('RGB')).astype(np.float32)/255
 nrmF=np.asarray(Image.open(T+'face_nrm.png').convert('RGB')).astype(np.float32)/255*2-1; nrmB=np.asarray(Image.open(T+'body_nrm.png').convert('RGB')).astype(np.float32)/255*2-1
@@ -19,6 +19,9 @@ for k,wgt in ((20,1.5),(90,1.7)):
     dd,jj=tv.query(sV,k=k); m=sV[jj].mean(1); occ+=wgt*((m-sV)*sN).sum(1)/(dd.mean(1)+1e-12)
 dd,jj=tv.query(sV,k=12); occ=occ[jj].mean(1); q10,q50,q90=np.quantile(occ,[.1,.5,.9]); occ=np.clip(1-AO*.46*(occ-q50)/(q90-q10),.55,1.25); print('occlusion: darkest tenth',np.quantile(occ,.1).round(2),'middle',np.median(occ).round(2),'lightest tenth',np.quantile(occ,.9).round(2))
 cen=sV[sF].mean(1); tree=cKDTree(cen)
+# ONE COLOUR: the two generated models painted the same hair differently (the tail much lighter and pinker). The tail's colours are brought to the cap's: same mean and same spread per channel (in logs), before anything else
+lg=lambda x:np.log(np.clip(x,.02,1)); cc_=lg(samp(imgF,B['hUV0'][~B['strand'][B['hinv']]])); nt_=len(A['tUV']); ct_=lg(samp(imgB,B['tUV0'][:nt_])); EQ=(ct_.mean(0),ct_.std(0),cc_.mean(0),cc_.std(0)); print('tail -> cap colour: tail mean',np.exp(EQ[0]).round(3),'cap mean',np.exp(EQ[2]).round(3),'spread',EQ[1].round(2),EQ[3].round(2))
+def eq(c): return np.exp((lg(c)-EQ[0])/EQ[1]*EQ[3]+EQ[2])
 def bake(V,F,UV,kind,isk,vm,RES,tag):
     strip=int(round(STRIP*RES/RES0)); nw=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]); N=np.zeros((vm.max()+1,3))
     for k in range(3): np.add.at(N,vm[F[:,k]],nw)
@@ -36,7 +39,7 @@ def bake(V,F,UV,kind,isk,vm,RES,tag):
         q=P[s:s+150000]; d,j=tree.query(q,k=K); best=np.full(len(q),1e9); oc=np.zeros((len(q),3),np.float32); on=np.zeros((len(q),3))
         for k in range(K):
             fi=j[:,k]; f=sF[fi]; A_,B_,C_=sV[f[:,0]],sV[f[:,1]],sV[f[:,2]]; x0,x1,x2=B_-A_,C_-A_,q-A_; a00=(x0*x0).sum(1); a01=(x0*x1).sum(1); a11=(x1*x1).sum(1); b0=(x2*x0).sum(1); b1=(x2*x1).sum(1); dn=a00*a11-a01*a01; dn[np.abs(dn)<1e-20]=1e-20; u=(a11*b0-a01*b1)/dn; v=(a00*b1-a01*b0)/dn; w=np.clip(np.c_[1-u-v,u,v],0,1); w/=w.sum(1,keepdims=True)
-            cp=A_*w[:,[0]]+B_*w[:,[1]]+C_*w[:,[2]]; dd=np.linalg.norm(cp-q,axis=1); uv=sUV[f[:,0]]*w[:,[0]]+sUV[f[:,1]]*w[:,[1]]+sUV[f[:,2]]*w[:,[2]]; sr=src[fi]; cc=np.where((sr==0)[:,None],samp(imgF,uv),samp(imgB,uv)); cc=np.where((sr==1)[:,None],cc*B['gain']*TAILK,cc)
+            cp=A_*w[:,[0]]+B_*w[:,[1]]+C_*w[:,[2]]; dd=np.linalg.norm(cp-q,axis=1); uv=sUV[f[:,0]]*w[:,[0]]+sUV[f[:,1]]*w[:,[1]]+sUV[f[:,2]]*w[:,[2]]; sr=src[fi]; cc=np.where((sr==0)[:,None],samp(imgF,uv),samp(imgB,uv)); cc=np.where((sr==1)[:,None],eq(cc),cc)
             o=occ[f[:,0]]*w[:,0]+occ[f[:,1]]*w[:,1]+occ[f[:,2]]*w[:,2]; cc=np.where((sr!=2)[:,None],np.clip(cc,0,1)**DEEP,cc)*o[:,None]
             ng=un(sN[f[:,0]]*w[:,[0]]+sN[f[:,1]]*w[:,[1]]+sN[f[:,2]]*w[:,[2]]); tt=fT[fi]; tb=fB[fi]; tt=un(tt-ng*(tt*ng).sum(1,keepdims=True)); tb=un(tb-ng*(tb*ng).sum(1,keepdims=True)); nt=np.where((sr==0)[:,None],samp(nrmF,uv),samp(nrmB,uv)); nd=un(tt*nt[:,[0]]+tb*nt[:,[1]]+ng*nt[:,[2]])
             m=dd<best; best[m]=dd[m]; oc[m]=cc[m]; on[m]=nd[m]

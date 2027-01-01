@@ -4,7 +4,7 @@
    and the late swing: tail tips follow STAR's uSw, loose strands at the face follow a small spring of their own behind the head. No scene lights, not tone mapped, one pass.
    Point colours (apply.py): r shade, g how late (0 fixed .. 1 tip), b 1 tail / .5 loose strand / .25 band / 0 cap and braid, a a number per lock.
    Levels: mods/film.js switches Tail / TailMid / TailFar by their names; when it does not run (?film0=1, a page without "film") the same rule runs here. Force a level: ?hair=0|1|2.
-   Page json, optional: "wrap": { "shine": 1.6, "swing": 1, "rim": 1.2, "gain": 1, "bump": 1, "back": 1 } (these are the defaults; bump = strength of the normal picture, back = the soft lamp from behind). Off (her hair then shows with the plain cloth paint): ?wrap0=1. Debug: window.WRAP (WRAP.mat, WRAP.level, WRAP.meshes). */
+   Page json, optional: "wrap": { "shine": 1.1, "swing": 1, "rim": 1.2, "gain": 1, "bump": 0.65, "back": 1.3 } (these are the defaults; bump = strength of the normal picture, back = the soft lamp from behind). Off (her hair then shows with the plain cloth paint): ?wrap0=1. Debug: window.WRAP (WRAP.mat, WRAP.level, WRAP.meshes). */
 const VS = `
 #include <common>
 #include <skinning_pars_vertex>
@@ -18,7 +18,7 @@ tn=(skinMatrix*vec4(tn,0.)).xyz;
 #include <skinning_vertex>
 vN=normalize(normalMatrix*objectNormal);vT=normalMatrix*tn;vec4 mv=modelViewMatrix*vec4(transformed,1.);
 float g=color.g,tl=step(.75,color.b),st=step(.4,color.b)*(1.-tl),ph=color.a;                                /* the ends come later than the rest: every lock a little differently */
-vec3 s=uSw*tl*g*g*(.45+.5*ph)+uSwH*st*g*g*(.7+.6*ph);                                                 /* ph changes softly over the hair (the hair is one skin, not single locks): no fract() here, it would tear the surface */
+vec3 s=uSw*tl*g*g*(.75+.5*ph)+uSwH*st*g*g*(.7+.6*ph);                                                 /* ph changes softly over the hair (the hair is one skin, not single locks): no fract() here, it would tear the surface */
 s+=uAir*g*(.35*st+tl)*vec3(sin(uTm*1.9+ph*5.),.5*sin(uTm*1.3+ph*4.),cos(uTm*1.6+ph*4.5));
 mv.xyz+=(viewMatrix*vec4(s*uSwing,0.)).xyz;vV=-mv.xyz;gl_Position=projectionMatrix*mv;}`;
 const FS = `
@@ -34,15 +34,15 @@ void main(){vec3 G=normalize(vN);bool ft=gl_FrontFacing;if(!ft)G=-G;vec3 V=norma
  vec3 c=A*(uSky*vec3(.92,.70,.92)*(.50+.34*N.y)+uKeyC*1.22*w+uFillC*.8*clamp(dot(N,vdir(uFill)),0.,1.));
  vec3 Lb=vdir(vec3(-uKey.x*.5,.50,-abs(uKey.z)-.25));c+=A*uRimC*uBack*(.15+.85*clamp(dot(N,Lb),0.,1.))*(1.-w)*.95;                                   /* a soft lamp from behind and above: the back of her head is a shape, not a dark patch */
  vec3 T=normalize(vT-N*dot(vT,N)+N*1e-4),H=normalize(L+vec3(0.,.25,0.)+V);float st=clamp(lum*5.2,0.,1.),a=dot(normalize(T+N*(st*.40-.26)),H),b=dot(normalize(T+N*(st*.46-.04)),H),vis=smoothstep(-.2,.6,nl)*vC.r*vC.r*hairK*uShine;
- c+=vec3(1.,.44,.60)*pow(max(0.,1.-a*a),44.)*vis*(.03+.40*st*st);c+=vec3(.86,.13,.30)*pow(max(0.,1.-b*b),7.)*vis*.16*(.4+.6*st);       /* two bands along the strand; the painted strands and the grooves break them up */
+ c+=vec3(1.,.44,.60)*pow(max(0.,1.-a*a),44.)*vis*(.03+.40*st*st);c+=vec3(.86,.13,.30)*pow(max(0.,1.-b*b),7.)*vis*.06*(.4+.6*st);       /* two bands along the strand; the painted strands and the grooves break them up */
  float f=1.-clamp(dot(G,V),0.,1.),r=ft?pow(f,2.4)*(.30+.70*smoothstep(-.2,.75,G.y+.45*abs(G.x))):0.;c*=ft?1.:.45;c*=.35+.65*vC.r;
  c+=mix(uRimC,mix(vec3(1.,.26,.52),A*6.,1.-hairK),.72)*r*(.24+.22*uBeat)*uRim*smoothstep(.45,1.,vC.r);
  gl_FragColor=vec4(shoulder(icy(c)),1.);
  #include <colorspace_fragment>
 }`;
 export async function make(API) {
-  const { T, Q, CFG, root } = API, O = Object.assign({ shine: 1.6, swing: 1, rim: 1.2, gain: 1, bump: 1, back: 1 }, CFG.wrap), W = window.WRAP = { meshes: {}, level: -1 }, V3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
-  const NAMES = ['Tail', 'TailMid', 'TailFar'], LV = []; root.traverse(o => { if (o.isMesh && /wrapmane/.test(o.material && o.material.name || '')) { W.meshes[o.name] = o; const i = NAMES.indexOf(o.name); if (i >= 0) LV[i] = o; } });
+  const { T, Q, CFG, root } = API, O = Object.assign({ shine: 1.1, swing: 1, rim: 1.2, gain: 1, bump: .65, back: 1.3 }, CFG.wrap), W = window.WRAP = { meshes: {}, level: -1 }, V3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
+  const LV = []; root.traverse(o => { if (o.isMesh && /wrapmane/.test(o.material && o.material.name || '')) { W.meshes[o.name] = o; LV[/Far$/.test(o.name) ? 2 : /Mid$/.test(o.name) ? 1 : 0] = o; } });   /* full: Tail / TailMid / TailFar (film.js switches them too); hybrid: Crown / CrownMid / CrownFar beside her own tail, switched here after FILM.hairLevel */
   const list = Object.values(W.meshes); if (!list.length) { console.warn('wrap: this model has no wrapped hair (material nova_wrapmane), nothing to paint'); return {}; }
   /* levels: the same rule as mods/film.js, used only when film does not do it */
   const hv = V3(), ownLevel = () => { const f = +Q.get('hair'); if (Q.get('hair') !== null && f >= 0) return Math.min(2, f); const px = API.renderer.domElement.height * 1.3 / (2 * Math.tan(API.cam.fov * Math.PI / 360) * Math.max(.5, API.cam.position.distanceTo(API.B.Head.getWorldPosition(hv)))), lv = API.level || 0; return lv >= 3 || px < 520 ? 2 : lv >= 2 || px < 1150 ? 1 : 0; };

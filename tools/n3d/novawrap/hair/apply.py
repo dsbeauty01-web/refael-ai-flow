@@ -38,7 +38,17 @@ def from_to(a_,b_):
 # ---- 3. the tail on her bones
 P=[WREST[JI['Pony%d'%k]][:3,3] for k in (1,2,3,4)]; seg=[np.linalg.norm(P[i+1]-P[i]) for i in range(3)]; seg.append(np.mean(seg)); cum=np.r_[0,np.cumsum(seg)]/np.sum(seg)      # where each bone starts along the chain, 0..1
 chain=np.array(P+[P[3]+(P[3]-P[2])/np.linalg.norm(P[3]-P[2])*seg[3]]); cl=X(Z['cl']); band=X(Z['bandc']); tb=(kind==2)|(kind==3); tl=kind==2
-if os.environ.get('BEND','1')!='0':
+HYB=os.environ.get('HYBRID','0')=='1'; BENDM=os.environ.get('BEND','0')
+if BENDM=='0':
+    # DEFAULT (round 3): the generated tail keeps its own shape, as ONE piece. The band slides over the cap to the start of Pony1, then one turn round the band's middle lays the tail's middle line as near to her bone line as a rigid turn can (at rest: up from the band, then falling at her left).
+    R0=from_to(band-CS,P[0]-CS); V[tb]=(V[tb]-CS)@R0.T+CS; N[tb]=N[tb]@R0.T; TN[tb]=TN[tb]@R0.T; cl=(cl-CS)@R0.T+CS; band0=band.copy(); band=(band-CS)@R0.T+CS
+    arc=np.r_[0,np.cumsum(np.linalg.norm(np.diff(cl,axis=0),axis=1))]; arc/=arc[-1]; uu=np.linspace(.12,1,20); A_=np.stack([np.interp(uu,arc,cl[:,k]) for k in range(3)],1)-band; B_=np.stack([np.interp(uu,cum,chain[:,k]) for k in range(3)],1)-band; Uu,Sg,Vt=np.linalg.svd(B_.T@A_); Rt=Uu@np.diag([1,1,np.sign(np.linalg.det(Uu@Vt))])@Vt
+    ang=np.arccos(np.clip((np.trace(Rt)-1)/2,-1,1)); ax=np.array([Rt[2,1]-Rt[1,2],Rt[0,2]-Rt[2,0],Rt[1,0]-Rt[0,1]]); ax/=np.linalg.norm(ax)+1e-12; ang=min(ang,np.radians(float(os.environ.get('TURNMAX','75'))))
+    def turn(X_,w,piv=0):
+        th=(ang*w)[:,None]; q=X_-piv; return q*np.cos(th)+np.cross(ax,q)*np.sin(th)+ax*(q@ax)[:,None]*(1-np.cos(th))+piv
+    wt=np.where(tl,ss(0,.14,u),0.); V=turn(V,wt,band); N=turn(N,wt); TN=turn(TN,wt); cl2=turn(cl,ss(0,.14,arc),band); A2=np.stack([np.interp(uu,arc,cl2[:,k]) for k in range(3)],1)-band
+    print(f"-- tail (one rigid piece): band slid {np.linalg.norm(band-band0)*1000:.0f} mm over the cap to the start of Pony1; tail turned {np.degrees(ang):.0f} degrees: middle line to bone line {np.sqrt(((A_-B_)**2).sum(1).mean())*1000:.0f} -> {np.sqrt(((A2-B_)**2).sum(1).mean())*1000:.0f} mm (rms)")
+else:
     FAT=float(os.environ.get('FAT','1.3')); K=64; uk=np.linspace(0,1,K)
     # the band slides over the cap to the start of Pony1 (a turn round the middle of the skull)
     R0=from_to(band-CS,P[0]-CS); sl=np.degrees(np.arccos(np.clip((np.trace(R0)-1)/2,-1,1))); V[tb]=(V[tb]-CS)@R0.T+CS; N[tb]=N[tb]@R0.T; TN[tb]=TN[tb]@R0.T; cl=(cl-CS)@R0.T+CS; band0=band.copy(); band=(band-CS)@R0.T+CS
@@ -79,9 +89,8 @@ if os.environ.get('STRANDS','1')!='0':
      ('curl left long', 3.4,[(83,68,-4),(94,44,-1),(99,18,0),(99,-10,3),(94,-34,10),(89,-52,18),(95,-66,15),(91,-82,20)]),
      ('right short',    2.7,[(-90,52,-22),(-98,30,-20),(-101,6,-18),(-99,-16,-14),(-95,-30,-8),(-98,-42,-10)]),
      ('left short',     2.7,[(90,54,-24),(99,32,-21),(101,10,-19),(99,-10,-15),(96,-22,-9)]),
-     ('wisp forehead a',2.2,[(-8,88,60),(-22,82,68),(-36,74,68),(-48,66,62),(-56,60,55)]),
-     ('wisp forehead b',2.0,[(10,89,58),(24,84,66),(38,77,66),(49,70,60)]),
-     ('wisp forehead c',1.9,[(-32,84,50),(-47,76,54),(-59,66,50),(-66,58,44)]),
+     ('wisp forehead a',1.9,[(-16,90,56),(-28,85,62),(-40,78,62),(-50,71,57)]),
+     ('wisp forehead b',1.7,[(18,91,55),(29,86,61),(40,80,60)]),
      ('nape right',     2.5,[(-52,-10,-70),(-58,-34,-66),(-55,-56,-60),(-60,-72,-56),(-56,-84,-52)]),
      ('nape left',      2.5,[(50,-12,-72),(57,-34,-67),(55,-54,-62),(60,-68,-58)])]
     fp=skin('Face'); fi=arr('Face','I'); fn=np.zeros_like(fp); gn=np.cross(fp[fi[:,1]]-fp[fi[:,0]],fp[fi[:,2]]-fp[fi[:,0]])
@@ -122,11 +131,13 @@ if os.environ.get('CLEAR','1')!='0':
     for it in range(6):
         acc=np.zeros(len(V)); cnt=np.zeros(len(V)); np.add.at(acc,e[:,0],push[e[:,1]]); np.add.at(acc,e[:,1],push[e[:,0]]); np.add.at(cnt,e[:,0],1); np.add.at(cnt,e[:,1],1); push=np.where(rigid,np.maximum(push,acc/np.maximum(cnt,1)*.9),0.)
     key=np.round(V/1e-6).astype(np.int64); _,inv=np.unique(key,axis=0,return_inverse=True); inv=inv.ravel(); mx=np.zeros(inv.max()+1); np.maximum.at(mx,inv,push); push=mx[inv]; dirn=np.zeros((inv.max()+1,3)); np.add.at(dirn,inv,sn[j]); V=V+un(dirn)[inv]*push[:,None]
-    ds,js=tree.query(V); sds=((V-sp[js])*sn[js]).sum(1); dn=skirt&(kind!=2)&(ds<.02)&(sds>-.0015); V[dn]=V[dn]-sn[js[dn]]*(sds[dn]+.0015)[:,None]
+    ds,js=tree.query(V); sds=((V-sp[js])*sn[js]).sum(1); dn=skirt&(kind!=2)&(ds<.02)&(sds>-.003); V[dn]=V[dn]-sn[js[dn]]*(sds[dn]+.003)[:,None]
     d2,j2=tree.query(V); sd2=((V-sp[j2])*sn[j2]).sum(1); ed=(np.abs(shade-.62)<.05)&(kind==0)&(d2<.03); ed[n0:]=False
     for nm,m_ in (('forehead and temples',ed&(V[:,2]>.02)),('round the ears',ed&(np.abs(V[:,2])<=.02)),('nape',ed&(V[:,2]<-.02))):
         if m_.any(): print(f"-- cut edge of the cap over her skin, {nm}: middle {np.median(sd2[m_])*1000:.1f} mm, most {sd2[m_].max()*1000:.1f} mm ({int(m_.sum())} points; the skirt goes down to her skin)")
     print(f"-- her face skin: {rep['cut']} hair points lay under it (deepest {rep['deep']:.1f} mm), {rep['moved']} lifted, most {push.max()*1000:.1f} mm")
+# ---- HYBRID=1: cap, braid, band and strands from the generated head, but TODAY's tail (her meshes Tail / TailMid / TailFar and their paint stay as they are). The new levels are then named Crown / CrownMid / CrownFar
+if HYB: F=[f[~(kind[f]==2).any(1)] for f in F]; print('-- HYBRID: the generated tail is left out, her own tail stays; crown triangles',[len(f) for f in F])
 # ---- 6. skin
 J0=[.03,cum[1],cum[2],cum[3]]; HW=[.13,.11,.11,.11]; c=[np.where(kind==2,ss(j-(0 if i==0 else h),j+h,u),0.) for i,(j,h) in enumerate(zip(J0,HW))]
 for i in range(1,4): c[i]=np.minimum(c[i],c[i-1])
@@ -140,8 +151,9 @@ def wnorm(f,idx):
     o=o[inv]; l=np.linalg.norm(o,axis=1,keepdims=True); return np.where(l>1e-12,o/np.maximum(l,1e-12),N[idx])
 NN=N.copy(); i0=np.arange(n0); NN[i0]=wnorm(F[0],i0); i1=np.arange(n0,len(V)); NN[i1]=wnorm(F[2],i1)       # the middle level uses the fine level's normals: the normal picture was made against them
 sv=np.concatenate(SV); nsv=len(sv); scol=np.stack([np.ones(nsv),np.concatenate(SG),np.full(nsv,.5),np.concatenate(SR)],1); sj=np.zeros((nsv,4)); sj[:,0]=JI['Head']; sw=np.zeros((nsv,4)); sw[:,0]=1
-for li,name in enumerate(('Tail','TailMid','TailFar')):
+NAMES=('Crown','CrownMid','CrownFar') if HYB else ('Tail','TailMid','TailFar')
+for li,name in enumerate(NAMES):
     f=F[li]; used=np.zeros(len(V),bool); used[f.ravel()]=True; re=np.cumsum(used)-1; nu=int(used.sum()); sf=np.array(SF[li],np.int64).reshape(-1,3); su=np.zeros(nsv,bool); su[sf.ravel()]=True; rs=np.cumsum(su)-1
     for k,x,y in (('POSITION',V,sv),('NORMAL',NN,np.concatenate(SN)),('_TAN',TN,np.concatenate(ST)),('TEXCOORD_0',np.c_[UV[:,0],1-UV[:,1]],np.c_[np.concatenate(SU)[:,0],1-np.concatenate(SU)[:,1]] if nsv else np.zeros((0,2))),('COLOR_0',col,scol),('JOINTS_0',jj,sj),('WEIGHTS_0',ww,sw)): np.asarray(np.r_[x[used],y[su]],np.float32).tofile(f'{D}/wh_{name}_{k}.bin')
     np.r_[re[f].ravel(),rs[sf].ravel()+nu].astype(np.uint32).tofile(f'{D}/wh_{name}_I.bin')
-run('build',['node','wh_build.mjs',D,OUT,H+'/data'],cwd=W+'/npm'); shutil.rmtree(D,ignore_errors=True); print('written',OUT)
+run('build',['node','wh_build.mjs',D,OUT,H+'/data','hybrid' if HYB else 'full'],cwd=W+'/npm'); shutil.rmtree(D,ignore_errors=True); print('written',OUT)

@@ -203,8 +203,8 @@
     if (V === 'door') { if (ph === 'in') { /* [round 6] 0-.12 the door opens, she is seen in the light and ducks · .12-.26 THE HELD BEAT: nothing moves, no sound · .26-.74 three strides towards us · .74-.8 she dips · .8-1 the leap */
         var q = cl((k - DB) / (DW - DB)), dip = cl((k - DW) / (DL - DW)), h = cl((k - DL) / (1 - DL)), duck = out(cl(k / DO));
         o.z = -2.1 + 1.72 * io(q) + .38 * out(h); o.x = sin(q * PI * 3) * .07 * (1 - q * .5); o.rz = -sin(q * PI * 3) * .06 * (1 - q * .4);
-        o.y = Math.abs(sin(q * PI * 3)) * .1 * (q < 1 ? 1 : 0) + sin(h * PI) * .34;
-        o.sy = (1 - .1 * duck * (1 - cl(q * 5))) * (1 - .09 * sin(dip * PI / 2) * (h > 0 ? 0 : 1)) * (1 + .08 * sin(h * PI)); o.s = 1 + .03 * duck * (1 - cl(q * 5));
+        o.y = Math.abs(sin(q * PI * 3)) * .1 * (q < 1 ? 1 : 0) + sin(h * PI) * .2;   /* .2 m: higher and her head leaves a phone's picture */
+        o.sy = (1 - .1 * duck * (1 - cl(q * 5))) * (1 - .09 * sin(dip * PI / 2) * (h > 0 ? 0 : 1)) * (1 + .05 * sin(h * PI)); o.s = 1 + .03 * duck * (1 - cl(q * 5));
         o.move = k < DB ? 'idle' : k < DW - .06 ? 'step|groove' : 'cheer|groove'; }   /* her arms go up as she dips, so they are up in the air */
       else { var sp = Math.exp(-4.6 * k) * sin(k * PI * 3.1); o.sy = 1 - .17 * sp; o.s = 1 + .075 * sp; o.move = 'idle'; } }
     else if (V === 'pop') { if (ph === 'in') { var u = cl(k / .62); o.y = -2.4 * (1 - out(u)) + .3 * sin(PI * cl((k - .3) / .7)); o.ry = -(1 - io(cl((k - .22) / .68))) * PI * 2; o.sy = 1 + .06 * (1 - u); } else { o.sy = 1 - .055 * sin(cl(k * 1.4) * PI); o.s = 1 + .03 * sin(cl(k * 1.4) * PI); } }

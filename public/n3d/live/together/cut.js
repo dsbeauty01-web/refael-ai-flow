@@ -72,7 +72,7 @@ void main(){vec2 o=px*1.9;float m0=M(u),gx=M(u+vec2(o.x,0.))-M(u-vec2(o.x,0.)),g
   const inn = p => p.visibility > .5 && p.y < .985 && p.y > .005; let hist = [];
   function measure(P, now) { const A = C.A, sw = Math.hypot((P[11].x - P[12].x) * A, P[11].y - P[12].y), my = (P[11].y + P[12].y) / 2, mx = (P[11].x + P[12].x) / 2, hip = P[23].visibility > .5 && P[24].visibility > .5 && P[23].y < 1 ? (P[23].y + P[24].y) / 2 : null, to = hip ? hip - my : 0, ru = Math.max(sw, to * .66), feet = inn(P[27]) && inn(P[28]); hist.push([now, ru, feet ? Math.max(P[27].y, P[28].y) : NaN, my, mx, feet ? 1 : 0, hip ?? NaN]); while (hist[0][0] < now - 2.2) hist.shift(); }
   const pct = (i, q) => { const a = hist.map(h => h[i]).filter(x => x === x).sort((x, y) => x - y); return a.length ? a[Math.min(a.length - 1, a.length * q | 0)] : NaN; };
-  C.her = { sh: .93, foot: .07, sw: .262 };
+  C.her = { sh: .93, foot: .085, sw: .262 };
   function layout(dt) { if (!hist.length) { U.e.value = C.e; return; } const A = C.A, ru = pct(1, .7), my = pct(3, .5), mx = hist[hist.length - 1][4], feetN = pct(5, .5), ft = pct(2, .8), feet = C.feet ? feetN > 0 || pct(5, .8) > 0 : feetN > 0; if (!C.placed) C.feet = feet; else C.feet = feet;
     /* metres for one picture height */ const s1 = C.her.sw / Math.max(.03, ru), s2 = feet ? (C.her.sh * 1.05 - C.her.foot) / Math.max(.1, ft - my) : 0, s = s2 ? mix(s1, s2, .8) : s1, r = C.placed ? .9 : 99; C.s = ez(C.s, cl(s, .25, 9), r, dt);
     const y = feet ? C.her.foot - (1 - ft) * C.s - .02 : C.her.sh * 1.03 - (1 - my) * C.s, x = C.px - (1 - mx) * A * C.s; C.y = ez(C.y, y, C.placed ? 1.6 : 99, dt); C.x = ez(C.x, x, C.placed ? 2.2 : 99, dt); C.placed = true;

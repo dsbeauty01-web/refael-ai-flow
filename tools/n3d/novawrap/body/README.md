@@ -26,7 +26,8 @@ The statue is not un-posed. HER body is posed into the statue's pose (her bones 
   - round 1: today 6.2, stage 6.7. Worst: trousers read as shiny nylon, smears, back nearly black.
   - round 2: today 5.8, round 1 build 7.2, round 2 build 7.0. Worst in round 2: the lilac top had dark patches (our slip, fixed).
   - round 3: today 5.9, round 1 build 6.7, round 3 build 6.9. Worst left: trousers read as thin cloth with jeans stitching, not soft fleece.
-  - Round 3 is 0.3 above round 1 in the same sitting and about 1.0 above today. Goal 8.5 NOT reached. Stopped here.
+  - round 4 (her denim-like weave lines mostly out of the trousers, model 0.1 MB smaller): today 6.7, round 3 build 7.8, round 4 build 7.8. The judge cannot tell rounds 3 and 4 apart. Worst left: loud white stitching and shine on the jacket.
+  - The stage is about 1.0 above today in every sitting; the last two rounds brought under 0.3. Goal 8.5 NOT reached. Stopped here. data/ holds round 4. Sheet: `out/sheet_body_r4.jpg`.
 
 ## What is left, plainly
 - No SHAPE was taken from the statue: jacket cut, sleeve length, trouser bunching at the ankle and the high-top shoes stay hers. Fitting shapes through a pose 90 degrees away at the arm was judged too risky for her dance for a small gain.

@@ -1,6 +1,6 @@
 /* NALU, the wave (lane n61). A small sea creature that floats. Her dance: one wave runs from one hand through her body to the other hand, a light rides on it, then it falls down her two lower arms. Used by mods/friend.js. */
 export default {
-  size: .5, at: [.5, .45], y: .20, arc: .15, rimCol: '#4a38a8', shade: [.95, .62], rough: .52, env: .8, rim: .42, bulge: .015, glow: '#fff0a0', gain: 1.16, eyeKind: 0, eye: ['#1a0f1c', '#3a1830', '#b0508c', '#ffffff'], mouthH: .95, passSec: 1.05, passSound: 'move',
+  fly: 1, size: .5, at: [.5, .45], y: .20, arc: .15, rimCol: '#4a38a8', shade: [.95, .62], rough: .52, env: .8, rim: .42, bulge: .015, glow: '#fff0a0', gain: 1.16, eyeKind: 0, eye: ['#1a0f1c', '#3a1830', '#b0508c', '#ffffff'], mouthH: .95, passSec: 1.05, passSound: 'move',
   acts: { ripple: 1.9, peek: 2.0, curl: 1.6, twirl: 2.6, reach: 2.2 },
   make(K, F) {
     const { cl, ss, mix, bell, ez, PI } = K, UP = ['upL', 'upR'], LO = ['loL', 'loR'], SG = .175, B = []; let hd = 0, roll = 0;

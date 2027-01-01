@@ -2,7 +2,7 @@
    ONE LINE in a page json:   "mods+": ["friend"], "friend": { "who": "nalu" }            (more: "at": [x, z] metres on the floor, "atWide": [x, z], "size": metres, "pals": "pom" | "mog" | "both" | "" = which of the two old room friends stay)
    OR from a game's own code: const { load } = await import('./mods/friend.js'); const nalu = await load(API, 'nalu', { at: [.5, .4] });
    THE CALLS (all are safe at any time, nothing here ever throws into a game):
-     load(API, name, place)   -> the friend. place = { at: [x, z], y: metres above the floor, size: metres, turn: degrees }
+     load(API, name, place)   -> the friend. place = { at: [x, z], y: metres above the floor (Nalu flies there; the others then stand on a small round stage), size: metres, turn: degrees }
      .look(at)                'child' | 'nova' | a THREE.Vector3 | null = by itself (mostly the child; Nova while she talks)
      .dance(level)            0 = only alive · 1 = its own dance idea, small · 2 = full · 3 = a show. Always on the song's beat (without a song: its own quiet beat)
      .cheer(size)             'small' | 'big' | 'party'
@@ -79,7 +79,10 @@ export async function load(API, name, place = {}) {
     glow(p, at, k, w, all = 0) { U.uG.value[p].set(at, k, w, all); } };
   const mv = F.mv = D.make(K, F, API);
   /* ---- place ---- */
-  const wide = () => innerWidth > innerHeight * 1.05; F.place = p => { Object.assign(place, p); const at = wide() && place.atWide || place.at || D.at; F.at.set(at[0], place.y ?? D.y ?? 0, at[1]); F.size = place.size || D.size; F.k = F.size / EX.H; F.turn = (place.turn ?? 0) * PI / 180; }; F.place(place); F.move = (x, z) => F.place({ at: [x, z], atWide: null }); addEventListener('resize', () => F.place({}));
+  const wide = () => innerWidth > innerHeight * 1.05; F.place = p => { Object.assign(place, p); const at = wide() && place.atWide || place.at || D.at; F.at.set(at[0], place.y ?? D.y ?? 0, at[1]); F.size = place.size || D.size; F.k = F.size / EX.H; F.turn = (place.turn ?? 0) * PI / 180; };
+  /* a half screen shows no floor: with "y" a friend who does not fly stands on a small round stage of that height (one more draw) */
+  const stage = () => { const y = F.at.y; if (D.fly || y < .06) { if (F.box) F.box.visible = false; return; } const r = Math.max(.15, D.shade[0] * F.size * .50); if (!F.box) { F.box = new T.Mesh(new T.LatheGeometry([[0, 1], [.90, 1], [.97, .985], [1, .95], [1, .90], [.97, .87], [.90, .85], [.90, 0]].reverse().map(q => new T.Vector2(...q)), 36), new T.MeshStandardMaterial({ color: 0x5a4fb0, roughness: .6, vertexColors: true })); const P = F.box.geometry.attributes.position, c = []; for (let i = 0; i < P.count; i++) { const h = P.getY(i), k = h > .999 ? [1.25, 1.2, 1.35] : h > .88 ? [2.3, 1.75, .8] : [.55 + .35 * h, .5 + .35 * h, .7 + .3 * h]; c.push(...k); } F.box.geometry.setAttribute('color', new T.Float32BufferAttribute(c, 3)); scene.add(F.box); } F.box.visible = true; F.box.position.set(F.at.x, 0, F.at.z); F.box.scale.set(r, y, r); };
+  const place0 = F.place; F.place = p => { place0(p); stage(); }; F.place(place); F.move = (x, z) => F.place({ at: [x, z], atWide: null }); addEventListener('resize', () => F.place({}));
   /* ---- the calls ---- */
   const note = (k, v) => { F.log.push([+F.t.toFixed(2), k, v]); if (F.log.length > 60) F.log.shift(); };
   F.look = at => { F.lookAt = at || null; return F; };
@@ -92,7 +95,7 @@ export async function load(API, name, place = {}) {
   F.sound = (kind = 'hi', p = 1) => { play(API, F, kind, p); return F; };
   F.say = sec => { F.talk = Math.max(F.talk, sec); return F; };
   F.hide = () => { F.want = 0; return F; }; F.show = () => { F.want = 1; return F; };
-  F.remove = () => { scene.remove(G); mesh.geometry.dispose(); for (const k of ['map', 'normalMap']) mat[k] && mat[k].dispose(); mat.dispose(); R.list.splice(R.list.indexOf(F), 1); };
+  F.remove = () => { scene.remove(G); if (F.box) { scene.remove(F.box); F.box.geometry.dispose(); F.box.material.dispose(); } mesh.geometry.dispose(); for (const k of ['map', 'normalMap']) mat[k] && mat[k].dispose(); mat.dispose(); R.list.splice(R.list.indexOf(F), 1); };
   F.update = dt => step(API, F, Math.min(.1, dt)); F.bo = { EX, mat }; if (place.hidden) { F.want = F.vis = 0; }
   R.list.push(F); const tri = mesh.geometry.index.count / 3; R.info[name] = { tri, lod: lod || 'near', draws: 2, bones: sk.bones.length }; hook(API); F.update(.001); return F;
 }
@@ -129,7 +132,8 @@ function step(API, F, dt) {
   if (live || o.sx === undefined) Object.assign(o, { x: 0, y: 0, z: 0, yaw: 0, tilt: 0, roll: 0, sx: 1, sy: 1, happy: 0, open: 0, lids: 0, gx: 0, gy: 0, sh: 1, smile: 1, wide: 0 });
   if (live) mv.pose(s, o, dt); else if (mv.hold) mv.hold(s, o, dt);
   const k = F.k * (.02 + .98 * ss(F.vis)); F.g.position.copy(F.at); F.body.position.set(o.x, o.y, o.z); F.body.scale.set(k * o.sx, k * o.sy, k * o.sx); F.body.rotation.set(o.tilt, o.yaw, o.roll, 'YXZ');
-  const sh = F.g.children[1], hi = cl(1 - (F.at.y + o.y) * .9, .35, 1), w = D.shade[0] * F.size * (1.25 - .25 * hi) * F.vis * o.sh; sh.position.set(o.x, .004 - F.at.y + .0006 * NAMES.indexOf(F.name), o.z + .02); sh.scale.set(w, w * D.shade[1], 1); sh.material.opacity = .34 + .26 * hi;
+  if (F.box) F.box.visible = F.at.y >= .06 && !D.fly && F.vis > .5;
+  const sh = F.g.children[1], hi = cl(1 - ((D.fly ? F.at.y : 0) + o.y) * .9, .35, 1), w = D.shade[0] * F.size * (1.25 - .25 * hi) * F.vis * o.sh; sh.position.set(o.x, .004 - (D.fly ? F.at.y : 0) + .0006 * NAMES.indexOf(F.name), o.z + .02); sh.scale.set(w, w * D.shade[1], 1); sh.material.opacity = .34 + .26 * hi;
   /* ---- the face ---- */
   if (!F.frozen) { if (F.hx > .05) F.nextBlink = Math.max(F.nextBlink, F.t + .5); if (F.t > F.nextBlink) { F.blinkT = F.t; F.nextBlink = F.t + (Math.random() < .2 ? .32 : 1.3 + Math.random() * 2.5); } }
   const bu = (F.t - F.blinkT) / (D.blink || .21), bk = F.frozen ? 0 : bu >= 0 && bu < 1 ? (bu < .3 ? ss(bu / .3) : bu < .5 ? 1 : 1 - ss((bu - .5) / .5)) : 0; F.hx = ez(F.hx, Math.max(o.happy, F.ch ? .95 : 0) * (F.frozen ? 0 : 1), 24, dt); const base = Math.max(o.lids, s.sleep), lid = Math.max(base, bk * (1 - F.hx));
@@ -150,7 +154,7 @@ export function play(API, F, kind, p = 1) {
 }
 
 /* ---------- the games' own events, one listener for all friends ---------- */
-let hooked = null; function hook(API) { if (hooked === API || !API.on) return; hooked = API; const on = API.on, all = f => R.list.forEach((F, i) => F.want && f(F, i)), later = (F, t, f) => F.q.push({ t, f }); let last = -9;
+let hooked = null; function hook(API) { if (hooked === API || !API.on) return; hooked = API; R.API = API; const on = API.on, all = f => R.list.forEach((F, i) => F.want && f(F, i)), later = (F, t, f) => F.q.push({ t, f }); let last = -9;
   const now = () => performance.now() / 1000;
   on('start', () => all((F, i) => later(F, .9 + i * .5, () => F.hi()))); on('wave', () => all((F, i) => later(F, .3 + i * .3, () => F.hi())));
   on('lift', d => { if (d && d.part === 'freeze') return; if (now() - last < 1.4) return; last = now(); const pw = d && d.grade === 'perfect' ? 1 : .6; all((F, i) => later(F, .06 + i * .12, () => { F.pass(pw, 1); if (pw === 1) F.hx = 1; })); });   /* the child's move goes through the friend: that is its answer */

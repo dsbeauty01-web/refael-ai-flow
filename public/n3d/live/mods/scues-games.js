@@ -15,6 +15,6 @@ export function makeAdapters(API, C) {
     if (k !== key) { key = k; if (k[0] === 'd') C.want('body', 2, '', { judged: false }); else if (k[0] === 'h') C.want('body', 2, 'hold', { judged: true }); else if (!ph || ph === 'show' || ph === 'look' || ph === 'end') C.want(null); }
     if (k[0] === 'd') C.near(F.danced ? 1 : cl((F.dancedS || 0) / 1.2) * .95);                                       /* "danced enough" was shown nowhere: now the rings fill while he dances */
     else if (k[0] === 'h') { const J = F.judge, st = J && J.st, thr = st && st.thr && st.thr.move; if (thr) { let m = 0; for (const n in st.joint) m = Math.max(m, st.joint[n]); C.near(cl(1.15 - m / (thr * 1.6))); } }
-    if (F.res !== lastRes) { lastRes = F.res; if (F.res === 'star') C.hit('perfect'); else if (F.res === 'almost') C.hit('good'); else if (F.res === 'still') C.hit('ok'); else if (F.res === 'notyet') C.help(['still']); else if (F.res === 'nodance') C.help(['move']); if (F.res) setTimeout(() => { if (key === k) { } }, 0); } }
+    if (F.res !== lastRes) { lastRes = F.res; if (F.res === 'star') C.hit('perfect'); else if (F.res === 'almost') C.hit('good'); else if (F.res === 'still') C.hit('try'); /* a statue that never danced: the game gives its ice star, the cue only a white sparkle, no star */ else if (F.res === 'notyet') C.help(['still']); else if (F.res === 'nodance') C.help(['move']); } }
   return () => { const G = API.game; if (G && G.S && G.EY && G.SH) return wave(G.S, G.EY); if (window.FZ) return freeze(window.FZ); C.game = ''; };
 }

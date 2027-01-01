@@ -333,7 +333,7 @@ body.fzm #scard#scard,body.fzm #uturn#uturn[data-w=me]{visibility:hidden}
     if (pl.src === 'finger') yield* K.line('u_sFingerF');
     const seg = { ...PLAN.tryy, s: 'star' }; for (; ;) { KS.again = false; API.P('ask'); let on = false; const go_ = () => { if (!on) { on = true; seek(seg.start, .72); K.turn('both', 'DANCE!'); API.shot = 'dance'; API.go(danceFn('hype'), .3); S.phase = 'dance'; } }; KS.skip = false; const g = K.line('z_try', { pad: 0, marks: [['dance', go_, .15]] });
       API.go(API.mover('talk'), .3); yield* g; if (KS.skip) { KS.skip = false; hush(); return; } go_(); if ((yield* toCut(seg, 0, { vol: .72 })) === 'gone') return 'gone'; const v = yield* holdIt(seg, 0, false); if (v === 'again') continue; API.songGain(.72, .02); answer(v, seg, 0); S.first = +API.clock.toFixed(1);
-      yield .75; if (KS.again) continue; API.go(API.mover('groove'), .35); API.P('ask'); yield* K.line(v.out === 'star' ? 'z_got' : 'z_go', { pad: 0 }); if (KS.again) continue; break; }
+      yield .75; if (KS.again) continue; API.go(API.mover('groove'), .35); API.P(CFG.pf ? 'show' : 'ask'); /* [n67] the layout does not jump between the try and the game */ yield* K.line(v.out === 'star' ? 'z_got' : 'z_go', { pad: 0 }); if (KS.again) continue; break; }
     KS.again = false;
   }
   function* step() {

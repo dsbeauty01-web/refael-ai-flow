@@ -30,7 +30,7 @@ export async function make(API) {
   const bd = document.createElement('div'); bd.id = 'c5b'; bd.setAttribute('role', 'status'); bd.innerHTML = '<svg viewBox="0 0 24 24"></svg><span></span>'; document.body.append(bd);
   const g = cv.getContext('2d'), v3 = new API.T.Vector3(), calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const C = { level: 1, pace: 1, slow: false, hz: 0, state: 'nobody', shown: '', log: [], dbg: {}, refused: 0, hits: 0, tips: [], on: true, opt: { badge: true, dots: true, ...(typeof API.CFG.scues === 'object' ? API.CFG.scues : {}) } };
-  let W = null, hard = false, srcWas = '', camT = 0, nearV = 0, nearS = 0, nearT = -9, nearlyT = -9, toneT = -9, toneV = 0, wantT = 0, everNear = false, gotHit = false, streak = 0, misses = 0, tip = null, lastTip = '', fx = [], lastK = null, resT = -9, luma = 255, lumaT = -9, stT = 0, stC = 'nobody', helpT = 0, t = 0;
+  let newRes = false, tipBoost = 0, W = null, hard = false, srcWas = '', camT = 0, nearV = 0, nearS = 0, nearT = -9, nearlyT = -9, toneT = -9, toneV = 0, wantT = 0, everNear = false, gotHit = false, streak = 0, misses = 0, tip = null, lastTip = '', fx = [], lastK = null, resT = -9, luma = 255, lumaT = -9, stT = 0, stC = 'nobody', helpT = 0, t = 0;
   const RT = [], HS = {}, lc = document.createElement('canvas'); lc.width = 8; lc.height = 6; const lg = lc.getContext('2d', { willReadFrequently: true });
   const note = (k, v) => { C.log.push([+t.toFixed(3), k, v]); if (C.log.length > 600) C.log.shift(); API.fire('cue5', { k, v }); };
 
@@ -53,7 +53,7 @@ export async function make(API) {
 
   /* ---------- what she sees (R2) ---------- */
   function look(dt) {
-    const k = API.pl.pts; if (k && k !== lastK) { lastK = k; resT = t; RT.push(t); } while (RT.length && RT[0] < t - 3) RT.shift();
+    const k = API.pl.pts; newRes = false; if (k && k !== lastK) { lastK = k; resT = t; RT.push(t); newRes = true; } while (RT.length && RT[0] < t - 3) RT.shift();
     C.hz = RT.length > 1 ? (RT.length - 1) / Math.max(.4, t - RT[0]) : 0; C.slow = RT.length > 2 && t - RT[0] > 1 && C.hz < 8;      /* R9 */
     if (t - lumaT > 1 && API.vid) { lumaT = t; try { lg.drawImage(API.vid, 0, 0, 8, 6); const d = lg.getImageData(0, 0, 8, 6).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11; luma = s / 48; } catch (e) { luma = 255; } }
     let s = 'ok'; const cam = API.pl.src === 'cam', seenNow = API.pl.seen && fresh() && !!k;
@@ -67,7 +67,7 @@ export async function make(API) {
     if (C.state === 'ok') helpT = t;
     /* his points, eased: with a slow tracker they glide from result to result instead of jumping (R9) */
     const a = 1 - Math.exp(-dt * (C.slow ? Math.max(12, C.hz * 2.6) : 20));
-    for (const i of LIST) { const ok = sure(i), p = ok ? raw(i) : null, h = HS[i] || (HS[i] = { p: null, ok: false, t: -9 }); if (p) { h.p = h.p && t - h.t < .7 ? [mix(h.p[0], p[0], a), mix(h.p[1], p[1], a)] : p; h.t = t; h.ok = true; } else if (t - h.t > (C.slow ? .5 : .25)) h.ok = false; }
+    for (const i of LIST) { const ok = sure(i), h = HS[i] || (HS[i] = { p: null, ok: false, t: -9 }); let p = ok ? raw(i) : null; if (p && C.slow) { if (newRes) { h.v = h.r && resT - h.rt < .6 ? [(p[0] - h.r[0]) / (resT - h.rt), (p[1] - h.r[1]) / (resT - h.rt)] : [0, 0]; h.r = p; h.rt = resT; } if (h.v) { const ah = Math.min(t - resT, 1 / Math.max(2, C.hz)) * .6; p = [p[0] + h.v[0] * ah, p[1] + h.v[1] * ah]; } } if (p) { h.p = h.p && t - h.t < .7 ? [mix(h.p[0], p[0], a), mix(h.p[1], p[1], a)] : p; h.t = t; h.ok = true; } else if (t - h.t > (C.slow ? .5 : .25)) h.ok = false; }
   }
   const LIST = [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28];
 
@@ -110,7 +110,7 @@ export async function make(API) {
     return [p[0], p[1], r];
   }
   function ghost(S) {                                                                                               /* R4: where the move goes, drawn from his own shoulder with his own size */
-    if (!W || C.level === 0 || nearS >= .6 || !W.move) return; const thick = S * .17 * (C.level === 2 ? 1.5 : 1), H = hisHead(), D = C.dbg; g.lineCap = g.lineJoin = 'round';
+    if (!W || !W.move || !tipBoost && (C.level === 0 || nearS >= .6)) return; const thick = S * .17 * (C.level === 2 || tipBoost ? 1.5 : 1) * (tipBoost && !calm ? 1 + .15 * Math.sin(t * 9) : 1), H = hisHead(), D = C.dbg; g.lineCap = g.lineJoin = 'round';
     for (const s of W.side === 2 ? [0, 1] : [W.side ? 1 : 0]) { const sg = s ? 1 : -1, sh = his(HIS.shoulder[s]), el = his(HIS.elbow[s]), wr = his(HIS.wrist[s]);
       if (W.move === 'raise' && sh) { const l1 = Math.max(S * .6, el ? d2(sh, el) : 0), l2 = Math.max(S * .55, el && wr ? d2(el, wr) : 0), a = 72 * PI / 180, E = [sh[0] + sg * Math.cos(a) * l1, sh[1] - Math.sin(a) * l1], T = [E[0] + sg * Math.cos(a + .12) * l2, E[1] - Math.sin(a + .12) * l2];
         g.setLineDash([]); g.beginPath(); g.moveTo(sh[0], sh[1]); g.lineTo(E[0], E[1]); g.lineTo(T[0], T[1]); g.globalAlpha = .26; g.strokeStyle = GOLD; g.lineWidth = thick; g.stroke(); g.setLineDash([5, 6]); g.globalAlpha = .8; g.strokeStyle = '#fff'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(sh[0], sh[1]); g.lineTo(E[0], E[1]); g.lineTo(T[0], T[1]); g.stroke(); g.setLineDash([]); g.globalAlpha = .34; g.fillStyle = GOLD; circ(T, thick * .75); g.fill(); g.globalAlpha = 1; D.ghost = T;
@@ -124,8 +124,8 @@ export async function make(API) {
   function tipDraw(S, P) { if (!tip) return; const age = t - tip.t0; if (age > 2.6 || !W) { tip = null; return; } const H = hisHead(), al = Math.min(1, age * 5, (2.6 - age) * 4), u = calm ? .5 : (age * 1.5) % 1, k = tip.k, s0 = W.side === 2 ? 0 : W.side ? 1 : 0, j = his(W.pts[0]); C.dbg.tip = [0, -99, 0, k];
     if (k === 'other' && W.side !== 2) { const a = his(HIS.wrist[1 - s0]), b = j || his(HIS.shoulder[s0]); if (a && b) { const n = 5, e = ss(u); g.lineCap = 'round'; for (let i = 0; i < n; i++) { const q = (i + 1) / (n + 1), x = mix(a[0], b[0], q), y = mix(a[1], b[1], q) + Math.sin(PI * q) * S * .55; if (inHead([x, y], H, 6)) continue; g.globalAlpha = al * (q < e ? .95 : .25); g.fillStyle = INK; circ([x, y], 6.5); g.fill(); g.fillStyle = GOLD; circ([x, y], 4.5); g.fill(); } g.globalAlpha = 1; const x = mix(a[0], b[0], e), y = mix(a[1], b[1], e) + Math.sin(PI * e) * S * .55; if (!inHead([x, y], H, 12)) { arrow([x - (b[0] - a[0]) * .08, y], [x + (b[0] - a[0]) * .08, y - (e > .5 ? S * .1 : -S * .1)], GOLD, 6, al); C.dbg.tip = [x, y, 8, k]; } } return; }
     if ((k === 'higher' || k === 'bigger' || k === 'move') && j) { const sg = s0 ? 1 : -1, dir = k === 'higher' || W.move === 'raise' ? [sg * .25, -1] : W.move === 'bounce' ? [0, u < .5 ? 1 : -1] : [sg, 0], r = Math.max(11, S * .3), a0 = [j[0] + dir[0] * r * (1.5 + u), j[1] + dir[1] * r * (1.5 + u)], a1 = [a0[0] + dir[0] * S * .55, a0[1] + dir[1] * S * .55]; if (!inHead(a1, H, 10) && !inHead(a0, H, 10)) arrow(a0, a1, GOLD, 8, al); C.dbg.tip = [a1[0], a1[1], 8, k]; return; }
-    /* look at her */ const x = j ? j[0] : P.x + P.w / 2, top = P.y; for (let i = 0; i < 3; i++) { const q = ((u + i / 3) % 1), y = top + 46 - q * 64, a = al * Math.sin(PI * q); g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(x - 13, y + 9); g.lineTo(x, y - 4); g.lineTo(x + 13, y + 9); line(GOLD, 6, a); }
-    for (const b of W.bones) { const p = her(b); if (p) { const r = Math.max(10, swHer() * .27) * (1.5 + .8 * u); circ(p, r); line(GOLD, 3.5, al * (1 - u)); } } C.dbg.tip = [x, top + 20, 10, k]; }
+    /* look at her: her ring beats, and the ghost of the move comes back, thick and blinking (see ghost()) */ tipBoost = al;
+    for (const b of W.bones) { const p = her(b); if (p) { const r = Math.max(10, swHer() * .27) * (1.5 + .8 * u); circ(p, r); line(GOLD, 3.5, al * (1 - u)); } } if (j && W.move === 'hold') { const r = Math.max(11, S * .3) * (1.4 + .5 * u); circ(j, r); line('#fff', 3, al * (1 - u)); } C.dbg.tip = [0, -99, 0, k]; }
   /* R3: what to do when she does not see him well: a small picture of a screen with a child that moves to the right place */
   function helpPic(P) { const s = C.state; if (s === 'ok' || t - helpT < 1.5 || !C.opt.badge) return; const H = hisHead(), w = 58, h = 72; let x = P.x + P.w / 2 - w / 2, y = P.y + P.h - h - 64; if (H && H[1] + H[2] > y - 6 && Math.abs(H[0] - (x + w / 2)) < H[2] + w / 2) x = H[0] < P.x + P.w / 2 ? P.x + P.w - w - 12 : P.x + 12; C.dbg.help = [x, y, w, h, s];
     const u = calm ? 1 : ((t * .55) % 1), e = ss(Math.min(1, u * 1.5)), al = calm ? 1 : Math.min(1, (1 - u) * 6); g.save(); g.beginPath(); g.roundRect(x, y, w, h, 10); g.fillStyle = s === 'dark' ? mixCol(e) : '#efe9ff'; g.globalAlpha = .95; g.fill(); g.globalAlpha = 1; g.lineWidth = 3; g.strokeStyle = INK; g.stroke(); g.clip();
@@ -134,13 +134,13 @@ export async function make(API) {
     if (s === 'dark') { g.globalAlpha = e; g.fillStyle = GOLD; g.beginPath(); g.arc(x + w - 14, y + 14, 6, 0, 7); g.fill(); g.strokeStyle = GOLD; g.lineWidth = 2.5; for (let i = 0; i < 8; i++) { const a = i * PI / 4; g.beginPath(); g.moveTo(x + w - 14 + Math.cos(a) * 9, y + 14 + Math.sin(a) * 9); g.lineTo(x + w - 14 + Math.cos(a) * 12, y + 14 + Math.sin(a) * 12); g.stroke(); } }
     g.restore(); if (e > .85 && s !== 'dark') { g.globalAlpha = al; g.fillStyle = '#19a35b'; circ([x + w - 6, y + 6], 9); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(x + w - 10, y + 6.500); g.lineTo(x + w - 7, y + 9.500); g.lineTo(x + w - 2, y + 3); g.stroke(); g.globalAlpha = 1; } }
   const mixCol = e => `rgb(${Math.round(mix(40, 239, e))},${Math.round(mix(30, 233, e))},${Math.round(mix(70, 255, e))})`;
-  function badge(P) { if (API.pl.src !== srcWas) { srcWas = API.pl.src; camT = t; } const s = C.opt.badge && (C.state === 'ok' || t - camT > 1.3) ? C.state : '', show = !!s && API.started !== false; /* the first second after the camera starts says nothing yet */ if (s !== C.shown) { C.shown = s; bd.dataset.s = s; if (s) { bd.firstChild.innerHTML = s === 'ok' ? ICON.ok : ICON.other; bd.lastChild.textContent = WORDS[s]; } } bd.dataset.on = show ? 1 : 0; const x = Math.round(P.x + 8), y = Math.round(P.y + 8); if (bd.__x !== x || bd.__y !== y) { bd.__x = x; bd.__y = y; bd.style.left = x + 'px'; bd.style.top = y + 'px'; } }
+  function badge(P) { if (API.pl.src !== srcWas) { srcWas = API.pl.src; camT = t; } const s = C.opt.badge && (C.state === 'ok' || t - camT > .7) ? C.state : '', show = !!s && API.started !== false; /* the first second after the camera starts says nothing yet */ if (s !== C.shown) { C.shown = s; bd.dataset.s = s; if (s) { bd.firstChild.innerHTML = s === 'ok' ? ICON.ok : ICON.other; bd.lastChild.textContent = WORDS[s]; } } bd.dataset.on = show ? 1 : 0; const x = Math.round(P.x + 8), y = Math.round(P.y + 8); if (bd.__x !== x || bd.__y !== y) { bd.__x = x; bd.__y = y; bd.style.left = x + 'px'; bd.style.top = y + 'px'; } }
 
   function frame(dt) {
     t = API.clock; look(dt); const Wp = innerWidth, Hp = innerHeight, k = Math.min(1.5, devicePixelRatio || 1); if (cv.width !== Math.round(Wp * k) || cv.height !== Math.round(Hp * k)) { cv.width = Math.round(Wp * k); cv.height = Math.round(Hp * k); } g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, Wp, Hp);
     const D = C.dbg = { dots: [], his: [], her: [], stars: [], state: C.state }, P = pane(); badge(P); if (!C.on) return;
     const S = sw(), H = hisHead(), HH = herHead(), seen = C.state !== 'nobody' && C.state !== 'dark' && C.state !== 'face';
-    const okS = C.state === 'ok'; /* while she does not see him well only the badge and the help picture talk (no ring on a body that is half a face) */
+    const okS = C.state === 'ok'; tipBoost = tip && ['watch', 'slow', 'still'].includes(tip.k) ? 1 : 0; /* while she does not see him well only the badge and the help picture talk (no ring on a body that is half a face) */
     /* the meter is eased: with a slow tracker it moves over one result time, and it falls back when nothing new was told (R6, R9) */
     if (t - nearT > (C.slow ? 1.2 : .5)) nearV = Math.max(0, nearV - dt * .8); nearS += (nearV - nearS) * (1 - Math.exp(-dt * (C.slow ? 7 : 16))); const stage = gotHit && t - (fx.length ? fx[fx.length - 1].t0 : -9) < .8 ? 'got' : nearS >= .6 || t - nearlyT < .15 ? 'nearly' : 'far'; D.v = nearS; D.stage = stage;
     /* R1: the quiet white lights: she sees these joints now */
@@ -150,18 +150,19 @@ export async function make(API) {
       /* on HER: the same ring in the same colour and the same fill, in the same picture. Dim while she cannot see his joint */
       const hb = API.renderer.domElement.getBoundingClientRect().bottom, hin = cl((t - W.t - .3) / .3); /* after a new ask her picture may still be moving to its new frame */
       W.bones.forEach(b => { const p = hin > 0 ? her(b) : null; if (p && p[1] < hb - r1) { const q = ring(p, r1, any ? nearS : 0, any ? stage : 'far', HH, (any ? 1 : .6) * hin); if (q) D.her.push([...q, b]); } });
-      /* R10: the wanted joint is out of the picture: an arrow at that edge of his side points in */
-      if (C.state === 'side' && !any && API.pl.pts) { const k0 = API.pl.pts[W.pts[0]], mxr = k0 ? 1 - k0.x : .5, cy = P.y + P.h * .5, u = calm ? .5 : (t * 1.2) % 1; if (k0 && (k0.x <= .02 || k0.x >= .98 || k0.visibility < .5 && Math.abs(mxr - .5) > .3)) { const left = mxr < .5, x0 = left ? P.x + 14 : P.x + P.w - 14, x1 = x0 + (left ? 1 : -1) * (34 + 10 * u); arrow([x0, cy], [x1, cy], GOLD, 6, .95); D.edge = left ? 'left' : 'right'; } } }
+}
+    /* R10: half out at the side: a big arrow at that edge of his picture points in */
+    if (C.state === 'side' && API.pl.pts && API.pl.pts[11]) { const kk = API.pl.pts, mxr = 1 - (kk[11].x + kk[12].x) / 2, left = mxr < .5, cy = P.y + P.h * .45, u = calm ? .5 : (t * 1.2) % 1, x0 = left ? P.x + 16 : P.x + P.w - 16, x1 = x0 + (left ? 1 : -1) * (54 + 16 * u); arrow([x0, cy], [x1, cy], GOLD, 9, .95); D.edge = left ? 'left' : 'right'; }
     if (W && W.move === 'hold' && t - W.t < .4 && okS) { g.globalAlpha = .8 * (1 - (t - W.t) / .4); g.strokeStyle = '#fff'; g.lineWidth = 10; g.strokeRect(P.x + 5, P.y + 5, P.w - 10, P.h - 10); g.globalAlpha = 1; }
     if (okS) tipDraw(S, P);
     /* R7: the hit on the exact joint */
     fx = fx.filter(f => t - f.t0 < 1.1); for (const f of fx) { const a = t - f.t0, u = cl(a / .45), r0 = Math.max(11, S * .3);
       const at = [...f.his.map(i => [his(i), r0, H]), ...f.her.map(b => [her(b), Math.max(10, swHer() * .27), HH]).filter(q => q[0] && q[0][1] < API.renderer.domElement.getBoundingClientRect().bottom - 8)];
       for (const [p, r, hd] of at) { if (!p) continue; const small = inHead(p, hd, r * .5); const lim = hd ? Math.max(r * .8, d2(p, hd) - hd[2] - 2) : 1e9; if (a < .28 && !small) { g.globalAlpha = .55 * (1 - a / .28); g.fillStyle = f.col; circ(p, Math.min(lim, r * 1.25)); g.fill(); g.globalAlpha = 1; }
-        if (u < 1 && !small) { circ(p, Math.min(lim, r * mix(1, f.n ? 2.2 : 1.5, 1 - (1 - u) ** 3))); line(f.col, Math.max(2, r * .28 * (1 - u)), 1 - u); if (f.n > 1) { g.beginPath(); for (let i = 0; i < 4 * f.n; i++) { const an = i * PI / (2 * f.n) + .3, q0 = r * mix(1.3, 2.1, u), q1 = q0 + r * .45; const A = [p[0] + Math.cos(an) * q0, p[1] + Math.sin(an) * q0], B = [p[0] + Math.cos(an) * q1, p[1] + Math.sin(an) * q1]; if (inHead(B, hd)) continue; g.moveTo(A[0], A[1]); g.lineTo(B[0], B[1]); } g.lineCap = 'round'; line(HOT, 2.5, 1 - u); } }
+        if (u < 1 && !small) { circ(p, Math.min(lim, r * mix(1, f.n ? 2.2 : 1.9, 1 - (1 - u) ** 3))); line(f.col, Math.max(2, r * .28 * (1 - u)), 1 - u); if (f.n > 1) { g.beginPath(); for (let i = 0; i < 4 * f.n; i++) { const an = i * PI / (2 * f.n) + .3, q0 = r * mix(1.3, 2.1, u), q1 = q0 + r * .45; const A = [p[0] + Math.cos(an) * q0, p[1] + Math.sin(an) * q0], B = [p[0] + Math.cos(an) * q1, p[1] + Math.sin(an) * q1]; if (inHead(B, hd)) continue; g.moveTo(A[0], A[1]); g.lineTo(B[0], B[1]); } g.lineCap = 'round'; line(HOT, 2.5, 1 - u); } }
         /* the grade: 1, 2 or 3 stars over the joint, beside the head when the joint is near it */
         const al = cl(a / .12) * cl((1.1 - a) / .3), pop = 1 + .35 * Math.max(0, 1 - a / .22), rs = Math.max(6, r * .42) * pop; let c = out([p[0], p[1] - r * 1.9 - a * 10], rs * 1.2 + f.n * rs, hd);
-        g.globalAlpha = al; for (let i = 0; i < f.n; i++) { const x = c[0] + (i - (f.n - 1) / 2) * rs * 2.1, y = c[1] - (f.n === 3 && i === 1 ? rs * .5 : 0); star(x, y, rs, GOLD); D.stars.push([x, y, rs]); } g.globalAlpha = 1; } }
+        g.globalAlpha = al; if (f.his.length > 2 && p !== at[0][0] && p !== (at[f.his.length] || [])[0]) { g.globalAlpha = 1; continue; } /* a whole-body hit: the stars stand once on him and once on her, not on every joint */ for (let i = 0; i < f.n; i++) { const x = c[0] + (i - (f.n - 1) / 2) * rs * 2.1, y = c[1] - (f.n === 3 && i === 1 ? rs * .5 : 0); star(x, y, rs, GOLD); D.stars.push([x, y, rs]); } g.globalAlpha = 1; } }
     helpPic(P);
   }
   const chain = w => { const L = []; for (const s of w.side === 2 ? [0, 1] : [w.side ? 1 : 0]) { if (['wrist', 'elbow', 'shoulder'].includes(w.part)) L.push(HIS.shoulder[s], HIS.elbow[s], HIS.wrist[s]); else L.push(HIS.hip[s], HIS.knee[s], HIS.ankle[s], HIS.shoulder[s], HIS.wrist[s]); } return L; };

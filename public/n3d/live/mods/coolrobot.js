@@ -26,7 +26,8 @@ export async function make(X) {
   const herRest = () => { her = ''; headA = 0; X.go(X.mover('idle'), .4); };
   function lit(p) { D.part = p; tMove = tClean = tWrong = tSmall = 0; const n = p ? [LIT[p]] : []; CS.parts = n; NS.parts = n; }
   function judge(dt) {
-    const p = D.part; if (!p || !S.seen) return; let mv, rest = 0, speed = 0;
+    const p = D.part; if (!p && D.phase === 'warm' && S.seen) { const v = Math.max(S.v[0], S.v[1]); if (v > Math.max(1.2, S.noise * 3) && X.clock - servoAt > .13) { servoAt = X.clock; kit.snd('servo', .4, .8 + Math.min(1, v / 6) * .7); } return; }   /* from the first second his arms sound like a robot's */
+    if (!p || !S.seen) return; let mv, rest = 0, speed = 0;
     if (kit.finger()) { const f = X.finger, side = f && f[0] > 0 ? 'A' : 'B'; if (p === 'H') return; mv = side === p && S.v[0] > 1 ? 1 : 0; speed = mv ? S.v[0] : 0; }
     else { const i = p === 'A' ? 0 : 1, h = p === 'H'; mv = h ? kit.trav.head(1.2) : kit.trav.hand(i, 1.2); if (mv == null) return; const bar = (h ? .16 : .45) * D.ease; speed = h ? (kit.trav.head(.35) || 0) * 6 : S.v[i];
       rest = Math.max(kit.trav.mid(1.2) || 0, h ? Math.max(kit.trav.hand(0, 1.2) || 0, kit.trav.hand(1, 1.2) || 0) : kit.trav.hand(1 - i, 1.2) || 0);
@@ -43,7 +44,7 @@ export async function make(X) {
   function* step() {
     Object.assign(D, { part: '', phase: '', got: 0, n1: 0, n2: 0, clean: 0, moved: 0, ease: 1 }); D.log.length = 0; K.ui.firstChild.hidden = true;
     X.coolQuiet = true;   /* this game makes its own sounds for his moves: the power sound of the touches stays out */
-    yield* kit.hello('r_today');
+    D.phase = 'warm'; yield* kit.hello('r_today');
     X.P('watch'); X.shot = 'game'; kit.turn('me'); D.phase = 'show'; X.fire('step', { id: 'robot show', i: 0, of: 3 }); herShow('A'); yield* kit.line('r_show'); yield 1.2; D.phase = '';
     /* 1 each part once, as long as he needs (9 s at most) */
     X.P('copy'); K.ui.hidden = false; D.phase = 'parts'; X.fire('step', { id: 'robot parts', i: 1, of: 3 }); const P1 = kit.finger() ? ['A', 'B'] : ['A', 'B', 'H']; let first = true;

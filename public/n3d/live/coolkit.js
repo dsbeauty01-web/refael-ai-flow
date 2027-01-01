@@ -124,15 +124,15 @@ export function makeCool(X, G) {
 
   /* ---------- hello: one line, then what she really sees ---------- */
   let visit = null, rec = null;
-  function* hello(today) {
+  function* hello(today, o = {}) {
     rec = MEM.game(G.id) || { n: 0, last: 0, best: 0, hist: [], have: 0, day: '' }; visit = MEM.begin({ game: G.id, who: 'newnova' }); MEM.stat('cool.' + G.id + '.start');
     Object.assign(S, { stars: 0, count: 0 }); [...stE.children].forEach(s => s.className = ''); stE.hidden = true; endE.hidden = true; K.turn(''); K.ui.hidden = true; K.S.skip = K.S.again = false;
     X.P('hello'); X.shot = 'alive'; X.go(X.mover('wave'), .35); X.smile = 1; yield .5;
-    yield* line(rec.n ? 'c_back' : 'c_hi'); X.go(X.mover('talk'), .4);
+    yield* line(rec.n ? 'c_back' : 'c_hi'); if (o.after) o.after(); else X.go(X.mover('talk'), .4);
     if (finger()) yield* line('c_finger');
     else { const ok = yield* until(() => S.seen, 2.5); if (ok) { yield* line('c_see', { pad: .05 }); } else if (gone()) { yield* line('c_where'); if (yield* until(() => S.seen, 8)) yield* line('c_see', { pad: .05 }); } }
     if (X.cool) { if (X.cool.fav(G.id)) word('YOUR FAVOURITE!', 1.6); if (finger() || S.seen) yield* X.cool.shake(); }   /* the touches (mods/cool.js), when the page has them */
-    K.S.skip = false; if (today) yield* line(today); stE.hidden = false;
+    if (o.after) o.after(); K.S.skip = false; if (today) yield* line(today); stE.hidden = false;
   }
 
   /* ---------- the ending: six short beats on the rules of the skill game-endings (reward under 1 s, one true line, one thing lands, one promise, one last move, then the buttons) ---------- */

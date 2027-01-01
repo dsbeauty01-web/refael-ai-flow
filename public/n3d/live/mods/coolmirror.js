@@ -28,7 +28,7 @@ export async function make(X) {
   }
   function* step() {
     Object.assign(D, { phase: '', want: null, got: 0, n: [0, 0, 0], led: 0 }); D.log.length = 0; K.ui.firstChild.hidden = true; const fg = kit.finger();
-    yield* kit.hello('m_today');
+    yield* kit.hello('m_today', { after: follow });   /* from her first word on she copies him */
     /* 1 he leads, she copies him */
     X.P('you'); X.shot = 'game'; kit.turn('you', 'YOU LEAD'); K.ui.hidden = false; D.phase = 'lead'; X.fire('step', { id: 'mirror lead', i: 0, of: 4 }); yield* kit.line('m_lead'); follow(); let t0 = X.clock, said = false, nud = false;
     while (X.clock - t0 < C.lead && !K.S.skip) { yield .05; if (S.seen && S.idle < .5) D.led += .05; if (D.led > 2 && !said && !X.talking) { said = true; kit.remark('m_copy'); if (X.cheer) X.cheer('small'); } if (S.idle > 4.5 && !nud && !X.talking) { nud = true; K.join(); kit.remark(kit.gone() ? 'c_where' : 'c_tiny'); } }

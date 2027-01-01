@@ -16,11 +16,12 @@ export async function make(X) {
   function fx(e, big) {                                   // his hit: sound, light in the room, a light on the hand, and she hits with him
     kit.snd('boom', .65 + .35 * e.k + (big ? .15 : 0), 1 + .2 * e.k); if (big) kit.snd('snare', .7); X.gold = big ? 1 : .55 + .35 * e.k; X.burst(big ? 34 : 14 + Math.round(14 * e.k), 0, 1.05, .35, big ? 1.3 : 1.05);
     CS.hit = { t: X.clock, part: e.hand ? 'handB' : 'handA', grade: big ? 'perfect' : 'good', amp: 1 }; if (X.cheer && (big || D.hits.length % 3 === 0)) X.cheer('small'); X.smile = 1; news = X.clock;
-    if (!X.talking || D.phase !== 'try') { const s = SH[shI++ % SH.length]; kit.shape(s[0], s[1], .07); herBack = X.clock + (D.phase === 'photo' ? 1.3 : .7); }
+    if (D.phase !== 'warm' && (!X.talking || D.phase !== 'try')) { const s = SH[shI++ % SH.length]; kit.shape(s[0], s[1], .07); herBack = X.clock + (D.phase === 'photo' ? 1.3 : .7); }
   }
   kit.onHit(e => {
     const ph = D.phase; if (!ph) return; const lone = e.t - prevHit > .45; prevHit = e.t; D.hits.push([+e.t.toFixed(2), ph, e.peak, e.ok]); X.fire('cool', { k: 'hit', game: 'boom', phase: ph, ok: e.ok, peak: e.peak });
     if (!e.ok) { CS.near = { t: X.clock, part: e.hand ? 'handB' : 'handA' }; kit.snd('tss', .5); X.fire('near', { part: 'hands' }); if (++D.near % 3 === 0) BAR.hit = Math.max(BAR.min, BAR.hit * .85); if (ph !== 'drum') return; }
+    if (ph === 'warm') { fx(e, false); return; }   /* from the first second, before any rule: his sharp move booms (not counted, no word) */
     if (ph === 'try') { D.try++; kit.counted('hit'); fx(e, false); kit.word('BOOM!'); }
     else if (ph === 'drum') { const d = Math.abs(e.t - click); if (d < .3 && !got && lone && (e.ok || e.peak >= BAR.hit * .8)) { got = true; D.on++; row++; kit.counted('hit', d < .16 ? 'perfect' : 'good'); fx(e, true); kit.word(d < .16 ? 'ON THE DRUM!' : 'BOOM!'); X.fire('streak', { n: row }); if (D.on === 1) kit.remark('b_on'); else if (row === 3) kit.remark('b_row'); } else if (e.ok) kit.snd('tick', .7, .8); }
     else if (ph === 'photo') { fx(e, false); holdFrom = X.clock; holdHand = e.hand; }
@@ -43,12 +44,12 @@ export async function make(X) {
   function* step() {
     Object.assign(D, { phase: '', try: 0, on: 0, photo: 0, free: 0, near: 0, big: false, click: 0 }); D.hits.length = 0; BAR.hit = 2.2; row = 0; K.ui.firstChild.hidden = true;
     X.coolQuiet = true;   /* this game makes its own sounds for his moves: the power sound of the touches stays out */
-    yield* kit.hello('b_today');
+    D.phase = 'warm'; yield* kit.hello('b_today');
     /* she shows it: boom, and stop */
     X.P('watch'); X.shot = 'game'; kit.turn('me'); X.fire('step', { id: 'boom show', i: 0, of: 5 });
     yield* kit.line('b_show', { move: () => herHit('out', 'down') }); yield .35; yield* kit.line('b_idea', { move: () => herHit('up', 'out', .6) }); yield .3;
     /* 1 his first hits */
-    X.P('try'); kit.turn('you', 'HIT!'); K.ui.hidden = false; X.fire('step', { id: 'boom try', i: 1, of: 5 }); yield* kit.line('b_you'); D.phase = 'try'; let said = false;
+    X.P('try'); kit.turn('you', 'HIT!'); K.ui.hidden = false; X.fire('step', { id: 'boom try', i: 1, of: 5 }); D.phase = ''; yield* kit.line('b_you'); D.phase = 'try'; let said = false;
     yield* nudges(24, () => { if (D.try >= 1 && !said) { said = true; kit.remark('b_got'); } return D.try >= C.tries; });
     D.phase = ''; K.S.skip = false; if (D.try >= C.tries) { kit.star(1); yield .5; yield* kit.line('b_stop'); } else yield .4;
     /* 2 on the drum: tick, tick, tick, and HIS hit is the boom. Then the same, faster */

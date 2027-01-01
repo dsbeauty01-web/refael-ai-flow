@@ -65,7 +65,7 @@ export async function make(X) {
     const dead = () => S.count < 2;   /* nothing counted so far: the game is made shorter for him, never longer */
     if (!kit.absent()) { X.P('watch'); kit.turn('me'); yield* kit.line('b_show', { move: () => herHit('corner', 'down', .7, 1.6), pad: .05 }); }
     /* 2 on the drum of the song: tick, tick, tick, and HIS hit is the boom. Then on 2 and 4 */
-    if (!kit.absent()) { X.P('game'); kit.turn('me', 'LISTEN'); X.fire('step', { id: 'boom drum', i: 1, of: 4 }); yield* kit.line('b_beat'); kit.turn('you', 'HIT ON 4'); D.phase = 'drum'; row = 0; yield* drum(4, dead() ? 3 : C.slow);
+    if (!kit.absent()) { X.P('game'); kit.turn('me', 'LISTEN'); X.fire('step', { id: 'boom drum', i: 1, of: 4 }); yield* kit.line('b_beat'); kit.turn('you', '1 2 3 HIT!'); D.phase = 'drum'; row = 0; yield* drum(4, dead() ? 3 : C.slow);
       if (!K.S.skip && !kit.absent() && D.on) { D.phase = ''; yield* kit.line('b_double', { pad: .05 }); kit.turn('you', 'HIT ON 2'); D.phase = 'drum'; yield* drum(2, C.fast); }
       D.phase = ''; K.S.skip = false; CS.cue = false; CS.parts = []; yield .4; if (D.on >= 4) { kit.star(1); yield .6; } }
     /* 3 his own moves with the music */

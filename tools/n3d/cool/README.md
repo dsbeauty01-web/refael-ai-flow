@@ -1,5 +1,7 @@
 # COOL (lane n54, 1 Jan 2027): small games and little touches for New Nova
-Plan and ranking: project doc `claude/PLAN-COOL.md`. Report: `claude/REPORT-COOL-2027-01-01.md`. Everything here is new files and new pages; no existing game or shared file was edited.
+Plan and ranking: project doc `claude/PLAN-COOL.md`. Report: `REPORT-COOL-2027-01-01.md` here and in the project. Scores: `SCORES.md`.
+**State: after four rounds with outside judges the three games stand at 6.2, 5.7 and 6.4 of 10 (publish at 7, drop under 6.5). Nothing is on main. The branch keeps everything.**
+Everything here is new files and new pages; no existing game or shared file was edited.
 
 ## Pages (linked nowhere)
 | Page | Game | Teaches |

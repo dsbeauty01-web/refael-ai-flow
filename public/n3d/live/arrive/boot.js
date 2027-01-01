@@ -116,7 +116,7 @@
     var flash = D.createElement('div'); flash.id = 'arvflash';
     var $ = function (i) { return root.querySelector('#' + i); }, put = function () { if (!D.body) return requestAnimationFrame(put); D.body.classList.add('arv'); D.body.appendChild(root); D.body.appendChild(flash); if (!A.tapped && !mute && !A.introOn) { var s = D.createElement('div'); s.id = 'arvsnd'; s.textContent = 'Tap for sound'; D.body.appendChild(s); setTimeout(function () { s.style.opacity = 1; }, 1200); } layout(); A.t.css = Math.round(now()); };
     var base = 'puppet/', room = (CFG.assets ? 'live/' + CFG.assets : '../puppet/').replace(/^live\/\.\.\//, '').replace(/^\.\.\//, '') + (CFG.room || 'plate_w.jpg');
-    function pic(el, src, mark) { var im = new Image(); im.onload = function () { el.style.backgroundImage = 'url(' + src + ')'; el.style.opacity = 1; if (!A.t[mark]) A.t[mark] = Math.round(now()); fire('pic', mark); }; im.src = src; }
+    function pic(el, src, mark) { var im = new Image(); im.onload = function () { el.style.backgroundImage = 'url(' + src + ')'; el.style.opacity = 1; if (!A.t[mark]) A.t[mark] = Math.round(now()); fire('pic', mark); }; (W.LOADER && LOADER.pic ? LOADER.pic(src) : Promise.resolve(src)).then(function (u) { src = u; im.src = u; }, function () { im.src = src; }); /* [n73] */ }
 
     /* the prop of this entrance */
     var prop = $('arvprop'), P = { el: null, at: [0, 0] }, stars = [];

@@ -62,10 +62,12 @@
     return new Response(out, { status: 200, headers: { 'content-type': 'model/gltf-binary' } }); }
   W.fetch = function (a, o) { var u = ''; try { u = new URL(typeof a === 'string' ? a : a instanceof URL ? a.href : a.url, location.href).href; } catch (e) { }
     var plain = (typeof a === 'string' || a instanceof URL) && !(o && (o.method && o.method !== 'GET' || o.body || o.headers || o.signal)), p = plain ? rel(u) : ''; if (!p) return real(a, o);
+    if (/\.mp3$/.test(p) && !W.ready && !STAGED) return calm().then(function () { return load(u, o); });   /* songs and voices never stand in the way of her body: they begin when she stands there, or when the line has been free for four seconds */
     if (early[p]) { var e = early[p]; delete early[p]; return e; }
     if (setsP && /\.json$/.test(p)) return setsP.then(function () { return sets && sets[p] !== undefined ? new Response(sets[p], { status: 200, headers: { 'content-type': 'application/json' } }) : load(u, o); });
     return load(u, o); };
 
+  var STAGED = Q.get('staged') === '1', calmP = null; function calm() { return calmP = calmP || new Promise(function (ok) { var free = 0, iv = setInterval(function () { free = Object.keys(S.open).length ? 0 : free + 100; if (W.ready || free >= 4000) { clearInterval(iv); calmP = free >= 4000 && !W.ready ? null : calmP; ok(); } }, 100); }); }
   /* ---- a new version went live while this page was loading ---- */
   function renew(p) { S.failed.push('gone: ' + p); if (W.ready || again) return; restart('new version'); }
   function restart(why) { if (S.left) return; S.left = why; try { sessionStorage.setItem(SK, String(again + 1)); } catch (e) { return button(); } location.reload(); }
@@ -97,9 +99,11 @@
     if (!G) { var m = D.createElement('script'); m.type = 'module'; m.src = 'live/engine.js'; m.onerror = function () { S.fail('engine.js'); }; D.body.appendChild(m); return; }
     code.then(function (t) { S.t.code = Math.round(now()); if (!W.__T3) { body(t[0]); images(); } S.t.three = Math.round(now()); body(t[1]); }).catch(function (e) { console.error(e); S.fail(e); }); };
   /* pictures for the 3D: the library waits for ever for a picture that never answers */
+  function blob(own, full) { return blobs[own] = blobs[own] || W.fetch(full).then(function (r) { if (!r.ok) throw new Error(own + ' ' + r.status); return r.blob(); }).catch(function (e) { delete blobs[own]; throw e; }); }
+  S.pic = function (src) { var f = new URL(src, location.href).href, p = rel(f); return p && S.packed ? blob(p, f).then(function (b) { return URL.createObjectURL(b); }) : Promise.resolve(src); };   /* for the arrival (arrive/boot.js): the same room picture is not fetched twice */
   var blobs = {};   /* one picture, used twice while loading = one download; forgotten when she is ready */
   function images() { var P = W.__T3.ImageLoader.prototype; P.load = function (url, ok, _, bad) { var me = this, u = url; if (me.path !== undefined) u = me.path + u; u = me.manager.resolveURL(u); var im = new Image(), full = new URL(u, location.href).href, own = rel(full), obj = ''; me.manager.itemStart(u);
       var fin = function (e) { if (obj) URL.revokeObjectURL(obj); me.manager.itemEnd(u); move(); if (e) { me.manager.itemError(u); if (bad) bad(e); } else if (ok) ok(im); }; im.onload = function () { fin(); }; im.onerror = function (e) { fin(e || new Error('picture')); };
-      if (own) (blobs[own] = blobs[own] || W.fetch(full).then(function (r) { if (!r.ok) throw new Error(own + ' ' + r.status); return r.blob(); }).catch(function (e) { delete blobs[own]; throw e; })).then(function (b) { im.src = obj = URL.createObjectURL(b); }).catch(im.onerror);   /* through the same door as every file: time limit, second try, fingerprint, started early */
+      if (own) blob(own, full).then(function (b) { im.src = obj = URL.createObjectURL(b); }).catch(im.onerror);   /* through the same door as every file: time limit, second try, fingerprint, started early */
       else { if (me.crossOrigin !== undefined && !/^(data|blob):/.test(u)) im.crossOrigin = me.crossOrigin; im.src = u; } return im; }; }
 })();

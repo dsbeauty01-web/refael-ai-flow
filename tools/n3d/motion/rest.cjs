@@ -1,4 +1,0 @@
-// node rest.cjs PAGE out.json : the character's bones at rest as its own page builds them (p = place, par = parent). PAGE: nova-star, rio-star
-const { open } = require('./lib.cjs'), fs = require('fs'); const [c, out] = process.argv.slice(2);
-(async () => { const { p, close, errors } = await open(c); const R = await p.evaluate(() => { const h = window.REAL || window.RIO, BD = h.api.BD, o = {}; for (const n in BD.RP) { let q = BD.B[n].parent; while (q && !BD.RP[q.name]) q = q.parent; o[n] = { p: BD.RP[n].toArray().map(v => +v.toFixed(5)), par: q ? q.name : null }; } return o; });
-  fs.writeFileSync(out, JSON.stringify(R)); console.log(out, Object.keys(R).length, 'bones', 'hips', R.Hips.p, 'head', R.Head.p, 'Lfoot', R.LeftFoot.p, 'LArm', R.LeftArm.p, 'LHand', R.LeftHand.p, errors.slice(0, 3)); await close(); })();

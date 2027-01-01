@@ -25,6 +25,7 @@ const ICON = {   /* drawn here, so no picture file and no emoji font is needed *
   home: '<path d="M4 11 12 4l8 7M6 10v9h12v-9" />' };
 const svg = k => `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k] || ''}</svg>`;
 const CSS = `
+#dother{position:fixed;right:10px;top:max(10px,env(safe-area-inset-top));display:flex;align-items:center;gap:7px;border:0;border-radius:999px;padding:4px 13px 4px 4px;min-height:52px;background:#fffffff2;color:#34205f;font:800 15px/1 inherit;font-family:inherit;box-shadow:0 3px 0 #34205f40;z-index:5;cursor:pointer}#dother img{width:44px;height:44px;border-radius:50%;object-fit:cover;object-position:50% 20%;background:#e9defc}
 #dchip{position:fixed;left:10px;top:max(10px,env(safe-area-inset-top));display:flex;align-items:center;gap:8px;border:0;border-radius:999px;padding:8px 15px 8px 9px;background:#fffffff2;color:#34205f;font:800 17px/1 inherit;font-family:inherit;box-shadow:0 3px 0 #34205f40;z-index:5;cursor:pointer;max-width:56vw}
 #dchip i{width:26px;height:26px;border-radius:50%;background:#ffd23f;display:grid;place-items:center;font-style:normal;font-size:15px;flex:none}#dchip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #dpan{position:fixed;left:0;right:0;bottom:0;padding:12px 14px max(16px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;z-index:4;background:linear-gradient(#2a1b5200,#2a1b52cc 38%);transition:opacity .25s,transform .25s}
@@ -104,6 +105,10 @@ export async function make(API) {
   const WAIT = Object.assign({ name: [9, 16], game: [9, 14, 20] }, D.wait);
   const ui = {}; ui.chip = el('button', 'dchip', '<i>★</i><span></span>'); ui.chip.hidden = true; ui.chip.setAttribute('aria-label', 'Change the name');
   ui.pan = el('div', 'dpan'); ui.pan.dataset.on = '0';
+  /* [n51 SHOW, 1 Jan 2027] THE OTHER FRIEND. Page key "door": { "other": { "page", "who", "label", "img" } } = one small picture button on the door: the same games with the other teacher.
+     The choice is kept on this device (localStorage "nova.friend.v1": "first" or "new"; no name, nothing sent), so the address of the door (c=home) opens the friend this family chose. New Nova is the first choice (play.html). */
+  if (D.other && /^[a-z0-9-]{1,30}$/.test(D.other.page || '')) { const o = D.other, b = ui.other = el('button', 'dother', `<img alt="" width="44" height="44"><span></span>`); b.type = 'button'; b.querySelector('img').src = new URL(o.img || '', import.meta.url).href; b.querySelector('span').textContent = o.label || ''; b.setAttribute('aria-label', 'Play with ' + (o.label || 'the other friend'));
+    b.onclick = () => { try { localStorage.setItem('nova.friend.v1', o.who === 'first' ? 'first' : 'new'); } catch (e) { } W.going = o.page; fire('door', { to: o.page }); location.href = url(o.page); }; }
   ui.nameBox = el('div', '', `<h2 id="dq">${D.askText || "What's your name?"}</h2><form id="dname" autocomplete="off"><input id="din" type="text" maxlength="16" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-labelledby="dq" placeholder="${D.typeText || 'Type it here'}"><button id="dok" type="submit" disabled>${D.okText || "That's me!"}</button></form>`, ui.pan);
   ui.skip = el('button', 'dskip', D.skipText || 'No name today', ui.pan); ui.skip.type = 'button';
   ui.gameBox = el('div', '', `<h2>${D.pickText || 'Pick a game'}</h2><div id="dgames"></div>`, ui.pan); ui.grid = ui.gameBox.lastChild;

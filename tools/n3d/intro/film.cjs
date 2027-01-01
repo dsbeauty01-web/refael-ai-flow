@@ -18,6 +18,7 @@ const SND = () => { const recs = window.__recs = [], oc = AudioNode.prototype.co
   const p = await ctx.newPage(), tPage = Date.now(), log = { err: [], bad: [] };
   p.on('pageerror', e => log.err.push(e.message.slice(0, 200))); p.on('console', m => { if (m.type() === 'error' && !/GL Driver|GPU stall|ReadPixels/.test(m.text())) log.err.push(m.text().slice(0, 200)); }); p.on('response', r => { if (r.status() >= 400) log.bad.push(r.status() + ' ' + r.url().slice(-60)); }); p.on('requestfailed', r => { if (!/mediapipe/.test(r.url())) log.bad.push('FAILED ' + r.url().slice(-70)); });
   await p.addInitScript(SND);
+  await p.addInitScript(() => { const g = window.__gaps = []; let l = performance.now(); const f = t => { if (t - l > 250) g.push([Math.round(l), Math.round(t - l)]); l = t; requestAnimationFrame(f); }; requestAnimationFrame(f); });   /* round 6: when the page's own thread stood still (ms since the page began, ms long): a still picture in the film at that moment is the 3D being built on this machine, not the recorder */
   await p.route('**/npm/three@0.188.0/**', r => r.fulfill({ contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync((process.env.THREE_DIR || '/dev/shm/w/t/package/') + r.request().url().split('three@0.188.0/')[1]) }));
   await p.route('**/npm/@mediapipe/**', r => r.abort());
   if (+A.glb) await p.route('**/*.glb', async r => { await L.sleep(+A.glb * 1000); r.continue(); });
@@ -33,13 +34,13 @@ const SND = () => { const recs = window.__recs = [], oc = AudioNode.prototype.co
     const st = await p.evaluate(() => ({ a: window.ARRIVE ? ARRIVE.state : '', word: window.ARRIVE && ARRIVE.t.word || 0 })).catch(() => ({}));
     if (st.word && !wordAt) wordAt = s; if (wordAt && s > wordAt + +(A.after || 4)) break; if (s > +(A.max || 120)) break; await L.sleep(50); }
   await shot('end');
-  const rep = await p.evaluate(() => ({ t: window.ARRIVE && ARRIVE.t, way: window.ARRIVE && ARRIVE.way, state: window.ARRIVE && ARRIVE.state, taps: window.ARRIVE && ARRIVE.taps, intro: window.INTRO && INTRO.report && INTRO.report(), say: (document.getElementById('say') || {}).textContent, boot: window.BOOT })).catch(e => ({ e: String(e) }));
+  const rep = await p.evaluate(() => ({ t: window.ARRIVE && ARRIVE.t, way: window.ARRIVE && ARRIVE.way, state: window.ARRIVE && ARRIVE.state, taps: window.ARRIVE && ARRIVE.taps, intro: window.INTRO && INTRO.report && INTRO.report(), say: (document.getElementById('say') || {}).textContent, boot: window.BOOT, stalls: window.__gaps })).catch(e => ({ e: String(e) }));
   const au = await p.evaluate(() => window.__stopRecs ? __stopRecs() : []).catch(() => []), tEnd = Date.now();
   const v = p.video(); await p.close(); const r = { page, extra: A.extra || '', net: +A.net || 0, sec: +sec().toFixed(1), ...rep, tapLag, log, lead: (t0 - tPage) / 1000 };
   if (v && A.video) { const f = await v.path(), ins = ['-i', f], fl = []; let n = 0; for (const a of au) { if (!a.b64 || a.b64.length < 2000) continue; const af = `${out}-a${n}.webm`; fs.writeFileSync(af, Buffer.from(a.b64, 'base64')); ins.push('-i', af); fl.push(`[${n + 1}:a]adelay=${Math.max(0, a.t0 - tPage)}:all=1[a${n}]`); n++; }
     const args = ['-y', '-v', 'error', ...ins]; if (n) args.push('-filter_complex', fl.join(';') + ';' + Array.from({ length: n }, (_, i) => `[a${i}]`).join('') + `amix=inputs=${n}:normalize=0,apad[a]`, '-map', '0:v', '-map', '[a]', '-shortest', '-c:a', 'aac', '-b:a', '128k'); else args.push('-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo', '-shortest', '-c:a', 'aac');
     args.push('-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '21', '-r', '25', `${out}.mp4`); try { execFileSync('ffmpeg', args); r.audio = n; } catch (e) { console.log('ffmpeg', String(e).slice(0, 300)); } }
-  fs.writeFileSync(out + '.json', JSON.stringify(r, null, 1)); console.log(JSON.stringify({ page, extra: r.extra, net: r.net, t: r.t, way: r.way, state: r.state, intro: r.intro, say: r.say, tapLag, audio: r.audio, lead: r.lead, err: log.err.slice(0, 5), bad: log.bad.slice(0, 5) }));
+  fs.writeFileSync(out + '.json', JSON.stringify(r, null, 1)); console.log(JSON.stringify({ page, extra: r.extra, net: r.net, t: r.t, way: r.way, state: r.state, intro: r.intro, say: r.say, tapLag, audio: r.audio, lead: r.lead, stalls: r.stalls, err: log.err.slice(0, 5), bad: log.bad.slice(0, 5) }));
   await ctx.close(); await L.closeBrowser(); await srv.close(); if (slow) slow.close();
 })().catch(e => { console.error(e); process.exit(1); });
 function serveDir(SITE) { process.env.SITE_DIR = SITE; delete require.cache[require.resolve('../test/lib.cjs')]; return require('../test/lib.cjs').serve(0); }

@@ -3,7 +3,7 @@
    Saved play goes only through NovaMemory (memory.js). This file sends nothing; the account code (sync.js) is loaded only for a grown-up (index.html). */
 (function () {
   'use strict';
-  var M = window.NovaMemory, SY = window.NOVA_ACCOUNT ? window.NovaSync : null, BUILD = 'n42-app 2026-12-31 b7';
+  var M = window.NovaMemory, SY = window.NOVA_ACCOUNT ? window.NovaSync : null, BUILD = 'n42-app 2027-01-01 b8';
   var app = document.getElementById('app'), stage = document.getElementById('stage'), first = document.getElementById('first');
   var F = null, lastAfter = null, deferredInstall = null, swWaiting = false, CONSENT = '2026-12-31';
   var Q = new URLSearchParams(location.search);
@@ -409,8 +409,11 @@
   M.dropOpen(); quietOff(); gateShut();
   /* the site builder's badge sits at the bottom right of the published page (the owner can switch it off on a paid plan): keep our buttons clear of it */
   setTimeout(function () { var b = document.getElementById('lovable-badge'); if (b && b.getBoundingClientRect().width) document.documentElement.classList.add('has-badge'); }, 1500);
-  fetch('friends.json?v=4').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) {
+  fetch('friends.json?v=5').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) {
     F = j; F.friends.forEach(function (f) { f.games.forEach(function (g) { M.titles[g.page] = g.title + ' with ' + f.name; }); });
+    /* [n51 SHOW, 1 Jan 2027] New Nova is the first friend. Until today the first Nova was the default, so she is the saved friend of every child who played. Once on each device every such child meets New Nova;
+       the first Nova stays one tap away under "Pick a friend" and a choice made after today is kept. Nothing else of the saved play changes. */
+    try { if (!localStorage.getItem('nova.app.nn1')) { localStorage.setItem('nova.app.nn1', '1'); var act = kid().id; M.children().forEach(function (k) { if (k.friend === 'nova') { M.setActive(k.id); M.pick({ friend: F.friends[0].id }); } }); M.setActive(act); } } catch (e) { }
     var c = kid(); if (!M.sessions({ childId: c.id }).length && !(c.seen || []).length) M.markSeen(c.id, newThings(), true); /* first visit: nothing is "new", everything just is */
     if (returned) location.hash = 'g/account';
     render();

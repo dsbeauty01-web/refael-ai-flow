@@ -27,17 +27,19 @@ const DEF = {
 const GOLD = '#ffd23f';
 const CSS = `#wsign{position:fixed;left:calc(var(--hx,0px) + var(--hw,100vw)/2);top:calc(var(--hy,50vh) + var(--hh,50vh)*.42);transform:translate(-50%,-50%);z-index:5;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 22px 14px;border-radius:26px;background:#34205fe6;color:${GOLD};border:4px solid ${GOLD};font:800 clamp(24px,min(8vw,5.2vh),44px)/1 "Baloo 2","Nunito",system-ui,sans-serif;white-space:nowrap;box-shadow:0 4px 0 #34205f66}
 #wsign[hidden]{display:none}#wsign svg{width:1.5em;height:1.5em}#wsign svg{animation:wsg 1.2s ease-in-out infinite}@keyframes wsg{50%{transform:translateY(5px)}}@media (prefers-reduced-motion:reduce){#wsign svg{animation:none}}
+body.waiton #usign,body.waiton #c2sign{display:none!important}   /* one sign: the game's own "I can't see you" gives way to STEP IN */
 body.waitend #uturn,body.waitend #uui,body.waitend #uher,body.waitend #usign,body.waitend #scard,body.waitend #sname,body.waitend #sarr,body.waitend #big{display:none!important}`;
 const PIC = '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="24" cy="9" r="5" fill="currentColor" stroke="none"/><path d="M24 17v14M24 20l-9 7M24 20l9 7M24 31l-6 12M24 31l6 12"/></svg>';
 
 export async function make(API) {
+  if (API.Q.get('wait') === 'off') return {};   /* the page as it was before, to compare */
   const O = Object.assign({}, DEF, API.CFG.wait), LS = Object.assign({}, DEF.lines, O.lines), { on, fire, $, pl } = API, c = () => API.clock;
   const S = window.WAIT = { st: '', kind: '', inv: 0, t0: 0, gone: 0, ever: false, skip: false, ended: '', said: 0, log: [] };
   const lg = (k, d = {}) => { S.log.push([+c().toFixed(2), k, d]); if (S.log.length > 200) S.log.shift(); fire('wait', { k, ...d }); };
   const red = t => { let e = document.getElementById('waiterr'); if (!e) { e = document.createElement('div'); e.id = 'waiterr'; e.setAttribute('role', 'alert'); e.style.cssText = 'position:fixed;left:8px;right:8px;top:8px;background:#c8102e;color:#fff;font:700 13px/1.3 system-ui,sans-serif;padding:8px 12px;border-radius:12px;text-align:center;z-index:9'; document.body.append(e); } e.textContent = t; };
   const st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
   const sign = document.createElement('div'); sign.id = 'wsign'; sign.hidden = true; sign.setAttribute('role', 'status'); sign.innerHTML = PIC + '<span>STEP IN</span>'; document.body.append(sign);
-  const show = v => { if (sign.hidden === !v) return; sign.hidden = !v; if (v) fire('sign', { t: 'STEP IN', by: 'wait' }); };
+  const show = v => { if (sign.hidden === !v) return; sign.hidden = !v; document.body.classList.toggle('waiton', v); if (v) fire('sign', { t: 'STEP IN', by: 'wait' }); };
 
   /* ---------- her lines ---------- */
   const BASE = new URL('../wait/', import.meta.url).href; let LN = {}, buf = {}, loading = null;

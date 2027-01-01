@@ -15,13 +15,13 @@ const EYE = `px=min(px,.15);R=.495;r=length(q)/R;f=length(p)/R;float fk=clamp(1.
   g+=vec3(.070,.135,.045)*exp(-dot(p/R-vec2(.04,-.70),p/R-vec2(.04,-.70))/.22);g=mix(g,vec3(.012,.040,.022),smoothstep(.82,1.0,f)*.85);g=mix(vec3(.0032,.0032,.0045),g,smoothstep(pu-px*1.2,pu+px*1.8+.02,f));
   vec3 wh=mix(vec3(.72,.66,.635),vec3(.50,.40,.375),smoothstep(.50,1.05,length(q)));vec3 c=mix(g,wh,smoothstep(1.-px*1.5,1.+px*1.5,r));
   float top=dot(n,Y)+.03;c*=mix(vec3(1.),vec3(.16,.13,.13),smoothstep(.02,.50,top+.10*abs(n.x)));c*=mix(vec3(1.),vec3(.88,.80,.78),smoothstep(-.34,-.52,top));
-  vec2 h=(q-v2*.12)/R;float ca=cos(.5),sa=sin(.5);vec2 hh=h-vec2(-.34,.33);hh=vec2(ca*hh.x+sa*hh.y,(ca*hh.y-sa*hh.x)*1.16);c=mix(c,vec3(.80,.81,.82),(.96-.15*fa)*(1.-smoothstep(.195-px*.7,.195+px*.9,length(hh))));c+=vec3(.020,.026,.036)*(1.-smoothstep(.1,.42,length(h-vec2(.20,.24))))*step(f,pu);
+  vec2 h=(q-v2*.12)/R;float ca=cos(.5),sa=sin(.5);vec2 hh=h-vec2(-.34,.33);hh=vec2(ca*hh.x+sa*hh.y,(ca*hh.y-sa*hh.x)*1.16);c=mix(c,vec3(.74,.76,.77)*(.86+.2*hh.y/.19),(.93-.15*fa)*(1.-smoothstep(.165-px*.7,.205+px*.9,length(hh))));c+=vec3(.020,.026,.036)*(1.-smoothstep(.1,.42,length(h-vec2(.20,.24))))*step(f,pu);
   outgoingLight=icy(c);}`;
 const LASH = `{float u=vUv.x,v=vUv.y,lo=step(1.5,v);v-=2.*lo;float a=0.;
-  for(int i=0;i<3;i++){float k=float(i),n=mix(k<.5?31.:k<1.5?40.:24.,k<.5?30.:k<1.5?22.:37.,lo),x=u*n+k*.37+v*v*(.5-k*.45)*mix(1.,.6,lo),id=floor(x),r1=fract(sin(id*12.99+k*7.1)*4375.5),r2=fract(sin(id*78.2+k*3.3)*9631.7),len=mix(.58+.42*r1,.45+.55*r1,lo),t=clamp(v/len,0.,1.),wd=mix(.40,.20,lo)*(1.-t*t*.35)*(1.-t),fw=fwidth(x)*.75+.001,d=abs(fract(x)-.5-(r2-.5)*.35);
-    float c=clamp((wd-d)/fw+.5,0.,1.)*step(v,len);c=mix(c,2.*wd*step(v,len),smoothstep(.45,1.1,fw));a=max(a,c*(.97-.25*t*t));}
-  float bd=mix(.30,.20,lo),band=1.-smoothstep(bd*.55,bd*1.25,v);a=max(a,band*mix(.98,.80,lo));a*=mix(smoothstep(0.,.05,u),.90*smoothstep(0.,.10,u),lo);if(a<.015)discard;
-  vec3 c=mix(vec3(.0105,.0050,.0045),vec3(.050,.020,.018),clamp(v*.8,0.,1.)*.7+lo*.25);c=mix(c,dot(c,vec3(.3,.59,.11))*vec3(.78,.95,1.22),uIce*.4);diffuseColor.a=a;outgoingLight=c;}`;
+  for(int i=0;i<4;i++){float k=float(i),n=mix(23.+k*7.,19.+k*6.,lo),cu=(fract(k*.618)-.5)*1.5,x=u*n+k*.37+v*v*cu,id=floor(x),r1=fract(sin(id*12.99+k*7.1)*4375.5),r2=fract(sin(id*78.2+k*3.3)*9631.7),len=mix(.50+.50*r1,.40+.60*r1,lo),t=clamp(v/len,0.,1.),wd=mix(.30,.15,lo)*pow(1.-t,.75)*(.75+.5*r2),fw=fwidth(x)*.8+.001,d=abs(fract(x)-.5-(r2-.5)*.45*(1.-.5*t));
+    float c=clamp((wd-d)/fw+.5,0.,1.)*step(v,len);c=mix(c,2.*wd*step(v,len),smoothstep(.45,1.1,fw));a=1.-(1.-a)*(1.-c*(.94-.35*t));}
+  float bd=mix(.34,.22,lo)*(.62+.38*u),band=1.-smoothstep(bd*.25,bd*1.45,v);a=1.-(1.-a)*(1.-band*mix(.97,.72,lo));a*=mix(smoothstep(0.,.06,u),.88*smoothstep(0.,.12,u),lo)*mix(1.,smoothstep(1.,.985,u),lo);if(a<.015)discard;
+  vec3 c=mix(vec3(.0095,.0045,.0045),vec3(.060,.024,.020),clamp(v*.7,0.,1.)*.7+lo*.30);c=mix(c,dot(c,vec3(.3,.59,.11))*vec3(.78,.95,1.22),uIce*.4);diffuseColor.a=a;outgoingLight=c;}`;
 function patch(m, name, f) { const n = m.clone(), f0 = m.onBeforeCompile; n.name = m.name; n.onBeforeCompile = h => { f0(h); f(h); }; n.customProgramCacheKey = () => 'realhead-' + name; n.forceSinglePass = true; return n; }
 function face(API) {
   const { T, root, CFG } = API, ST = window.STAR, F3 = window.REALHEAD = {}; if (!ST || !ST.U) { console.error('realhead: mods/star.js must come before "realhead"'); return; } const U = ST.U;
@@ -73,7 +73,7 @@ uniform sampler2D map;uniform vec3 uKey,uKeyC,uFill,uFillC,uSky,uRimC;uniform fl
 vec3 vdir(vec3 w){return normalize((viewMatrix*vec4(w,0.)).xyz);}
 vec3 shoulder(vec3 c){return mix(c,1.-exp(-(c-.62)/.38)*.38,step(.62,c));}
 vec3 icy(vec3 c){float l=dot(c,vec3(.3,.59,.11));return mix(c,mix(c,l*vec3(.78,.95,1.22),.42),uIce);}
-void main(){vec3 N=normalize(vN);bool ft=gl_FrontFacing;if(!ft)N=-N;vec3 V=normalize(vV),L=vdir(uKey),A=texture2D(map,vUv).rgb*uGain;A=mix(A,A*1.18+vec3(.025,.002,.010),vC.g*vC.g*step(.4,vC.b));
+void main(){vec3 N=normalize(vN);bool ft=gl_FrontFacing;if(!ft)N=-N;vec3 V=normalize(vV),L=vdir(uKey),A=texture2D(map,vUv).rgb*uGain;{float l0=dot(A,vec3(.45,.35,.2));if(!(vC.b>.2&&vC.b<.3)){float sk=smoothstep(.13,.30,A.g/max(A.r,.001));A=mix(A,A.r*vec3(.50,.040,.125),sk);l0=dot(A,vec3(.45,.35,.2));A*=mix(.34,1.22,smoothstep(.012,.105,l0));}}A=mix(A,A*1.18+vec3(.025,.002,.010),vC.g*vC.g*step(.4,vC.b));
  float hairK=vC.b>.2&&vC.b<.3?0.:1.,lum=dot(A,vec3(.45,.35,.2)),nl=dot(N,L),w=smoothstep(0.,1.,clamp((nl+.55)/1.55,0.,1.));
  vec3 kl=uKeyC/vec3(1.17,1.01,.86),sk=uSky/vec3(.49,.45,.57),c=A*(mix(vec3(.56,.50,.56)*sk,vec3(1.05)*kl,w)+uFillC*.25*clamp(dot(N,vdir(uFill)),0.,1.));
  vec3 T=normalize(vT-N*dot(vT,N)+N*1e-4),H=normalize(L+vec3(0.,.25,0.)+V);float st=clamp(lum*5.2,0.,1.),a=dot(normalize(T+N*(st*.40-.26)),H),b=dot(normalize(T+N*(st*.46-.04)),H),vis=smoothstep(-.2,.6,nl)*vC.r*vC.r*hairK*uShine;
@@ -85,7 +85,7 @@ void main(){vec3 N=normalize(vN);bool ft=gl_FrontFacing;if(!ft)N=-N;vec3 V=norma
 }`;
 export async function make(API) {
   face(API);
-  const { T, Q, CFG, root } = API, O = Object.assign({ shine: .38, swing: 1, rim: 1.6, gain: 1.1 }, CFG.wrap), W = window.WRAP = { meshes: {}, level: -1 }, V3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
+  const { T, Q, CFG, root } = API, O = Object.assign({ shine: .30, swing: 1, rim: .75, gain: 1.1 }, CFG.wrap), W = window.WRAP = { meshes: {}, level: -1 }, V3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
   const NAMES = ['Tail', 'TailMid', 'TailFar'], LV = []; root.traverse(o => { if (o.isMesh && /face3mane/.test(o.material && o.material.name || '')) { W.meshes[o.name] = o; const i = NAMES.indexOf(o.name); if (i >= 0) LV[i] = o; } });
   const list = Object.values(W.meshes); if (!list.length) { console.warn('realhead hair: this model has no wrapped hair (material nova_face3mane), nothing to paint'); return {}; }
   /* levels: the same rule as mods/film.js, used only when film does not do it */

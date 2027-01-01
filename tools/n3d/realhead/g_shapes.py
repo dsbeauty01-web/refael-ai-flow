@@ -37,7 +37,7 @@ for kk, (e, rows, rim) in enumerate(zip(EC, m['eyes'], (m['rim0'], m['rim1']))):
 def slerp_to(V, A_, B_, w):      # turn V (n,3) by w times the turn that brings direction A_ to B_
     ax = np.cross(A_, B_); s = np.linalg.norm(ax, axis=1); c = (A_*B_).sum(1); an = np.arctan2(s, c)*w; ax = ax/np.maximum(s, 1e-9)[:, None]; return V*np.cos(an)[:, None]+np.cross(ax, V)*np.sin(an)[:, None]+ax*((ax*V).sum(1)*(1-np.cos(an)))[:, None]
 pk = {}
-def lid(kk, tu, tl, ru_=.0125, rl_=.008):
+def lid(kk, tu, tl, ru_=.0150, rl_=.008, over_=0.):
     """tu(s), tl(s): where the upper / lower edge goes, as directions from the eye centre (functions of 0 outer .. 1 inner on the edge points)"""
     L = lids[kk]; e = L['e']; out = np.zeros((n, 3)); 
     if kk not in pk:
@@ -48,9 +48,9 @@ def lid(kk, tu, tl, ru_=.0125, rl_=.008):
     ids, ((su, du), (sl, dl)) = pk[kk]; X = P[ids]; up = du < dl; V = X-e; ends = lambda s: np.clip(np.minimum(s, 1-s)/.02, 0, 1)
     fu = lambda s, q, sq: np.stack([np.interp(s, sq, q[:, a]) for a in range(3)], 1); nrm = lambda a: a/np.linalg.norm(a, axis=1)[:, None]
     Au, Bu = nrm(fu(su, L['X'][L['ru']]-e, L['sU'])), nrm(fu(su, tu, L['sU'])); Al, Bl = nrm(fu(sl, L['X'][L['rl']]-e, L['sL'])), nrm(fu(sl, tl, L['sL']))
-    wu = np.clip(1-du/ru_, 0, 1)**1.25; wl = np.clip(1-dl/rl_, 0, 1)**1.6; b = np.clip((dl-du)/np.maximum(dl+du, 1e-6)*3+.5, 0, 1)
+    wu = np.clip(1-du/ru_, 0, 1)**1.7; wl = np.clip(1-dl/rl_, 0, 1)**1.6; b = np.clip((dl-du)/np.maximum(dl+du, 1e-6)*3+.5, 0, 1)
     Vu = slerp_to(V, Au, Bu, wu); Vl = slerp_to(V, Al, Bl, wl); ring = np.isin(ids, L['rows'][0]); upset = set(L['rows'][0][L['ru']].tolist()); b[ring] = [1. if int(i) in upset else 0. for i in ids[ring]]
-    W_ = Vu*b[:, None]+Vl*(1-b)[:, None]; l = np.linalg.norm(W_, axis=1); W_ *= (np.maximum(l, RAD*1.030)/l)[:, None]; mv = W_-V; out[ids] = mv
+    W_ = Vu*b[:, None]+Vl*(1-b)[:, None]; l = np.linalg.norm(W_, axis=1); W_ *= ((np.maximum(l, RAD*(1.030-.012*(over_ > 0)*wl*(1-b)))+over_*np.sqrt(wu)*b)/l)[:, None]; mv = W_-V; out[ids] = mv
     rg = L['rim']; E0 = out[rg[0]]      # the rim goes with its edge point, held on the ball
     for r in rg[1:]:
         q = P[r]+E0-e; l = np.linalg.norm(q, axis=1); out[r] = q/l[:, None]*np.linalg.norm(P[r]-e, axis=1)[:, None]-(P[r]-e)
@@ -58,15 +58,30 @@ def lid(kk, tu, tl, ru_=.0125, rl_=.008):
 nrm = lambda a: a/np.linalg.norm(a, axis=1)[:, None]
 for kk, s_ in ((0, 'Left'), (1, 'Right')):
     L = lids[kk]; e = L['e']; U = L['X'][L['ru']]-e; Lo = L['X'][L['rl']]-e; loAt = lambda s: np.stack([np.interp(s, L['sL'], Lo[:, a]) for a in range(3)], 1); upAt = lambda s: np.stack([np.interp(s, L['sU'], U[:, a]) for a in range(3)], 1); bow = lambda s: (np.sin(np.pi*np.clip(s, 0, 1))**.8)[:, None]
-    mu = nrm(loAt(L['sU'])*(1-.10*bow(L['sU']))+U*.10*bow(L['sU'])); ml = nrm(Lo*(1-.10*bow(L['sL']))+upAt(L['sL'])*.10*bow(L['sL'])); over = np.array([0, -.014, 0])
-    D[J['eyeBlink'+s_]] = lid(kk, nrm(mu+over*bow(L['sU'])), ml)
-    hu = nrm(loAt(L['sU'])*(1-.42*bow(L['sU']))+U*.42*bow(L['sU'])); hl = nrm(Lo*(1-.42*bow(L['sL']))+upAt(L['sL'])*.42*bow(L['sL'])); D[J['eyeHappy'+s_]] = lid(kk, nrm(hu+over*bow(L['sU'])), hl)+D[J['cheekSquint'+s_]]*.5*(np.clip((np.minimum.reduce([np.linalg.norm(P-(e+q), axis=1) for q in (U[::4].tolist()+Lo[::4].tolist())])-.002)/.01, 0, 1))[:, None]
+    mu = nrm(loAt(L['sU'])*(1-.10*bow(L['sU']))+U*.10*bow(L['sU'])); ml = nrm(Lo*(1-.10*bow(L['sL']))+upAt(L['sL'])*.10*bow(L['sL'])); over = np.array([0, -.030, 0])
+    D[J['eyeBlink'+s_]] = lid(kk, nrm(mu+over*bow(L['sU'])), ml, over_=.0011)
+    hu = nrm(loAt(L['sU'])*(1-.42*bow(L['sU']))+U*.42*bow(L['sU'])); hl = nrm(Lo*(1-.42*bow(L['sL']))+upAt(L['sL'])*.42*bow(L['sL'])); D[J['eyeHappy'+s_]] = lid(kk, nrm(hu+over*bow(L['sU'])), hl, over_=.0011)+D[J['cheekSquint'+s_]]*.5*(np.clip((np.minimum.reduce([np.linalg.norm(P-(e+q), axis=1) for q in (U[::4].tolist()+Lo[::4].tolist())])-.002)/.01, 0, 1))[:, None]
     D[J['eyeWide'+s_]] = lid(kk, nrm(U-.10*bow(L['sU'])*(loAt(L['sU'])-U)), nrm(Lo-.05*bow(L['sL'])*(upAt(L['sL'])-Lo)))+.0
     far = np.clip((np.linalg.norm(P-e, axis=1)-.028)/.012, 0, 1)[:, None]; D[J['eyeSquint'+s_]] = lid(kk, nrm(U*(1-.10*bow(L['sU']))+loAt(L['sU'])*.10*bow(L['sU'])), nrm(Lo*(1-.16*bow(L['sL']))+upAt(L['sL'])*.16*bow(L['sL'])))+D[J['eyeSquint'+s_]]*far
     for nm in NAMES:      # every other movement: the rim follows its edge
         if nm[:3] == 'eye': continue
         E0 = D[J[nm]][L['rim'][0]]
         for r in L['rim'][1:]: D[J[nm]][r] = E0
+# round mouths pull the corners in only three quarters as far: the cheek stays smooth
+mz = sm((.052-np.linalg.norm((P-[0, 1.128, .078])*[1, 1.1, .8], axis=1))/.02)*(part == 0)
+for nm, k_ in (('viseme_O', 1.05), ('viseme_U', .95), ('mouthPucker', .90), ('wow', .95), ('viseme_RR', .85), ('viseme_CH', .85)): i = J[nm]; inw = np.sign(D[i][:, 0]) != np.sign(P[:, 0]); D[i][:, 0] *= 1-(1-k_)*inw
+# the skin round the lips moves as one soft sheet (the lips are two sheets: the net has no edge across the lip line except at its corners)
+for i in range(len(NAMES)):
+    for _ in range(9): t_ = A@D[i]; D[i][has] = (D[i]+(.6*mz)[:, None]*(t_-D[i]))[has]
+# ---------- the opening of the mouth is an oval: full in the middle, closed at the corners. The difference is given to both lips and fades out over the skin round them
+uL = np.linspace(-1, 1, len(m['lipup'])); LU_, LO_ = m['lipup'], m['liplo']; lmask = np.where((part == 0)&(np.linalg.norm((P-[0, P[LU_, 1].mean(), .075])*[1, 1, .7], axis=1) < .050))[0]; dl_, jl_ = cKDTree(P[LU_]).query(P[lmask]); isup = np.zeros(n, bool); isup[lmask] = side[lmask]
+for i, nm in enumerate(NAMES):
+    gp = D[i][LU_]-D[i][LO_]; op = np.linalg.norm(gp, axis=1); mx_ = op.max()
+    if mx_ < .0015: continue
+    op_ = ndi.gaussian_filter1d(op, 1.5); want_ = mx_*np.clip(1-np.abs(uL)**2.1, 0, 1)**.72; f = np.minimum(1, want_/np.maximum(op_, 1e-6)); f[[0, -1]] = 0; cu, cl_ = -gp*(1-f)[:, None]*.5, gp*(1-f)[:, None]*.5
+    for a in range(3): cu[:, a] = ndi.gaussian_filter1d(cu[:, a], 1); cl_[:, a] = ndi.gaussian_filter1d(cl_[:, a], 1)
+    cu[[0, -1]] = cl_[[0, -1]] = 0; w = sm(1-dl_/.011)[:, None]; D[i][lmask] += np.where(isup[lmask][:, None], cu[jl_], cl_[jl_])*w
+    lk = D[i][LU_]-D[i][LO_]
 # ---------- inside of the lips
 for nm in ('lipU', 'lipL'):
     I = m[nm]
@@ -88,10 +103,10 @@ def lashes(D_, clo):
             for _ in range(8): c[1:-1] = .5*c[1:-1]+.25*(c[2:]+c[:-2])
             tg = np.gradient(c, axis=0); tg = nrm(tg); r = nrm(c-e); nn = np.cross(r, tg); nn = nrm(nn); nn *= np.sign(nn[:, 1].mean())*(1 if up else -1); nn = np.stack([ndi.gaussian_filter1d(nn[:, a], 6) for a in range(3)], 1); nn = nrm(nn)
             i = np.linspace(0, 180, M_).round().astype(int); c, tg, r, nn, s1 = c[i], tg[i], r[i], nn[i], ss[i]; cl = clo[kk]; o = 1-s1      # o: 1 at the outer corner
-            if up: Ln = (ev('LU0', .0034)+ev('LU1', .0062)*np.clip(o, 0, 1)**1.3)*np.clip(s1*0+1, 0, 1)*np.clip((1-s1)/.16, .18, 1); fan = -(.15+.85*o**1.5); lift = 1-1.42*cl
-            else: Ln = (.0016+.0017*o)*np.clip((1-s1)/.3, .2, 1); fan = -(.1+.6*o); lift = 1-.9*cl; Ln = Ln*(1-.5*cl)
+            if up: Ln = (ev('LU0', .0040)+ev('LU1', .0078)*np.clip(o, 0, 1)**1.15)*np.clip(s1*0+1, 0, 1)*np.clip((1-s1)/.16, .18, 1); fan = -(.10+.95*o**1.4); lift = 1-1.42*cl
+            else: Ln = (.0016+.0017*o)*np.clip((1-s1)/.3, .2, 1)*(1-cl); fan = -(.1+.6*o); lift = 1-.9*cl; Ln = Ln*(1-cl)
             for k_ in range(K_):
-                t = k_/(K_-1); rt = .62*(t-.38*t*t); nt_ = (.50*t+.50*t**1.7)*lift; p = c+r*.0004-nn*.0005*(1-t)+Ln[:, None]*(r*rt+nn*nt_*(1. if up else .9)+tg*(fan*.62*(.5*t+.5*t*t))[:, None]); out.append(p)
+                t = k_/(K_-1); rt = .62*(t-.38*t*t); nt_ = (.50*t+.50*t**1.7)*lift; p = c+(r*.0004-nn*.0006*(1-t))*(1 if up else 1-cl)+Ln[:, None]*(r*rt+nn*nt_*(1. if up else .9)+tg*(fan*.62*(.5*t+.5*t*t))[:, None]); out.append(p)
     return np.concatenate(out)
 LF, LU = [], []; b = 0
 for kk in (0, 1):
@@ -103,7 +118,7 @@ for kk in (0, 1):
 B0 = lashes(np.zeros((n, 3)), (0, 0)); LT = np.stack([lashes(D[i], [1. if nm in ('eyeBlink'+s, 'eyeHappy'+s) else 0. for s in ('Left', 'Right')])-B0 for i, nm in enumerate(NAMES)])
 # ---------- teeth, tongue, mouth cave: her present parts, moved to the new lip line
 fp = rd('FaceParts.pos.f32', 3); fn = rd('FaceParts.nor.f32', 3); fu_ = rd('FaceParts.uv.f32', 2); fi = np.fromfile(d+'FaceParts.idx.u32', np.uint32).reshape(-1, 3).astype(int); ft = np.fromfile(d+'FaceParts.tpos.f32', np.float32).reshape(len(NAMES), -1, 3).astype(float); kp = fu_[:, 1] > .2; mpx = np.cumsum(kp)-1; fi = mpx[fi[kp[fi].all(1)]]; dy = np.array([0, np.interp(0, LN[:, 0], LN[:, 1])-np.interp(0, xs, ly), np.interp(0, LN[:, 0], LN[:, 2])-np.interp(0, xs, lz)]); print('mouth parts moved mm', (dy*1e3).round(2)); fp = fp[kp]+dy+[0, ev('TY', 0), ev('TZ', -.0012)]
-lw = np.arange(len(fp)); lw = (lw >= 438)&(lw < 804); ut = np.arange(len(fp)) < 438; ra_ = np.radians(ev('TROLL', 2.)); pv = fp[ut].mean(0); q_ = fp[ut]-pv; fp[ut] = np.c_[q_[:, 0]*np.cos(ra_)-q_[:, 1]*np.sin(ra_), q_[:, 0]*np.sin(ra_)+q_[:, 1]*np.cos(ra_), q_[:, 2]]+pv; fp[lw] = fp[lw]*[.86, 1, 1]+[0, -.0012, -.0022]; ft = ft[:, kp]; ft[:, lw, 0] *= .86
+lw = np.arange(len(fp)); lw = (lw >= 438)&(lw < 804); ut = np.arange(len(fp)) < 438; ra_ = np.radians(ev('TROLL', 2.)); pv = fp[ut].mean(0); q_ = fp[ut]-pv; fp[ut] = np.c_[q_[:, 0]*np.cos(ra_)-q_[:, 1]*np.sin(ra_), q_[:, 0]*np.sin(ra_)+q_[:, 1]*np.cos(ra_), q_[:, 2]]+pv; fp[lw] = fp[lw]*[.84, 1, 1]+[0, -.0034, -.0030]; ft = ft[:, kp]; ft[:, lw, 0] *= .86
 ms = {'Face': dict(P=X, N=Nn, UV=uv, F=F, T=TP, TN=TN, W=np.stack([1-neckw, neckw], 1)), 'FaceParts': dict(P=fp, N=fn[kp], UV=fu_[kp], F=fi, T=ft), 'Lashes': dict(P=B0, N=np.tile([0, 0, 1.], (len(B0), 1)), UV=np.array(LU), F=np.array(LF), T=LT)}
 # ---------- the old neck tube: as wide as the new neck, hidden inside it, colours from the new picture
 nk = rd('Neck.pos.f32', 3); cx, cy, hw = u_['g2uv']; up = nk[:, 1] > 1.0; k = sm((nk[:, 1]-1.045)/.018)*up; ax = np.array([0, 0, .0]); yy_ = nk[:, 1]; cz = np.interp(yy_, [1.049, 1.069, 1.084, 1.098, 1.111, 1.132], [-.013, -.010, .005, .0095, .0135, .013]); q = nk-np.c_[np.zeros(len(nk)), np.zeros(len(nk)), cz]; tz = np.interp(yy_, [1.05, 1.07, 1.10], [.004, .006, .004]); f = 1+(ev('NECKW', .80)-1)*k; nk2 = np.c_[q[:, 0]*f, nk[:, 1], q[:, 2]*f+cz]; g = m2g(d2m(nk-C)); nuv = np.stack([(g[:, 0]-cx)/hw/2+.5, (g[:, 1]-cy)/hw/2+.5], 1); nuv[~up] = nuv[up][np.argmin(nk[up, 1])]; nuv = np.clip(nuv, .01, .99)

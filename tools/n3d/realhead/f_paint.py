@@ -30,6 +30,18 @@ kng = np.clip(samp(ndi.gaussian_filter(knf, 1.), g).reshape(S, S)*1.4-.2, 0, 1)
 known = np.clip(wp+kng*(1-wp), 0, 1); mix = (pc*wp[..., None]+ba2*(kng*(1-wp))[..., None])/np.maximum(known, 1e-4)[..., None]; out = fill(mix.astype(np.float32), (known*(known > .6)).astype(np.float32)); kk = np.clip((known-.6)/.3, 0, 1)[..., None]; out = mix*kk+out*(1-kk)
 # hair line: under the edge of the hair the skin is painted as hair (the generated colours, in the tone of the picture), so no bare strip shows between the locks
 hz = ((c[..., 1] < c[..., 0]*.50)&(c[..., 2] > c[..., 1]*1.08)&(c[..., 0] > .1)).astype(np.float32); Xg = C+m2d(g2m(np.stack([x_.ravel()+.5 for x_ in np.meshgrid(np.arange(NG), np.arange(NG))], 1)))*r.ravel()[:, None]; fz = (Xg[:, 1].reshape(NG, NG) > 1.203)&~ndi.binary_dilation(cv2.erode((hz*(Xg[:, 1].reshape(NG, NG) < 1.222)*(np.abs(Xg[:, 0]).reshape(NG, NG) < .062)).astype(np.uint8), np.ones((1, 1))) > 0, iterations=3); hz = hz*fz; hz = ndi.binary_opening(hz > 0, iterations=3).astype(np.float32); hw_ = samp(ndi.gaussian_filter(hz, 1.3), g).reshape(S, S)[..., None]; hc = fill(c, ndi.binary_erosion(hz > 0, iterations=2).astype(np.float32)); hc = samp(hc, g).reshape(S, S, 3)*np.array([1.05, .95, 1.0]); out = out*(1-hw_)+hc*hw_
+# the skin round the eyes: what is left of the painted lashes goes; the broad shade of the picture stays (a wide soft mean of the clean skin)
+mmt = r[int(cy), int(cx)]*2*AMAX/NG*2*hw/S*1e3; zl = np.zeros((S, S), np.float32); brt = samp(ndi.gaussian_filter(brs.astype(float), 2), q).reshape(S, S)*(X[:, 2] > .03).reshape(S, S)
+for k in (0, 1):
+    e = g2uv(z['e'+'LR'[k]])*S; im = np.zeros((S, S), np.uint8); cv2.fillPoly(im, [np.round(e).astype(np.int32)], 1); d = ndi.distance_transform_edt(im == 0)*mmt; a = np.arctan2(-(yy-e[:, 1].mean()), (xx-e[:, 0].mean())*(1 if k == 0 else -1)); far_ = 5.0+5.*np.clip(np.sin(a), 0, 1)+4.5*np.clip(np.cos(a), 0, 1)**2; zl = np.maximum(zl, 1-sm((d-far_)/2.5).astype(np.float32))
+zl *= (1-np.clip(brt*1.6, 0, 1)).astype(np.float32); wk_ = (known*(known > .8)*(1-np.clip(brt*2, 0, 1))).astype(np.float32); sg_ = 2.6/mmt; lo_ = cv2.GaussianBlur((out*wk_[..., None]).astype(np.float32), (0, 0), sg_)/np.maximum(cv2.GaussianBlur(wk_, (0, 0), sg_), 1e-3)[..., None]; lo_ = np.where((cv2.GaussianBlur(wk_, (0, 0), sg_) > .05)[..., None], lo_, fill(out.astype(np.float32), wk_)); out = out*(1-zl[..., None])+lo_*zl[..., None]
+# the painted dark mouth corners: half as dark (the lips have real corners now, and the paint would travel into the cheek in an O)
+ww_ = np.zeros((S, S), np.float32); uvc = g2uv(z['lip'])*S
+for p_ in (uvc[0], uvc[-1]): ww_ = np.maximum(ww_, np.exp(-((np.hypot(xx-p_[0], yy-p_[1])*mmt/4.2)**4)).astype(np.float32))
+bl_ = cv2.GaussianBlur(out.astype(np.float32), (0, 0), 3.2/mmt); dk = np.clip((bl_-out).mean(2), 0, 1)[..., None]; out = out+ww_[..., None]*(bl_-out)*(dk > 0)*float(os.environ.get('CORN', .5))
+# the hair line of the picture, strand by strand, painted on the skin from the brow up (the locks of the hair stand in front of it)
+pz = (sm((X[:, 1]-1.2045)/.006)*sm((.060-np.abs(X[:, 0]))/.010)*np.clip((fa-.30)/.2, 0, 1)*(X[:, 2] > .03)).reshape(S, S, 1)*(1-np.clip(brt*1.6, 0, 1))[..., None]; pz = ndi.gaussian_filter(pz, (2, 2, 0)); out = out*(1-pz)+pc*pz
+free_ = (z['known']&(Xg[:, 1].reshape(NG, NG) > 1.196)&(np.abs(Xg[:, 0]).reshape(NG, NG) < .050)&(Xg[:, 2].reshape(NG, NG) > .03)); free_ = ndi.binary_dilation(free_, iterations=4); free_.astype(np.uint8).tofile(RH+'hairfree.u8'); r.astype(np.float32).tofile(RH+'hairfree_r.f32')
 # 3. lids: the brown blush of the picture's upper lid, darker to the edge; a rosy thin lower edge
 uvE = []
 for k in (0, 1):

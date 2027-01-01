@@ -4,7 +4,6 @@
      here            what the words mean for HIS game, his own recordings (riotalk/voice), the microphone with its sign, the picture buttons, how he looks when he listens
    The words of the child stay in the page's memory: they are taken out of every event, so the log never gets them. Live voice with an AI is not here.
    Debug: window.RTALK (acts = what was asked and answered, with times). */
-import { easy } from '../keep.js';
 import { mean, leaving, norm } from '../meaning.js';
 const ICON = (p, x = '') => `<svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="#34205f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">${p}</svg>${x}`;
 /* twelve pictures: the same words as by voice. [id, what it says, colour, picture] */

@@ -11,7 +11,12 @@ for f in ('build', 'uvsum'): shutil.copy(f'{H}/{f}.mjs', f'{W}/npm/wb_{f}.mjs')
 r = subprocess.run(['node', 'wb_uvsum.mjs', IN], cwd=W + '/npm', capture_output=True, text=True)
 if r.returncode: sys.exit('STOPPED: could not read ' + IN + '\n' + r.stderr[-400:])
 have = json.loads(r.stdout.splitlines()[-1]); want = json.load(open(H + '/data/made_for.json'))
-bad = [k for k in want if have.get(k) != want[k]]
+def differs(k):
+    a, b = want[k], have.get(k)
+    if not isinstance(a, dict): return a != b
+    if not b or a['triangles'] != b['triangles'] or abs(a['area'] - b['area']) > .002: return True
+    return sum(abs(x - y) for x, y in zip(a['hist'], b['hist'])) > .03 * a['points']      # packing again rounds UVs: a few points may change their grid cell
+bad = [k for k in want if differs(k)]
 if bad: sys.exit('STOPPED: the base differs from what the pictures were baked for: ' + ', '.join(bad) + ' (run make.sh again on this base)')
 r = subprocess.run(['node', 'wb_build.mjs', IN, OUT, H + '/data'], cwd=W + '/npm', capture_output=True, text=True)
 print('-- build:', '\n   '.join((r.stdout + r.stderr).splitlines()[-6:]), flush=True)

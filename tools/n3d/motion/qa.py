@@ -85,19 +85,23 @@ def feet_state(b):
     for k in (19, 17, 22, 20):                                          # heel, toe, heel, toe: up = clearly above its own lowest place
         y = xy[:, k, 1]; o.append((np.percentile(y, 92) - y) / b['sw'] > .09)
     return np.stack(o, 1)
-def bones(bj):
+def bones(bj, film=None):
     d = json.load(open(bj)); N = d['names']; P = np.array(d['p'], float); g = lambda n: P[:, N.index(n)]; fps = d['rate']; sc = np.median(g('Hips')[:, 1]) / .72
-    drift = []; segs = 0
+    drift = []; raw = []; segs = 0; cmsw = np.median(nrm(g('LeftArm') - g('RightArm'))) * 100 / sc   # the character's shoulder width in cm
     for S in ('Left', 'Right'):                                         # a foot that stands (ball low for 4 pictures or more): how far does it drift?
         t = g(S + 'ToeBase'); low = t[:, 1] < np.percentile(t[:, 1], 5) + .015 * sc; i = 0
         if CONTACT:                                                     # round 6: drift is measured where the foot touches the floor (under the toe bone, in the foot's own frame), not at the toe bone 2 cm above it:
-            a = g(S + 'Foot'); d = t - a; d /= nrm(d)[:, None]; pit = np.arcsin(np.clip(d[:, 1], -1, 1)); flat = a[:, 1] < np.percentile(a[:, 1], 20); dl = pit - np.median(pit[flat]); h = d * [1, 0, 1]; h /= nrm(h)[:, None] + 1e-9   # a foot that rolls up on its ball (heel swivel) moved that bone forward by up to 1.8 cm and was counted as sliding
+            a = g(S + 'Foot'); d = t - a; d /= nrm(d)[:, None]; pit = np.arcsin(np.clip(d[:, 1], -1, 1)); flat = a[:, 1] <= np.percentile(a[:, 1], 20) + 1e-4; dl = pit - np.median(pit[flat]); h = d * [1, 0, 1]; h /= nrm(h)[:, None] + 1e-9   # a foot that rolls up on its ball (heel swivel) moved that bone forward by up to 1.8 cm and was counted as sliding
             t = t - np.percentile(t[:, 1], 5) * (-np.sin(dl)[:, None] * h + np.cos(dl)[:, None] * np.array([0, 1., 0]))
         while i < len(t):
             if not low[i]: i += 1; continue
             j = i
             while j < len(t) and low[j]: j += 1
-            if j - i >= 6: s = t[i + 2:j - 1][:, [0, 2]]; drift += list(nrm(s - np.median(s, 0)) * 100 / sc * 2); segs += 1    # x2: from the middle to both ends
+            if j - i >= 6:
+                s = t[i + 2:j - 1][:, [0, 2]]; d = nrm(s - np.median(s, 0)) * 100 / sc * 2; raw += list(d); segs += 1    # x2: from the middle to both ends
+                if film is not None and CONTACT:                        # round 6: a foot that slides in the FILM (a glide) is not a fault: only drift beyond the film's own toe drift in the picture counts (depth shows small in the picture, so this stays strict)
+                    q = film[S][i + 2:j - 1]; d = np.maximum(0, d - nrm(q - np.median(q, 0)) * 2 * cmsw)
+                drift += list(d)
             i = j
     ax = g('LeftArm') - g('RightArm'); hw = np.median(nrm(ax)) / 2; ax /= nrm(ax)[:, None]; up = g('Neck') - g('Hips'); H = nrm(up); up /= H[:, None]; fw = np.cross(ax, up); bad = np.zeros(len(P), bool); where = {}
     for S in ('Left', 'Right'):
@@ -105,7 +109,7 @@ def bones(bj):
         for nm, p in (('hand', kn), ('wrist', wr), ('forearm', (el + wr) / 2), ('elbow', el)):
             r = p - g('Hips'); u = (r * up).sum(1) / H; x = (r * ax).sum(1) / (hw * .80); z = (r * fw).sum(1) / (hw * .50); t_in = (u > .05) & (u < .9) & (x * x + z * z < 1)       # deep inside the trunk (an oval, 80 % of the shoulder joints wide)
             hc = g('Head') + up * .085 * sc; h_in = nrm(p - hc) < .075 * sc; b_ = t_in | h_in; bad |= b_; where[S + ' ' + nm] = float(b_.mean() * 100)
-    return dict(slide95=float(np.percentile(drift, 95)) if drift else 0., slideMax=float(max(drift)) if drift else 0., stands=segs, through=float(bad.mean() * 100), throughWhere={k: round(v, 1) for k, v in where.items() if v > 0})
+    return dict(slide95=float(np.percentile(drift, 95)) if drift else 0., slideMax=float(max(drift)) if drift else 0., slideRaw95=float(np.percentile(raw, 95)) if raw else 0., stands=segs, through=float(bad.mean() * 100), throughWhere={k: round(v, 1) for k, v in where.items() if v > 0})
 def run(film, char, bj, out, label=''):
     cf, cc = film[:-4] + '.qa.npz', char[:-4] + '.qa.npz'
     if not os.path.exists(cf): track_qa(film, cf)
@@ -129,7 +133,7 @@ def run(film, char, bj, out, label=''):
     for i in range(4):
         u = ff[:, i]; a = [(fc[:, i][u] == True).mean()] * int(u.mean() > .03) + [(fc[:, i][~u] == False).mean()] * int((~u).mean() > .03); acc.append(float(np.mean(a)))
     R['contact'] = dict(agree=float(np.mean(acc)), part=dict(zip(['heel L', 'toe L', 'heel R', 'toe R'], np.round(acc, 2).tolist())), filmUp=np.round(ff.mean(0), 2).tolist(), charUp=np.round(fc.mean(0), 2).tolist())
-    R.update(bones(bj)); jit = lambda P: float(np.median(nrm(P[2:, :9] - 2 * P[1:-1, :9] + P[:-2, :9]))); R['shake'] = dict(film=jit(Pf), char=jit(Pc), ratio=jit(Pc) / (jit(Pf) + 1e-9))
+    from scipy.ndimage import median_filter as _mf; R.update(bones(bj, {S: _mf(bf['xy'][:, k], (5, 1)) / bf['sw'] for S, k in (('Left', 17), ('Right', 20))})); jit = lambda P: float(np.median(nrm(P[2:, :9] - 2 * P[1:-1, :9] + P[:-2, :9]))); R['shake'] = dict(film=jit(Pf), char=jit(Pc), ratio=jit(Pc) / (jit(Pf) + 1e-9))
     hf, hc = hand_state(bf), hand_state(bc); ag = []; hs = {}
     for s, nm in ((0, 'L'), (1, 'R')):
         ok = hf[s][1] & hc[s][1]; hs[nm] = dict(seen=round(float(ok.mean()), 2), agree=round(float((hf[s][0][ok] == hc[s][0][ok]).mean()), 2) if ok.sum() > 10 else None, film=[round(float((hf[s][0][hf[s][1]] == k).mean()), 2) if hf[s][1].any() else None for k in (0, 1, 2)], char=[round(float((hc[s][0][hc[s][1]] == k).mean()), 2) if hc[s][1].any() else None for k in (0, 1, 2)])

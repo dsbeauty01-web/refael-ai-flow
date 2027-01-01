@@ -8,6 +8,7 @@ from scipy.spatial.transform import Rotation as R
 import fit;from fit import *
 jax.config.update('jax_enable_x64',True)   # whole numbers of 64 bits here: with 32 the solver stopped after a few steps once the hips were held hard
 CH=dict(nova=dict(sole=.086,ball=.092,rx=(.108,.122),rz=.088,leg=.078),rio=dict(sole=.0766,ball=.084,rx=(.120,.132),rz=.098,leg=.084))[CHAR];PURE=float(os.environ.get('PURE','1'));FACE=float(os.environ.get('FACE','.13'));W2D=float(os.environ.get('W2D','300'));ROOTK=float(os.environ.get('ROOTK','0'));ROOTW=float(os.environ.get('ROOTW','2000'));FYAW=float(os.environ.get('FYAW','1'));HDIR=float(os.environ.get('HDIR','0'));BODYK=float(os.environ.get('BODYK','0'));FMED=int(os.environ.get('FMED','5'))   # rounds 4 and 5 tried FYAW=.5 (less foot turn-out), HDIR=40 (hand direction from the picture), BODYK=1 (a bent arm's hand placed in trunk lengths), FMED=3: no gain in the score (85.6 against 85.4) and the judge then saw straight arms bend, so they are off
+HEADK=float(os.environ.get('HEADK','0'));SPLIT=float(os.environ.get('SPLIT','.03'));SPLITV=float(os.environ.get('SPLITV','.10'))   # round 6: a foot on the floor that moves 3 cm or more at over 10 cm a second is a slide, not a stand (SPLIT=0 = old: nailed)
 FOOTW=float(os.environ.get('FOOTW','0'))   # the page works the legs out from hips and ankles, so the leg chain need not reach the nailed foot here   # ROOTK 1 = the hips are pushed along with the nailed feet (old), 0 = the hips keep the film's path; ROOTW: how hard the hips are held on that path (old 30: the nailed feet dragged them)
 SOLE=CH['sole'];HEEL=np.array([0,-SOLE,-.055]);BALL=np.array([0,-SOLE,CH['ball']])
 LEG=lambda ls:np.linalg.norm(P0['LeftUpLeg']-P0['LeftLeg'])*ls[6]+np.linalg.norm(P0['LeftLeg']-P0['LeftFoot'])*ls[7]
@@ -38,7 +39,7 @@ def run(name):
         if not on[i].any() and sol[i].min()<.028:on[i,int(np.argmin(score[i])),1]=True
     # standing feet: flat on the floor, one place, one direction for the whole time they stand
     yaw=np.unwrap(np.arctan2(rf[:,:,0,2],rf[:,:,2,2]),axis=0);yaw0=yaw.copy();yaw=gf(median_filter(yaw,(5,1)),1.6*fps/24,axis=0);dy_=yaw-thf[:,3:4];yaw=yaw-(dy_-np.round(dy_/(2*np.pi))*2*np.pi)*(1-FYAW);   # (whole turns between foot and hips are not a turn-out)
-    flat=np.zeros((N,2),bool);A=fa.copy();RF=rf.copy();C=np.zeros((N,2));tc=np.zeros((N,2),bool);segs=[]
+    glide=np.zeros((N,2),bool);flat=np.zeros((N,2),bool);A=fa.copy();RF=rf.copy();C=np.zeros((N,2));tc=np.zeros((N,2),bool);segs=[]
     for f in (0,1):
         h,t=[median_filter(on[:,f,q].astype(int),3).astype(bool) for q in (0,1)]
         # only the toe stands: the foot turns round the ball
@@ -47,7 +48,20 @@ def run(name):
             if not an[i]:i+=1;continue
             j=i
             while j<N and an[j]:j+=1
-            if j-i>=3:segs.append((f,i,j))
+            if j-i>=3:
+                cuts=[]                                                # round 6: a foot that stays on the floor but MOVES along it (a slide, a glide, a dragged step) is not one stand. Before, the whole time was nailed to its middle place: slides were lost and the stance in depth with them
+                if SPLIT>0:
+                    b_=median_filter(bl0[i:j,f][:,[0,2]],(5,1));sp_=np.linalg.norm(np.gradient(b_,axis=0),axis=1)*fps if j-i>1 else np.zeros(j-i);m_=sp_>SPLITV;a_=0
+                    while a_<j-i:
+                        if not m_[a_]:a_+=1;continue
+                        e_=a_
+                        while e_<j-i and m_[e_]:e_+=1
+                        if np.linalg.norm(b_[min(e_,j-i-1)]-b_[max(a_-1,0)])>=SPLIT:cuts.append((i+a_,i+e_))
+                        a_=e_
+                p_=i
+                for a_,e_ in cuts+[(j,j)]:
+                    if a_-p_>=3:segs.append((f,p_,a_))
+                    glide[a_:e_,f]=True;p_=e_
             else:an[i:j]=fl[i:j]=False
             i=j
         flat[:,f]=fl;tc[:,f]=an
@@ -80,6 +94,7 @@ def run(name):
             while j<N and not kn[j,f]:j+=1
             a,b=max(i-1,0),min(j,N-1);ds=np.linalg.norm((A[b,f]-A[a,f])[[0,2]]);tr=np.linalg.norm(np.diff(A[a:b+1,f][:,[0,2]],axis=0),axis=1).sum();h=min(.024 if name=='E2' else .042,.010+.24*max(ds,tr*.6)) if tr>.012 else 0;u=(np.arange(a,b+1)-a)/max(1,b-a);bp=h*np.minimum(1,np.minimum(u,1-u)*3.4)**.8
             if (i==0 or j==N) and tr<.03:bp*=0
+            if glide[i:j,f].mean()>.5:bp*=0                            # it slides on the floor in the film: it is not lifted here
             sole=np.minimum((A[a:b+1,f]+RF[a:b+1,f]@HEEL)[:,1],(A[a:b+1,f]+RF[a:b+1,f]@BALL)[:,1]);A[a:b+1,f,1]+=np.maximum(0,bp-np.maximum(sole,0));i=j
     # only a jump leaves the floor: in all other pictures the lower foot stands
     raw=np.minimum((fa+np.einsum('nfij,j->nfi',rf,HEEL))[...,1],(fa+np.einsum('nfij,j->nfi',rf,BALL))[...,1]);sole=np.minimum((A+np.einsum('nfij,j->nfi',RF,HEEL))[...,1],(A+np.einsum('nfij,j->nfi',RF,BALL))[...,1]);jump=median_filter(np.clip((raw.min(1)-.028)/.02,0,1),3);need=np.maximum(sole.min(1),0)*(1-jump);w2=1/(1+np.exp((sole-sole.min(1,keepdims=True)-.012)*300));A[...,1]-=need[:,None]*w2
@@ -94,13 +109,21 @@ def run(name):
         sd=1 if s_==0 else -1;p=WT[:,s_]-hc_;x_=(p*lx).sum(1)*sd;hy_=np.clip((p[:,1]+.17)/.08,0,1);wd=.190;tx=np.where(x_<wd,wd-(wd-x_)*.12,x_);mv_=gf((tx-x_)*hy_*np.clip((x_+.16)/.10,0,1),1.0)*(1-PURE);WT[:,s_]+=lx*(mv_*sd)[:,None];ET[:,s_]+=lx*(mv_*sd*.55)[:,None]
         # an arm that crosses to the other side does it under the chin, not over the mouth
         cr=np.clip(((.20 if name=='E1' else .09)-x_)/.09,0,1)*np.clip((p*G0[:,3,:,2]).sum(1)/.05,0,1);tipy=p[:,1]+np.maximum(0,np.einsum('nij,j->ni',Gf[:,9+4*s_],P0[('Left','Right')[s_]+'HandMiddle3']-P0[('Left','Right')[s_]+'Hand'])[:,1]);dn=gf(cr*np.clip(tipy+.150,0,.17),1.4)*(1-PURE);WT[:,s_,1]-=dn;ET[:,s_,1]-=dn*.5
+    HD=np.zeros((N,2));HY=np.zeros((N,2));HEADW=np.zeros((N,2));HT=np.zeros((N,2))
+    if HEADK>0:                                                        # round 7: a hand that is up beside the head sits as high BETWEEN SHOULDER AND NOSE as in the film. With the same arm shape the character's fists sat at the top of the head where the film's are at the eyes (its trunk and neck are shorter against its arms). Only the height of the wrist moves; the elbow keeps the film's place, so straight arms stay straight
+        kw_=np.load(f'mo/{name}.w.npz')['k'][:N];sc0=float(d['sc']);p0_=float(d['cam'][2]);sm=lambda x:np.clip(x,0,1)**2*(3-2*np.clip(x,0,1))
+        for s_ in (0,1):
+            nz=T0[:,5]+np.einsum('nij,j->ni',G0[:,5],np.array(CP_['nose']))-T0[:,7+4*s_];wv=T0[:,9+4*s_]-T0[:,7+4*s_];cy=lambda v:np.cos(p0_)*v[:,1]-np.sin(p0_)*v[:,2];spc=cy(nz);spf=(kw_[:,5+s_,1]-kw_[:,0,1])*sc0;phi=(kw_[:,5+s_,1]-kw_[:,9+s_,1])*sc0/np.maximum(spf,.05)
+            w_=sm((phi+.1)/.25)*(1-sm((phi-1.25)/.35))*HEADK*np.clip((np.minimum(kw_[:,0,3],kw_[:,9+s_,3])-.3)/.4,0,1);HD[:,s_]=w_*(phi*spc-cy(wv));HY[:,s_]=cy(wv);HEADW[:,s_]=w_;HT[:,s_]=phi*spc;WT[:,s_,1]+=HD[:,s_]/np.cos(p0_)
     WT=jnp.asarray(WT-T0[:,3:4],jnp.float64);ET=jnp.asarray(ET-T0[:,3:4],jnp.float64);upJ=jnp.asarray(up,jnp.float64)
     # IK in the picture: elbow and wrist lie, seen from the film's camera, where the film's lie from the shoulder, in arm lengths (the character keeps its own arm length)
     kw=np.load(f'mo/{name}.w.npz')['k'][:N];sc_=float(d['sc']);pit=float(d['cam'][2]);cpi,spi=np.cos(pit),np.sin(pit);ln=lambda n:np.linalg.norm(P0[n]-P0[RS[n]['par']]);TW=[];CW=[];EW_=[];HV=[];HC=[]
     for s_,S in ((0,'Left'),(1,'Right')):
         u,f_=ln(S+'ForeArm'),ln(S+'Hand');lu=ls[sg['ua']];la=(u*ls[sg['ua']]+f_*ls[sg['fa']])/(u+f_);sh_,el_,wr_=5+s_,7+s_,9+s_
         rr=np.linalg.norm((kw[:,wr_,:2]-kw[:,sh_,:2])*sc_,axis=1)/((u+f_)*la);bk=np.clip((rr-.72)/.22,0,1);bk=bk*bk*(3-2*bk);kb=1/float(ls[sg['torso']]);ks=(kb+(1/la-kb)*bk)*BODYK+(1-BODYK)/la
-        TW.append(np.stack([(kw[:,el_,:2]-kw[:,sh_,:2])*[1,-1]*sc_/lu,(kw[:,wr_,:2]-kw[:,sh_,:2])*[1,-1]*sc_*ks[:,None]],1));EW_.append(1-.75*(1-bk)*BODYK)
+        TW.append(np.stack([(kw[:,el_,:2]-kw[:,sh_,:2])*[1,-1]*sc_/lu,(kw[:,wr_,:2]-kw[:,sh_,:2])*[1,-1]*sc_*ks[:,None]],1))
+        if HEADK>0:TW[-1][:,1,1]=TW[-1][:,1,1]*(1-HEADW[:,s_])+HEADW[:,s_]*HT[:,s_]
+        EW_.append(1-.75*(1-bk)*BODYK)
         hv=(kw[:,91+21*s_+9,:2]-kw[:,wr_,:2])*[1,-1];HV.append(hv/(np.linalg.norm(hv,axis=1,keepdims=True)+1e-6));HC.append(np.clip((np.minimum(kw[:,91+21*s_+9,3],kw[:,wr_,3])-.35)/.3,0,1)*np.clip(np.linalg.norm(hv,axis=1)*sc_/.035-.6,0,1));CW.append(np.stack([np.clip((np.minimum(kw[:,el_,3],kw[:,sh_,3])-.3)/.4,0,1),np.clip((np.minimum(kw[:,wr_,3],kw[:,sh_,3])-.3)/.4,0,1)],1))
     TW=jnp.asarray(np.stack(TW,1),jnp.float64);CW=jnp.asarray(np.stack(CW,1),jnp.float64);EW_=jnp.asarray(np.stack(EW_,1),jnp.float64);HV=jnp.asarray(np.stack(HV,1),jnp.float64);HC=jnp.asarray(np.stack(HC,1),jnp.float64);HO=[jnp.asarray(P0[S+'HandMiddle1']-P0[S+'Hand'],jnp.float64) for S in ('Left','Right')];cpl=lambda v:jnp.stack([v[...,0],cpi*v[...,1]-spi*v[...,2]],-1)
     x0=thf.astype(np.float64);thJ=jnp.asarray(thf);W=np.ones(20)*1.;W[[7,8,11,12]]=1.2;W[[9,13]]=.8;W[[16,19]]=0;W[[14,15,17,18]]=.25;W=jnp.asarray(W,jnp.float64)

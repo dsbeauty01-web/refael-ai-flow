@@ -4,6 +4,8 @@ One shared file, `public/n3d/live/mods/friend.js`. The full call list stands at 
 
 ## The one line each game needs (in the page's json)
 Tried on the real pages (New Nova's games, half screen, robot player, 384x693). In a half screen the floor is not in the picture, so "y" lifts them: Nalu flies there, Klik and Tobi get a small round stage.
+(These pages already have a `"mods+"` list: put `"friend"` at the end of that list, do not write the key twice.)
+
 | Game | Line |
 |---|---|
 | Wave (lane n59 TOGETHER) | `"mods+": ["friend"], "friend": {"who": "nalu", "at": [-0.34, 0.1], "y": 0.6, "size": 0.4}` |
@@ -40,3 +42,12 @@ When the page json does not list the add-on `friend`, call `FRIENDS.tick(dt)` on
 `build.sh NAME raw.glb`: `red.mjs` (fewer triangles) -> `rig.py` (bones, soft weights, the places of eyes and mouth, the skin colour round each eye) -> `pack.mjs` (three levels: NAME.glb, NAME.mid.glb, NAME.far.glb). How it moves and sounds: `public/n3d/live/friends/NAME.js`.
 Stills and films: `shot.cjs` (with `THREE_LOCAL` = a local copy of three 0.188 a still takes 3 seconds). Sounds to a wav and their loudness: `sounds.cjs`. Dottie's filmed steps: `moves.py`.
 Traps: a friend that is turned or jumping when `freeze` comes must not fall back to its rest pose for one picture; lids are drawn in the colouring step, so the painted eye must be smooth underneath (`calm` in rig.py); part numbers must not be mixed between points, so the light is worked out per point and then mixed. The raw Tripo files are never committed; the list of models is `tools/n3d/world/batch/LOG.md`.
+
+## Judge (fresh helper every round, pictures of the films at 384x693; child of 6, mother, film animator, street dancer, fits beside Nova)
+| Round | Nalu | Klik | Tobi | Dottie |
+|---|---|---|---|---|
+| 1 | 7.5 8 6.5 7 6 | 7.5 8 6.5 7 7 | 7 8 5.5 5 7.5 | 8 7.5 6 7 7.5 |
+| 2 | 7.5 8 6.5 7 6.5 | 8 8 7 7 8 | 7.5 8.5 7 6.5 8 | 8.5 8.5 7 8 8 |
+| 3 | 8 8 7 7 7.5 | 8 8.5 7.5 8 8 | 7.5 8.5 7 6 7.5 | 8.5 8.5 7 8 7.5 |
+| 4 | 8 8 7 7.5 7.5 | 8 8 6.5 7 8 | 8 8.5 7 6 7.5 | 8 8 7 7.5 7.5 |
+| 5 | 8 8 7 8 7 | 8 8.5 7.5 8 7.5 | 8 8.5 6.5 6.5 7.5 | 8.5 8.5 7 7.5 8 |

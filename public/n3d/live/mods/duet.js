@@ -16,7 +16,7 @@ const WARM = '#ffd9a0', LILAC = '#cdb4ff';
 export async function make(API) {
   if (!API.CFG.duet) return {};
   const { T, B, pl, cam, Q } = API, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const O = Object.assign({ passes: 3, most: 24, wait: 8.5, holdMost: 10, goneMost: 40, close: .36 }, API.CFG.duet);
+  const O = Object.assign({ passes: 3, most: 10.5 /* no new pass starts later than this after her first send: the whole highlight stays near 20 to 30 s */, wait: 6.5, holdMost: 10, goneMost: 40, close: .36 }, API.CFG.duet);
   const D = window.DUET = { on: false, live: false, warm: false, c: 0, pass: 0, miss: 0, hold: '', holds: 0, why: '', bail: '', log: [], vis: 0, glow: 0, big: 0 };
   let G = null, S = null, K = null, EY = null, SH = null, C = null, man0 = null, unT = 0, okT = 0, sureT = 0, lastWhy = '', holdSay = -99;
   const paint = API.renderer.render.bind(API.renderer);   /* the renderer's own drawing, taken now: the cut-out is made later, and a test may have put the drawing to sleep by then */
@@ -52,7 +52,9 @@ export async function make(API) {
 
   /* ---------- is the cut-out sure? '' = yes. The words are what the child must do, not what the machine lacks ---------- */
   const inn = p => p && p.visibility > .5 && p.x > 0 && p.x < 1 && p.y > 0 && p.y < 1;
-  function unsure() { if (pl.src !== 'cam') return ''; const k = pl.pts; if (!pl.seen || !k || !k[11] || C && C.pt && API.clock - C.pt > .9) return 'gone'; if (!inn(k[11]) || !inn(k[12])) return 'close'; if (Math.abs(k[11].x - k[12].x) > O.close) return 'close'; if (k[0].visibility > .5 && k[0].y < .03) return 'close'; if (!inn(k[23]) && !inn(k[24])) return 'half'; if (C && C.on && C.ready && C.kind !== 'mask') return 'shape'; return ''; }
+  function unsure() { if (pl.src !== 'cam') return ''; const k = pl.pts; if (!pl.seen || !k || !k[11] || C && C.pt && API.clock - C.pt > .9) return 'gone'; if (!inn(k[11]) || !inn(k[12])) return 'close'; if (Math.abs(k[11].x - k[12].x) > O.close) return 'close'; if (k[0].visibility > .5 && k[0].y < .03) return 'close'; if (!inn(k[23]) && !inn(k[24])) return 'half'; if (C && C.on && C.ready && (C.kind !== 'mask' || guessed())) return 'shape'; return ''; }
+  /* the tracker gave no shape of its own: magic/trackcore.js then draws one from the body points, always 160 x 120. A real shape has the size of the tracker's own mask. A drawn shape is a guess: not sure */
+  const guessed = () => { const m = C && C.TR.mask; return !!m && m.w === 160 && m.h === 120; };
 
   /* ---------- the cut-out gets ready during ALL THREE ---------- */
   function warm() { if (D.warm || !game()) return; const why = pl.src !== 'cam' ? 'no camera' : S.along ? 'plays along' : S.near ? 'plays close' : Q.get('cut') === '0' ? 'switched off' : API.level >= 3 && Q.get('cut') !== '1' ? 'slow phone' : ''; if (why) { D.why = why; note('regular highlight', { why, at: 'all three' }); return; }
@@ -61,7 +63,7 @@ export async function make(API) {
   function giveBack() { if (man0 && SH) Object.assign(SH.man, man0); man0 = null; if (D.half0 && SH) { SH.man.half = D.half0; D.half0 = 0; } if (C) { C.show = 0; C.stop(); } D.warm = false; }
   function cleanup(why) { if (!D.warm && !D.live && !D.on) return; note('off', { why }); D.on = D.live = false; D.hold = ''; unT = okT = 0; LT.at = null; LT.extra = null; LT.trail.length = LT.pings.length = 0; sign(''); frame(false); if (S) { S.ampK = 0; S.hush = 0; } giveBack(); }
   D.can = () => { if (!game() || !D.warm || !C) return false; const slow = !API.FILM && window.PERF && window.PERF.fps && window.PERF.fps < 20, u = unsure();
-    const why = C.noMask ? 'this phone cannot cut him out' : !C.on ? 'the cut-out did not start in time' : !C.ready ? 'no shape yet' : C.kind !== 'mask' ? 'no shape from the tracker' : C.rate < 6.5 ? 'tracker too slow: ' + C.rate.toFixed(0) + ' a second' : C.TR.cost && C.TR.cost.back > 140 ? 'the shape takes too long' : slow ? 'phone too slow' : u ? 'he is not whole in the picture (' + u + ')' : sureT < .8 ? 'not sure long enough' : '';
+    const why = C.noMask ? 'this phone cannot cut him out' : !C.on ? 'the cut-out did not start in time' : !C.ready ? 'no shape yet' : C.kind !== 'mask' || guessed() ? 'no shape from the tracker' : C.rate < 6.5 ? 'tracker too slow: ' + C.rate.toFixed(0) + ' a second' : C.TR.cost && C.TR.cost.back > 140 ? 'the shape takes too long' : slow ? 'phone too slow' : u ? 'he is not whole in the picture (' + u + ')' : sureT < .8 ? 'not sure long enough' : '';
     D.why = why; note(why ? 'regular highlight' : 'duet', { why, rate: +(C.rate || 0).toFixed(1), kind: C.kind }); if (why) { giveBack(); SH.man.warm(); return false; } return true; };
 
   /* ---------- waits on the duet's own clock: it stands still while his picture is in the frame and while somebody talks ---------- */
@@ -78,7 +80,7 @@ export async function make(API) {
     /* the arm he learned with is his OUTER arm here: his wave starts out there and runs towards her. So she stands on the other side than in the regular highlight */
     const lead = pl.src === 'cam' && EY.oneOut() != null ? EY.oneOut() : S.first, n = 1 - lead, far = lead; S.first = K.st.first = n; API.P('turn'); K.flat(); K.layer('1', 1); K.outs(1, 1); API.go(K.novaPose, .5); K.st.bounceT = .7; API.smile = 1; D.half0 = D.half0 || SH.man.half; SH.man.half = O.half || 1.04; /* a wider window than the regular highlight: his OUTER arm is the one that waves, it must stay in the picture */ SH.duo(true); S.duo = true; S.dir = n ? -1 : 1; S.pass = 0; S.level = 0; S.ampK = 1;
     const herNear = 1 - n, herFar = n, uN = herNear * 7, uF = herFar * 7, over = 1.1, U = (a, b) => [a + (a > b ? over : -over), b + (b > a ? over : -over)];   /* her arm next to him is on the screen side away from her own side */
-    C.px = (n ? -1 : 1) * .44; C.z = -.38; C.reset(); C.show = 1; C.glow = .5; EY.flow(2); API.snd('s-catch', .3); note('begin', { lead, near: n });
+    C.px = (n ? -1 : 1) * .44; C.z = -.38; C.placed = false; /* his size is known from ALL THREE: he stands there at once, he does not grow */ C.show = 1; C.glow = .5; EY.flow(2); API.snd('s-catch', .3); note('begin', { lead, near: n });
     yield* K.tell('play', { go: true }); yield* W(1.5, () => C.a > .85 && !D.hold);
     /* she sends the first one: down her arms, over the gap, through him to his far hand. That is the way of the wave, shown on his own body */
     sign('WATCH'); yield* K.tell('how', { go: true }); yield* herWave(...U(uF, uN), 1.7); if (!stop()) { S.ball = 'fly'; yield* jump(() => herTip(herNear), () => hisTip(n)); S.ball = 'him'; yield* travel(() => hisWay(far, n).slice().reverse(), 1.25); }
@@ -92,12 +94,12 @@ export async function make(API) {
         if (F0.n > n0[0] || F1.n > n0[1]) { a = F1.n > n0[1] ? 1 : 0; got = true; break; } const want = F.st === 2 ? 2.1 : F.st === 1 ? 1 : 0; prog += cl(want - prog, -.05, .07); if (!F.st && t > 2.2 && D.c > cueT) { cueT = D.c + 2.4; cue = D.c; }
         if (t > 3.4 && F.need === 'arm' && !F.st) K.help('h_arm'); if (t > 4.8 && !shown && !F.st) { shown = 1; /* she shows it once with her own far arm, small */ K.runU(herFar ? 8.4 : -1.4, herFar ? 2.9 : 4.1, 1.7, herFar); K.hint('try'); } if (shown && t > 6.6) { shown = 2; K.calm(); }
         if (t > O.wait && !F.st) break; yield .02; }
-      LT.extra = null; if (K.stop()) break; if (D.bail) break; const F = EY.F[a], dur = got ? cl(F.dur || 1.3, .7, 2.3) : 1.6, size = got ? cl((F.size || .12) / .17, .65, 1.3) : .8; K.calm(); sign('');
+      LT.extra = null; if (K.stop()) break; if (D.bail) break; const F = EY.F[a], dur = got ? cl(F.dur || 1.3, .7, 1.9) : 1.5, size = got ? cl((F.size || .12) / .17, .65, 1.3) : .8; K.calm(); sign('');
       if (got) { D.miss = 0; D.pass++; S.pass = D.pass; K.counted('pass'); S.level = Math.min(5, D.pass); K.layer(String(Math.min(5, D.pass + 1)), 1); API.snd('s-catch', .4); C.glow = .45; if (D.pass === 1) K.praise('f1'); else if (D.pass === 3) K.praise('f3'); } else { D.miss++; note('she helps it on', {}); }
       note('pass', { ok: got, arm: a, dur: +dur.toFixed(2), size: +size.toFixed(2), n: D.pass });
-      /* on through his chest and down his other arm, at his speed */ { const k0 = cl(prog, 0, 3) / 8, same = a === n; yield* travel(() => hisWay(a, n), cl(dur * (same ? .75 : .9), .7, 1.5), hisWay(a, n).length === 9 ? k0 : 0, 1); }
+      /* on through his chest and down his other arm, at his speed */ { const k0 = cl(prog, 0, 3) / 8, same = a === n; yield* travel(() => hisWay(a, n), cl(dur * (same ? .6 : .75), .6, 1.25), hisWay(a, n).length === 9 ? k0 : 0, 1); }
       if (stop()) break; S.ball = 'fly'; yield* jump(() => hisTip(n), () => herTip(herNear));
-      /* HER ANSWER, in his speed and his size: through her whole body to the far fingers and back */ S.ampK = size; const d = cl(dur * 1.3, 1.1, 2.5); D.big = D.pass; yield* herWave(...U(uN, uF), d, true); if (K.stop()) break; ping(herTip(herFar), 1.6); yield* herWave(...U(uF, uN), d * .72); S.ampK = 1; if (stop()) break;
+      /* HER ANSWER, in his speed and his size: through her whole body to the far fingers and back */ S.ampK = size; const d = cl(dur * 1.15, 1.0, 2.0); D.big = D.pass; yield* herWave(...U(uN, uF), d, true); if (K.stop()) break; ping(herTip(herFar), 1.6); yield* herWave(...U(uF, uN), d * .68); S.ampK = 1; if (stop()) break;
       S.ball = 'fly'; yield* jump(() => herTip(herNear), () => hisTip(n)); S.ball = 'him'; rest = a === n ? n : a; if (D.pass + D.miss < O.passes && D.c - t1 < O.most && D.miss < 2) yield* travel(() => rest === n ? hisWay(n, n).slice(0, 1) : hisWay(rest, n).slice().reverse(), rest === n ? .2 : cl(dur * .6, .6, 1.0), 0, 1, false); }
     if (D.bail === 'regular') { note('to the regular highlight', { why: D.hold || lastWhy }); cleanup('not whole in the picture'); SH.duo(false); S.duo = false; SH.man.warm(); return yield* K.play(); }
     /* ONE LAST WAVE TOGETHER: both lights start at the outer hands, run in, and meet between the two hands */

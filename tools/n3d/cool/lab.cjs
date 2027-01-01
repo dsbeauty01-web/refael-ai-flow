@@ -1,0 +1,7 @@
+// Do the little touches fire? node tools/n3d/cool/lab.cjs [lab|still|nobody]   The lab child hits, lifts both hands and jumps; a still child and an empty room must get nothing.
+const L = require('../test/lib.cjs'), path = require('path'); const kid = process.argv[2] || 'lab';
+(async () => { const S = await L.serve(0), P = await L.open({ c: 'cool-lab', size: '384x693', bot: false, wb: '', port: S.port, extra: '&labsec=30' }); await L.begin(P); await P.p.addScriptTag({ path: path.join(__dirname, 'kid.js') });
+  await P.p.evaluate(k => QA.coolKid({ game: k === 'lab' ? 'lab' : 'boom', kind: k === 'lab' ? 'good' : k }), kid); await P.p.evaluate(() => QA.until(() => P.n === 'done', 120, 1 / 30));
+  const r = await P.p.evaluate(() => ({ n: COOL.n, season: COOL.season, said: QA.say.map(s => s[1]).join(' '), card: !document.getElementById('ckcard').hidden, banners: QA.banners(), overlaps: QA.overlaps(), shake: JSON.parse(localStorage.getItem('nova.memory.v1') || '{}').kv }));
+  const n = r.n, bad = kid === 'lab' ? ['thump', 'room', 'jump', 'handsup', 'shake', 'card'].filter(k => !n[k]) : ['thump', 'room', 'jump', 'handsup', 'card'].filter(k => n[k]); console.log(bad.length || P.log.errors.length || r.banners.length || r.overlaps.length ? 'FAIL' : 'PASS', 'lab', kid, JSON.stringify(r), bad.length ? (kid === 'lab' ? 'did not fire: ' : 'fired for nothing: ') + bad.join() : '', P.log.errors.slice(0, 2).join(' | '));
+  await P.close(); await L.closeBrowser(); await S.close(); })().catch(e => { console.error(e); process.exit(2); });

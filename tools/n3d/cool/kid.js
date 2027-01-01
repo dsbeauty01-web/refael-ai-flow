@@ -22,9 +22,10 @@
     function move(t, dt) {
       let sx = Math.sin(t * .7) * .03, sy = 0; headX = 0; const B = window.COOLBOOM, R = window.COOLROBOT, M = window.COOLMIRROR;
       if (wild) { if (t - wAt > .17) { wAt = t; W[0] = [rnd() * 3, rnd() * 3]; W[1] = [rnd() * 3, rnd() * 3]; } to(0, W[0], 9, dt); to(1, W[1], 9, dt); sx = Math.sin(t * 2.3) * .35; sy = Math.abs(Math.sin(t * 8)) * .16; headX = Math.sin(t * 5) * .2; return [sx, sy]; }
+      if (game === 'lab') { const u = t % 10; to(0, u > 6 && u < 8 ? SPOT.up : (t % 1.8) < .8 ? [1.5, .1] : REST, u > 6 && u < 8 ? 7 : (t % 1.8) < .8 ? 14 : 2.6, dt); to(1, u > 6 && u < 8 ? SPOT.up : REST, 7, dt); const j = (t % 5) - 2; sy = j > 0 && j < .4 ? Math.sin(j / .4 * Math.PI) * .6 : 0; return [sx, sy]; }   /* the lab child: hits, both hands high now and then, a jump every 5 s */
       if (kind === 'still') { to(0, REST, 2, dt); to(1, REST, 2, dt); return [sx, sy]; }
       if (game === 'boom') { const ph = B ? B.phase : '', goal = shy ? [.95, -.85] : [1.5, .1], sp = shy ? 2.05 : 14, back = shy ? 1.2 : 2.6; let hit = false;
-        if (ph === 'try' || ph === 'free') hit = (t % (shy ? 2.6 : 1.8)) < (shy ? 1.2 : .8);
+        if (ph === 'try' || ph === 'free') hit = (t % (shy ? 2.6 : 1.8)) < (shy ? 1.2 : .8); else if (ph === 'photo') hit = (t % 3.4) < 2.1;   /* hit and hold it */
         else if (ph === 'drum' && B.click) { const d = t - B.click + (shy ? -.12 : 0); hit = d > -(Math.hypot(goal[0] - REST[0], goal[1] - REST[1]) / sp) && d < .7; }
         to(0, hit ? goal : REST, hit ? sp : back, dt); to(1, REST, 2, dt); return [sx, sy]; }
       if (game === 'robot') { const p = R ? R.part : '', a = shy ? .19 : .5, w = shy ? 3.5 : 6; to(0, p === 'A' ? [.9 + a * Math.sin(t * w), .1 + a * Math.cos(t * w)] : REST, 6, dt); to(1, p === 'B' ? [.9 + a * Math.sin(t * w), .1 + a * Math.cos(t * w)] : REST, 6, dt); headX = p === 'H' ? (shy ? .09 : .24) * Math.sin(t * 4) : 0; return [sx, sy]; }

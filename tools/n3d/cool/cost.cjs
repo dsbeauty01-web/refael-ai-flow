@@ -1,0 +1,13 @@
+// What each little touch costs, processor slowed 4 times (lane n54): node tools/n3d/cool/cost.cjs [seconds]
+// The lab page plays on the REAL clock with a wild pretend child (the most work: trails, hits, jumps), one touch at a time, then all, then none. Prints the page's own work a picture (engine update, all add-ons)
+// and the touch's own counters (window.COOL.cost). Drawing of the 3D picture is not in the number: the test machine has no graphics card. A touch over 1 ms a picture is cut.
+const L = require('../test/lib.cjs'), path = require('path'); const SEC = +(process.argv[2] || 12), T = ['off', 'trails', 'thump', 'room', 'echo', 'shake', 'card', 'fav', 'season', 'trails,thump,room,echo,shake,card,fav,season'];
+(async () => { const S = await L.serve(0), rows = [];
+  for (const t of T) { const P = await L.open({ c: 'cool-lab', size: '384x693', bot: false, wb: '', film: false, port: S.port, extra: '&cool=' + t + '&labsec=' + (SEC + 6) }); const cdp = await P.ctx.newCDPSession(P.p); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    await L.begin(P); await P.p.addScriptTag({ path: path.join(__dirname, 'kid.js') }); await P.p.evaluate(() => { QA.coolKid({ game: 'boom', kind: 'wild' }); window.COOLBOOM = { phase: 'free' }; const u = window.step; window.__W = []; });
+    /* the page's own loop runs; time every update of the engine from outside */
+    await P.p.evaluate(() => { const A = __n.api, M = __n.MODS; window.__C = { n: 0, ms: 0, max: 0 }; for (const m of M) for (const f of ['before', 'after']) if (m[f]) { const o = m[f]; m[f] = function (...a) { const t = performance.now(), r = o.apply(this, a), d = performance.now() - t; __C.ms += d; return r; }; } const o = M[0].before || (() => { }); M[0].before = function (...a) { __C.n++; return o.apply(this, a); }; });
+    await P.p.waitForTimeout(6000); await P.p.evaluate(() => { __C.n = 0; __C.ms = 0; if (window.COOL) { COOL.cost = {}; COOL.frames = 0; } }); await P.p.waitForTimeout(SEC * 1000);
+    const r = await P.p.evaluate(() => ({ n: __C.n, mods: __C.ms / Math.max(1, __C.n), cool: window.COOL ? Object.fromEntries(Object.entries(COOL.cost).map(([k, v]) => [k, +(v / Math.max(1, COOL.frames)).toFixed(3)])) : {}, cnt: window.COOL ? COOL.n : {}, fps: window.PERF && PERF.fps, level: __n.level, part: P.n }));
+    const own = Object.values(r.cool).reduce((a, b) => a + b, 0); rows.push([t, r, own]); console.log(`${t.length > 20 ? 'ALL' : t}: pictures ${r.n} in ${SEC} s, all add-ons ${r.mods.toFixed(2)} ms a picture, the touches' own ${own.toFixed(3)} ms ${JSON.stringify(r.cool)} ${JSON.stringify(r.cnt)} errors ${P.log.errors.length}`); await P.close(); }
+  await L.closeBrowser(); await S.close(); })().catch(e => { console.error(e); process.exit(2); });

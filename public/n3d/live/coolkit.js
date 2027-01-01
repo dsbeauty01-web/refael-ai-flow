@@ -97,6 +97,7 @@ export function makeCool(X, G) {
 #ckend .c i.on{background:#ffd23f;border-color:#34205f;color:#34205f}#ckend .c i.new{animation:ckpop .7s cubic-bezier(.2,1.6,.4,1)}#ckend .c i.open{border-style:dashed;border-color:#ff8a1f;animation:ckglow 1.2s ease-in-out infinite}@keyframes ckglow{50%{box-shadow:0 0 0 6px #ffd23f66}}
 #ckend .p{margin-top:10px;font-weight:800;font-size:clamp(16px,4.4vw,19px);background:#34205f;color:#fff;border-radius:14px;padding:7px 10px}#ckend .p[hidden]{display:none}
 @media (prefers-reduced-motion: reduce){#ckst i.pop,#ckend .c i.new,#ckend .c i.open{animation:none}}`; document.head.append(css);
+  K.ui.firstChild.hidden = true; K.ui.style.justifyContent = 'flex-end';   /* the small games have NEXT only, bottom right (screen rules F) */
   const el = (id, html = '') => { const e = document.createElement('div'); e.id = id; e.hidden = true; e.innerHTML = html; document.body.append(e); return e; };
   const stE = el('ckst'), endE = el('ckend'); stE.setAttribute('role', 'img'); endE.setAttribute('role', 'status');
   const N = G.stars || 3; stE.innerHTML = '<i>\u2605</i>'.repeat(N);

@@ -14,7 +14,8 @@ SOFT=float(os.environ.get('SOFT','9')); FOLD=float(os.environ.get('FOLD','.4'));
 def kinds(C,L):
     """C (n,3) colours, L (n) part names of lab.py -> kind 0 none, 1 jacket, 2 top, 3 scarf, 4 navy, 5 stripe, 6 shoe white, 7 shoe pink"""
     h,s,v=hsv(C); K=np.zeros(len(C),int); pur=(h>235)&(h<305); pink=((h>300)|(h<12))&(s>.28)
-    K[(L==2)&pur&(s>.2)]=1; K[(L==3)&pur]=2; K[(L==4)&(h>25)&(h<65)&(s>.35)]=3
+    K[(L==2)&pur&(s>.2)]=1; K[(L==3)&pur]=2; K[(L==2)&pur&(v>.62)&(s<.42)]=2;      # light lilac on jacket-named points is her top (its points carry the jacket's name at the hem): rounds 2 and 3 painted jacket purple into it
+    K[(L==4)&(h>25)&(h<65)&(s>.35)]=3
     stripe=pur&(v>.40)&(s>.22); K[(L==5)&~stripe&~((s<.25)&(v>.55))&((v<.45)|((h>200)&(h<265)&(s>.25)))]=4;      # all trouser cloth but the stripe and the white stitching (round 1 left her lighter blue spots: a blue blotch on the thigh)
     K[(L==5)&stripe]=5 if os.environ.get('STRIPE')=='1' else 0      # her own stripe is cleaner than the statue's: kept
     K[(L==6)&(s<.22)&(v>.5)]=6; K[(L==6)&pink]=7
@@ -58,9 +59,10 @@ for mesh,tex in (('Jacket','A_color2'),('Trousers','B_color2')):
     if (Kimg==4).any():      # soft fleece: a fine light-dark grain instead of a smooth sheet
         rs=np.random.default_rng(7); gr=gf(rs.standard_normal((SZ,SZ)),.7)*1.6+gf(rs.standard_normal((SZ,SZ)),2.5)*2.2; N=np.where((Kimg==4)[...,None],N*(1+.07*np.clip(gr,-2,2))[...,None],N)
     N=N*(1+(fac[...,None]-1)*WEAVE)
-    cov=np.zeros((SZ,SZ),bool); cov[ok]=True; Lt=np.zeros((SZ,SZ),int); Lt[ok]=lt; st=cov&(Kimg==0)&np.isin(Lt,[2,5])&(A.max(-1)>.6)&((A.max(-1)-A.min(-1))<.25)      # her white stitching on jacket and trousers: the judge found it too loud
+    cov=np.zeros((SZ,SZ),bool); cov[ok]=True; Lt=np.zeros((SZ,SZ),int); Lt[ok]=lt; st=cov&(Kimg==0)&np.isin(Lt,[2,5])&(A.max(-1)>.72)&((A.max(-1)-A.min(-1))<.16*A.max(-1))      # her white stitching on jacket and trousers: the judge found it too loud. Only near-white counts: round 2 caught the lilac top too and made it blotchy
+    st&=gf((Kimg>0).astype(float),4)>.55      # thin lines inside cloth only (round 3 greyed the white of a shoe)
     if st.any():
-        cl=(Kimg>0).astype(float); den=np.maximum(gf(cl,6),1e-4); base=np.stack([gf(N[...,c]*cl,6)/den for c in range(3)],-1); STI=float(os.environ.get('STITCH','.35')); N[st]=A[st]*(1-STI)+base[st]*STI; Kimg_st=st
+        cl=(Kimg>0).astype(float); den=np.maximum(gf(cl,6),1e-4); base=np.stack([gf(N[...,c]*cl,6)/den for c in range(3)],-1); STI=float(os.environ.get('STITCH','.5')); N[st]=A[st]*(1-STI)+base[st]*STI; Kimg_st=st
     else: Kimg_st=np.zeros((SZ,SZ),bool)
     # soft edge between the kinds and her kept details, then spread the new colour a few pixels over island borders (no old colour shows in the seams)
     cov=np.zeros((SZ,SZ),bool); cov[ok]=True; KA=np.ones(8); KA[[1,2,4]]=[.6,0.,1.]

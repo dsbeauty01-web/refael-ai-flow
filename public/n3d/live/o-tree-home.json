@@ -1,0 +1,1 @@
+{"as": "home", "title": "Nova: come in and play, in the treehouse (test)", "mods+": ["aliveface", "touchup"], "set": {"shotsSplit.door": [0, 520, 510, 250], "pals.rabbit": {"px": [0.15, 0.99, 0.37], "z": 1.25}, "pals.monster": {"px": [0.85, 0.99, 0.29], "z": 1.25}}, "treehouse": 1}

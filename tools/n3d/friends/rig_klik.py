@@ -21,6 +21,7 @@ def rig(m):
         e1 = smoothstep(L[1] - .024, L[1] + .024, tt); e2 = smoothstep(L[2] - .016, L[2] - .004, tt); W[arm] = 0; W[arm, N['sh' + K]] = 1 - e1[arm]; W[arm, N['el' + K]] = (e1 * (1 - e2))[arm]; W[arm, N['ha' + K]] = (e1 * e2)[arm]; part[arm] = 4 if s > 0 else 5; fx[arm, 0] = (tt / L[-1])[arm]
         rim = arm & (u < .168) ; print(K, arm.sum(), 'arm points')
     fx[:, 1] = part / 16
+    calm(m, (abs(x) < .150) & (abs(y - .696) < .088) & (z > .08), n=120)
     f = dict(o=[0, .696, 0], x=[1, 0, 0], u=[0, 1, 0], f=[0, 0, 1], eyes=[[-.080, .002, .038, .038], [.080, .002, .038, .038]], skin=[[[0, 0, 0]] * 4] * 2, ez=[.14, .14], mouth=[0, -.040, .024, .012], glass=[.157, .0975, .062])
     global B_tip; import rig as R; R.B_tip += [('sh' + K, [0, 0, 0]) for K in ()]; R.B_tip += [('haL', [.305, .27, 0]), ('haR', [-.305, .27, 0]), ('aer', [.065, .965, 0])]
     return B, W, fx, dict(H=1.0, face=f, rough=.45)

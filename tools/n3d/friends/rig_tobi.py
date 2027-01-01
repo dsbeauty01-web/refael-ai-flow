@@ -27,5 +27,6 @@ def rig(m):
     R.B_tip += [('hat', list(hd + [-.01, .2, -.06])), ('head', list(hd + [0, .12, 0])), ('tail', [0, .28, -.5])] + [(n_, [v[0], 0, v[2]]) for n_, v in names.items()]
     fx[~k & (fx[:, 1] == 1 / 16) & ~(vote(green, 1) | (y > .33)), 1] = 5 / 16   # belly: no gold light there
     sh = ~k & (fx[:, 1] == 1 / 16); print('shell', sh.sum(), 'head and neck', k.sum(), 'hat', ht.sum())
+    calm(m, eyes(m, o, [[-.0745, 0, .0285, .0358], [.0745, 0, .0285, .0358]], -37, 7.3), frame(-37, 7.3)[2])
     f = face(m, o, [[-.0745, 0, .0285, .0358], [.0745, 0, .0285, .0358]], [-.007, -.0475, .054, .0155], -37, 7.3, ring=1.34)
     sp = [q([-.24, .38, .05]), q([.24, .38, .05])]; return B, W, fx, dict(H=.735, face=f, rough=.8, spiral=[[round(float(v), 4) for v in p] for p in sp])

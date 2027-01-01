@@ -26,6 +26,16 @@ def hats(t, n):   # soft weights of n bones along 0..1
     if n == 1: w[:, 0] = 1; return w
     u = u * u * (3 - 2 * u); w[r, k] = 1 - u; w[r, k + 1] = u; return w
 
+def calm(m, inside, F=(0, 0, 1), n=60):
+    """the painted eye is also cut into the shape as a rim: smooth those points, so a closed lid is round and no old ring shines through"""
+    G = graph(m); G.data[:] = 1; d = np.maximum(1, np.asarray(G.sum(1)).ravel()); W0 = m.W.copy()
+    for _ in range(n): A = (G @ m.W) / d[:, None]; h = ((A - m.W) @ np.asarray(F))[:, None] * np.asarray(F); m.W[inside] += .6 * h[inside]   # only in depth: seen from the front nothing moves, so picture and face stay on each other
+    m.P = m.W[m.w]; N0 = m.N.copy(); smooth(m); k = inside[m.w]; N1 = m.N; m.N = np.where(k[:, None], N1, N0); print('smoothed', inside.sum(), 'points, at most', round(float(np.abs(m.W - W0).max()), 4))
+def eyes(m, o, E, yaw=0, roll=0, k=1.45):
+    X, U, F = frame(yaw, roll); q = m.W - np.asarray(o); a, b, c = q @ X, q @ U, q @ F; r = np.zeros(m.nw, bool)
+    for x, y, rx, ry in E: r |= (np.hypot((a - x) / rx, (b - y) / ry) < k) & (c > 0)
+    return r
+
 def nalu(m):
     c0 = np.array([0, .53, 0]); d = np.linalg.norm(m.W - c0, axis=1); C = comps(m, (d > .195) | (m.W[:, 1] < .37)); B = [('root', -1, [0, 0, 0]), ('head', 0, [0, .45, 0])]; W = np.zeros((m.nw, 2 + 4 * 5 + 2)); W[:, 1] = 1; fx = np.zeros((m.nw, 2)); fx[:, 0] = smoothstep(-.19, .19, m.W[:, 0])   # body: t runs across, from her right to her left
     arms = {}
@@ -37,6 +47,7 @@ def nalu(m):
         w = hats(t, 5); a = smoothstep(0, .13, t); W[ix] = 0; W[ix, 1] = 1 - a; W[np.ix_(ix, range(base, base + 5))] = w * a[:, None]; fx[ix, 0] = t; fx[ix, 1] = (i + 1) / 16
         B_tip.append((k, list(np.round(at(1), 4))))
     ix = arms['curl']; r = np.array([0, .70, 0]); t, at, L = chain(m, ix, r); base = len(B); B += [('curl0', 1, list(at(0))), ('curl1', base, list(at(.5)))]; w = hats(t, 2); a = smoothstep(0, .4, t); W[ix] = 0; W[ix, 1] = 1 - a; W[np.ix_(ix, [base, base + 1])] = w * a[:, None]; fx[ix] = np.c_[t, np.full(len(ix), 5 / 16)]
+    calm(m, eyes(m, [0, .5247, 0], [[-.0905, 0, .0325, .0525], [.0897, 0, .0325, .0525]]))
     f = face(m, [0, .5247, 0], [[-.0905, 0, .0325, .0525], [.0897, 0, .0325, .0525]], [-.0025, -.0320, .027, .014])
     return B, W, fx, dict(H=.804, face=f, rough=.55)
 B_tip = []

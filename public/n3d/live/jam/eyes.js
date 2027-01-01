@@ -9,7 +9,7 @@ const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, k) => 
 export const SK = [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28];
 export function makeSee(API) {
   const { pl } = API, TJ = { ...TUNE, stopGraceS: 1.1 }, J = makeJudge(TJ), W = { step: 'jam', near: false, paused: 0, copy: 1, c: 0 }, EY = makeEyes(API, W, {});
-  const S = window.SEE = { pts: null, A: 4 / 3, u: .2, seen: false, ever: false, gone: 99, there: 0, amt: { knees: 0, chest: 0, shoulders: 0, arm: [0, 0] }, energy: 0, moving: 0, why: 'nobody', J, EY, W, TJ, hold: null, src: '', n: 0, danced: 0, touchT: -99, finger: null };
+  const S = window.SEE = { pts: null, A: 4 / 3, u: .2, seen: false, ever: false, gone: 99, there: 0, amt: { knees: 0, chest: 0, shoulders: 0, arm: [0, 0] }, energy: 0, moving: 0, why: 'nobody', J, EY, W, TJ, hold: null, src: '', n: 0, danced: 0, touchT: -99, finger: null, gway: 0, g0: null };
   let last = null, lastT = -9, H = [], Q = { knees: 0, chest: 0, shoulders: 0 }, qT = 0, film = [], f = { x: 0, y: 0, vx: 0 }, prevF = null, eT = -9;
   const FLOOR = { knees: .115, chest: .060, shoulders: .070 }, inn = p => p && p.visibility > .5 && p.x > .005 && p.x < .995 && p.y > .005 && p.y < .995;
   const cam = () => pl.src === 'cam';
@@ -28,19 +28,21 @@ export function makeSee(API) {
     const bar = J.st.thr.move * .85; if (S.energy > bar) { S.moving += dt; S.danced += dt; } else S.moving = Math.max(0, S.moving - dt * 1.5); film.push([t, k]); while (film[0][0] < t - 3.2) film.shift(); }
   S.tick = dt => { const t = API.clock; S.src = pl.src; W.c = t; let k = null, A = S.A;
     if (cam()) { k = pl.seen && pl.pts && pl.pts[11] ? pl.pts : null; if (API.vid && (API.vid.videoWidth || API.vid.width)) A = (API.vid.videoWidth || API.vid.width) / (API.vid.videoHeight || API.vid.height); if (k === last && k) { /* no new picture */ } else if (k) { last = k; S.pts = k; feed(k, A, t); } if (!k) { S.pts = null; if (S.hold && t - lastT > .15) { S.hold.frame(t, null); } } }
-    else { const g = API.finger, here = g && t - S.touchT < 6; if (g) { f.x = ez(f.x, here ? cl(g[0] * 1.15, -1, 1) : 0, 16, dt); f.y = ez(f.y, here ? cl(g[1] * 1.3 + .2, -1, 1) : 0, 16, dt); } S.figure = figure(); if (t - lastT > .045) { S.pts = S.figure; if (here || S.ever) feed(S.figure, 4 / 3, t); } A = 4 / 3; k = here ? S.figure : null; S.finger = !!here; }
+    else { const g = API.finger, here = g && t - S.touchT < 6; if (g) { /* the way of the finger itself, so a slow phone counts it too */ if (here && S.g0) S.gway += Math.hypot(g[0] - S.g0[0], g[1] - S.g0[1]); S.gway *= Math.exp(-dt * 1.6); S.g0 = [g[0], g[1]]; f.x = ez(f.x, here ? cl(g[0] * 1.15, -1, 1) : 0, 16, dt); f.y = ez(f.y, here ? cl(g[1] * 1.3 + .2, -1, 1) : 0, 16, dt); } S.figure = figure(); if (t - lastT > .045) { S.pts = S.figure; if (here || S.ever) feed(S.figure, 4 / 3, t); } A = 4 / 3; k = here ? S.figure : null; S.finger = !!here; }
     const was = S.seen; S.seen = !!k; if (k) { S.gone = 0; S.there += dt; S.ever = true; } else { S.gone += dt; if (S.gone > .8) { S.there = 0; for (const n in FLOOR) S.amt[n] = 0; S.amt.arm = [0, 0]; S.moving = 0; S.energy = 0; if (S.gone > 1.5) H.length = 0; } } void was; if (t - lastT > .5) { for (const n in FLOOR) S.amt[n] = 0; S.amt.arm = [0, 0]; }
     S.why = place(); };
   /* does she see enough of him? '' = yes. The word is what the child can do */
   function place() { if (!cam()) return S.finger || S.ever ? '' : 'finger'; if (!S.seen) return 'nobody'; const k = pl.pts; if (!inn(k[11]) || !inn(k[12]) || Math.abs(k[11].x - k[12].x) * S.A > .42 * Math.min(1, S.A) || k[0].visibility > .5 && k[0].y < .02) return 'close'; if (!inn(k[23]) && !inn(k[24])) return 'half'; return ''; }
   S.knees = () => { const k = S.pts; return !!k && inn(k[25]) && inn(k[26]); };
   /* he joins in: the asked part, or simply himself */
-  S.join = part => S.amt[part] > 1 ? part : S.moving > .3 ? 'body' : '';
+  S.join = part => S.amt[part] > 1 ? part : S.moving > .3 || !cam() && S.gway > .30 ? 'body' : '';
   S.startHold = dur => { S.hold = new Hold(J, API.clock, dur, TJ); return S.hold; };
   /* his pose in the calmest moment of the last seconds: 13 points, already turned to the mirror side */
   const pick = k => SK.map(i => [+((1 - k[i].x) * S.A).toFixed(4), +k[i].y.toFixed(4), k[i].visibility > .4 ? 1 : 0]);
   S.pose = () => S.pts ? pick(S.pts) : null;
   S.stillest = sec => { const t0 = API.clock - sec, L = film.filter(x => x[0] >= t0); if (L.length < 3) return null; let b = null, m = 1e9; for (let i = 1; i < L.length - 1; i++) { let e = 0; for (const j of SK) e += Math.hypot(L[i + 1][1][j].x - L[i - 1][1][j].x, L[i + 1][1][j].y - L[i - 1][1][j].y); e /= Math.max(.02, L[i + 1][0] - L[i - 1][0]); if (e < m) { m = e; b = L[i][1]; } } return { p: pick(b), m: +m.toFixed(3) }; };
+  /* how far an arm, a knee or the head went beside his own chest in the last seconds, in shoulder widths (the rule of his Freeze game for small dancers: .5 = he danced; standing and swaying .45 at most) */
+  S.limb = sec => { const t0 = API.clock - sec, L = film.filter(x => x[0] >= t0); if (L.length < 6) return 0; let best = 0; for (const j of [0, 13, 14, 15, 16, 25, 26]) { const q = L.filter(x => x[1][j].visibility > .5).map(x => [((x[1][11].x + x[1][12].x) / 2 - x[1][j].x) * S.A, x[1][j].y - (x[1][11].y + x[1][12].y) / 2]); if (q.length < L.length * .6) continue; for (const c of [0, 1]) { const v = q.map(x => x[c]).sort((a, b) => a - b), n = v.length; best = Math.max(best, v[Math.floor((n - 1) * .93)] - v[Math.floor((n - 1) * .07)]); } } return best / S.u; };
   S.reset = () => { H.length = 0; film.length = 0; J.reset(); EY.reset(true); S.danced = S.moving = 0; S.hold = null; last = null; };
   return S;
 }

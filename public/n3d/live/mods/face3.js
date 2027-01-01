@@ -63,17 +63,17 @@ vec3 shoulder(vec3 c){return mix(c,1.-exp(-(c-.62)/.38)*.38,step(.62,c));}
 vec3 icy(vec3 c){float l=dot(c,vec3(.3,.59,.11));return mix(c,mix(c,l*vec3(.78,.95,1.22),.42),uIce);}
 void main(){vec3 N=normalize(vN);bool ft=gl_FrontFacing;if(!ft)N=-N;vec3 V=normalize(vV),L=vdir(uKey),A=texture2D(map,vUv).rgb*uGain;
  float hairK=vC.b>.2&&vC.b<.3?0.:1.,lum=dot(A,vec3(.45,.35,.2)),nl=dot(N,L),w=smoothstep(0.,1.,clamp((nl+.55)/1.55,0.,1.));
- vec3 c=A*(uSky*vec3(.92,.70,.92)*.80+uKeyC*1.10*w+uFillC*.8*clamp(dot(N,vdir(uFill)),0.,1.));
+ vec3 kl=uKeyC/vec3(1.17,1.01,.86),sk=uSky/vec3(.49,.45,.57),c=A*(mix(vec3(.56,.50,.56)*sk,vec3(1.05)*kl,w)+uFillC*.25*clamp(dot(N,vdir(uFill)),0.,1.));
  vec3 T=normalize(vT-N*dot(vT,N)+N*1e-4),H=normalize(L+vec3(0.,.25,0.)+V);float st=clamp(lum*5.2,0.,1.),a=dot(normalize(T+N*(st*.40-.26)),H),b=dot(normalize(T+N*(st*.46-.04)),H),vis=smoothstep(-.2,.6,nl)*vC.r*vC.r*hairK*uShine;
  c+=vec3(1.,.44,.60)*pow(max(0.,1.-a*a),44.)*vis*(.03+.40*st*st);c+=vec3(.86,.13,.30)*pow(max(0.,1.-b*b),7.)*vis*.16*(.4+.6*st);       /* two bands along the strand; the painted strands break them up */
- float f=1.-clamp(dot(N,V),0.,1.),r=ft?pow(f,2.4)*(.30+.70*smoothstep(-.2,.75,N.y+.45*abs(N.x))):0.;c*=ft?1.:.45;c*=.35+.65*vC.r;
+ float f=1.-clamp(dot(N,V),0.,1.),r=ft?pow(f,2.4)*(.30+.70*smoothstep(-.2,.75,N.y+.45*abs(N.x))):0.;c*=ft?1.:.72;c*=.35+.65*vC.r;
  c+=mix(uRimC,mix(vec3(1.,.26,.52),A*6.,1.-hairK),.72)*r*(.24+.22*uBeat)*uRim*smoothstep(.45,1.,vC.r);
  gl_FragColor=vec4(shoulder(icy(c)),1.);
  #include <colorspace_fragment>
 }`;
 export async function make(API) {
   face(API);
-  const { T, Q, CFG, root } = API, O = Object.assign({ shine: .85, swing: 1, rim: .55, gain: .80 }, CFG.wrap), W = window.WRAP = { meshes: {}, level: -1 }, V3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
+  const { T, Q, CFG, root } = API, O = Object.assign({ shine: .38, swing: 1, rim: .55, gain: 1 }, CFG.wrap), W = window.WRAP = { meshes: {}, level: -1 }, V3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
   const NAMES = ['Tail', 'TailMid', 'TailFar'], LV = []; root.traverse(o => { if (o.isMesh && /face3mane/.test(o.material && o.material.name || '')) { W.meshes[o.name] = o; const i = NAMES.indexOf(o.name); if (i >= 0) LV[i] = o; } });
   const list = Object.values(W.meshes); if (!list.length) { console.warn('wrap: this model has no wrapped hair (material nova_face3mane), nothing to paint'); return {}; }
   /* levels: the same rule as mods/film.js, used only when film does not do it */

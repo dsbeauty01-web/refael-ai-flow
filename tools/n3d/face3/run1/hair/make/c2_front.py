@@ -1,0 +1,15 @@
+"""stage C2: the approved picture laid exactly over the front view of the generated head (face marks for the rough place, then dense optical flow on the hair), so the front of the hair gets the fine strands and the light of the PICTURE. -> tmp/front.npz (aligned picture, trust map, view numbers)"""
+import sys,cv2,numpy as np; sys.path.insert(0,'/dev/shm/wt/tools/n3d/face3/run1/head'); from rast import *; from PIL import Image
+from scipy import ndimage as ndi
+tp=np.load('/dev/shm/nw/head/tp.npz'); X=tp['X'].astype(float); F=tp['F']; uv=tp['uv'].astype(float); timg=np.asarray(Image.open('/dev/shm/nw/head/tripo_col.png'),np.float32)/255
+S=2000; sc=S/.42; c0=np.array([.02,1.20,0.]); p2=np.stack([(X[:,0]-c0[0])*sc+S/2,-(X[:,1]-c0[1])*sc+S/2],1); fid,bar,zb=rast(p2,X[:,2],F,S,S); R=shade(fid,bar,F,uv=uv,img=timg); m=fid>=0
+VS,s1=tp['view'][:2]; c1=tp['view'][2:5]; SIM=tp['SIM'].astype(float)     # picture -> prep view -> this view
+k=sc/s1; A=np.array([[k,0,(c1[0]-c0[0])*sc+S/2-k*VS/2],[0,k,-(c1[1]-c0[1])*sc+S/2-k*VS/2]]); M=A[:,:2]@SIM[:,:2]; t=A[:,:2]@SIM[:,2]+A[:,2]; pic=np.asarray(Image.open('/dev/shm/nw/raw/target.png').convert('RGB'),np.float32)/255; W=cv2.warpAffine(pic,np.c_[M,t],(S,S),flags=cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE)
+g=lambda c:(lambda l:np.clip(.5+(l-cv2.GaussianBlur(l,(0,0),40))/(2.5*np.sqrt(cv2.GaussianBlur((l-cv2.GaussianBlur(l,(0,0),40))**2,(0,0),40))+.05),0,1))(cv2.cvtColor(c.astype(np.float32),cv2.COLOR_RGB2GRAY))
+q=2; a=(g(R)*255).astype(np.uint8)[::q,::q]; b=(g(W)*255).astype(np.uint8)[::q,::q]; dis=cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM); dis.setFinestScale(2); dis.setVariationalRefinementAlpha(40.); dis.setVariationalRefinementGamma(5.); dis.setPatchSize(16); dis.setPatchStride(4); fl=dis.calc(a,b,None); fl=cv2.GaussianBlur(fl,(0,0),6); mag=np.linalg.norm(fl,axis=2); fl*=np.minimum(1,35/np.maximum(mag,1e-6))[...,None]; fl=cv2.resize(fl,(S,S))*q
+yy,xx=np.mgrid[0:S,0:S].astype(np.float32); W2=cv2.remap(W,xx+fl[...,0],yy+fl[...,1],cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE); W2=np.clip(W2,0,1)
+def hue(c): h=cv2.cvtColor(c.astype(np.float32),cv2.COLOR_RGB2HSV); return (h[...,0]+180)%360-180,h[...,1],h[...,2]
+H,Sa,V=hue(W2); hp=(H>-62)&(H<-2)&(Sa>.35); Hr,Sr,Vr=hue(R); hr=(Hr>-62)&(Hr<-2)&(Sr>.45)|(Vr<.2); ye=(H>18)&(H<62)&(Sa>.45); yr=(Hr>18)&(Hr<62)&(Sr>.45); ok=((hp&hr)|(ye&yr))&m; ok=ndi.binary_opening(ok,iterations=2); tr=cv2.GaussianBlur(ndi.binary_erosion(ok,iterations=5).astype(np.float32),(0,0),3)
+print('flow px mean',mag[::4,::4].mean(),'hair covered',(ok&hr).sum()/max(1,(hr&m).sum()))
+np.savez('/dev/shm/nw/hair/tmp/front.npz',W=(W2*255).astype(np.uint8),tr=tr.astype(np.float16),zb=np.where(m,zb,-9).astype(np.float32),view=np.array([S,sc,*c0]))
+o=np.concatenate([R,W,W2*tr[...,None]+(1-tr[...,None])*.5],1)[250:1500]; Image.fromarray((o*255).clip(0,255).astype(np.uint8)).resize((1800,375)).save('/dev/shm/nw/out/flow.jpg',quality=90); Image.fromarray((np.concatenate([R[300:900,500:1100],W2[300:900,500:1100]],1)*255).astype(np.uint8)).save('/dev/shm/nw/out/flow2.jpg',quality=90)

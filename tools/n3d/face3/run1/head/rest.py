@@ -9,6 +9,8 @@ mc=np.array([0,1.131,.08]); inside=~vis&(np.linalg.norm(M.Pw-mc,axis=1)<.045)&(M
 u=Y1-Ra
 for _ in range(60): u=u+(.7*m)[:,None]*(M.A@u-u)      # inside the mouth: the move of the lips goes on softly inwards
 X1=Ra+u; print('inside points',inside.sum(),'moved by the smoothing mm',(np.linalg.norm(X1-Y1,axis=1)[m>.5].mean()*1e3).round(2))
+# the chin: on the page against the picture it stood 2.7 mm too low; one soft squeeze below the lower lip, neck and under-chin follow
+yl=1.1185; kq=float(os.environ.get('CHINUP',.0032)); tq=sculpt.sm((yl-X1[:,1])/.022)*sculpt.sm((X1[:,2]+.02)/.05); X1[:,1]+=kq*tq
 # no folding: a little smoothing of the MOVE where triangles turned over
 for it in range(30):
     a,b,c=[X1[M.Iw[:,k]] for k in range(3)]; n1=np.cross(b-a,c-a); a,b,c=[M.Pw[M.Iw[:,k]] for k in range(3)]; n0=np.cross(b-a,c-a); N1=M.wnormals(X1); bad=((n1*N1[M.Iw[:,0]]).sum(1)<.2*np.linalg.norm(n1,axis=1)); k=np.zeros(nw); k[M.Iw[bad].ravel()]=1; k[f['lidv']]=0

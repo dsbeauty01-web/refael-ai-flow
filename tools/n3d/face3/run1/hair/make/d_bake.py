@@ -34,12 +34,13 @@ Wp=fr['W'].astype(np.float32)/255; pcol=np.stack([mc(Wp[...,k],[qy,qx],order=1,m
 for kk in ((0,1),(2,),(3,)):
     m_=np.isin(kd,kk); g_=m_&(wf>.9); 
     if g_.sum()<500: continue
-    la,lb=np.log(np.maximum(col[g_],.01)),np.log(np.maximum(pcol[g_],.01)); mu,su=la.mean(0),la.mean(1).std(); mv_,sv=lb.mean(0),lb.mean(1).std(); con=min(1.9,sv/su); print('hair part',kk,'from the picture',round(float((wf[m_]>.5).mean()),2),'paint -> picture: middle',np.exp(mu).round(3),np.exp(mv_).round(3),'contrast',round(float(con),2)); l=np.log(np.maximum(col[m_],.01)); lm_=l.mean(1,keepdims=True)-mu.mean(); col[m_]=np.exp(mv_+(l-mu-lm_)*1.+lm_*con).clip(0,1)
+    la,lb=np.log(np.maximum(col[g_],.01)),np.log(np.maximum(pcol[g_],.01)); mu,su=la.mean(0),la.mean(1).std(); mv_,sv=lb.mean(0),lb.mean(1).std(); con=min(1.9,sv/su); print('hair part',kk,'from the picture',round(float((wf[m_]>.5).mean()),2),'paint -> picture: middle',np.exp(mu).round(3),np.exp(mv_).round(3),'contrast',round(float(con),2)); l=np.log(np.maximum(col[m_],.01)); lm_=l.mean(1,keepdims=True)-mu.mean(); col[m_]=np.exp(mv_+(l-mu-lm_)*1.+np.where(lm_>0,lm_*con*.62,lm_*con)).clip(0,1)
 col=col*(1-wf[:,None])+pcol*wf[:,None]
 wi=C['wisp'][F[ti,0]]; col[wi]=np.array([.54,.14,.27],np.float32)
 # dots that took skin colour at the cut edge, and the skirt, get the nearest hair colour, a bit darker (the root of the hair)
 h,sa,va=hsv(col); hs=(h+180)%360-180; good=((hs>-62)&(hs<-2)&(sa>.42))|((hs>20)&(hs<62)&(sa>.40)&(C['kind'][F[ti,0]]==3)); dk=(col.max(1)<.17)&(C['kind'][F[ti,0]]!=3); col[dk]=np.maximum(col[dk],np.array([.17,.035,.075],np.float32)); good|=dk; good&=~C['isk'][F[ti]].any(1); print('dots repainted (skin colour at the cut, skirt):',int((~good).sum()))
 hk=(C['kind'][F[ti,0]]!=3)[:,None]; lum=(col*np.array([.3,.59,.11],np.float32)).sum(1,keepdims=True); col=np.where(hk,np.clip(lum+(col-lum)*SAT,0,1)**DEEP*LIFT,col)       # deeper colour for the hair, the band stays
-img=np.zeros((RES,RES,3),np.float32); img[ys,xs]=col; gm=np.zeros((RES,RES),bool); gm[ys,xs]=good; _,(iy,ix)=distance_transform_edt(~gm,return_indices=True); fixd=(tri>=0)&~gm; img[fixd]=img[iy,ix][fixd]*.85
+g1=good&(C['kind'][F[ti,0]]!=3)&~wi; sub=np.flatnonzero(g1)[::3]; bad=np.flatnonzero(~good); near_=cKDTree(P[sub]).query(P[bad],workers=2)[1]; col[bad]=col[sub[near_]]*.88      # by place on her, not by place in the picture (that brought scrunchie yellow to the hairline)
+img=np.zeros((RES,RES,3),np.float32); img[ys,xs]=col
 mask=tri>=0; _,(iy,ix)=distance_transform_edt(~mask,return_indices=True); img=img[iy,ix]
 Image.fromarray((np.clip(img,0,1)*255+.5).astype(np.uint8)).save(T+'hair.png'); print('picture',RES,'mean colour',col.mean(0).round(3))

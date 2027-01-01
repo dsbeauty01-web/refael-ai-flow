@@ -29,9 +29,9 @@ function face(API) {
     else if (n === 'FaceParts') {   /* lashes, teeth, gums, tongue, cave in one mesh: uv.y says which */
       const m = F3.parts = new T.MeshLambertMaterial({ side: T.DoubleSide, toneMapped: false }); m.defines = { USE_UV: '' }; m.forceSinglePass = true; o.castShadow = false;
       m.onBeforeCompile = h => { for (const k of ['uIce', 'uKey', 'uEL', 'uER', 'uFw', 'uRad']) h.uniforms[k] = U[k];
-        h.vertexShader = h.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uEL,uER,uFw;uniform float uRad;').replace('#include <project_vertex>', `if(vUv.y<.2){vec4 wp=modelMatrix*vec4(transformed,1.);float R=uRad*1.030;for(int i=0;i<2;i++){vec3 c=i==0?uEL:uER,d=wp.xyz-c;float l=max(length(d),1e-5);if(l<R&&dot(d,uFw)>0.)wp.xyz=c+d*(R/l);}transformed=(inverse(modelMatrix)*wp).xyz;}
+        h.vertexShader = h.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uEL,uER,uFw;uniform float uRad;').replace('#include <project_vertex>', `if(vUv.y<.2){vec4 wp=modelMatrix*vec4(transformed,1.);float R=uRad*1.045;for(int i=0;i<2;i++){vec3 c=i==0?uEL:uER,d=wp.xyz-c;float l=max(length(d),1e-5);if(l<R&&dot(d,uFw)>0.)wp.xyz=c+d*(R/l);}transformed=(inverse(modelMatrix)*wp).xyz;}
 #include <project_vertex>
-if(vUv.y<.2){vec4 b=projectionMatrix*(mvPosition+vec4(0.,0.,.0042,0.));gl_Position.z=b.z/b.w*gl_Position.w;}`);
+if(vUv.y<.2){vec4 b=projectionMatrix*(mvPosition+vec4(0.,0.,.0095,0.));gl_Position.z=b.z/b.w*gl_Position.w;}`);
         h.fragmentShader = h.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uIce;uniform vec3 uKey;').replace('#include <lights_lambert_fragment>', '').replace('#include <lights_fragment_begin>', '').replace('#include <lights_fragment_maps>', '').replace('#include <lights_fragment_end>', '').replace('#include <opaque_fragment>', `{float k=vUv.y,u=vUv.x;vec3 N=normal,V=normalize(vViewPosition),L=normalize((viewMatrix*vec4(uKey,0.)).xyz);float w=clamp(dot(N,L)*.5+.5,0.,1.),nh=clamp(dot(N,normalize(L+V)),0.,1.);
  if(k<.2)outgoingLight=mix(mix(vec3(.030,.014,.012),vec3(.008,.005,.005),k*10.),vec3(.075,.030,.024),u*.6+(1.-k*10.)*.25);
  else if(k<.4)outgoingLight=vec3(.050,.006,.008);

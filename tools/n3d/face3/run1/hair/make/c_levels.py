@@ -32,7 +32,7 @@ be=bedges(F1); bv=np.unique(be); print('open edges',len(be),'open points',len(bv
 # the cut edge of the cap is ragged (it followed the painted colour): smooth it along itself
 nb=[[] for _ in range(len(V1))]
 for x,y in be: nb[x].append(y); nb[y].append(x)
-for it in range(14):
+for it in range(40):
     P0=V1.copy()
     for v in bv:
         if kind1[v]<2 and len(nb[v])==2: V1[v]=.5*P0[v]+.25*(P0[nb[v][0]]+P0[nb[v][1]])
@@ -59,7 +59,7 @@ def wisps(V,F,N,kind,n,seed=11):
     for i in range(n):
         v=rng.choice(cand); p0=V[v]; nn=N[v]; t=(p0-band) if kind[v]==2 else (band-p0); t=t-nn*(t@nn); t/=np.linalg.norm(t)+1e-9
         if kind[v]!=2 and rng.random()<.5: t=-t
-        side=np.cross(nn,t); L=rng.uniform(18,46)*MM; bend=rng.uniform(-.5,.5); lift=rng.uniform(.05,.24); K=7; pts=[]
+        side=np.cross(nn,t); L=rng.uniform(18,46)*MM; bend=rng.uniform(-.7,.7); lift=rng.uniform(.03,.15); K=7; pts=[]
         for k in range(K): u=k/(K-1); pts.append(p0-nn*.6*MM+L*(t*(u-.12*u*u)+nn*lift*(np.sin(np.pi*min(u*1.05,1))*.55+.35*u)+side*bend*u*u))
         for k,q in enumerate(pts):
             d=pts[min(k+1,K-1)]-pts[max(k-1,0)]; d/=np.linalg.norm(d)+1e-9; w=np.cross(d,RA[2]); w/=np.linalg.norm(w)+1e-9; u=k/(K-1); ww=W*(1-.8*u)
@@ -69,7 +69,7 @@ def wisps(V,F,N,kind,n,seed=11):
         for k in range(K-1): a=b+2*k; Fc+=[[a,a+1,a+2]]+([[a+1,a+3,a+2]] if k<K-2 else [])
         b+=2*(K-1)+1
     return np.array(P),np.array(Fc),np.array(Kd),np.array(Tp)
-NW_=int(os.environ.get('WISPS','60')); nf0=len(F1)
+NW_=int(os.environ.get('WISPS','38')); nf0=len(F1)
 if NW_: wp,wf,wk,wt=wisps(V1[:len(N1)],F1,N1,kind1[:len(N1)],NW_); rp,rf=roots(V1[:len(N1)],F1[(F1<len(N1)).all(1)],N1,kind1[:len(N1)],int(os.environ.get('ROOTS','110'))); wf=np.r_[wf,rf-len(N1)+len(N1)+len(wp)]; wp=np.r_[wp,rp]; wk=np.r_[wk,np.ones(len(rp))]; wt=np.r_[wt,np.zeros(len(rp))]; wf=wf-len(N1)+len(V1); wtail=wk==2; F1=np.r_[F1,wf]; V1=np.r_[V1,wp]; isk=np.r_[isk,np.zeros(len(wp),bool)]; kind1=np.r_[kind1,np.where(wtail,2,1)]; tip1=np.r_[tip1,np.where(wtail,0,wt)]; tpar1=np.r_[tpar1,np.where(wtail,wt,0)]; print('flying hairs',NW_,'triangles',len(wf))
 # ---- its own picture layout
 RES=int(os.environ.get('RES','1024')); at=xatlas.Atlas(); at.add_mesh(V1.astype(np.float32),F1.astype(np.uint32)); co=xatlas.ChartOptions(); co.max_iterations=2; co.max_cost=float(os.environ.get('CHART','6')); co.normal_deviation_weight=1.0; co.roundness_weight=.01; co.straightness_weight=2.; po=xatlas.PackOptions(); po.padding=3; po.resolution=RES; po.bilinear=True; po.blockAlign=False; po.bruteForce=False; at.generate(co,po); vm,Fx,UV=at[0]; print('layout: charts',at.chart_count,'picture',at.width,at.height,'points',len(vm),'used',at.utilization)

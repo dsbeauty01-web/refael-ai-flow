@@ -89,7 +89,7 @@ def mouth(M, X1, Dw, AMT, zf):
             for j, v in enumerate(np.linspace(0, 1, nv)): P.append(G[i, j]); N.append(nn[i, j]); C.append(code(u, v)); own.append(tag)
         for i in range(nu - 1):
             for j in range(nv - 1): a = b + i * nv + j; F.extend([[a, a + nv, a + 1], [a + 1, a + nv, a + nv + 1]])
-    cuts = np.cumsum([0, .0046, .0040, .0041, .0039, .0038, .0038]); hw, dp = ev('TW', .0205), ev('TD', .026)   # half the teeth: two middle ones widest
+    cuts = np.cumsum([0, .0046, .0040, .0041, .0039, .0038, .0038]); hw, dp = ev('TW', .0215), ev('TD', .026)   # half the teeth: two middle ones widest
     def arch(a, k=1.): return np.array([hw * k * np.sin(a), 0, -dp * k * (1 - np.cos(a))])
     def tooth(u):   # 0 at a gap, 1 in the middle of a tooth
         x = abs(u) * cuts[-1]; i = min(np.searchsorted(cuts, x, 'right') - 1, len(cuts) - 2); t = (x - cuts[i]) / (cuts[i + 1] - cuts[i]); return np.sin(np.pi * np.clip(t, 0, 1)) ** .45, i
@@ -112,7 +112,7 @@ def mouth(M, X1, Dw, AMT, zf):
         q = Xp[mask]; t = q + D[mask]; c0, c1 = q.mean(0), t.mean(0); U, S, Vt = np.linalg.svd((t - c1).T @ (q - c0)); R = U @ np.diag([1, 1, np.sign(np.linalg.det(U @ Vt))]) @ Vt; return R, c0, c1
     T = []
     for nme in M.names:
-        D = M.old[nme][M.sl['FaceParts']] * AMT.get(nme, 1.); o = np.zeros_like(P); drop = {'smileOpen': ev('UPDROP', .0024), 'laugh': .0024}.get(nme, 0.); o[own == 0, 1] -= drop; nar = dict(viseme_O=.30, viseme_U=.42, mouthPucker=.45, wow=.25, viseme_RR=.15, viseme_CH=.15).get(nme, 0.); up_ = own == 0; o[up_, 0] -= nar * P[up_, 0]; o[up_, 2] -= nar * .008
+        D = M.old[nme][M.sl['FaceParts']] * AMT.get(nme, 1.); o = np.zeros_like(P); drop = {'smileOpen': ev('UPDROP', .0024), 'laugh': .0024}.get(nme, 0.); o[own == 0, 1] -= drop; o[own == 0, 0] += P[own == 0, 0] * dict(smileOpen=.20, laugh=.20, mouthSmileLeft=.05, mouthSmileRight=.05).get(nme, 0.); nar = dict(viseme_O=.30, viseme_U=.42, mouthPucker=.45, wow=.25, viseme_RR=.15, viseme_CH=.15).get(nme, 0.); up_ = own == 0; o[up_, 0] -= nar * P[up_, 0]; o[up_, 2] -= nar * .008
         for tg, nm2 in ((1, 'low'), (2, 'tongue')):
             R, c0, c1 = aff(part[nm2], D); m = own == tg; sh = (X1[cn].mean(0) - M.Pw[cn].mean(0)); o[m] = (P[m] - sh - c0) @ R.T + c1 + sh - P[m]; o[m, 0] -= nar * P[m, 0]; o[m] *= (.72 if tg == 2 else 1.)
         R, c0, c1 = aff(part['low'], D); m = own == 3; o[m] = ((P[m] - sh - c0) @ R.T + c1 + sh - P[m]) * np.clip(1 - C[m, :1] * 1.15, 0, 1) * .56; o[m, 0] += P[m, 0] * dict(smileOpen=.24, laugh=.24, mouthSmileLeft=.06, mouthSmileRight=.06, jawOpen=.06).get(nme, 0.); T.append(o)
@@ -136,8 +136,8 @@ def build(M, d, C=None, log=print):
     wm = sm((.040 - np.linalg.norm((Pw - [0, 1.131, .072]) * [1, 1.25, 1], axis=1)) / .012) * (1 - we); reg = (wm > .6) & (wi_n == 0); s_, R_, _t = umeyama((Pw + Smi)[reg], X1[reg], np.ones(reg.sum())); log('mouth region as one piece: size %.3f' % s_)   # round the mouth one turn for all: point by point it is noise at the lip corners
     Re[wm > .001] = R_; se[wm > .001] = 1.; we = np.maximum(we, wm)
     def carry2(D): return carry(s, R, D) * (1 - we)[:, None] + carry(se, Re, D) * we[:, None]
-    OFF = dict(smileOpen=1.05, laugh=1.05, wow=1.15, grit=1., mouthPucker=.9, viseme_O=.85, viseme_U=.95, viseme_PP=.25, viseme_FF=.35, viseme_aa=.35, viseme_RR=.4, viseme_CH=.5, viseme_SS=.2, viseme_E=.2, viseme_I=.1, jawOpen=.15)   # how much of the smile of the rest face goes away in each mouth
-    Dold = {n: weld(M.old[n][fs]) for n in M.names}; AMT = dict(mouthSmileLeft=1 - ALPHA * .9, mouthSmileRight=1 - ALPHA * .9, smileOpen=float(os.environ.get('SMO', .85)), laugh=.9, eyeSquintLeft=.6, eyeSquintRight=.6, cheekSquintLeft=.6, cheekSquintRight=.6)
+    OFF = dict(smileOpen=1.2, laugh=1.15, wow=1.15, grit=1., mouthPucker=.9, viseme_O=.85, viseme_U=.95, viseme_PP=.25, viseme_FF=.35, viseme_aa=.35, viseme_RR=.4, viseme_CH=.5, viseme_SS=.2, viseme_E=.2, viseme_I=.1, jawOpen=.15)   # how much of the smile of the rest face goes away in each mouth
+    Dold = {n: weld(M.old[n][fs]) for n in M.names}; AMT = dict(mouthSmileLeft=1 - ALPHA * .9, mouthSmileRight=1 - ALPHA * .9, smileOpen=float(os.environ.get('SMO', .85)), laugh=.9, eyeSquintLeft=.38, eyeSquintRight=.38, cheekSquintLeft=.45, cheekSquintRight=.45)
     Dw = {n: carry2(AMT.get(n, 1.) * Dold[n] - OFF.get(n, 0.) * Smi) for n in M.names}
     iz = np.where(zf > 0)[0]; oz = np.where(zf == 0)[0]; Adj = (M.A > 0).astype(float).tocsr(); inn = np.where(np.linalg.norm(Pw - [0, 1.131, .078], axis=1) < .05, 1., 0.) * np.where((zf == 0) & (Pw[:, 2] < .045), 0., 1.); lk_ = sp.diags(np.where(zf == 2, .02, 1.) * np.where(zf == 0, inn, 1.)); Adj = Adj @ lk_; Lb = (sp.diags(np.maximum(np.asarray(Adj.sum(1)).ravel(), 1e-9)) - Adj).tocsr(); LU = spla.splu(Lb[iz][:, iz].tocsc()); LO = Lb[iz][:, oz]
     for n in M.names: Dw[n][iz] = LU.solve(-(LO @ Dw[n][oz]))   # the first centimetre behind the lips is a membrane between the lips and the deep mouth: no tears at the corners

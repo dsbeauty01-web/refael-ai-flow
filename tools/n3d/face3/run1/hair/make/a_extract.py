@@ -15,7 +15,7 @@ for k in np.argsort(-cn)[:4]:
 # the cut line follows painted colours and is ragged: the label is spread over the mesh and cut again at the half, so the edge runs smoothly
 from scipy.sparse import coo_matrix,diags
 e=np.r_[Fw[:,[0,1]],Fw[:,[1,2]],Fw[:,[2,0]]]; Ad=coo_matrix((np.ones(len(e)*2),(np.r_[e[:,0],e[:,1]],np.r_[e[:,1],e[:,0]])),shape=(len(idx),)*2).tocsr(); Ad.data[:]=1; Ad=diags(1/np.maximum(np.asarray(Ad.sum(1)).ravel(),1))@Ad; front=V[idx][:,0]>.06
-def smooth(mask,it=int(os.environ.get('CUTSM','7')),th=.5):
+def smooth(mask,it=int(os.environ.get('CUTSM','14')),th=.5):
     a=np.zeros(len(idx)); n=np.zeros(len(idx)); [np.add.at(a,Fw[:,k],mask*1.) for k in range(3)]; [np.add.at(n,Fw[:,k],1) for k in range(3)]; h=a/np.maximum(n,1)
     for _ in range(it): h=.35*h+.65*(Ad@h)
     r=h[Fw].mean(1)>th; fr=front[Fw].all(1); r=np.where(fr,r,mask); l=facecomps(r); c_=np.bincount(l[l>=0]); return r&(l==c_.argmax())

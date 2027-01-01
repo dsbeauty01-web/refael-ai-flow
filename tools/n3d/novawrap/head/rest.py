@@ -15,7 +15,12 @@ for _ in range(int(os.environ.get('SMIT',80))): u=u+(.7*k)[:,None]*(M.A@u-u)
 u*=(1-m)[:,None]
 for _ in range(6): u=u+(.7*np.minimum(1,m*4+k))[:,None]*(M.A@u-u)
 X1=Ra+u; print('mouth: inside points',inside.sum(),'lip zone',(m>.5).sum(),'smoothed zone',(k>.5).sum(),'rest moved by the smoothing mm mean',np.linalg.norm(X1-Xraw,axis=1)[k>.5].mean()*1e3)
-Ds=Y1-X1   # the open smile of the picture, as a move from the rest face
+# the open smile of the picture = her own open smile at %.2f, carried to the new face (so lips, teeth line and mouth corners stay her clean shape), plus the broad part of what the Tripo smile does more (cheeks, jaw line); nothing extra on the lips themselves
+s2,R2=local(M,M.Pw,X1); car=carry(s2,R2,DE); ex=(Y1-X1)-car; m2=sculpt.sm((.016-g)/.012)
+for _ in range(40): ex=ex+.7*(M.A@ex-ex)
+ex*=(1-m2)[:,None]*float(os.environ.get('SMEX',.8))
+for _ in range(6): ex=ex+.7*(M.A@ex-ex)
+Ds=car+ex; print('new open smile: her own carried, plus Tripo extra mm mean',np.linalg.norm(ex,axis=1)[vis].mean()*1e3,'max',np.linalg.norm(ex,axis=1).max()*1e3)
 j,dj=mirror_w(M); MI=mirror_i(M); print('mirror twins: distance mm p99',np.percentile(dj,99)*1e3,'worst',dj.max()*1e3,'over 1 mm:',(dj>.001).sum()); asym=np.linalg.norm(X1-X1[j]*[-1,1,1],axis=1); X1u=X1.copy(); X1=M.Pw+symi(X1-M.Pw,MI); Ds=symi(Ds,MI)
 print('left/right difference of the fitted rest face mm mean',asym[vis].mean()*1e3,'p95',np.percentile(asym[vis],95)*1e3)
 np.savez(WH+'rest.npz',X1=X1,X1u=X1u,Xraw=Xraw,Xsm=X1+Ds,Ds=Ds,m=m,inside=inside)

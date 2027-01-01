@@ -31,7 +31,7 @@ lidv = []; lidt = []
 for k, e in enumerate(ec):
     Lp = min(M.loops(), key=lambda l: np.linalg.norm(M.Pw[l].mean(0) - e)); o = order_loop(M, Lp); p = Y0[o]; hull = tp['hullL' if k == 0 else 'hullR']
     hd = np.concatenate([np.linspace(hull[i], hull[(i + 1) % len(hull)], 12, endpoint=False) for i in range(len(hull))])   # dense outline
-    hc = (hd.min(0) + hd.max(0)) / 2; hd = e[:2] + (hd - hc) * [float(os.environ.get('EYEW', .0372)) / np.ptp(hd[:, 0]), float(os.environ.get('EYEH', .0260)) / np.ptp(hd[:, 1])] + [.0005 * np.sign(e[0]), float(os.environ.get('EYEUP', -.0025))]   # [round 3] the Tripo OUTLINE only, at today's size (37.2 x 26 mm) and today's place (today's lid edge is centred 0.5 mm outside and 3 mm under the eye bone, so the upper lid rests on the iris)
+    hc = (hd.min(0) + hd.max(0)) / 2; hd = e[:2] + (hd - hc) * [float(os.environ.get('EYEW', .0372)) / np.ptp(hd[:, 0]), float(os.environ.get('EYEH', .0270)) / np.ptp(hd[:, 1])] + [.0005 * np.sign(e[0]), float(os.environ.get('EYEUP', -.0012))]   # [round 3] the Tripo OUTLINE only, at today's size (37.2 x 26 mm) and today's place (today's lid edge is centred 0.5 mm outside and 3 mm under the eye bone, so the upper lid rests on the iris)
     for rh, rt in zip(split(p), split(hd)):
         sh = arc(p[rh]); st = arc(hd[rt]); tx = np.interp(sh, st, hd[rt, 0]); ty = np.interp(sh, st, hd[rt, 1]); dist = .0238 * 1.012 + np.minimum(np.linalg.norm(M.Pw[o[rh]] - e, axis=1) - .0238, .0005)   # the lid edge lies on her eyeball (at most 0.5 mm off, where it was off before): no gap at the corners
         tz = e[2] + np.sqrt(np.maximum(dist ** 2 - (tx - e[0]) ** 2 - (ty - e[1]) ** 2, 1e-8)); lidv.append(o[rh]); lidt.append(np.stack([tx, ty, tz], 1))

@@ -28,11 +28,12 @@ def build(M, d, C=None, log=print):
     C = C or np.load(HERE + '/wrap.npz'); nw = M.nw; fs = M.fs; Pw = M.Pw
     dr, jr_ = cKDTree(C['ref']).query(Pw)   # the cache is matched by place, so a model that was packed again (other rounding, other welding) still fits
     if dr.max() > 5e-4: raise SystemExit('REFUSED: the Face of this model is not the face the cached fit was made for (%d of %d skin points are more than 0.5 mm away from it; worst %.1f mm). Give the model BEFORE this stage, or run the fit again: REFIT=1 python3 apply.py IN OUT (needs the raw Tripo head in /dev/shm/nw/raw).' % ((dr > 5e-4).sum(), nw, dr.max() * 1e3))
-    C = {'dX': C['dX'][jr_], 'dS': C['dS'][jr_], 'teeth': C['teeth'], 'smile': C['smile'], 'tb': C['tb'], 'tsm': C['tsm']}
+    C = {'dX': C['dX'][jr_], 'dS': C['dS'][jr_], 'teeth': C['teeth'], 'smile': C['smile'], 'tb': C['tb'], 'tsm': C['tsm'], 'fold': C['fold'][jr_].astype(float), 'dR': C['dR'][jr_].astype(float)}
     weld = lambda D: (lambda o: (np.add.at(o, M.wi, D), o / np.bincount(M.wi)[:, None])[1])(np.zeros((nw, 3)))
     X1 = Pw + C['dX'].astype(float); Ds = C['dS'].astype(float); fp = M.sl['FaceParts']; X0 = M.X0
     loops = [min(M.loops(), key=lambda l: np.linalg.norm(Pw[l].mean(0) - e)) for e in EC]; lid = np.zeros(nw, bool); lid[np.concatenate(loops)] = True
-    X1 = ball_out(X1, 1.012, lid); s, R = local(M, Pw, X1); log('size change of the skin: median %.3f, eyes %.3f, mouth %.3f' % (np.median(s), s[np.linalg.norm(Pw - EC[0], axis=1) < .03].mean(), s[np.linalg.norm(Pw - [0, 1.131, .08], axis=1) < .025].mean()))
+    X1 = ball_out(X1, 1.012, lid); s, R = local(M, Pw, X1 - C['dR']);   # [round 4] turn and size are read from the rest face WITHOUT its built-in start of a smile: with it, the talking mouths tore at the corners (skin and inside of the mouth turned differently)
+    log('size change of the skin: median %.3f, eyes %.3f, mouth %.3f' % (np.median(s), s[np.linalg.norm(Pw - EC[0], axis=1) < .03].mean(), s[np.linalg.norm(Pw - [0, 1.131, .08], axis=1) < .025].mean()))
     # ---- shapes of the skin. Round each eye ONE turn and size for the whole lid region (the lids keep their clean old travel round the ball), elsewhere point by point
     we = np.zeros(nw); Re = np.tile(np.eye(3), (nw, 1, 1)); se = np.ones(nw)
     for e in EC:
@@ -42,6 +43,17 @@ def build(M, d, C=None, log=print):
     SM = float(C['smile']); FULL = float(os.environ.get('SMILE_FULL', SM)); Dw['smileOpen'] = Ds * (FULL / SM); SM = FULL   # full = the open smile of the picture (her own open smile at 0.67); SMILE_FULL=1 gives back the old travel
     for n, k in (('laugh', 1.),):   # whole mouths that were built from the old open smile keep their own size
         pass
+    # [round 4] the rest face already holds a share of the closed smile: the closed smile shapes travel that much less, so the acting's full values (up to 1.18) do not tear the mouth corners
+    rs = float(np.load(HERE + '/wrap.npz')['restsmile']) if 'restsmile' in np.load(HERE + '/wrap.npz') else 0.
+    for n in ('mouthSmileLeft', 'mouthSmileRight'): Dw[n] = Dw[n] * (1 - rs)
+    # [round 4] no crease from nose wing to mouth corner in the smiles: the skin in that band is relaxed in the posed face (the carried old shapes fold it)
+    fold = C['fold'] * .9
+    def relax(X, it):
+        X = X.copy()
+        for _ in range(it): X += (.5 * fold)[:, None] * (M.A @ X - X)
+        return X
+    for n in ('mouthSmileLeft', 'mouthSmileRight', 'cheekSquintLeft', 'cheekSquintRight', 'smileOpen', 'laugh', 'grit'):
+        if n in Dw: Dw[n] = relax(X1 + Dw[n], int(os.environ.get('FOLDSHAPE', 14))) - X1
     # ---- lids: a blink must end with the upper lid edge on the lower one, on the ball
     for k, (e, side) in enumerate(zip(EC, ('Left', 'Right'))):
         n = 'eyeBlink' + side; o = order_loop(M, loops[k]); ru, rl = split(X1[o]); up = o[ru]; su = arc(X1[up]); sl2 = arc(X1[o[rl]])

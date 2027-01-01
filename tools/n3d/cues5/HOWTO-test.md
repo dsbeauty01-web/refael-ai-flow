@@ -43,7 +43,7 @@ One door for all of them: `__n.fake(video, landmarker)` (engine.js line 506). It
 Existing players (all use `__n.fake`):
 | Tool | Page side | What it is |
 |---|---|---|
-| `test/person.js` | `QA.setPerson({ game: 'up'|'wave'|'freeze'|'energy'|'any', how: 'good'|'bad'|'still'|'gone', view: 'mid'|'far'|'desk'|'desk2', fps: 18 }, films)`; node: `L.person(P, spec)` | made-up body (up, any) or the tracked films of `tools/n3d/games/lm` through `games/bench_page.js makePlayer`. `QA.away = true` = walks out. `QA.person.fps` = rate |
+| `test/person.js` | `QA.setPerson({ game: 'up'\|'wave'\|'freeze'\|'energy'\|'any', how: 'good'\|'bad'\|'still'\|'gone', view: 'mid'\|'far'\|'desk'\|'desk2', fps: 18 }, films)`; node: `L.person(P, spec)` | made-up body (up, any) or the tracked films of `tools/n3d/games/lm` through `games/bench_page.js makePlayer`. `QA.away = true` = walks out. `QA.person.fps` = rate |
 | `wave3/kid3.js` | `K3.start(spec)`; node: `require('../wave3/robots.cjs').open(name, port, { c: 'nn-wave', size, doll: true })` | 21 children that react to `window.W3`. `doll: true` paints with `qa/doll.js` |
 | `freeze3/kid3.js` | `KID3.start(spec, films)`; node: `require('../freeze3/play.cjs').play(kid, { c: 'nn-freeze', size })` | 22 children that react to `window.FZ` |
 | `cues/kids.js`, `cues/player.js` | `KIDS.start(...)`, `makePlayer` | the "is he trying" children for t-up, t-wave, t-freeze, t-energy (NOT run in this lane) |
@@ -75,7 +75,7 @@ node tools/n3d/freeze3/play.cjs good 384x693 --c nn-freeze --shots 42,46,54,70 -
 bash tools/n3d/newgames/films.sh OUT 384x693 10                                                                             # all four New Nova games, NOT VERIFIED
 node tools/n3d/cues/film.cjs shy wave 32 78 out.mp4                                                                         # old t-wave, REAL tracker, NOT VERIFIED
 ```
-Without sound: take stills in a loop (`QA.run(1/FPS); QA.draw(); page.screenshot`) and `ffmpeg -framerate 10 -i f%05d.jpg -pix_fmt yuv420p -vf "crop=trunc(iw/2)*2:trunc(ih/2)*2" out.mp4` (the loop is what film.cjs does; this ffmpeg line alone is NOT VERIFIED). Sharper films: `DPR=2 NODE_OPTIONS="--require $PWD/tools/n3d/newgames/sharp-film.cjs"` (NOT VERIFIED).
+Without sound: take stills in a loop (`QA.run(1/FPS); QA.draw(); QA.draw(); page.screenshot`) and `ffmpeg -framerate 10 -i f%05d.jpg -pix_fmt yuv420p -vf "crop=trunc(iw/2)*2:trunc(ih/2)*2" out.mp4` (the loop is what film.cjs does; the ffmpeg line was run on 16 stills: h264 384x692, 16 pictures). Sharper films: `DPR=2 NODE_OPTIONS="--require $PWD/tools/n3d/newgames/sharp-film.cjs"` (NOT VERIFIED).
 
 ## d. A slow processor
 ```js
@@ -149,7 +149,7 @@ Env as in 0. Test clock, so the time is wall time on 2 cores with other jobs run
 | `node tools/n3d/wave3/robots.cjs --size 384x693` | Wave 3 (t-wave3), 21 pretend children | 21 of 21 pass | 1 min 55 s |
 | `SITE_DIR=/dev/shm/cues/site-her node tools/n3d/wave3/robots.cjs --size 384x693` | the same with New Nova (= nn-wave) | 21 of 21 pass | 2 min 51 s |
 | `for k in clueless good late statue never sitting two leaves gone next silent shy sway walk shaky slowphone nobody; do SITE_DIR=/dev/shm/cues/site-her node tools/n3d/freeze3/play.cjs $k 384x693 --c t-freeze3; done` | Freeze 3 with New Nova, 17 children | 17 of 17 games end, no two voices, no red banner, no console error. Holds: clueless `mmmGmsmG`, good `GGGGGGGG` gold medal, late `ssssssms`, statue `iiiiiiii`, never `mmmmmmmm`, sitting `GGGGGGGG`, two `GGGGGGGm`, leaves `GGGGGGGG`, gone `-`, next `--------`, silent, shy, walk, shaky, slowphone `GGGGGGGG`, sway `iiiiiiii`, nobody: ends after 81.7 s, no medal. Layout notes that are there BEFORE any change: "Play again / Play another game over the player" in 15 of 17, "face over cst" (her face under the state badge) in 3, "AGAIN over the player" in 2, "NEXT over the player" in 1 | 7 min 17 s |
-| `node tools/n3d/test/all.cjs --quick` | every old game page at 390x844 (t-up, t-wave, t-freeze, t-energy, home, live pages, lessons, door, chat) | BASE_ALL | BASE_ALLT |
+| `node tools/n3d/test/all.cjs --quick` | every old game page at 390x844 (t-up, t-wave, t-freeze, t-energy, home, live pages, lessons, door, chat) | NOT FINISHED: stopped by hand after 34 min with 56 of 82 cases done (other jobs ran beside it): 52 pass, 4 fail. The 4 fails are there BEFORE any change and none is on nn-wave or nn-freeze: `iso t-wave` (two people: AGAIN button over the player), `start t-up` twice and `talk t-up` (all: the count dots `udots` on his face). All t-freeze, t-energy, t-wave, t-up play cases passed. Not reached: the REAL tracker robots, NEXT pressed, hidden tab, old live pages, test link, log | over 34 min here (the README says 15 min alone for the full run) |
 | `OUT=/dev/shm/cues/base/empty node tools/n3d/test/empty.cjs nn-wave nn-freeze` | empty room, REAL tracker, real clock, needs jsdelivr | 0 of 2, CANNOT BE JUDGED HERE: the tracker files from cdn.jsdelivr.net fail in the test browser with `net::ERR_CERT_AUTHORITY_INVALID`, "the camera did not come on", body seen 0%. Not worked around | 4 min 16 s |
 | `node tools/n3d/newgames/speed.cjs` | page work per picture at processor rate 4 | middle / slowest tenth, ms: nn-wave 4.1 / 9.8 · t-wave3 2.5 / 8.5 · nn-freeze 5.2 / 13.5 · t-freeze .6 / 6.8 · nn-up 6.6 / 13.6 · t-up 3.5 / 9.0 · nn-energy 6.6 / 12.3 · t-energy 1.2 / 8.0. It printed draw calls 0 and triangles 0 for all (the drawing is switched off in the tool), so those two numbers say nothing | 1 min 10 s |
 | `node tools/n3d/wave3/robots.cjs cooperative --size 384x693` | one child, a quick look after a change | PASS | 9 s |
@@ -171,7 +171,7 @@ Events counted over one whole game of a good pretend child (`node tools/n3d/cues
 | `freeze` | 0 | 9 | `{i:0, try:true}` |
 | `near`, `miss`, `trying`, `tried`, `lost`, `found`, `still` | 0 | 0 | not fired by these two games (the `try` add-on is not on these pages; `API.trying` is undefined) |
 | `sign` | 36 | 0 | `{t:'HI RAFI!'}` every time the Wave sign changes |
-| `turn` | 36 | 27 | `{who:'me'|'you'}` |
+| `turn` | 36 | 27 | `{who:'me'\|'you'}` |
 | `snd` | 55 | 44 | `{n:'s-1', g:.4}` every game sound |
 | `say` | 26 | 16 | `{n:'w3_hi', t:'Hi!', d:.63}` |
 | `side` | 1 | 0 | `{side:'right', by:'arm'}` |
@@ -185,11 +185,11 @@ Wave 3 (`window.W3` = `API.game.S`, wave3.js line 13; eyes `API.game.EY` = wave3
 | which part is wanted | `W3.j`: 0 wrist, 1 elbow, 2 shoulder, 3 all three, null none. In PLAY: `W3.ball` (`'him'` = his turn, `'her'`), `W3.pass`, `W3.big`, `W3.count` |
 | which side | `W3.first`: 1 = his right arm (right of the screen), 0 = his left. Event `side` when it changes |
 | his turn or hers | `W3.copy` (1 = she copies him, his turn), `W3.lead` (0..1, over .4 = he does not move, she leads and an arrow stands at his joint), `W3.along`, `W3.paused` (somebody talks) |
-| how close he is | `EY.m` = `{ a, active, good, wild, other, any }`: `a` = how much of a clear move the asked joint made in the last .7 s, 1 = clearly over his own shake (`wave3see.js act()`, floors `FLOOR`), `active = a > 1`, `good` = seconds of good moving, the part ends at 3.7 s (quick child) or 5 to 8 s. For the wave: `EY.F[side]` = `{ st: 0 rest | 1 hand moved | 2 elbow came over, u: 0..3 how far the light is up his arm, n: waves counted, need: 'arm'|'elbow'|'shoulder' what was missing, tries, at }` |
-| what the camera sees | `EY.place(W3.near)` = `{ ok, why: 'nobody'|'close'|'arm'|'side', arms }`, `EY.seen(side)`, `EY.sw` (shoulder width, part of the picture height x A), `EY.pts`, `EY.lastT` |
+| how close he is | `EY.m` = `{ a, active, good, wild, other, any }`: `a` = how much of a clear move the asked joint made in the last .7 s, 1 = clearly over his own shake (`wave3see.js act()`, floors `FLOOR`), `active = a > 1`, `good` = seconds of good moving, the part ends at 3.7 s (quick child) or 5 to 8 s. For the wave: `EY.F[side]` = `{ st: 0 rest \| 1 hand moved \| 2 elbow came over, u: 0..3 how far the light is up his arm, n: waves counted, need: 'arm'\|'elbow'\|'shoulder' what was missing, tries, at }` |
+| what the camera sees | `EY.place(W3.near)` = `{ ok, why: 'nobody'\|'close'\|'arm'\|'side', arms }`, `EY.seen(side)`, `EY.sw` (shoulder width, part of the picture height x A), `EY.pts`, `EY.lastT` |
 | counted | `W3.made` (waves), `W3.good[part]`, `W3.praiseAt`; event `lift` |
 | near, level | `W3.near` (plays close), `W3.duo` (he stands beside her), `W3.level`, `W3.fast` |
-| screen places | `SH.his(i)`, `SH.hisJ(j, side)`, `SH.her(j, side)`, `SH.half()`, `SH.sign(text, 'me'|'you'|'mid', colour)` (the game's one sign; an add-on should not call it) |
+| screen places | `SH.his(i)`, `SH.hisJ(j, side)`, `SH.her(j, side)`, `SH.half()`, `SH.sign(text, 'me'\|'you'\|'mid', colour)` (the game's one sign; an add-on should not call it) |
 Old names in the task text: `S.step`, `S.first`, `S.copy` are these `W3.*` fields. `API.game.st.task` is null in Wave 3 (`st` has only `out, outT, bounce, bounceT, slope, slopeT, lv, first, task, nearK`).
 
 Freeze 3 (`window.FZ`, mods/freeze3.js; it is an add-on, so `API.game` is null on this page):
@@ -221,7 +221,7 @@ It copies the site to `/dev/shm/cues/site-lab`, adds `live/mods/cueslab.js` (fro
 ![cues-lab](audit/proof-cues-lab.jpg)  white ring = the add-on on HER wanted joint, green ring = the add-on on HIS wanted joint (bigger with `EY.m.a`), blue rings and thread = the game's own.
 What it proves:
 - Add-on contract (`live/mods/README.md`): `export async function make(API)` returns `{ before(dt), after(dt), draw(renderer, cam) }`. Bones are final in `after`. Never throw at load; a missing thing = a red banner.
-- Page json: `{"as": "t-wave3", ..., "mods+": [...], "mods-": [...]}`. `as` is followed ONE step only (engine.js line 13: it reads the named json and does not look for an `as` inside it). So `cues-lab.json` must name the game page itself (`t-wave3`, `t-freeze`) and carry the New Nova keys of `nn-wave.json`; `{"as": "nn-wave"}` would not work (read in the code, NOT run). `"set": {"a.b": value}` changes one nested key. An add-on listed last runs after `nnfeet`.
+- Page json: `{"as": "t-wave3", ..., "mods+": [...], "mods-": [...]}`. `as` is followed ONE step only (engine.js line 13: it reads the named json and does not look for an `as` inside it). So `cues-lab.json` must name the game page itself (`t-wave3`, `t-freeze`) and carry the New Nova keys of `nn-wave.json`; `{"as": "nn-wave", "mods+": ["cueslab"]}` was tried: the page gets ready, then the first step throws `TypeError: steps is not iterable` (engine.js line 280). `"set": {"a.b": value}` changes one nested key. An add-on listed last runs after `nnfeet`.
 - A page that should switch the game (wave or freeze) inside one lab page: NOT VERIFIED; today one json = one game.
 - The add-on counts the tracker rate itself: `pl.pts` is a new array for every result. `API.camPic` exists only for the background tracker. `API.perf.trip` was 0 in film mode.
 - `API.youDraw` (set by `freeze3.js`, called by `mods/cues.js` while it paints the You canvas, in core units 240 x 320 with `g.__m` already set) is the hook Freeze uses to draw inside his picture. Only one owner at a time; a shared add-on should draw on its own canvas instead. Its call signature was read, NOT run.

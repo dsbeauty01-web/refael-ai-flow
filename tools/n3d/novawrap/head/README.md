@@ -100,4 +100,13 @@ Page json keys for this face: `"mods": ["real", "star", "film", "wrapeye", "life
 - Brows: the dark brow paint is mixed 12 % toward the skin, 50 % in a 3 texel rim (`BROWLIGHT`, `BROWRIM`, `BROWTHIN`).
 - Numbers: eye to chin 79.3 mm, lid edge 37.4 x 29.2 mm (inner rim; today 36.7 x 24.8), today's Hair: 0 points newly under the skin, 1 more than 3 mm further off. Cache 270 KB + 57 KB.
 - Still weak: a thin dark sawtooth at the inner mouth corners in aa / wow / jawOpen (the built-in smile against the mouth inside); small marks at the corners at closed smile 1.18; teeth dim beyond 1 cm from the middle (novastar.js mouth paint); open smile less wide than today's; half blink uneven at the inner corner; brows-up folds. Not from this stage: head size on the body (`real.head` in the page json), sleepy lids in talk frames beyond the rest height (life.js).
+
+## Round 5 (final: only the mouth, brows, brow shelf)
+- Teeth: TODAY's upper row again: same size, same x places (the mouth paint of novastar.js draws tooth gaps and the white zone by x), stiff, 3.3 mm under the lip line as today; not moved or scaled in any shape. Lower teeth, tongue and mouth floor follow the chin squeeze (stiff, they came out under the chin as a black line) and travel 0.905 of today's, the size of the skin under the lower lip.
+- Open smile = today's own smileOpen at FULL, carried to the new face (no Tripo extra, `SMEXTRA` 0); laugh, jawOpen and the talking mouths were already today's, carried.
+- Sawtooth at the inner mouth corners: it was NOT the built-in rest smile (still there at 0). Lips and the inside of the mouth turned point by point; their carried moves are now evened out along the mesh in every shape (`MOUTHEVEN` 5 rounds, zone = lips + inside). Built-in rest smile is 0.08 (was 0.18).
+- Lip paint: pink outside the lips of today's picture is turned to skin (small: 3,872 texels).
+- Brows: round 4's thinning and lightening is off (Tripo brow paint as baked). Brow shelf: the skin between upper lid and brow is relaxed 18 rounds.
+- The face mask now holds the under-chin down to the neck opening.
+- Still weak: folds beside the mouth in laugh and smileOpen 1 (softer than before, about as today's); a tiny dark tick under the lower lip at rest / M on her right; brows are as thick as Tripo painted them, not raised; half blink uneven at the inner corner.
 Credit that stays on the page: Spring Rig (CC-BY) Blender Foundation | studio.blender.org (changed by us).

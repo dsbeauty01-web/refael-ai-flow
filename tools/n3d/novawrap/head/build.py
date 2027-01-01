@@ -28,7 +28,7 @@ def build(M, d, C=None, log=print):
     C = C or np.load(HERE + '/wrap.npz'); nw = M.nw; fs = M.fs; Pw = M.Pw
     dr, jr_ = cKDTree(C['ref']).query(Pw)   # the cache is matched by place, so a model that was packed again (other rounding, other welding) still fits
     if dr.max() > 5e-4: raise SystemExit('REFUSED: the Face of this model is not the face the cached fit was made for (%d of %d skin points are more than 0.5 mm away from it; worst %.1f mm). Give the model BEFORE this stage, or run the fit again: REFIT=1 python3 apply.py IN OUT (needs the raw Tripo head in /dev/shm/nw/raw).' % ((dr > 5e-4).sum(), nw, dr.max() * 1e3))
-    C = {'dX': C['dX'][jr_], 'dS': C['dS'][jr_], 'teeth': C['teeth'], 'smile': C['smile'], 'tb': C['tb'], 'tsm': C['tsm'], 'fold': C['fold'][jr_].astype(float), 'dR': C['dR'][jr_].astype(float)}
+    C = {'dX': C['dX'][jr_], 'dS': C['dS'][jr_], 'teeth': C['teeth'], 'smile': C['smile'], 'tb': C['tb'], 'tsm': C['tsm'], 'fold': C['fold'][jr_].astype(float), 'dR': C['dR'][jr_].astype(float), 'mz': C['mz'][jr_].astype(float)}
     weld = lambda D: (lambda o: (np.add.at(o, M.wi, D), o / np.bincount(M.wi)[:, None])[1])(np.zeros((nw, 3)))
     X1 = Pw + C['dX'].astype(float); Ds = C['dS'].astype(float); fp = M.sl['FaceParts']; X0 = M.X0
     loops = [min(M.loops(), key=lambda l: np.linalg.norm(Pw[l].mean(0) - e)) for e in EC]; lid = np.zeros(nw, bool); lid[np.concatenate(loops)] = True
@@ -40,9 +40,15 @@ def build(M, d, C=None, log=print):
         dd = np.linalg.norm(Pw - e, axis=1); w = sm((.034 - dd) / .012); reg = dd < .03; s_, R_, _t = umeyama(Pw[reg], X1[reg], np.ones(reg.sum())); Re[w > we] = R_; se[w > we] = s_; we = np.maximum(we, w); log('lid region of the eye at x %+.3f: size %.3f' % (e[0], s_))
     def carry2(D): return carry(s, R, D) * (1 - we)[:, None] + carry(se, Re, D) * we[:, None]
     Dw = {n: carry2(weld(M.old[n][fs])) for n in M.names}
-    SM = float(C['smile']); FULL = float(os.environ.get('SMILE_FULL', SM)); Dw['smileOpen'] = Ds * (FULL / SM); SM = FULL   # full = the open smile of the picture (her own open smile at 0.67); SMILE_FULL=1 gives back the old travel
+    SM = 1.; Dw['smileOpen'] = Ds   # full = the open smile of the picture (her own open smile at 0.67); SMILE_FULL=1 gives back the old travel
     for n, k in (('laugh', 1.),):   # whole mouths that were built from the old open smile keep their own size
         pass
+    # [round 5] lips and the inside of the mouth must move as one skin: their carried moves are evened out along the mesh (point by point turning left a dark sawtooth at the inner mouth corners in aa / wow / jawOpen)
+    for n in M.names:
+        D_ = Dw[n]
+        if np.abs(D_[C['mz'] > .5]).max() < 1e-4: continue
+        for _ in range(int(os.environ.get('MOUTHEVEN', 5))): D_ = D_ + (.6 * C['mz'])[:, None] * (M.A @ D_ - D_)
+        Dw[n] = D_
     # [round 4] the rest face already holds a share of the closed smile: the closed smile shapes travel that much less, so the acting's full values (up to 1.18) do not tear the mouth corners
     rs = float(np.load(HERE + '/wrap.npz')['restsmile']) if 'restsmile' in np.load(HERE + '/wrap.npz') else 0.
     for n in ('mouthSmileLeft', 'mouthSmileRight'): Dw[n] = Dw[n] * (1 - rs)
@@ -80,10 +86,11 @@ def build(M, d, C=None, log=print):
     # teeth and tongue: one turn, size and place for all of them (from the smooth warp that carried the closed lips, see rest.py)
     tw = C['teeth'].astype(float); st, Rt, tt = tw[0], tw[1:10].reshape(3, 3), tw[10:13]; log('teeth and tongue: size %.3f, moved mm %s' % (st, np.round((st * Rt @ np.array([0, 1.131, .075]) + tt - [0, 1.131, .075]) * 1e3, 1)))
     bt = C['tb'].astype(float); b = np.where(lash[:, None], bl, bt); base[fp] = b   # teeth and tongue: their own rest places from the cache (upper row bigger, see rest.py)
+    lz = (np.linalg.norm(Pw - [0, 1.122, .08], axis=1) < .022) & (M.jw > .5); sjaw = float(np.clip(s[lz].mean(), .6, 1.1)) if lz.any() else 1.; log('lower teeth and tongue travel with the size of the skin under the lower lip: %.3f (the squeezed chin moves less than today: unscaled, the lower teeth cut through the lip as a dark sawtooth)' % sjaw)
     for n in M.names:
         Do = M.old[n][fp]; skin_old = (weld(M.old[n][fs])[jq] * wq[:, :, None]).sum(1); skin_new = (Dw[n][jq] * wq[:, :, None]).sum(1)
         Dl = skin_new + carry(sl_, Rl, Do - skin_old)   # lashes: the skin's new move plus their own extra move, turned
-        Dt = C['tsm'].astype(float) * (SM / float(C['smile'])) if n == 'smileOpen' else st * Do @ Rt.T; S[n][fp] = np.where(lash[:, None], Dl, Dt)
+        Dt = Do @ Rt.T; Dt[:, 0] = Do[:, 0]; Dt = Dt * sjaw; S[n][fp] = np.where(lash[:, None], Dl, Dt)   # [round 5] teeth and tongue move exactly as today in every shape (turned with the mouth, not scaled)
     # ---- normals
     N1 = M.wnormals(X1); bn = np.zeros((M.n, 3)); bn[fs] = N1[M.wi] - M.raw['Face']['N']; Nfp = M.raw['FaceParts']['N']; Rp = np.where(lash[:, None, None], Rl, Rt[None]); bn[fp] = np.einsum('iab,ib->ia', Rp, Nfp) - Nfp
     SN = {}

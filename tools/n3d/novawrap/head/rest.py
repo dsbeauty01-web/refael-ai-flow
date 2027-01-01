@@ -38,18 +38,20 @@ def relax(X,w,it,k=.5):
     for _ in range(it): X+= (k*w)[:,None]*(M.A@X-X)
     return X
 X1=relax(X1,fold,int(os.environ.get('FOLD',40))); print('fold band points',(fold>.3).sum())
+# [round 5] no hard shadow shelf under the brow: the skin between the upper lid and the brow is relaxed (not the lid edge itself)
+eyed_=np.minimum(np.linalg.norm(M.Pw-ec[0],axis=1),np.linalg.norm(M.Pw-ec[1],axis=1)); shelf=sculpt.sm((eyed_-.0265)/.004)*sculpt.sm((.042-eyed_)/.008)*sculpt.sm((M.Pw[:,1]-1.184)/.006)*vis; X1=relax(X1,shelf,int(os.environ.get('SHELF',18))); print('brow shelf points',(shelf>.3).sum())
 # [round 4] a smooth forehead: above the brows the CHANGE against today's skin is smoothed (the hair wisps of the Tripo head left ridges above the inner brows)
 fh=sculpt.sm((M.Pw[:,1]-1.203)/.008)*sculpt.sm((.062-np.abs(M.Pw[:,0]))/.01)*(M.Pw[:,2]>.02); dfh=X1-M.Pw
 for _ in range(int(os.environ.get('FOREHEAD',60))): dfh=dfh+(.7*fh)[:,None]*(M.A@dfh-dfh)
 X1=M.Pw+dfh
 # [round 4] the rest mouth carries the start of a smile (corners a little up), as her target picture always smiles: a share of her own closed smile shapes, carried to the new face
-s0,R0=local(M,M.Pw,X1); weld_=lambda D:(lambda o:(np.add.at(o,M.wi,D),o/np.bincount(M.wi)[:,None])[1])(np.zeros((nw,3))); RS=float(os.environ.get('RESTSMILE',.18)); dRS=RS*carry(s0,R0,weld_((M.old['mouthSmileLeft']+M.old['mouthSmileRight'])[M.fs]))
+s0,R0=local(M,M.Pw,X1); weld_=lambda D:(lambda o:(np.add.at(o,M.wi,D),o/np.bincount(M.wi)[:,None])[1])(np.zeros((nw,3))); RS=float(os.environ.get('RESTSMILE',.08)); dRS=RS*carry(s0,R0,weld_((M.old['mouthSmileLeft']+M.old['mouthSmileRight'])[M.fs]))
 mz_=np.maximum(m,inside)
 for _ in range(int(os.environ.get('RSSMOOTH',12))): dRS=dRS+(.7*mz_)[:,None]*(M.A@dRS-dRS)
 X1=X1+dRS
 # [round 3] only the FACE takes the new shape: skull under the hair, ears and nape stay exactly today's (today's hair must still fit). Face = what today's picture paints as skin, in front of the ears
 oldpic=np.asarray(Image.open(WH+'m/nova/tex_skin_color.webp').convert('RGB'),np.float32)/255; uvw=np.zeros((nw,2)); np.add.at(uvw,M.wi,uv); uvw/=np.bincount(M.wi)[:,None]; lum=tex(oldpic,uvw)[:,:3].mean(1)
-face=(lum>.42)&(np.abs(M.Pw[:,0])<.074)&(M.Pw[:,2]>.012)|inside|(m>0); wf=face.astype(float)
+face=(lum>.42)&(np.abs(M.Pw[:,0])<.074)&(M.Pw[:,2]>.012)|inside|(m>0)|((M.Pw[:,1]<1.128)&(np.abs(M.Pw[:,0])<.066)&(M.Pw[:,2]>-.035)); wf=face.astype(float)
 for _ in range(int(os.environ.get('FACEBLEND',25))): wf=np.minimum(wf,M.A@wf)   # shrink ...
 for _ in range(25): wf=.5*wf+.5*(M.A@wf)                                       # ... and soften: a blend band of about 1 cm inside the face edge
 wf=np.where(face,wf,0); wf=sculpt.sm(wf*1.6); X1=M.Pw+wf[:,None]*(X1-M.Pw); print('face points (weight over .5):',(wf>.5).sum(),'of',nw,'; points kept exactly as today:',(wf==0).sum())
@@ -60,7 +62,8 @@ jws=M.jw.copy()
 for _ in range(8): jws=.5*jws+.5*(M.A@jws)
 ex*=float(os.environ.get('SMEX',.55))*(1-m2*(1-jws*float(os.environ.get('LIPEX',1.))))[:,None]; ex[inside]*=jws[inside,None]   # round the mouth only what hangs on the jaw takes the extra drop: the upper lip stays where her own smile puts it (the mouth must not slide down the face)
 for _ in range(10): ex=ex+.7*np.maximum(m2,.3)[:,None]*(M.A@ex-ex)
-Ds=(car*float(os.environ.get('SMWIDE',1.2))+ex)*wf[:,None]; Ds=relax(X1+Ds,band(.013)*.8,int(os.environ.get('FOLDS',8)))-X1; print('new open smile: her own carried, plus Tripo extra mm mean',np.linalg.norm(ex,axis=1)[vis].mean()*1e3,'max',np.linalg.norm(ex,axis=1).max()*1e3)
+ex=ex*float(os.environ.get('SMEXTRA',0.))   # [round 5] the open smile is TODAY's own smileOpen at full, carried to the new face: clean lips and teeth; no Tripo extra
+Ds=(car/float(f['smile'])+ex)*wf[:,None]; Ds=relax(X1+Ds,band(.013)*.8,int(os.environ.get('FOLDS',8)))-X1; print('new open smile: her own carried, plus Tripo extra mm mean',np.linalg.norm(ex,axis=1)[vis].mean()*1e3,'max',np.linalg.norm(ex,axis=1).max()*1e3)
 j,dj=mirror_w(M); MI=mirror_i(M); print('mirror twins: distance mm p99',np.percentile(dj,99)*1e3,'worst',dj.max()*1e3,'over 1 mm:',(dj>.001).sum()); asym=np.linalg.norm(X1-X1[j]*[-1,1,1],axis=1); X1u=X1.copy(); X1=M.Pw+symi(X1-M.Pw,MI); Ds=symi(Ds,MI)
 print('left/right difference of the fitted rest face mm mean',asym[vis].mean()*1e3,'p95',np.percentile(asym[vis],95)*1e3)
 np.savez(WH+'rest.npz',X1=X1,X1u=X1u,Xraw=Xraw,Xsm=X1+Ds,Ds=Ds,m=m,inside=inside)
@@ -72,11 +75,10 @@ lipc=(m>.9)&vis&(np.abs(M.Pw[:,0])<.006); a0=M.Pw[lipc].mean(0); a1=symi(Xlong-M
 # lower teeth and tongue go down with the jaw as far as the chin does
 jo=np.linalg.norm(M.old['jawOpen'][M.sl['FaceParts']],axis=1); ut=tm&(jo<.0004); utf=ut&(np.abs(Xp[:,0])<.008)&(Xp[:,2]>.075); T0=squeeze(ts*Xp@tR.T+tt); tb=T0.copy()   # the same squeeze of space as the skin: teeth and tongue stay inside the mouth bag
 XS_=X1+Ds; col_=vis&(np.abs(M.Pw[:,0])<.004)&(np.abs(XS_[:,1]-X1[lipc][:,1].mean())<.03)&(XS_[:,2]>X1[lipc][:,2].mean()-.012); ys=np.sort(XS_[col_][:,1]); gi=np.diff(ys).argmax(); lips_s=ys[gi+1]; low_s=ys[gi]; lipy=X1[lipc][:,1].mean(); print('mouth opening in the smile, middle column: upper lip edge y %.4f, lower lip edge y %.4f, gap mm %.1f'%(lips_s,low_s,(lips_s-low_s)*1e3)); top=T0[ut][:,1].max(); zc=T0[ut][:,2].max(); TS=np.array([float(os.environ.get('TEETHW',1.12)),float(os.environ.get('TEETHH',1.30)),1.])
-tb[ut]=(T0[ut]-[0,top,zc])*TS+[0,top,zc]; yb=tb[utf][:,1].min(); sh=(lipy-float(os.environ.get('TEETHLOW',.003)))-yb; tb[ut,1]+=sh; yb+=sh   # at rest the row ends 3 mm under the lip line, behind the lower lip (as her old row did)
-show=float(os.environ.get('TEETHSHOW',.0075)); tsm=ts*M.old['smileOpen'][M.sl['FaceParts']]@tR.T*float(f['smile']); tsm[ut]=0; tsm[ut,1]=min(0,(lips_s-min(show,.75*(lips_s-low_s)))-yb)
-chinv=vis&(M.jw>.8); exj=ex[chinv].mean(0); jwp=np.clip(jo/np.percentile(jo[tm],98),0,1); tsm[tm&~ut]+=jwp[tm&~ut,None]*exj*float(os.environ.get('TONGUEDROP',.15)); tb[tm&~ut,2]-=float(os.environ.get('TONGUEBACK',.0025))
-print('upper teeth: %d points, scaled %s, lower edge at rest y %.4f (lip line %.4f), upper lip edge in the smile y %.4f, row let down in the smile mm %.1f; jaw extra for lower teeth mm %s'%(ut.sum(),TS[:2],yb,lipy,lips_s,-tsm[ut,1].mean()*1e3,(exj*1e3).round(1)))
+# [round 5] TODAY's tooth row: same size, same x places (the mouth paint of novastar.js draws the gaps between teeth and the white zone by x), stiff, at today's place behind the lip line; it shows because the lips open as today
+Tr=ts*Xp@tR.T+tt; lipnow=X1[lipc].mean(0); Tr=Tr+(lipnow-(ts*tR@a0+tt))*[0,1,1]; Tr[:,0]=Xp[:,0]; k1=1/ts; cen=Tr[tm].mean(0); Tr=(Tr-cen)*[1,k1,k1]+cen; tb=Tr.copy(); Tl=squeeze(ts*Xp@tR.T+tt); Tl[:,0]=Xp[:,0]; lo_=tm&~ut; tb[lo_]=Tl[lo_]; tb[lo_,2]-=float(os.environ.get('TONGUEBACK',.0015)); yb=tb[utf][:,1].min(); lipy=X1[lipc][:,1].mean()
+tsm=M.old['smileOpen'][M.sl['FaceParts']]@tR.T; tsm[:,0]=M.old['smileOpen'][M.sl['FaceParts']][:,0]; print('teeth: today size and x; front upper edge %.1f mm under the lip line (today %.1f)'%((lipy-yb)*1e3,(M.Pw[lipc][:,1].mean()-Xp[utf][:,1].min())*1e3))
 tbd=np.zeros_like(Xp); tbd[tm]=(tb-Xp)[tm]; tsd=np.zeros_like(Xp); tsd[tm]=tsm[tm]
 fold2=band(.012)*(1-sculpt.sm((.020-g)/.010))   # for the smile shapes: the same band, but well away from the mouth corners (relaxing there opened dark holes at the corners)
-np.savez_compressed(HERE+'/wrap.npz',dR=symi(dRS*wf[:,None],MI).astype(np.float16),restsmile=RS,fold=fold2.astype(np.float16),tb=tbd.astype(np.float16),tsm=tsd.astype(np.float16),teeth=np.r_[ts,tR.ravel(),tt],dX=(X1-M.Pw).astype(np.float16),dS=Ds.astype(np.float16),dY=(Y1-M.Pw).astype(np.float16),ref=M.Pw.astype(np.float32),smile=f['smile'])
+np.savez_compressed(HERE+'/wrap.npz',mz=np.maximum(m,inside).astype(np.float16),dR=symi(dRS*wf[:,None],MI).astype(np.float16),restsmile=RS,fold=fold2.astype(np.float16),tb=tbd.astype(np.float16),tsm=tsd.astype(np.float16),teeth=np.r_[ts,tR.ravel(),tt],dX=(X1-M.Pw).astype(np.float16),dS=Ds.astype(np.float16),dY=(Y1-M.Pw).astype(np.float16),ref=M.Pw.astype(np.float32),smile=f['smile'])
 print('cache',os.path.getsize(HERE+'/wrap.npz')//1024,'KB')

@@ -58,11 +58,13 @@ for mesh,tex in (('Jacket','A_color2'),('Trousers','B_color2')):
         if mk.any(): N[mk]=N[mk]*(1-a)+np.median(N[mk],0)*a
     if (Kimg==4).any():      # soft fleece: a fine light-dark grain instead of a smooth sheet
         rs=np.random.default_rng(7); gr=gf(rs.standard_normal((SZ,SZ)),.7)*1.6+gf(rs.standard_normal((SZ,SZ)),2.5)*2.2; N=np.where((Kimg==4)[...,None],N*(1+.07*np.clip(gr,-2,2))[...,None],N)
+    fac=np.where(Kimg==4,1+(fac-1)*float(os.environ.get('WEAVE4','.25')),fac)      # round 4: her trouser weave is fine upright lines (read as pinstriped denim): mostly out, the fleece grain stays
     N=N*(1+(fac[...,None]-1)*WEAVE)
     cov=np.zeros((SZ,SZ),bool); cov[ok]=True; Lt=np.zeros((SZ,SZ),int); Lt[ok]=lt; st=cov&(Kimg==0)&np.isin(Lt,[2,5])&(A.max(-1)>.72)&((A.max(-1)-A.min(-1))<.16*A.max(-1))      # her white stitching on jacket and trousers: the judge found it too loud. Only near-white counts: round 2 caught the lilac top too and made it blotchy
     st&=gf((Kimg>0).astype(float),4)>.55      # thin lines inside cloth only (round 3 greyed the white of a shoe)
     if st.any():
-        cl=(Kimg>0).astype(float); den=np.maximum(gf(cl,6),1e-4); base=np.stack([gf(N[...,c]*cl,6)/den for c in range(3)],-1); STI=float(os.environ.get('STITCH','.5')); N[st]=A[st]*(1-STI)+base[st]*STI; Kimg_st=st
+        cl=(Kimg>0).astype(float); den=np.maximum(gf(cl,6),1e-4); base=np.stack([gf(N[...,c]*cl,6)/den for c in range(3)],-1); STI=float(os.environ.get('STITCH','.5')); sti=np.where(Lt==5,max(STI,float(os.environ.get('STITCH5','.75'))),STI)[...,None]; N[st]=(A*(1-sti)+base*sti)[st]      # the trouser pocket stitching more than the jacket's: her target has none there
+        Kimg_st=st
     else: Kimg_st=np.zeros((SZ,SZ),bool)
     # soft edge between the kinds and her kept details, then spread the new colour a few pixels over island borders (no old colour shows in the seams)
     cov=np.zeros((SZ,SZ),bool); cov[ok]=True; KA=np.ones(8); KA[[1,2,4]]=[.6,0.,1.]

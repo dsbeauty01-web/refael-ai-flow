@@ -18,29 +18,31 @@ export const PLACES = { up: [[.22, 1, .1], [.08, 1, .16]], out: [[1, .02, .1], [
 /* SEEING, one for the page: the games and the touches (mods/cool.js) share it */
 export function makeSee(X) {
   if (X.__coolSee) return X.__coolSee; const { pl } = X;
-  const S = { src: '', seen: false, hand: [null, null], v: [0, 0], head: null, mid: null, wide: 0, noise: .3, idle: 0, hist: [], pts: null, stars: 0, count: 0, log: [] }, BAR = { hit: 2.2, soft: 1.3, min: 1.45 };
+  const S = { src: '', seen: false, hand: [null, null], v: [0, 0], vr: [0, 0], head: null, mid: null, wide: 0, noise: .3, idle: 0, hist: [], pts: null, stars: 0, count: 0, log: [] }, BAR = { hit: 2.2, soft: 1.3, min: 1.45 };
   const hitFns = []; let lastK = null, lastT = 0, movedAt = 0, swS = 0, swT = -9;
-  const HS = [0, 1].map(() => ({ arm: false, peak: 0, tUp: 0, tLast: 0, cool: -9 })); const P2 = [null, null];
+  const HS = [0, 1].map(() => ({ arm: false, low: 0, peak: 0, tUp: 0, tLast: 0, cool: -9 })); const P2 = [null, null];
   function detect(t) {
-    const stop = cl(S.noise * 2 + .3, .6, 1.1), soft = Math.max(BAR.soft, S.noise * 3), hit = Math.max(BAR.hit, S.noise * 4.5); S.bars = [stop, soft, hit];
-    for (const i of [0, 1]) { const s = HS[i], v = S.v[i]; if (!S.hand[i]) { s.arm = false; continue; }
-      if (v > soft) { if (!s.arm && t > s.cool) { s.arm = true; s.peak = 0; s.tUp = t; } if (s.arm) { s.peak = Math.max(s.peak, v); s.tLast = t; if (t - s.tUp > 1.1) { s.arm = false; s.cool = t + .4; } } }
-      else if (s.arm && v < stop) { s.arm = false; s.cool = t + .28; const e = { t: t - .11 /* the camera and the smoothing see the stop about .11 s late [CLI-FILL] */, seen: t, hand: i, peak: +s.peak.toFixed(2), ok: s.peak >= hit, k: cl((s.peak - hit) / hit), at: S.hand[i].slice() }; S.lastHit = e; for (const f of hitFns) f(e); }
+    const stop = cl(S.noise * 2.4 + .35, .7, 1.4), soft = Math.max(BAR.soft, S.noise * 3.2), hit = Math.max(BAR.hit, S.noise * 4.8); S.bars = [stop, soft, hit];
+    for (const i of [0, 1]) { const s = HS[i], v = S.vr[i]; if (!S.hand[i]) { s.arm = false; continue; }
+      if (v > soft) { if (!s.arm && t > s.cool) { s.arm = true; s.peak = 0; s.tUp = t; } if (s.arm) { s.low = 0; s.peak = Math.max(s.peak, v); s.tLast = t; if (t - s.tUp > 1.1) { s.arm = false; s.cool = t + .4; } } }
+      else if (s.arm && v < stop && ++s.low < 2) { /* one slow picture can be a turn of the hand; two in a row is a stop */ }
+      else if (s.arm && v < stop) { s.arm = false; s.low = 0; s.cool = t + .28; const h = S.hand[i], rest = pl.src !== 'finger' && h[1] < -.9 && h[0] < .7;   /* the hand ends hanging by the body: the arm only fell back, that is no hit */
+        const e = { t: t - .13 /* the camera sees the stop about .13 s late (two pictures) [CLI-FILL] */, seen: t, hand: i, peak: +s.peak.toFixed(2), ok: s.peak >= hit && !rest, rest, k: cl((s.peak - hit) / hit), at: h.slice() }; S.lastHit = e; if (rest) s.cool = t; /* an arm that fell back does not block the next hit */ else for (const f of hitFns) f(e); }
       else if (s.arm && t - s.tLast > .35) s.arm = false; }
   }
   function sample(t, hand, head, mid) {
     const dt = cl(t - lastT, .02, .4); lastT = t;
     /* speed over two camera pictures (one picture apart doubles the tracker's shake), then eased */
-    for (const i of [0, 1]) { const h = hand[i], p = S.hand[i], q = P2[i]; if (h && p) { const o = q && t - q[2] < .3 ? q : [p[0], p[1], t - dt]; S.v[i] = S.v[i] * .4 + Math.hypot(h[0] - o[0], h[1] - o[1]) / Math.max(.03, t - o[2]) * .6; } else S.v[i] = 0; P2[i] = p ? [p[0], p[1], t - dt] : null; S.hand[i] = h; }
+    for (const i of [0, 1]) { const h = hand[i], p = S.hand[i], q = P2[i]; if (h && p) { const o = q && t - q[2] < .3 ? q : [p[0], p[1], t - dt]; S.vr[i] = Math.hypot(h[0] - o[0], h[1] - o[1]) / Math.max(.03, t - o[2]); S.v[i] = S.v[i] * .4 + S.vr[i] * .6; } else S.v[i] = S.vr[i] = 0; P2[i] = p ? [p[0], p[1], t - dt] : null; S.hand[i] = h; }
     S.head = head; S.mid = mid; S.hist.push({ t, h: [hand[0], hand[1]], head, mid }); while (S.hist.length && S.hist[0].t < t - 4) S.hist.shift();
-    const q = Math.max(S.v[0], S.v[1]); if (q < 1) S.noise += (q - S.noise) * .05; if (q > Math.max(1, S.noise * 3)) movedAt = t; else if (S.hist.length > 8 && (S.hist.length & 3) === 0) { const m = Math.max(travel(h => h.h[0], 1) || 0, travel(h => h.h[1], 1) || 0); if (m > .3 + S.noise * .5) movedAt = t; }   /* slow moves count as moving too (a shy child) */ detect(t);
+    const q = Math.max(S.v[0], S.v[1]), qr = Math.max(S.vr[0], S.vr[1]); if (qr < 1.2) S.noise += (qr - S.noise) * .05; if (q > Math.max(1, S.noise * 3)) movedAt = t; else if (S.hist.length > 8 && (S.hist.length & 3) === 0) { const m = Math.max(travel(h => h.h[0], 1) || 0, travel(h => h.h[1], 1) || 0); if (m > .3 + S.noise * .5) movedAt = t; }   /* slow moves count as moving too (a shy child) */ detect(t);
   }
   function see() {
     const t = X.clock; S.src = pl.src; S.idle = t - movedAt;
     if (pl.src === 'cam') {
       const k = pl.pts; if (k === lastK) return; lastK = k; S.pts = k && pl.seen ? k : null;
       const ok = (i, m = .5) => k[i].visibility > m && k[i].x > .01 && k[i].x < .99 && k[i].y > .01 && k[i].y < .99;
-      if (!k || !pl.seen || !(ok(11) && ok(12))) { S.seen = false; S.face = !!(k && k[0].visibility > .5); S.hand = [null, null]; S.v = [0, 0]; S.head = null; return; }
+      if (!k || !pl.seen || !(ok(11) && ok(12))) { S.seen = false; S.face = !!(k && k[0].visibility > .5); S.hand = [null, null]; S.v = [0, 0]; S.vr = [0, 0]; S.head = null; return; }
       const A = X.vid && X.vid.videoHeight ? X.vid.videoWidth / X.vid.videoHeight : 4 / 3, swN = Math.max(.02, Math.hypot((k[11].x - k[12].x) * A, k[11].y - k[12].y)), d = Math.sign(k[12].x - k[11].x) || -1; swS = swS && t - swT < 2 ? swS + (swN - swS) * .1 : swN; swT = t; const sw = swS;   /* the ruler is the SLOW shoulder width: one shaky picture must not look like movement (a small child far away: the width itself shakes by 6 %) */
       const rel = (w, s, dir) => ok(w, .6) ? [(k[w].x - k[s].x) * A / sw * dir, -(k[w].y - k[s].y) / sw] : null, mx = (k[11].x + k[12].x) / 2, my = (k[11].y + k[12].y) / 2;
       S.seen = true; S.sw = sw; S.wide = Math.abs(k[11].x - k[12].x); S.hips = ok(23) && ok(24);
@@ -97,7 +99,7 @@ export function makeCool(X, G) {
 #ckend .c i.on{background:#ffd23f;border-color:#34205f;color:#34205f}#ckend .c i.new{animation:ckpop .7s cubic-bezier(.2,1.6,.4,1)}#ckend .c i.open{border-style:dashed;border-color:#ff8a1f;animation:ckglow 1.2s ease-in-out infinite}@keyframes ckglow{50%{box-shadow:0 0 0 6px #ffd23f66}}
 #ckend .p{margin-top:10px;font-weight:800;font-size:clamp(16px,4.4vw,19px);background:#34205f;color:#fff;border-radius:14px;padding:7px 10px}#ckend .p[hidden]{display:none}
 @media (prefers-reduced-motion: reduce){#ckst i.pop,#ckend .c i.new,#ckend .c i.open{animation:none}}`; document.head.append(css);
-  K.ui.firstChild.hidden = true; K.ui.style.justifyContent = 'flex-end';   /* the small games have NEXT only, bottom right (screen rules F) */
+  K.ui.style.display = 'none';   /* no AGAIN / NEXT on his picture: every step of a small game ends by itself, and Chat has Skip */
   const el = (id, html = '') => { const e = document.createElement('div'); e.id = id; e.hidden = true; e.innerHTML = html; document.body.append(e); return e; };
   const stE = el('ckst'), endE = el('ckend'); stE.setAttribute('role', 'img'); endE.setAttribute('role', 'status');
   const N = G.stars || 3; stE.innerHTML = '<i>\u2605</i>'.repeat(N);
@@ -111,7 +113,7 @@ export function makeCool(X, G) {
   X.youLive = true; { const prev = X.youDraw; X.youDraw = (g, Kp, o) => { if (prev) prev(g, Kp, o); for (const f of layers) f(g, Kp, o); }; }
   /* bands of one hand or the head, in the shape bodyBands gives back. side 0 = his right hand (K.wrR), 1 = his left (K.wrL) */
   function bands(Kp, maxY) { const b = bodyBands(Kp, 9, maxY), o = {}; if (b.head) o.head = b.head; if (b.shoulders) o.shoulders = b.shoulders; const sw = Kp.shL && Kp.shR ? Math.hypot(Kp.shL[0] - Kp.shR[0], Kp.shL[1] - Kp.shR[1]) : 40, r = cl(.19 * sw, 9, 20);
-    [['handA', Kp.wrR], ['handB', Kp.wrL]].forEach(([n, p]) => { if (p) o[n] = { at: [[p[0], p[1], r, r * .62]], c: p, land: r * 1.32, ang: 0 }; }); if (Kp.wrL || Kp.wrR) { const h = [Kp.wrR, Kp.wrL].filter(Boolean); o.hands = { at: h.map(p => [p[0], p[1], r, r * .62]), c: h[0], land: r * 1.32, ang: 0 }; } return o; }
+    [['handA', Kp.wrR], ['handB', Kp.wrL]].forEach(([n, p]) => { if (p) o[n] = { at: [[p[0], p[1], r, r * .62]], c: p, land: r * 1.32, ang: 0, reach: .9 }; }); if (Kp.wrL || Kp.wrR) { const h = [Kp.wrR, Kp.wrL].filter(Boolean); o.hands = { at: h.map(p => [p[0], p[1], r, r * .62]), c: h[0], land: r * 1.32, ang: 0, reach: .9 /* a small closing ring: two hands over the head must not hide his face */ }; } return o; }
   const CS = { t: 0, b: .5, parts: [], rings: [], done: {}, cue: false, hit: null, near: null, dim: 0, rise: {}, calm: null, aura: 0 };
   layers.push((g, Kp, o) => { if (!Kp || !Kp.shL || !Kp.shR) return; CS.t = X.clock; drawYouCues(g, Kp, CS, { parts: ['head', 'shoulders', 'hands', 'handA', 'handB'], bands: bands(Kp, o.maxY), maxY: o.maxY, calm }); });
 
@@ -122,45 +124,40 @@ export function makeCool(X, G) {
   /* wait up to `sec` seconds, or until f() is true. Gives true when f came true. NEXT (button, chat) ends any wait */
   function* until(f, sec) { const t0 = X.clock; while (X.clock - t0 < sec) { if (K.S.skip) return false; if (f && f()) return true; yield .03; } return false; }
 
-  /* ---------- hello: one line, then what she really sees ---------- */
-  let visit = null, rec = null;
-  function* hello(today, o = {}) {
+  /* ---------- hello: one short line, then HE does something inside 5 seconds (the explaining comes after his first move) ---------- */
+  let visit = null, rec = null, goneT = 0;
+  function* hello(o = {}) {
     rec = MEM.game(G.id) || { n: 0, last: 0, best: 0, hist: [], have: 0, day: '' }; visit = MEM.begin({ game: G.id, who: 'newnova' }); MEM.stat('cool.' + G.id + '.start');
-    Object.assign(S, { stars: 0, count: 0 }); [...stE.children].forEach(s => s.className = ''); stE.hidden = true; endE.hidden = true; K.turn(''); K.ui.hidden = true; K.S.skip = K.S.again = false;
-    X.P('hello'); X.shot = 'alive'; X.go(X.mover('wave'), .35); X.smile = 1; yield .5;
-    yield* line(rec.n ? 'c_back' : 'c_hi'); if (o.after) o.after(); else X.go(X.mover('talk'), .4);
-    if (finger()) yield* line('c_finger');
-    else { const ok = yield* until(() => S.seen, 2.5); if (ok) { yield* line('c_see', { pad: .05 }); } else if (gone()) { yield* line('c_where'); if (yield* until(() => S.seen, 8)) yield* line('c_see', { pad: .05 }); } }
-    if (X.cool) { if (X.cool.fav(G.id)) word('YOUR FAVOURITE!', 1.6); if (finger() || S.seen) yield* X.cool.shake(); }   /* the touches (mods/cool.js), when the page has them */
-    if (o.after) o.after(); K.S.skip = false; if (today) yield* line(today); stE.hidden = false;
+    Object.assign(S, { stars: 0, count: 0 }); [...stE.children].forEach(s => s.className = ''); stE.hidden = true; endE.hidden = true; K.turn(''); K.ui.hidden = true; K.S.skip = K.S.again = false; goneT = 0;
+    X.P('hello'); X.shot = 'alive'; X.smile = 1; if (o.first) o.first(); else X.go(X.mover('wave'), .35); yield .35;
+    yield* line(rec.n ? 'c_back' : 'c_hi', { pad: .05 }); if (o.after) o.after(); else X.go(X.mover('talk'), .4);
+    if (finger()) yield* line('c_finger'); else if (gone() && !(yield* until(() => S.seen, 1.2))) { yield* line('c_where'); yield* until(() => S.seen, 7); }
+    if (X.cool && X.cool.fav(G.id)) word('YOUR FAVOURITE!', 1.6); if (o.after) o.after(); K.S.skip = false; stE.hidden = false;
   }
+  /* nobody in the picture for 25 s in a row: the game goes to its short, kind goodbye (no praise) */
+  const absent = () => goneT > 25;
 
-  /* ---------- the ending: six short beats on the rules of the skill game-endings (reward under 1 s, one true line, one thing lands, one promise, one last move, then the buttons) ---------- */
+  /* ---------- the ending: short (skill game-endings): reward at once, one true line, one thing lands and one promise is shown, one last move, bye ---------- */
   let tap = 0; addEventListener('pointerdown', () => { tap++; });
   function* beat(sec) { const t0 = X.clock, n = tap; while (X.clock - t0 < sec && tap === n && !K.S.skip) yield .03; K.S.skip = false; }
-  function* ending(o) {                                   // o: { unit: 'HITS', line: 'b_end', icon: '\u2605' }
+  function* ending(o) {                                   // o: { unit: 'HITS', line: 'b_end', icon }
     const n = S.count, first = !rec.n, last = rec.last, day = new Date().toISOString().slice(0, 10), grew = n > 0 && rec.day !== day;
     const have = Math.min(5, rec.have + (grew ? 1 : 0)), R = { n: rec.n + 1, last: n, best: Math.max(rec.best, n), hist: [...rec.hist, n].slice(-5), have, day: grew ? day : rec.day };
     MEM.game(G.id, R); MEM.end({ done: true, won: S.stars >= N, stars: S.stars, facts: { [G.id]: n } }); if (n > 0 && MEM.stick('cool-' + G.id)) MEM.stat('cool.sticker'); MEM.stat('cool.' + G.id + '.end');   /* saved at the start of the ending: leaving now loses nothing */
-    K.turn(''); K.ui.hidden = true; stE.hidden = true; X.halt(); X.P('end'); X.shot = 'alive'; popT = 0; tap = 0;
-    /* 1 REWARD, at once */
-    endE.innerHTML = `<div class="n">${n > 0 ? n + `<small>${o.unit}</small>` : '\u2728'}</div><div class="l"></div><div class="c">${Array.from({ length: 5 }, (_, i) => `<i class="${i < have ? 'on' : ''}${grew && i === have - 1 ? ' hide' : ''}">${o.icon || '\u2605'}</i>`).join('')}</div><div class="p" hidden></div>`;
-    const lE = endE.querySelector('.l'), pE = endE.querySelector('.p'), slots = [...endE.querySelectorAll('.c i')]; slots.forEach(s => { if (s.classList.contains('hide')) s.classList.remove('on'); }); endE.hidden = false;
+    K.turn(''); K.ui.hidden = true; stE.hidden = true; X.P('end'); X.shot = 'alive'; popT = 0; tap = 0;
+    /* 1 REWARD, at once; the thing that lands and the promise stand on the same card (nothing to read is needed: number, picture, sound) */
+    endE.innerHTML = `<div class="n">${n > 0 ? n + `<small>${o.unit}</small>` : '\u2728'}</div><div class="l">${n > 0 ? (first ? 'Your first ' + o.unit.toLowerCase() + '!' : rec.n >= 4 ? 'Your best: ' + R.best : 'Last time ' + last + '. Today ' + n + '!') : 'Thanks for playing!'}</div><div class="c">${Array.from({ length: 5 }, (_, i) => `<i class="${i < have ? 'on' : i === have ? 'open' : ''}${grew && i === have - 1 ? ' new' : ''}">${o.icon || '\u2605'}</i>`).join('')}</div><div class="p">${n > 0 ? 'Next time: more than ' + R.best : 'Next time: your first ' + o.unit.toLowerCase().replace(/s$/, '')}</div>`; endE.hidden = false;
     if (n > 0) { snd('ding', 1); X.snd('win', .8); X.gold = 1; X.burst(50, 0, 1.03, .38, 1.3); X.go(X.mover('cheer'), .25); X.smile = 1; if (X.party && S.stars >= N) X.party(3); } else { snd('ding', .4, .7); X.go(X.mover('wave'), .35); X.smile = .8; }
-    X.fire('cool', { k: 'end', game: G.id, n, stars: S.stars, first, last }); yield* beat(1.2);
+    X.fire('cool', { k: 'end', game: G.id, n, stars: S.stars, first, last }); yield* beat(1.0);
     /* 2 ONE TRUE LINE */
-    if (n > 0) { lE.textContent = first ? 'Your first ' + o.unit.toLowerCase() + '!' : rec.n >= 4 ? 'Your best: ' + R.best : 'Last time ' + last + '. Today ' + n + '!'; X.go(X.mover('talk'), .3); yield* line(o.line, { sure: true, pad: .1 }); if (!first && n > last && last > 0) yield* line('c_beat', { sure: true, pad: .1 }); }
-    else { lE.textContent = 'Thanks for playing!'; yield* line('c_thanks', { sure: true, pad: .1 }); }
-    yield* beat(.6);
-    /* 3 ONE THING LANDS (at most one a day), one place stays open */
-    if (grew) { const s = slots[have - 1]; s.classList.add('on', 'new'); snd('ding', .7, 1.3); } if (have < 5) slots[have].classList.add('open'); yield* beat(1.4);
-    /* 4 THE PROMISE: his own number, never another child's */
-    pE.hidden = false; pE.textContent = n > 0 ? 'Next time: more than ' + R.best : 'Next time: your first ' + o.unit.toLowerCase().replace(/s$/, ''); if (n > 0) yield* line('c_next', { sure: true, pad: .1 }); yield* beat(.8);
-    /* 5 ONE LAST MOVE: both hands high. The camera answers; if it sees nothing she does it alone, gladly */
-    X.go(() => { const p = X.MV.idle(X.clock); X.arm(p, true, ...PLACES.up); X.arm(p, false, ...PLACES.up); return p; }, .25); yield* line('c_last', { sure: true, pad: 0 });
-    const up = yield* until(() => tap > 0 || (finger() ? false : place(0) === 'up' && place(1) === 'up'), 3.5); snd('boom', up ? .9 : .5); X.gold = up ? 1 : .5; X.burst(up ? 44 : 18, 0, 1.2, .35, 1.3); if (up && X.cheer) X.cheer('big'); X.fire('cool', { k: 'lastmove', up }); yield .7;
-    /* 6 she says bye first, gladly; then the buttons of the page (Play again, All games) */
-    X.go(X.mover('wave'), .35); yield* line('c_bye', { sure: true, pad: .2 }); endE.hidden = true; X.go(X.mover('idle'), .5); if (X.cool && n > 0) X.cool.card((G.title || G.id).toUpperCase());
+    X.go(X.mover('talk'), .3); if (n > 0) { yield* line(!first && n > last && last > 0 ? 'c_beat' : o.line, { sure: true, pad: .1 }); } else yield* line('c_thanks', { sure: true, pad: .1 }); yield* beat(1.2);
+    /* 3 ONE LAST MOVE TOGETHER: the secret handshake (it grows by one move a visit), or both hands high. The card steps aside so he sees himself. The camera answers; if it sees nothing she does it alone, gladly */
+    endE.hidden = true; X.halt(); let did = false;
+    if (X.cool && X.cool.on.shake && !gone()) did = (yield* X.cool.shake()) > 0;
+    else if (!gone()) { X.go(() => { const p = X.MV.idle(X.clock); X.arm(p, true, ...PLACES.up); X.arm(p, false, ...PLACES.up); return p; }, .25); yield* line('c_last', { sure: true, pad: 0 }); did = yield* until(() => tap > 0 || (!finger() && place(0) === 'up' && place(1) === 'up'), 3.5); snd('boom', did ? .9 : .5); X.gold = did ? 1 : .5; X.burst(did ? 44 : 18, 0, 1.2, .35, 1.3); yield .5; }
+    X.fire('cool', { k: 'lastmove', up: did });
+    /* 4 she says bye first, gladly; then the buttons of the page (Play again, All games) */
+    X.go(X.mover('wave'), .35); yield* line('c_bye', { sure: true, pad: .2 }); X.go(X.mover('idle'), .5); if (X.cool && n > 0) X.cool.card((G.title || G.id).toUpperCase());
   }
 
   X.on('start', () => { endE.hidden = true; stE.hidden = true; CS.parts = []; CS.hit = CS.near = null; CS.cue = false; popT = 0; });
@@ -168,6 +165,9 @@ export function makeCool(X, G) {
     /* she stands in a shape: a = her left arm, b = her right arm (places); fade seconds */
     shape(a, b, fade = .12) { X.go(() => { const p = X.MV.idle(X.clock); X.arm(p, true, ...PLACES[a]); X.arm(p, false, ...PLACES[b]); return p; }, fade); },
     turn(who, words) { popT = 0; popWas = null; K.sign.classList.remove('pop'); K.turn(who, words); },
-    tick() { see(); K.tick(); if (popT && X.clock > popT) { popT = 0; const s = K.sign; s.classList.remove('pop'); if (popWas !== null && s.lastChild) s.lastChild.textContent = popWas; popWas = null; } if (K.sign.hidden) popWas = null; } };
+    absent, music(on, k = 1) { if (on) { X.play(); X.songGain(k, .2); } else X.halt(); },
+    /* the clock time of a beat of the song (whole numbers = the clicks) */
+    beatAt: b => X.clock + (b - X.beat()) / ((X.CFG.song && X.CFG.song.bps) || 2),
+    tick() { see(); { const t = X.clock; goneT = gone() ? goneT + Math.min(.2, t - (kit.tT || t)) : 0; kit.tT = t; } K.tick(); if (popT && X.clock > popT) { popT = 0; const s = K.sign; s.classList.remove('pop'); if (popWas !== null && s.lastChild) s.lastChild.textContent = popWas; popWas = null; } if (K.sign.hidden) popWas = null; } };
   return kit;
 }

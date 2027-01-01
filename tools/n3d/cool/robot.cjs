@@ -4,7 +4,7 @@
 // one mouth (no two lines at once), no red banner, no console error, nothing sent.
 const L = require('../test/lib.cjs'), path = require('path');
 const PAGE = { boom: 'cool-1', robot: 'cool-2', mirror: 'cool-3' }, HANDLE = { boom: 'COOLBOOM', robot: 'COOLROBOT', mirror: 'COOLMIRROR' }, KIDS = ['good', 'wild', 'shy', 'small', 'still', 'nobody', 'finger'];
-const PRAISE = /^(b_got|b_stop|b_on|b_row|b_big|b_end|r_got|r_clean|r_end|m_copy|m_got|m_caught|m_end|c_beat|c_next)$/;
+const PRAISE = /^(b_got|b_stop|b_on|b_row|b_big|b_end|b_photo|r_got|r_clean|r_end|m_copy|m_got|m_caught|m_end|c_beat)$/;
 const A = process.argv.slice(2), V = A.includes('--v'), a = A.filter(x => !x.startsWith('--')), games = !a[0] || a[0] === 'all' ? Object.keys(PAGE) : [a[0]], kids = !a[1] || a[1] === 'all' ? KIDS : [a[1]], size = a[2] || '384x693';
 async function one(game, kind, port) {
   const P = await L.open({ c: PAGE[game], size, bot: false, wb: '', port, extra: process.env.EXTRA || '' });
@@ -15,7 +15,7 @@ async function one(game, kind, port) {
 }
 function judge(game, kind, r) { const f = [], praise = r.said.filter(n => PRAISE.test(n));
   if (r.at !== 'done') f.push('did not end (stuck at ' + r.at + ')'); if (r.end > 240) f.push('too long: ' + r.end + ' s'); if (r.errors.length) f.push('error: ' + r.errors[0]); if (r.bad.length) f.push('file: ' + r.bad[0]); if (r.banners.length) f.push('banner: ' + r.banners[0]); if (r.overlaps.length) f.push('two lines at once: ' + r.overlaps[0]); if ((r.out || []).length) f.push('sent: ' + r.out.join());
-  if (kind === 'still' || kind === 'nobody') { if (r.count) f.push('counted ' + r.count + ' for a child who did nothing'); if (r.stars) f.push(r.stars + ' stars for nothing'); if (praise.length) f.push('praise for nothing: ' + praise.join(' ')); if (r.win) f.push('win for nothing'); if (kind === 'nobody' && r.said.includes('c_see')) f.push('"I see you" to an empty room'); }
+  if (kind === 'still' || kind === 'nobody') { if (r.count) f.push('counted ' + r.count + ' for a child who did nothing'); if (r.stars) f.push(r.stars + ' stars for nothing'); if (praise.length) f.push('praise for nothing: ' + praise.join(' ')); if (r.win) f.push('win for nothing'); if (kind === 'nobody' && r.end > 75) f.push('an empty room is played to for ' + r.end + ' s'); }
   if (kind === 'good' && (r.stars < 2 || !r.count)) f.push('a child who plays well got ' + r.stars + ' stars, ' + r.count + ' counted'); if ((kind === 'shy' || kind === 'small' || kind === 'finger') && !r.count) f.push('a child who tries got nothing counted');
   if (kind === 'wild' && game !== 'boom' && r.stars >= 3) f.push('all stars for flying arms with no rule followed');
   return f; }

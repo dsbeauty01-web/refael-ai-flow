@@ -25,17 +25,18 @@
       if (game === 'lab') { const u = t % 10; to(0, u > 6 && u < 8 ? SPOT.up : (t % 1.8) < .8 ? [1.5, .1] : REST, u > 6 && u < 8 ? 7 : (t % 1.8) < .8 ? 14 : 2.6, dt); to(1, u > 6 && u < 8 ? SPOT.up : REST, 7, dt); const j = (t % 5) - 2; sy = j > 0 && j < .4 ? Math.sin(j / .4 * Math.PI) * .6 : 0; return [sx, sy]; }   /* the lab child: hits, both hands high now and then, a jump every 5 s */
       if (kind === 'still') { to(0, REST, 2, dt); to(1, REST, 2, dt); return [sx, sy]; }
       if (game === 'boom') { const ph = B ? B.phase : '', goal = shy ? [.95, -.85] : [1.5, .1], sp = shy ? 2.05 : 14, back = shy ? 1.2 : 2.6; let hit = false;
-        if (ph === 'try' || ph === 'free') hit = (t % (shy ? 2.6 : 1.8)) < (shy ? 1.2 : .8); else if (ph === 'photo') hit = (t % 3.4) < 2.1;   /* hit and hold it */
+        if (ph === 'try' || ph === 'free') hit = (t % (shy ? 2.6 : 1.8)) < (shy ? 1.2 : .8); else if (ph === 'photo') hit = (t % 4) < 2.6;   /* hit and hold it */
         else if (ph === 'drum' && B.click) { const d = t - B.click + (shy ? -.12 : 0); hit = d > -(Math.hypot(goal[0] - REST[0], goal[1] - REST[1]) / sp) && d < .7; }
         to(0, hit ? goal : REST, hit ? sp : back, dt); to(1, REST, 2, dt); return [sx, sy]; }
-      if (game === 'robot') { const p = R ? R.part : '', a = shy ? .19 : .5, w = shy ? 3.5 : 6; to(0, p === 'A' ? [.9 + a * Math.sin(t * w), .1 + a * Math.cos(t * w)] : REST, 6, dt); to(1, p === 'B' ? [.9 + a * Math.sin(t * w), .1 + a * Math.cos(t * w)] : REST, 6, dt); headX = p === 'H' ? (shy ? .09 : .24) * Math.sin(t * 4) : 0; return [sx, sy]; }
+      if (game === 'robot' && R && R.phase === 'dance') { const u = t % 2.2, h = Math.floor(t / 2.2) % 2, goal = u < 1.1 ? (shy ? [.95, -.5] : [1.3, .3]) : [.9, -.6]; to(h, goal, shy ? 4 : 12, dt); to(1 - h, [.9, -.6], 2, dt); return [sx, sy]; }
+      if (game === 'robot') { const p = R ? R.part : '', a = shy ? .19 : .5, w = shy ? 3.5 : 6; to(0, p === 'A' ? [.9 + a * Math.sin(t * w), .1 + a * Math.cos(t * w)] : REST, 6, dt); to(1, p === 'B' ? [.9 + a * Math.sin(t * w), .1 + a * Math.cos(t * w)] : REST, 6, dt); headX = p === 'H' ? (shy ? .12 : .28) * Math.sin(t * 4) : 0; return [sx, sy]; }
       if (game === 'mirror') { const S_ = shy ? SHY : SPOT; if (M && M.phase === 'lead') { to(0, [1.1, Math.sin(t * 3) * (shy ? .4 : 1)], 6, dt); to(1, [1.1, -Math.sin(t * 3) * (shy ? .4 : 1)], 6, dt); return [sx, sy]; }
         const w = M && M.want, k = w ? w.join() : ''; if (k !== wantK) { wantK = k; wantAt = t + (shy ? 1.5 : .7); } const go = w && t >= wantAt; to(0, go ? S_[w[0]] : H[0], shy ? 3 : 7, dt); to(1, go ? S_[w[1]] : H[1], shy ? 3 : 7, dt); return [sx, sy]; }
       return [sx, sy];
     }
     const inner = () => { const t = clock(), dt = cl(t - pt, 0, .2); pt = t; const [sx, sy] = move(t, dt), at = (x, y, v = .93) => ({ x: .5 + (x + sx) * sw / A + rnd() * nz, y: y0 - (y + sy) * sw + rnd() * nz, z: 0, visibility: v }), k = Array.from({ length: 33 }, () => at(0, 0));
-      const S12 = [.5, 0], S11 = [-.5, 0], w16 = [S12[0] + H[0][0], H[0][1]], w15 = [S11[0] - H[1][0], H[1][1]];
-      k[0] = at(headX, 1.05); k[7] = at(headX - .2, 1.0); k[8] = at(headX + .2, 1.0); k[11] = at(...S11); k[12] = at(...S12); k[14] = at((S12[0] + w16[0]) / 2 + .12, w16[1] / 2 - .22); k[13] = at((S11[0] + w15[0]) / 2 - .12, w15[1] / 2 - .22); k[16] = at(...w16); k[15] = at(...w15);
+      const S12 = [-.5, 0], S11 = [.5, 0], w16 = [S12[0] - H[0][0], H[0][1]], w15 = [S11[0] + H[1][0], H[1][1]];   /* as a real camera sees a child who faces it: his right shoulder (12) is on the left of the raw picture */
+      k[0] = at(headX, 1.05); k[7] = at(headX + .2, 1.0); k[8] = at(headX - .2, 1.0); k[11] = at(...S11); k[12] = at(...S12); k[14] = at((S12[0] + w16[0]) / 2 - .12, w16[1] / 2 - .22); k[13] = at((S11[0] + w15[0]) / 2 + .12, w15[1] / 2 - .22); k[16] = at(...w16); k[15] = at(...w15);
       const lv = small ? .9 : .9; k[23] = at(-.3, -1.6, lv); k[24] = at(.3, -1.6, lv); k[25] = at(-.3, -2.6, lv); k[26] = at(.3, -2.6, lv); k[27] = at(-.3, -3.6, lv); k[28] = at(.3, -3.6, lv);
       for (const [a, b] of [[17, 15], [19, 15], [21, 15], [18, 16], [20, 16], [22, 16], [29, 27], [31, 27], [30, 28], [32, 28]]) k[a] = { ...k[b] }; return k; };
     const g = video.getContext('2d'), BONES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28]];

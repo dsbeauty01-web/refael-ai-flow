@@ -18,13 +18,19 @@ if cmd == 'den':
     from triposg.models.transformers.triposg_transformer import TripoSGDiTModel
     from triposg.schedulers.scheduling_rectified_flow import RectifiedFlowScheduler
     t0 = time.time(); tr = TripoSGDiTModel.from_pretrained(Wd + '/transformer', torch_dtype=BF, low_cpu_mem_usage=True).eval(); print('loaded', time.time() - t0, flush=True)
-    sch = RectifiedFlowScheduler.from_pretrained(Wd + '/scheduler'); sch.set_timesteps(steps); e = torch.load(O + name + '_emb.pt').to(BF); emb = torch.cat([torch.zeros_like(e), e])
+    # this CPU has no fast half-size maths: keep the weights small (bfloat16) in memory and turn one block at a time to float32 for its own step
+    F = torch.float32; import ctypes; trim = ctypes.CDLL('libc.so.6').malloc_trim   # give freed memory back after every block, or the process grows until it is killed
+    for n_, m_ in tr.named_children():
+        if n_ != 'blocks': m_.to(F)
+    for b in tr.blocks:
+        b.register_forward_pre_hook(lambda m, a: (m.to(F), None)[1]); b.register_forward_hook(lambda m, a, o: (m.to(BF), trim(0), None)[2])
+    sch = RectifiedFlowScheduler.from_pretrained(Wd + '/scheduler'); sch.set_timesteps(steps); e = torch.load(O + name + '_emb.pt').float(); emb = torch.cat([torch.zeros_like(e), e])
     lat = torch.randn((1, tokens, 64), generator=torch.Generator().manual_seed(seed)); start = 0; ck = O + f'{name}_ck.pt'
     if os.path.exists(ck): start, lat = torch.load(ck); print('resume at', start)
     for i, t in enumerate(sch.timesteps):
         if i < start: continue
         t1 = time.time()
-        with ac(): n = tr(torch.cat([lat] * 2).to(BF), t.expand(2), encoder_hidden_states=emb, return_dict=False)[0].float()
+        n = tr(torch.cat([lat] * 2), t.expand(2), encoder_hidden_states=emb, return_dict=False)[0].float()
         u, c = n.chunk(2); lat = sch.step(u + g * (c - u), t, lat, return_dict=False)[0].float(); torch.save((i + 1, lat), ck); print(i, float(t), '%.1f s' % (time.time() - t1), flush=True)
     torch.save(lat, O + name + '_lat.pt')
 if cmd == 'dec':

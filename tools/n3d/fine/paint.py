@@ -5,6 +5,7 @@ import sys, numpy as np, cv2, OpenEXR
 LOOK, IN, OUT = sys.argv[1:4]; PAINT = len(sys.argv) > 4 and sys.argv[4] == '1'; PREV = sys.argv[5] if len(sys.argv) > 5 else None
 P = {'night': dict(lo=(.38, .13, .54), mid=(.17, .11, .44), hi=(.05, .05, .20), haze={'far': .72, 'mid': .38, 'near': .06}, low={'far': .45, 'mid': .45, 'near': .14}, k=.95),
      'dusk': dict(lo=(.94, .50, .38), mid=(.76, .36, .48), hi=(.36, .30, .62), haze={'far': .70, 'mid': .38, 'near': .06}, low={'far': .5, 'mid': .45, 'near': .16}, k=.72),
+     'hall': dict(lo=(.08, .26, .40), mid=(.09, .15, .38), hi=(.03, .04, .16), haze={'far': .66, 'mid': .34, 'near': .05}, low={'far': .5, 'mid': .4, 'near': .1}, k=.9),
      'cloud': dict(lo=(.98, .72, .80), mid=(.66, .58, .92), hi=(.30, .32, .74), haze={'far': .6, 'mid': .34, 'near': .06}, low={'far': .6, 'mid': .5, 'near': .2}, k=1.0)}[LOOK]
 disp = lambda x: np.clip(np.where(x < .0031308, x * 12.92, 1.055 * np.maximum(x, 1e-6) ** (1 / 2.4) - .055), 0, 1)
 tm = lambda x: disp(1 - np.exp(-x * 1.15))
@@ -26,7 +27,7 @@ comp = None
 for l in ('far', 'mid', 'near'):
     d = load(l); c = d['Combined']; a = np.clip(c[..., 3:4], 0, 1); e = d['Emission'][..., :3] * P['k']; H, W = a.shape[:2]; b = np.maximum(c[..., :3] - d['Emission'][..., :3], 0)
     col = b / np.maximum(a, .02); y = np.linspace(1, 0, H)[:, None, None]; ty = -.18 + .5625 * y
-    bd = tm(col * {'night': .30, 'dusk': .62, 'cloud': .95}[LOOK]); bd = np.clip(bd + (bd - bd.mean(2, keepdims=True)) * .22, 0, 1)
+    bd = tm(col * {'night': .30, 'hall': .34, 'dusk': .62, 'cloud': .95}[LOOK]); bd = np.clip(bd + (bd - bd.mean(2, keepdims=True)) * .22, 0, 1)
     if PAINT: bd = kuwahara(kuwahara(bd, max(2, W // 420)), max(2, W // 600))
     z = d.get('Z'); hz = np.array(P['lo']) * np.clip(1 - (ty + .02) / .13, 0, 1) + np.array(P['mid']) * np.clip((ty + .02) / .13, 0, 1)
     k = P['haze'][l] + (1 - P['haze'][l]) * P['low'][l] * np.clip(1 - (ty + (.06 if l != 'near' else .13)) / .14, 0, 1) ** 1.5

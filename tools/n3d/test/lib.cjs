@@ -27,7 +27,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 /* open one page in a new tab. o: page (play.html), c, size '390x844', bot, wb, film, voice, extra (address bar), port, args (browser flags), init (fn run before the page), cam (grant the camera), noReady */
 async function open(o) {
   const { page = 'play.html', c, size = '390x844', bot = true, wb = 'good', film = true, voice = 'off', extra = '', port = process.env.PORT || 8985 } = o, [w, h] = size.split('x').map(Number);
-  const b = await browser(o.args || []), ctx = await b.newContext({ viewport: { width: w, height: h }, permissions: o.cam ? ['camera'] : [], reducedMotion: o.calm ? 'reduce' : 'no-preference' }), p = await ctx.newPage();
+  const b = await browser(o.args || []), ctx = await b.newContext({ viewport: { width: w, height: h }, ...(process.env.DPR ? { deviceScaleFactor: +process.env.DPR } : {}), permissions: o.cam ? ['camera'] : [], reducedMotion: o.calm ? 'reduce' : 'no-preference' }), p = await ctx.newPage();
   const log = { errors: [], warns: [], req: [], bad: [], ws: [] }; p.setDefaultTimeout(o.timeout || 120000);
   p.on('pageerror', e => log.errors.push('PAGE ' + e.message.slice(0, 200)));
   p.on('console', m => { const t = m.text(); if (/GL Driver|GPU stall|ReadPixels|KHR_parallel/.test(t)) return; if (m.type() === 'error') log.errors.push(t.slice(0, 200)); else if (m.type() === 'warning') log.warns.push(t.slice(0, 200)); });

@@ -4,7 +4,7 @@ The camera stands where the camera of the game stands (x .12, y .95, z 3.95, str
 Writes LOOK-LAYER.npz (combined, emission, alpha, depth, sign, all linear). paint.py turns them into the small pictures of the game. All shapes are made by numbers here: nothing borrowed."""
 import bpy, sys, math, random, numpy as np, os
 LOOK, LAYER, OUT = sys.argv[1:4]; W = int(sys.argv[4]) if len(sys.argv) > 4 else 2048; SPP = int(sys.argv[5]) if len(sys.argv) > 5 else 64
-H = round(W * .5625); R = random.Random({'far': 5, 'mid': 23, 'near': 41}[LAYER]); NIGHT = LOOK == 'night'
+H = round(W * .5625); R = random.Random({'far': 5, 'mid': 23, 'near': 41}[LAYER]); NIGHT = LOOK in ('night', 'hall')
 bpy.ops.wm.read_factory_settings(use_empty=True); S = bpy.context.scene
 COLS = dict(cyan=(.05, .72, 1), pink=(1, .10, .52), gold=(1, .55, .12), warm=(1, .62, .28), soft=(1, .80, .55), violet=(.42, .20, 1), mint=(.12, 1, .55), white=(.9, .95, 1), coral=(1, .25, .16))
 def mat(name, col, rough=.6, metal=0., emit=0., attr=False):
@@ -100,11 +100,40 @@ def put_sign(kind, x, y, z, s, col, k=3.2, plate=True):
     for P in shape(kind): sign.poly([(x + p[0] * s, y - .02, z + p[1] * s) for p in P], mul(col, k))
 TX = lambda t, dist: t * dist   # tangent -> metres at a distance
 CZ = .95
-CLOUD = LOOK == 'cloud'; puffs = []
+CLOUD = LOOK == 'cloud'; HALL = LOOK == 'hall'; puffs = []
+def arch(D, w, h, th, dp, col, k, lit_w=.05, n=40, panels=0):
+    """one rib of the hall: a round arch with a line of light on its inner edge"""
+    def P(r, i): a = math.pi * i / n; return (math.cos(a) * (w + r), CZ + .0 * D + max(0, math.sin(a)) ** .9 * (h + r) - .11 * D)
+    for i in range(n):
+        (x0, z0), (x1, z1), (x2, z2), (x3, z3) = P(0, i), P(0, i + 1), P(th, i + 1), P(th, i); trim.quad((x0, D, z0), (x1, D, z1), (x2, D, z2), (x3, D, z3)); trim.quad((x0, D, z0), (x1, D, z1), (x1, D + dp, z1), (x0, D + dp, z0)); q = lit_w
+        (a0, b0), (a1, b1), (a2, b2), (a3, b3) = P(-q * .3, i), P(-q * .3, i + 1), P(q, i + 1), P(q, i); lit.quad((a0, D - .02, b0), (a1, D - .02, b1), (a2, D - .02, b2), (a3, D - .02, b3), mul(col, k))
+        if panels and i % 2 == 0:
+            for j in range(panels):
+                if R.random() < .34: (a0, b0), (a1, b1), (a2, b2), (a3, b3) = P(th * (.2 + j * .8 / panels), i + .15), P(th * (.2 + j * .8 / panels), i + .85), P(th * (.2 + (j + .7) * .8 / panels), i + .85), P(th * (.2 + (j + .7) * .8 / panels), i + .15); lit.quad((a0, D - .015, b0), (a1, D - .015, b1), (a2, D - .015, b2), (a3, D - .015, b3), mul(COLS[R.choice(['mint', 'violet', 'cyan', 'gold'])], R.choice([.35, .8, 1.5])))
+def speaker(x, y, z, s):
+    dark.box(x - s * .5, x + s * .5, y, y + s * .5, z, z + s)
+    for cz, r in ((.32, .30), (.76, .15)):
+        for rr, c, g in ((1, .0, trim), (.82, 0, dark), (.34, 0, trim)): g.poly([(x + r * s * rr * math.cos(t), y - .01 - .01 * (1 - rr), z + s * cz + r * s * rr * math.sin(t)) for t in [2 * math.pi * k / 30 for k in range(30)]], (0, 0, 0))
+        sign.poly([(x + r * s * 1.1 * math.cos(t), y - .005, z + s * cz + r * s * 1.1 * math.sin(t)) for t in [2 * math.pi * k / 40 for k in range(40)]], mul(COLS['mint' if r > .2 else 'violet'], 1.6))
 def heap(t, z, s, D, n=26, flat=.5):
     for _ in range(n): u = R.gauss(0, .5); puffs.append((t * D + u * s, D + R.uniform(-.3, .3) * s, CZ + z * D + (abs(R.gauss(0, .5)) * flat - .1) * s * max(.15, 1 - abs(u) * .8), s * R.uniform(.16, .36) * max(.4, 1 - abs(u) * .5)))
 def orb(t, z, r, D, col, k): bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=24, radius=r * D, location=(t * D, D, CZ + z * D)); o = bpy.context.object; bpy.ops.object.shade_smooth(); m = mat('orb', (.9, .8, .8), .5); b = m.node_tree.nodes['Principled BSDF']; lw = m.node_tree.nodes.new('ShaderNodeLayerWeight'); rp = m.node_tree.nodes.new('ShaderNodeMapRange'); rp.inputs[3].default_value = k; rp.inputs[4].default_value = k * .35; m.node_tree.links.new(lw.outputs['Facing'], rp.inputs[0]); m.node_tree.links.new(rp.outputs[0], b.inputs['Emission Strength']); b.inputs['Emission Color'].default_value = (*col, 1); o.data.materials.append(m); o.pass_index = 1; trim.box(t * D - .012 * D / 9, t * D + .012 * D / 9, D - .01, D + .01, CZ + (z + r) * D, CZ + .7 * D)
-if CLOUD:
+if HALL:
+    if LAYER == 'far':
+        for i, D in enumerate((44, 38, 33, 29)): arch(D, D * (.115 + .03 * i), D * (.20 + .035 * i), D * .03, 1.5, COLS[['cyan', 'mint', 'violet', 'mint'][i]], 1.6, D * .0035)
+        for i in range(40): x = R.uniform(-.5, .5) * 34; h = R.uniform(.5, 2.4); body[R.randrange(5)].box(x - .5, x + .5, 34, 35, -6, CZ - .09 * 34 + h)
+    elif LAYER == 'mid':
+        for i, (D, w) in enumerate(((24, .205), (19.5, .255), (16, .31))): arch(D, D * w, D * (w + .085), D * .05, 1.6, COLS[['violet', 'mint', 'cyan'][i]], 2.0, D * .0035, 48, 3)
+        for k, x, z, c, s_ in [('note', -.235, .07, 'mint', .5), ('rings', .235, .07, 'violet', .5)]: put_sign(k, x * 15, 15, CZ + z * 15, s_, COLS[c], 2.6)
+    else:
+        arch(11.5, 11.5 * .40, 11.5 * .36, 1.6, 1.0, COLS['mint'], 2.2, .045, 56, 5)
+        for sx in (-1, 1):
+            for x, n_, s_ in ((.205, 3, .62), (.275, 4, .66), (.36, 5, .72), (.45, 5, .72)):
+                for j in range(n_): speaker(sx * x * 9.4 + R.uniform(-.02, .02), 9.4 + x, -.62 + j * s_ * 1.02, s_)
+        for i in range(80):
+            a0, a1 = [math.radians(-62 + 124 * (i + q) / 80) for q in (0, 1)]; r_ = 4.9; y = lambda a: 3.6 + r_ * math.cos(a) * .9; x = lambda a: r_ * math.sin(a) * 1.25; P = [(x(a0), y(a0)), (x(a1), y(a1))]
+            trim.quad((*P[0], -.9), (*P[1], -.9), (*P[1], .20), (*P[0], .20)); lit.quad((P[0][0], P[0][1] - .01, .12), (P[1][0], P[1][1] - .01, .12), (P[1][0], P[1][1] - .01, .15), (P[0][0], P[0][1] - .01, .15), mul(COLS['violet'], 1.6))
+elif CLOUD:
     PA = [(1, .62, .36), (1, .42, .62), (.55, .62, 1), (1, .80, .50), (.50, .95, .85)]
     if LAYER == 'far':
         for i in range(26): heap(R.uniform(-.58, .58), R.uniform(-.06, .03), R.uniform(2.5, 5), 34, 12)
@@ -147,7 +176,8 @@ if NIGHT: e[0].color = (.55, .10, .50, 1); e[1].color = (.05, .10, .42, 1); m_ =
 elif LOOK == 'cloud': e[0].color = (.85, .40, .62, 1); e[1].color = (.24, .28, .85, 1); m_ = e.new(.5); m_.color = (.72, .48, .80, 1); bg.inputs[1].default_value = .8
 else: e[0].color = (.9, .34, .26, 1); e[1].color = (.20, .22, .62, 1); m_ = e.new(.5); m_.color = (1, .46, .34, 1); bg.inputs[1].default_value = .75
 def sun(col, k, d, ang=8): l = bpy.data.lights.new('s', 'SUN'); l.color = col; l.energy = k; l.angle = math.radians(ang); o = bpy.data.objects.new('s', l); S.collection.objects.link(o); from mathutils import Vector; o.rotation_euler = Vector(d).to_track_quat('-Z', 'Y').to_euler()
-if CLOUD: sun((1, .66, .52), 2.6, (.6, .55, -.5), 20); sun((.55, .6, 1), 1.5, (-.9, -.3, -.3), 20)
+if HALL: sun((.3, 1, .8), 1.5, (.7, .5, -.6)); sun((.55, .4, 1), 1.8, (-.8, .5, -.4))
+elif CLOUD: sun((1, .66, .52), 2.6, (.6, .55, -.5), 20); sun((.55, .6, 1), 1.5, (-.9, -.3, -.3), 20)
 elif NIGHT: sun((.25, .75, 1), 3.6, (.75, -.9, -.55)); sun((1, .28, .72), 3.2, (-.8, -.75, -.5)); sun((.6, .55, 1), .5, (.15, 1, -.5), 30)
 else: sun((1, .55, .25), 6.5, (.1, -1, -.26)); sun((1, .50, .55), 2.0, (-.9, -.1, -.5)); sun((.55, .5, 1), .8, (.3, 1, -.5), 30)
 # light from the streets below

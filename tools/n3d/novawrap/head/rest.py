@@ -24,5 +24,9 @@ Ds=car+ex; print('new open smile: her own carried, plus Tripo extra mm mean',np.
 j,dj=mirror_w(M); MI=mirror_i(M); print('mirror twins: distance mm p99',np.percentile(dj,99)*1e3,'worst',dj.max()*1e3,'over 1 mm:',(dj>.001).sum()); asym=np.linalg.norm(X1-X1[j]*[-1,1,1],axis=1); X1u=X1.copy(); X1=M.Pw+symi(X1-M.Pw,MI); Ds=symi(Ds,MI)
 print('left/right difference of the fitted rest face mm mean',asym[vis].mean()*1e3,'p95',np.percentile(asym[vis],95)*1e3)
 np.savez(WH+'rest.npz',X1=X1,X1u=X1u,Xraw=Xraw,Xsm=X1+Ds,Ds=Ds,m=m,inside=inside)
-np.savez_compressed(HERE+'/wrap.npz',dX=(X1-M.Pw).astype(np.float16),dS=Ds.astype(np.float16),dY=(Y1-M.Pw).astype(np.float16),ref=M.Pw.astype(np.float32),smile=f['smile'])
+# teeth and tongue: one turn, size and place, from the same smooth warp that carried the closed lips (so they sit behind the lips as before)
+Xp=M.X0[M.sl['FaceParts']]; tm=Xp[:,1]<1.148; ts,tR,tt=umeyama(Xp[tm],f['RaP'][tm]); print('teeth and tongue: size',round(ts,3),'middle moved mm',((ts*Xp[tm]@tR.T+tt)-Xp[tm]).mean(0).round(4)*1e3,'warp left over mm',np.linalg.norm(ts*Xp[tm]@tR.T+tt-f['RaP'][tm],axis=1).mean()*1e3)
+tR=np.diag([1,1,1.])@tR; tR[0,1]=tR[0,2]=tR[1,0]=tR[2,0]=0; tR[0,0]=1; u_,s_,v_=np.linalg.svd(tR); tR=u_@v_; tt[0]=0   # keep them in the middle plane
+lipc=(m>.9)&vis&(np.abs(M.Pw[:,0])<.006); a0=M.Pw[lipc].mean(0); a1=X1[lipc].mean(0); fix=a1-(ts*tR@a0+tt); fix[0]=0; fix[1]+=float(os.environ.get('TEETH_DY',-.0015)); tt=tt+fix;   print('teeth: moved on so the middle of the lip line keeps its place before them, mm',(fix*1e3).round(2))
+np.savez_compressed(HERE+'/wrap.npz',teeth=np.r_[ts,tR.ravel(),tt],dX=(X1-M.Pw).astype(np.float16),dS=Ds.astype(np.float16),dY=(Y1-M.Pw).astype(np.float16),ref=M.Pw.astype(np.float32),smile=f['smile'])
 print('cache',os.path.getsize(HERE+'/wrap.npz')//1024,'KB')

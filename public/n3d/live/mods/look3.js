@@ -1,4 +1,4 @@
-/* MADE BY tools/n3d/look/build.sh from live/mods/face3.js of 11ea99df (lane n57). Do not edit here: the games' own copy, so that it always fits puppet/nova-star-look.glb. */
+/* MADE BY tools/n3d/look/build.sh from live/mods/face3.js of afe5979a (lane n57). Do not edit here: the games' own copy, so that it always fits puppet/nova-star-look.glb. */
 /* The key "wrap" (1 Jan 2027, lane n56): the paint of New Nova's wrapped hair (model nova-wrap.glb, made by tools/n3d/novawrap/hair/apply.py). In the list of mods after "star" and "film", before "life".
    The hair is three whole levels (meshes Tail, TailMid, TailFar; material "nova_face3mane") with ONE painted picture. The old hair paint of live/novastar.js has no picture, so this add-on gives these meshes a small program of their own:
    picture colour, her lamps (the numbers of window.STAR.U, so the film light of mods/film.js and the ice of a freeze reach the hair too), a soft shine along the strand that breaks up in the painted strands, a pink edge from behind,
@@ -21,7 +21,7 @@ function patch(m, name, f) { const n = m.clone(), f0 = m.onBeforeCompile; n.name
 function face(API) {
   const { T, root } = API, ST = window.STAR, F3 = window.FACE3 = {}; if (!ST || !ST.U) { console.error('face3: mods/star.js must come before "face3"'); return; } const U = ST.U, sv = new T.Vector3();
   /* her eyeballs are the small ones (mods/star.js knows that only from the old file names): the lids must lie on the right ball */
-  const d0 = API.scene.onBeforeRender; API.scene.onBeforeRender = function (...a) { const r = d0 && d0.apply(this, a); U.uRad.value = .0238 * API.B.Head.getWorldScale(sv).x; return r; };
+  const d0 = API.scene.onBeforeRender; API.scene.onBeforeRender = function (...a) { const r = d0 && d0.apply(this, a); U.uRad.value = .0238 * sv.setFromMatrixScale(API.B.Head.matrixWorld).x; return r; };
   const cut = (h, a, b, t, who) => { const s = h.fragmentShader, i = s.indexOf(a), j = s.indexOf(b, i); if (i < 0 || j < 0) return console.error('face3: the paint of ' + who + ' has changed in live/novastar.js'); h.fragmentShader = s.slice(0, i) + t + s.slice(j + b.length); };
   const skin = h => { h.vertexShader = h.vertexShader.replace('/uRad))*.62;', '/uRad))*.25;'); cut(h, 'vec3 sh=pow(A', 'outgoingLight=shoulder(icy(c));', SKIN3, 'skin'); }, eye = h => cut(h, 'float fib=', 'outgoingLight=icy(c);}', EYE3, 'eyes');
   root.traverse(o => { if (!o.isMesh) return; const n = o.name;

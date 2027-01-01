@@ -10,4 +10,5 @@ for n, names in {'nn-wave': ['t-wave3'], 'nn-freeze': ['t-freeze', 't-freeze3'],
     if K == 'new': i = c['mods+'].index(l['after']); c['mods+'][i + 1:i + 1] = l['mods']; c.update(l['keys'])
     b = json.load(open(f"{S}/live/{c['as']}.json")); m = [x for x in b.get('mods', []) if x not in c.get('mods-', [])] + c.get('mods+', []); o = {**b, **c, 'mods': m}; del o['as']
     for t in names: p = f'{D}/live/{t}.json'; os.remove(p); json.dump(o, open(p, 'w'))
+l['on'] = K == 'new'; json.dump(l, open(D + '/live/nn-look.json', 'w'))   # the real pages nn-wave ... nn-home of this copy show the same look
 print('ok', D, K)

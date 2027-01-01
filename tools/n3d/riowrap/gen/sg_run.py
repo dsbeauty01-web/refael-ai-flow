@@ -34,6 +34,7 @@ if cmd == 'den':
         u, c = n.chunk(2); lat = sch.step(u + g * (c - u), t, lat, return_dict=False)[0].float(); torch.save((i + 1, lat), ck); print(i, float(t), '%.1f s' % (time.time() - t1), flush=True)
     torch.save(lat, O + name + '_lat.pt')
 if cmd == 'dec':
+    BF = torch.float32; import contextlib; ac = contextlib.nullcontext   # full-size maths is 4 times faster on this CPU
     depth = int(sys.argv[3]); from triposg.models.autoencoders.autoencoder_kl_triposg import TripoSGVAEModel
     from skimage import measure; from scipy import ndimage; import trimesh
     vae = TripoSGVAEModel.from_pretrained(Wd + '/vae', torch_dtype=BF).eval(); lat = torch.load(O + name + '_lat.pt').to(BF); B = 1.005

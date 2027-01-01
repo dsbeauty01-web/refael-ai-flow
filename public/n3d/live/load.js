@@ -12,7 +12,7 @@
   'use strict';
   var W = window, D = document, M = W.__PKM || null, Q = new URLSearchParams(location.search), now = function () { return performance.now(); };
   var ROOT = new URL('./', location.href.split(/[?#]/)[0]).href, LIVE = ROOT + 'live/', real = W.fetch.bind(W);
-  var S = W.LOADER = { tries: [], last: now(), bytes: 0, open: {}, failed: [], packed: false, t: {}, limit: 6000, far: 25000 }, move = function () { S.last = now(); };
+  var S = W.LOADER = { tries: [], last: now(), bytes: 0, open: {}, failed: [], packed: false, t: {}, limit: 4000, far: 15000 }, move = function () { S.last = now(); };
   var SK = 'nova.load.again', again = 0; try { again = +sessionStorage.getItem(SK) || 0; } catch (e) { }
   W.__LU = function (p) { return LIVE + p; };                                   /* the address of a code file, for the packed code */
   var reg = W.__REG = {}; W.__IMP = function (from, u) { var h = new URL(u, LIVE + from).href, k = h.indexOf(LIVE) === 0 ? h.slice(LIVE.length).split('?')[0] : ''; return reg[k] ? reg[k]() : timed(import(h), 30000, 'code ' + k); };
@@ -26,18 +26,23 @@
     function open() {   /* one try: the answer and its reader, or an error */
       var ac = new AbortController(), o = { seen: now(), ac: ac, r: null, rd: null, dead: null }, no_; tries++;
       o.stop = new Promise(function (_, no) { no_ = no; }); o.stop.catch(function () { });
-      var iv = setInterval(function () { var t = now(), q = t - o.seen; if (D.hidden) { o.seen = t; return; } if (q > S.limit + tries * 1000 && (t - S.last > 5000 || q > S.far)) { clearInterval(iv); S.tries.push([name, tries, Math.round(t), got]); no_(new Error(name + ' stands still')); try { ac.abort(); } catch (e) { } } }, 500); o.end = function () { clearInterval(iv); };
+      var iv = setInterval(function () { var t = now(), q = t - o.seen; if (D.hidden) { o.seen = t; return; } if (q > S.limit + tries * 1000 && (t - S.last > 3000 || q > S.far)) { clearInterval(iv); S.tries.push([name, tries, Math.round(t), got]); no_(new Error(name + ' stands still')); try { ac.abort(); } catch (e) { } } }, 500); o.end = function () { clearInterval(iv); };
       var a = url; if (tries > 1) a += (a.indexOf('?') < 0 ? '?' : '&') + 'try=' + tries;
-      return Promise.race([real(a, Object.assign({}, opt, { signal: ac.signal })), o.stop]).then(function (r) { o.seen = now(); move(); if (r.status >= 500 && tries < MAX) { o.end(); throw new Error(name + ' ' + r.status); } o.r = r; return o; }, function (e) { o.end(); throw e; });
+      /* no answer at all after 3 s: ask once more beside it, and take whoever answers first (seen on the live host: single files that never answer, while the next ask comes in a tenth of a second) */
+      var two = null, tw = 0, asks = [real(a, Object.assign({}, opt, { signal: ac.signal })).then(function (r) { return { r: r, n: 1 }; })];
+      asks.push(new Promise(function (ok, no) { var left = 3000; tw = setInterval(function () { if (D.hidden || (left -= 250) > 0) return; clearInterval(tw); two = new AbortController(); S.tries.push([name, 'beside', Math.round(now()), got]); real(a + (a.indexOf('?') < 0 ? '?' : '&') + 'beside=' + tries, Object.assign({}, opt, { signal: two.signal })).then(function (r) { ok({ r: r, n: 2 }); }, no); }, 250); }));
+      asks[0].catch(function () { clearInterval(tw); }); asks[1].catch(function () { });
+      var firstOk = new Promise(function (ok, no) { asks[0].then(ok, function (e) { if (two) asks[1].then(ok, no); else no(e); }); asks[1].then(ok, function () { }); });
+      return Promise.race([firstOk, o.stop]).then(function (x) { clearInterval(tw); if (x.n === 2) { try { ac.abort(); } catch (e) { } o.ac = ac = two; } else if (two) two.abort(); var r = x.r; o.seen = now(); move(); if (r.status >= 500 && tries < MAX) { o.end(); throw new Error(name + ' ' + r.status); } o.r = r; return o; }, function (e) { clearInterval(tw); if (two) two.abort(); o.end(); throw e; });
     }
     function tryOpen() { return open().catch(function (e) { if (tries >= MAX) { S.failed.push(name); throw e; } return new Promise(function (ok) { setTimeout(ok, 250); }).then(tryOpen); }); }
     S.open[id] = 1; var done = function () { delete S.open[id]; move(); };
     return tryOpen().then(function (o) {
       var r = o.r; if (!r.ok || !r.body || !W.ReadableStream) { o.end(); done(); return r; }
       function src(o_, skip) { o_.rd = o_.r.body.getReader(); o_.skip = skip; return o_; } var cur = src(o, 0);
-      var st = new ReadableStream({ pull: function (c) { return step(c); }, cancel: function () { cur.end(); done(); try { cur.ac.abort(); } catch (e) { } } });
-      function step(c) { return Promise.race([cur.rd.read(), cur.stop]).then(function (x) { cur.seen = now(); move(); if (x.done) { cur.end(); done(); S.t[name] = Math.round(now()); c.close(); return; }
-          var v = x.value; S.bytes += v.length; if (cur.skip) { var k = Math.min(cur.skip, v.length); cur.skip -= k; v = v.subarray(k); if (!v.length) return step(c); } got += v.length; c.enqueue(v); },
+      var st = new ReadableStream({ start: function (c) { var go = function () { return step(c).then(function (more) { if (more) return go(); }); }; go(); /* read at once, also when nobody asks for it yet: a file fetched early must not look like one that stands still */ }, cancel: function () { cur.end(); done(); try { cur.ac.abort(); } catch (e) { } } });
+      function step(c) { return Promise.race([cur.rd.read(), cur.stop]).then(function (x) { cur.seen = now(); move(); if (x.done) { cur.end(); done(); S.t[name] = Math.round(now()); try { c.close(); } catch (e) { } return false; }
+          var v = x.value; S.bytes += v.length; if (cur.skip) { var k = Math.min(cur.skip, v.length); cur.skip -= k; v = v.subarray(k); if (!v.length) return step(c); } got += v.length; c.enqueue(v); return true; },
         function (e) { cur.end(); if (tries >= MAX) { S.failed.push(name); done(); c.error(e); return; } return tryOpen().then(function (n) { if (!n.r.ok) { n.end(); done(); S.failed.push(name); c.error(new Error(name + ' ' + n.r.status)); return; } cur = src(n, got); return step(c); }, function (e2) { done(); c.error(e2); }); }); }
       var h = { 'content-type': r.headers.get('content-type') || 'application/octet-stream' }, len = r.headers.get('content-length'); if (len && !gz && !r.headers.get('content-encoding')) h['content-length'] = len;
       return new Response(gz ? st.pipeThrough(new DecompressionStream('gzip')) : st, { status: 200, headers: h });
@@ -66,7 +71,7 @@
   function restart(why) { if (S.left) return; S.left = why; try { sessionStorage.setItem(SK, String(again + 1)); } catch (e) { return button(); } location.reload(); }
   /* the one friendly button: a picture (round arrow), two words, nothing to read for a small child */
   function button() { if (W.ready || S.btn || !D.body) return; var b = S.btn = D.createElement('button'); b.id = 'tryagain'; b.setAttribute('aria-label', 'Try again');
-    b.style.cssText = 'position:fixed;left:50%;bottom:max(64px,calc(env(safe-area-inset-bottom) + 52px));transform:translateX(-50%);z-index:95;display:flex;align-items:center;gap:12px;border:0;border-radius:999px;padding:12px 26px 12px 14px;background:#ffd23f;color:#34205f;font:800 22px/1 "Baloo 2","Nunito",system-ui,sans-serif;box-shadow:0 6px 18px #0005';
+    b.style.cssText = 'position:fixed;left:50%;bottom:max(64px,calc(env(safe-area-inset-bottom) + 52px));transform:translateX(-50%);z-index:95;display:flex;align-items:center;gap:12px;white-space:nowrap;border:0;border-radius:999px;padding:12px 26px 12px 14px;background:#ffd23f;color:#34205f;font:800 22px/1 "Baloo 2","Nunito",system-ui,sans-serif;box-shadow:0 6px 18px #0005';
     b.innerHTML = '<svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="22" fill="#34205f"/><path d="M31 17a10.5 10.5 0 1 0 1.5 7" fill="none" stroke="#ffd23f" stroke-width="4" stroke-linecap="round"/><path d="M33 9v9h-9z" fill="#ffd23f"/></svg><span>Try again</span>';
     b.onclick = function () { try { sessionStorage.removeItem(SK); } catch (e) { } location.reload(); }; D.body.appendChild(b); var c = D.getElementById('cam'); if (c && c.disabled) c.style.display = 'none'; }
   S.fail = function (e, hush) { S.error = String(e && e.message || e); if (S.left) return; if (hush && !again && !W.ready) restart('failed'); else button(); };   /* a file that failed three times: the button at once. A stop nobody can explain: once quietly from the start */

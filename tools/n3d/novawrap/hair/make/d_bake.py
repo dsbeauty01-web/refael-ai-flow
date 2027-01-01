@@ -2,7 +2,8 @@
 import sys,os,cv2; sys.path.insert(0,'/dev/shm/nw/hair/c'); from tl import *
 from scipy.spatial import cKDTree
 from scipy.ndimage import distance_transform_edt
-B=np.load(T+'B.npz'); C=np.load(T+'C.npz'); MM=float(B['MM']); RES=int(os.environ.get('RES','1024')); TAILK=float(os.environ.get('TAILK','.80')); GRADE=np.array([float(x) for x in os.environ.get('GRADE','1.22,1.12,1.40').split(',')],np.float32)       # the generated tail is painted much lighter than the head's hair: TAILK pulls it back; GRADE lifts all hair towards the pink of her picture
+# TAILK: the generated tail is painted much lighter than the head's hair, this pulls it back. DEEP: the generated paint is flatter and lighter than her picture (measured on the page: middle 179,61,102 against 131,39,62). GRADE, SAT: left at 1.
+B=np.load(T+'B.npz'); C=np.load(T+'C.npz'); MM=float(B['MM']); RES=int(os.environ.get('RES','1024')); TAILK=float(os.environ.get('TAILK','.74')); SAT=float(os.environ.get('SAT','1.0')); DEEP=float(os.environ.get('DEEP','1.32')); LIFT=float(os.environ.get('LIFT','1.0')); GRADE=np.array([float(x) for x in os.environ.get('GRADE','1,1,1').split(',')],np.float32)       # the generated tail is painted much lighter than the head's hair: TAILK pulls it back; GRADE lifts all hair towards the pink of her picture
 imgF=np.asarray(Image.open(T+'face_col.png').convert('RGB')).astype(np.float32)/255; imgB=np.asarray(Image.open(T+'body_col.png').convert('RGB')).astype(np.float32)/255
 V,F,UV=C['V'],C['F'],C['UV']
 # high source: triangles with their own uv and which picture
@@ -25,6 +26,7 @@ for s in range(0,len(P),200000):
     col[s:s+200000]=out
 # dots that took skin colour at the cut edge, and the skirt, get the nearest hair colour, a bit darker (the root of the hair)
 h,sa,va=hsv(col); hs=(h+180)%360-180; good=((hs>-62)&(hs<9)&(sa>.33))|((hs>20)&(hs<62)&(sa>.40)&(C['kind'][F[ti,0]]==3)); good&=~C['isk'][F[ti]].any(1); print('dots repainted (skin colour at the cut, skirt):',int((~good).sum()))
+hk=(C['kind'][F[ti,0]]!=3)[:,None]; lum=(col*np.array([.3,.59,.11],np.float32)).sum(1,keepdims=True); col=np.where(hk,np.clip(lum+(col-lum)*SAT,0,1)**DEEP*LIFT,col)       # deeper colour for the hair, the band stays
 img=np.zeros((RES,RES,3),np.float32); img[ys,xs]=col; gm=np.zeros((RES,RES),bool); gm[ys,xs]=good; _,(iy,ix)=distance_transform_edt(~gm,return_indices=True); fixd=(tri>=0)&~gm; img[fixd]=img[iy,ix][fixd]*.72
 mask=tri>=0; _,(iy,ix)=distance_transform_edt(~mask,return_indices=True); img=img[iy,ix]
 Image.fromarray((np.clip(img,0,1)*255+.5).astype(np.uint8)).save(T+'hair.png'); print('picture',RES,'mean colour',col.mean(0).round(3))

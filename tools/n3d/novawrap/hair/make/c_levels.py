@@ -29,6 +29,14 @@ keep=(cnt[fl]>=40)&(ext[fl]>15*MM); print('parts',int((cnt>0).sum()),'kept',len(
 V1,F1,kind1,tip1,tpar1=compact(V,F1,kind,tip,tpar); N1=vnorm(V1,F1)
 # skirt: every open edge gets a strip that goes inwards, so no cut edge shows and no light comes through at the hairline
 be=bedges(F1); bv=np.unique(be); print('open edges',len(be),'open points',len(bv))
+# the cut edge of the cap is ragged (it followed the painted colour): smooth it along itself
+nb=[[] for _ in range(len(V1))]
+for x,y in be: nb[x].append(y); nb[y].append(x)
+for it in range(4):
+    P0=V1.copy()
+    for v in bv:
+        if kind1[v]==0 and len(nb[v])==2: V1[v]=.5*P0[v]+.25*(P0[nb[v][0]]+P0[nb[v][1]])
+N1=vnorm(V1,F1)
 toC=C-V1[bv]; toC/=np.linalg.norm(toC,axis=1,keepdims=True); k=kind1[bv]; inn=np.where((k==1)[:,None],-N1[bv]*.8+toC*.2,-N1[bv]*.35+toC*.65); inn/=np.linalg.norm(inn,axis=1,keepdims=True); depth=np.where(k==1,3.,np.where(k==3,14.,7.))*MM
 new=V1[bv]+inn*depth[:,None]; mp=np.full(len(V1),-1); mp[bv]=len(V1)+np.arange(len(bv)); sk=np.r_[np.c_[be[:,1],be[:,0],mp[be[:,0]]],np.c_[be[:,1],mp[be[:,0]],mp[be[:,1]]]]
 V1=np.r_[V1,new]; F1=np.r_[F1,sk]; isk=np.r_[np.zeros(len(kind1),bool),np.ones(len(bv),bool)]; kind1=np.r_[kind1,kind1[bv]]; tip1=np.r_[tip1,tip1[bv]]; tpar1=np.r_[tpar1,tpar1[bv]]; print('fine level with skirt:',len(F1),'triangles',len(V1),'points')

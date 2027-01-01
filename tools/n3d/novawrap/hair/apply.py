@@ -23,6 +23,16 @@ if not AL: sys.exit('STOPPED: no align.json (the shared transform of the head he
 a=json.load(open(AL)); S=float(a['s']); Ra=np.array(a['R'],float).reshape(3,3); ta=np.array(a['t'],float); print('-- transform from',os.path.relpath(AL),'scale',round(S,4))
 Z=np.load(H+'/data/hair.npz'); un=lambda v:v/(np.linalg.norm(v,axis=-1,keepdims=True)+1e-20); ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 V=S*Z['V'].astype(float)@Ra.T+ta; N=un(Z['N'].astype(float)@Ra.T); TN=un(Z['T'].astype(float)@Ra.T); kind=Z['kind']; tip=Z['tip'].astype(float); u=Z['u'].astype(float); shade=Z['shade'].astype(float); rnd=Z['rnd'].astype(float); F=[Z['F0'],Z['F1'],Z['F2']]; skirt=shade<.9
+# ---- the tail follows her tail bones: the generated body holds its head tilted, so on her upright head its tail would stand out sideways like in wind. One turn round the middle of the band
+# brings the middle line of the tail onto the line of her bones Pony1..Pony4 (least squares, at most TURNMAX degrees); the band stays where it is, the first bit of the tail blends.
+P=[WREST[JI['Pony%d'%k]][:3,3] for k in (1,2,3,4)]; seg=[np.linalg.norm(P[i+1]-P[i]) for i in range(3)]; seg.append(np.mean(seg)); cum=np.r_[0,np.cumsum(seg)]/np.sum(seg)      # where each bone starts along the chain, 0..1
+chain=np.array(P+[P[3]+(P[3]-P[2])/np.linalg.norm(P[3]-P[2])*seg[3]]); cl=S*Z['cl'].astype(float)@Ra.T+ta; band=S*Z['bandc'].astype(float)@Ra.T+ta; arc=np.r_[0,np.cumsum(np.linalg.norm(np.diff(cl,axis=0),axis=1))]; arc/=arc[-1]
+uu=np.linspace(.15,1,18); A_=np.stack([np.interp(uu,arc,cl[:,k]) for k in range(3)],1)-band; B_=np.stack([np.interp(uu,cum,chain[:,k]) for k in range(3)],1)-band; Uu,Sg,Vt=np.linalg.svd(B_.T@A_); Dg=np.diag([1,1,np.sign(np.linalg.det(Uu@Vt))]); Rt=Uu@Dg@Vt
+ang=np.arccos(np.clip((np.trace(Rt)-1)/2,-1,1)); ax=np.array([Rt[2,1]-Rt[1,2],Rt[0,2]-Rt[2,0],Rt[1,0]-Rt[0,1]]); ax/=np.linalg.norm(ax)+1e-12; TM=np.radians(float(os.environ.get('TURNMAX','50'))); ang=min(ang,TM)*float(os.environ.get('TURN','1'))
+def turn(X,w,piv=None):
+    th=(ang*w)[:,None]; q=X-(piv if piv is not None else 0); r=q*np.cos(th)+np.cross(ax,q)*np.sin(th)+ax*(q@ax)[:,None]*(1-np.cos(th)); return r+(piv if piv is not None else 0)
+wt=np.where(kind==2,ss(.0,.16,u),0.); before=np.sqrt(((A_-B_)**2).sum(1).mean()); V=turn(V,wt,band); N=turn(N,wt); TN=turn(TN,wt); cl=turn(cl,ss(.0,.16,arc),band); A2=np.stack([np.interp(uu,arc,cl[:,k]) for k in range(3)],1)-band
+print(f"-- tail: band middle {band.round(3)}, Pony1 starts {P[0].round(3)} = {np.linalg.norm(band-P[0])*1000:.0f} mm apart; tail turned {np.degrees(ang):.0f} degrees onto the bone line: middle line to bone line {before*1000:.0f} -> {np.sqrt(((A2-B_)**2).sum(1).mean())*1000:.0f} mm (rms); bone chain {np.sum(seg)*1000:.0f} mm, tail {np.linalg.norm(np.diff(cl,axis=0),axis=1).sum()*1000:.0f} mm")
 # ---- out of her face: hair that rides on the head must not lie under her skin (her face may have been reshaped by the head stage)
 rep={}
 if os.environ.get('CLEAR','1')!='0':
@@ -38,15 +48,13 @@ if os.environ.get('CLEAR','1')!='0':
     key=np.round(V/1e-6).astype(np.int64); _,inv=np.unique(key,axis=0,return_inverse=True); inv=inv.ravel(); mx=np.zeros(inv.max()+1); np.maximum.at(mx,inv,push); push=mx[inv]; dirn=np.zeros((inv.max()+1,3)); np.add.at(dirn,inv,sn[j]); V=V+un(dirn)[inv]*push[:,None]; rep['lift']=float(push.max()*1000)
     hl=rigid&(kind==0)&near; print(f"-- her face skin: {rep['cut']} hair points lay under it (deepest {rep['deep']:.1f} mm), {rep['moved']} lifted, most {rep['lift']:.1f} mm")
 # ---- skin: Head, and the tail along her four tail bones
-P=[WREST[JI['Pony%d'%k]][:3,3] for k in (1,2,3,4)]; seg=[np.linalg.norm(P[i+1]-P[i]) for i in range(3)]; seg.append(np.mean(seg)); cum=np.r_[0,np.cumsum(seg)]/np.sum(seg)      # where each bone starts along the chain, 0..1
-cl=S*Z['cl'].astype(float)@Ra.T+ta; band=S*Z['bandc'].astype(float)@Ra.T+ta; print('-- tail: band middle',band.round(3),'Pony1 starts',P[0].round(3),'=',round(float(np.linalg.norm(band-P[0])*1000)),'mm apart; chain',round(float(np.sum(seg)*1000)),'mm, tail middle line',round(float(np.linalg.norm(np.diff(cl,axis=0),axis=1).sum()*1000)),'mm')
 J0=[.03,cum[1],cum[2],cum[3]]; HW=[.13,.11,.11,.11]; c=[np.where(kind==2,ss(j-(0 if i==0 else h),j+h,u),0.) for i,(j,h) in enumerate(zip(J0,HW))]
 for i in range(1,4): c[i]=np.minimum(c[i],c[i-1])
 wd=np.stack([1-c[0],c[0]-c[1],c[1]-c[2],c[2]-c[3],c[3]],1); ids=np.array([JI['Head']]+[JI['Pony%d'%k] for k in (1,2,3,4)]); order=np.argsort(-wd,axis=1)[:,:4]; ww=np.take_along_axis(wd,order,1); ww[ww<.004]=0; ww/=ww.sum(1,keepdims=True); jj=np.where(ww>0,ids[order],0)
 g=np.where(kind==2,u,np.where(kind==1,tip,0.)); b=np.select([kind==2,kind==1,kind==3],[1.,.5,.25],0.); col=np.stack([shade,np.clip(g,0,1),b,rnd],1)
 np.linalg.inv(WREST).transpose(0,2,1).astype(np.float32).tofile(D+'/wh_IBM.bin')
 def wnorm(f):
-    key=np.round(V/1e-6).astype(np.int64); _,inv=np.unique(key,axis=0,return_inverse=True); inv=inv.ravel(); n=np.cross(V[f[:,1]]-V[f[:,0]],V[f[:,2]]-V[f[:,0]]); o=np.zeros((inv.max()+1,3))
+    key=np.round(V/1e-6).astype(np.int64); _,inv=np.unique(key,axis=0,return_inverse=True); inv=inv.ravel(); n=np.cross(V[f[:,1]]-V[f[:,0]],V[f[:,2]]-V[f[:,0]]); n[skirt[f].any(1)]*=1e-3; o=np.zeros((inv.max()+1,3))        # the skirt under the hairline must not bend the normals of the edge (a bright line)
     for k in range(3): np.add.at(o,inv[f[:,k]],n)
     o=o[inv]; l=np.linalg.norm(o,axis=1,keepdims=True); return np.where(l>1e-12,o/np.maximum(l,1e-12),N)
 for name,f in zip(('Tail','TailMid','TailFar'),F):

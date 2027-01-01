@@ -2,7 +2,7 @@
 from common import *; import json
 al=json.load(open(sys.argv[1])); s,R,t=al['s'],np.array(al['R']),np.array(al['t']); X=s*TP@R.T+t
 HP=np.load(sys.argv[3]) if len(sys.argv)>3 else P
-tc=np.load('tcol.npy'); skin=(tc[:,0]>tc[:,2]*1.25)&(tc[:,1]>tc[:,2]*.95)&(tc[:,0]>.45)
+tc=tex(timg,Tuv)[:,:3]; skin=(tc[:,0]>tc[:,2]*1.25)&(tc[:,1]>tc[:,2]*.95)&(tc[:,0]>.45)
 S=700; sc=S/.30; c0=np.array([0,1.19,.01]); outs=[]
 def sl(im,Q,col,ax,at,th,u,v):
     m=np.abs(Q[:,ax]-at)<th; x=((Q[m,u]-c0[u])*sc+S/2).astype(int); y=(-(Q[m,v]-c0[v])*sc+S/2).astype(int); ok=(x>=0)&(x<S)&(y>=0)&(y<S); im[y[ok],x[ok]]=col

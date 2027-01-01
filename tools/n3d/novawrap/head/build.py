@@ -26,14 +26,20 @@ def ball_out(X, k=1.012, skip=None):
 
 def build(M, d, C=None, log=print):
     C = C or np.load(HERE + '/wrap.npz'); nw = M.nw; fs = M.fs; Pw = M.Pw
-    if len(C['ref']) != nw or np.abs(C['ref'] - Pw).max() > 5e-4: raise SystemExit('REFUSED: the Face of this model is not the face the cached fit was made for (points %d vs %d). Run fit again: python3 prep.py; python3 fit.py; python3 rest.py (needs the raw Tripo head in /dev/shm/nw/raw).' % (nw, len(C['ref'])))
+    dr, jr_ = cKDTree(C['ref']).query(Pw)   # the cache is matched by place, so a model that was packed again (other rounding, other welding) still fits
+    if dr.max() > 5e-4: raise SystemExit('REFUSED: the Face of this model is not the face the cached fit was made for (%d of %d skin points are more than 0.5 mm away from it; worst %.1f mm). Give the model BEFORE this stage, or run the fit again: REFIT=1 python3 apply.py IN OUT (needs the raw Tripo head in /dev/shm/nw/raw).' % ((dr > 5e-4).sum(), nw, dr.max() * 1e3))
+    C = {'dX': C['dX'][jr_], 'dS': C['dS'][jr_], 'teeth': C['teeth'], 'smile': C['smile']}
     weld = lambda D: (lambda o: (np.add.at(o, M.wi, D), o / np.bincount(M.wi)[:, None])[1])(np.zeros((nw, 3)))
     X1 = Pw + C['dX'].astype(float); Ds = C['dS'].astype(float); fp = M.sl['FaceParts']; X0 = M.X0
     loops = [min(M.loops(), key=lambda l: np.linalg.norm(Pw[l].mean(0) - e)) for e in EC]; lid = np.zeros(nw, bool); lid[np.concatenate(loops)] = True
     X1 = ball_out(X1, 1.012, lid); s, R = local(M, Pw, X1); log('size change of the skin: median %.3f, eyes %.3f, mouth %.3f' % (np.median(s), s[np.linalg.norm(Pw - EC[0], axis=1) < .03].mean(), s[np.linalg.norm(Pw - [0, 1.131, .08], axis=1) < .025].mean()))
-    # ---- shapes of the skin
-    Dw = {n: carry(s, R, weld(M.old[n][fs])) for n in M.names}
-    SM = float(C['smile']); old_so = Dw['smileOpen']; Dw['smileOpen'] = Ds   # full = the open smile of the picture
+    # ---- shapes of the skin. Round each eye ONE turn and size for the whole lid region (the lids keep their clean old travel round the ball), elsewhere point by point
+    we = np.zeros(nw); Re = np.tile(np.eye(3), (nw, 1, 1)); se = np.ones(nw)
+    for e in EC:
+        dd = np.linalg.norm(Pw - e, axis=1); w = sm((.034 - dd) / .012); reg = dd < .03; s_, R_, _t = umeyama(Pw[reg], X1[reg], np.ones(reg.sum())); Re[w > we] = R_; se[w > we] = s_; we = np.maximum(we, w); log('lid region of the eye at x %+.3f: size %.3f' % (e[0], s_))
+    def carry2(D): return carry(s, R, D) * (1 - we)[:, None] + carry(se, Re, D) * we[:, None]
+    Dw = {n: carry2(weld(M.old[n][fs])) for n in M.names}
+    SM = float(C['smile']); FULL = float(os.environ.get('SMILE_FULL', SM)); Dw['smileOpen'] = Ds * (FULL / SM); SM = FULL   # full = the open smile of the picture (her own open smile at 0.67); SMILE_FULL=1 gives back the old travel
     for n, k in (('laugh', 1.),):   # whole mouths that were built from the old open smile keep their own size
         pass
     # ---- lids: a blink must end with the upper lid edge on the lower one, on the ball
@@ -51,11 +57,16 @@ def build(M, d, C=None, log=print):
     for n in M.names: S[n][fs] = Dw[n][M.wi]
     Xp = X0[fp]; lash = Xp[:, 1] > 1.148; dq, jq = M.tree.query(Xp, k=4); wq = 1 / (dq + 1e-4) ** 2; wq /= wq.sum(1)[:, None]
     # a lash is long: tip and root must move as one piece, so every lash point hangs on the lid EDGE (not on the skin nearest to its tip)
-    lgd = dijkstra(M.G, indices=np.concatenate(loops), min_only=True, limit=.01); rimv = np.where(np.isfinite(lgd) & (lgd < .003))[0]; rt = cKDTree(Pw[rimv]); dr, jr = rt.query(Xp[lash], k=6); wr = np.exp(-(dr / .002) ** 2) + 1e-9; wr /= wr.sum(1)[:, None]; jq[lash] = 0; wq[lash] = 0; jq = np.concatenate([jq, np.zeros((len(Xp), 2), int)], 1); wq = np.concatenate([wq, np.zeros((len(Xp), 2))], 1); jq[lash] = rimv[jr]; wq[lash] = wr
+    lgd = dijkstra(M.G, indices=np.concatenate(loops), min_only=True, limit=.01); rimv = np.where(np.isfinite(lgd) & (lgd < .003))[0]; rt = cKDTree(Pw[rimv]); K = 60; dr, jr = rt.query(Xp[lash], k=K)
+    mo = lambda n: (weld(M.old[n][fs])[rimv][jr], M.old[n][fp][lash][:, None])   # a lash belongs to the lid that moves like it (an upper lash never hangs on the lower lid)
+    cost = dr ** 2
+    for n in ('eyeBlinkLeft', 'eyeBlinkRight', 'eyeWideLeft', 'eyeWideRight'): a_, b_ = mo(n); cost = cost + ((a_ - b_) ** 2).sum(2)
+    o6 = np.argsort(cost, 1)[:, :6]; jr = np.take_along_axis(jr, o6, 1); wr = np.exp(-np.take_along_axis(cost, o6, 1) / .003 ** 2) + 1e-9; wr /= wr.sum(1)[:, None]
+    jq[lash] = 0; wq[lash] = 0; jq = np.concatenate([jq, np.zeros((len(Xp), 2), int)], 1); wq = np.concatenate([wq, np.zeros((len(Xp), 2))], 1); jq[lash] = rimv[jr]; wq[lash] = wr
     # lashes ride on the lid skin: rest move and every shape of their nearest skin points (so they stay on the lid in a blink)
-    anc = (Pw[jq] * wq[:, :, None]).sum(1); sl_, Rl = s[jq[:, 0]], R[jq[:, 0]]; bl = ((X1 - Pw)[jq] * wq[:, :, None]).sum(1) + carry(sl_, Rl, Xp - anc) - (Xp - anc)
-    # teeth and tongue: one turn, size and place for all of them, taken from the skin round the mouth
-    mz = sm(1 - np.linalg.norm(Pw - [0, 1.131, .075], axis=1) / .04); st, Rt, tt = umeyama(Pw[mz > 0], X1[mz > 0], mz[mz > 0]); log('teeth and tongue: size %.3f, moved mm %s' % (st, np.round((st * Rt @ np.array([0, 1.131, .075]) + tt - [0, 1.131, .075]) * 1e3, 1)))
+    anc = (Pw[jq] * wq[:, :, None]).sum(1); sl_, Rl = np.where(lash, se[jq[:, 0]], s[jq[:, 0]]), np.where(lash[:, None, None], Re[jq[:, 0]], R[jq[:, 0]]); bl = ((X1 - Pw)[jq] * wq[:, :, None]).sum(1) + carry(sl_, Rl, Xp - anc) - (Xp - anc)
+    # teeth and tongue: one turn, size and place for all of them (from the smooth warp that carried the closed lips, see rest.py)
+    tw = C['teeth'].astype(float); st, Rt, tt = tw[0], tw[1:10].reshape(3, 3), tw[10:13]; log('teeth and tongue: size %.3f, moved mm %s' % (st, np.round((st * Rt @ np.array([0, 1.131, .075]) + tt - [0, 1.131, .075]) * 1e3, 1)))
     bt = st * Xp @ Rt.T + tt - Xp; b = np.where(lash[:, None], bl, bt); base[fp] = b
     for n in M.names:
         Do = M.old[n][fp]; skin_old = (weld(M.old[n][fs])[jq] * wq[:, :, None]).sum(1); skin_new = (Dw[n][jq] * wq[:, :, None]).sum(1)

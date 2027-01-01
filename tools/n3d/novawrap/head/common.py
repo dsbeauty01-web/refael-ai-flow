@@ -1,7 +1,8 @@
+"""Shared by the fit steps (prep, fit, rest, bake, measure): her dumped arrays ($W/head/m/nova, made by raw.py) and the Tripo head as plain arrays ($W/head/tripo.npz, made by raw.py; never in the repo)."""
 import sys,numpy as np; sys.path.insert(0,'/home/claude/refael-ai-flow/tools/n3d/novawrap/head'); from rast import *; from her import *; import cv2
 from PIL import Image
 P=A('Face','pos.f32',3);F=I('Face');uv=A('Face','uv.f32',2);E=A('Eyes','pos.f32',3);EF=I('Eyes')
-himg=np.asarray(Image.open('/dev/shm/nw/head/nf/tex_skin_color.webp').convert('RGB'),np.float32)/255
+himg=np.asarray(Image.open('/dev/shm/nw/head/m/nova/tex_skin_color.webp').convert('RGB'),np.float32)/255
 ec=np.array([[.0357,1.178,.0502],[-.0357,1.178,.0502]])
 def eyecol(E):
     c=np.ones((len(E),3))*.92

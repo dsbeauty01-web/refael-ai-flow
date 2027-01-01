@@ -32,7 +32,7 @@ for k, e in enumerate(ec):
     Lp = min(M.loops(), key=lambda l: np.linalg.norm(M.Pw[l].mean(0) - e)); o = order_loop(M, Lp); p = Y0[o]; hull = tp['hullL' if k == 0 else 'hullR']
     hd = np.concatenate([np.linspace(hull[i], hull[(i + 1) % len(hull)], 12, endpoint=False) for i in range(len(hull))])   # dense outline
     for rh, rt in zip(split(p), split(hd)):
-        sh = arc(p[rh]); st = arc(hd[rt]); tx = np.interp(sh, st, hd[rt, 0]); ty = np.interp(sh, st, hd[rt, 1]); dist = np.linalg.norm(M.Pw[o[rh]] - e, axis=1)   # her own distance from the eye centre, at rest
+        sh = arc(p[rh]); st = arc(hd[rt]); tx = np.interp(sh, st, hd[rt, 0]); ty = np.interp(sh, st, hd[rt, 1]); dist = .0238 * 1.012 + np.minimum(np.linalg.norm(M.Pw[o[rh]] - e, axis=1) - .0238, .0005)   # the lid edge lies on her eyeball (at most 0.5 mm off, where it was off before): no gap at the corners
         tz = e[2] + np.sqrt(np.maximum(dist ** 2 - (tx - e[0]) ** 2 - (ty - e[1]) ** 2, 1e-8)); lidv.append(o[rh]); lidt.append(np.stack([tx, ty, tz], 1))
 lidv = np.concatenate(lidv); lidt = np.concatenate(lidt); lidv, ui = np.unique(lidv, return_index=True); lidt = lidt[ui]; print('lid edge points', len(lidv))
 # the lid wall (the tight rings within 2.5 mm of the edge) goes with its edge point as one stiff piece
@@ -68,6 +68,8 @@ for it in range(NIT):
     okS = vis & (ds < thr) & ((Nh * ns).sum(1) > .25) & (lat < .003); under = ~okS & (dh < ds + .002)
     w = np.where(okS, 1., 0.); tau = np.where(okS, .08, 0.); c = cs.copy(); n = ns.copy()
     sd = ((Y - ch) * nh).sum(1); push = under & (sd > -.0025) & ((Nh * nh).sum(1) > 0); c[push] = Y[push] - (sd[push] + .0025)[:, None] * nh[push]; n[push] = nh[push]; w[push] = .5
+    keep = vis & under & ~push & (ds > .008)   # under the hair, away from the hairline: her own skull stays (soft pull back to where it was)
+    c[keep] = Y0[keep]; n[keep] = 0; w[keep] = float(os.environ.get('SKULL', .35)); tau[keep] = 1.
     for ee in ec:   # the skin never enters her eyeball (it is bigger than the Tripo one)
         v = Y - ee; l = np.linalg.norm(v, axis=1); ins = (l < RB) & (v[:, 2] > -.006); ins[lidv] = False; c[ins] = ee + v[ins] / l[ins, None] * RB; n[ins] = v[ins] / l[ins, None]; w[ins] = 4.; tau[ins] = 0.; nball = int(ins.sum()) if ee[0] > 0 else nball
     # one system for the three coordinates
@@ -79,4 +81,5 @@ for it in range(NIT):
     d = spsolve(K.tocsc(), b).reshape(nw, 3); Y = Ya + d; r = np.abs(((Y - cs) * ns).sum(1))[okS]
     print(f'it {it:2d} stiff {lam:6.2f} reach mm {thr * 1e3:4.1f}  on skin {okS.sum():5d}  kept under hair {push.sum():4d} (of {under.sum()})  in eyeball {nball}  plane error mm mean {r.mean() * 1e3:.3f} p95 {np.percentile(r, 95) * 1e3:.3f}')
 Y1 = Ya + d; Ra = M.Pw + rbf(M.Pw * U) / U   # her REST face under the same smooth warp of space (closed lips stay closed)
-np.savez(WH + 'fit.npz', Ra=Ra, Y0=Y0, Ya=Ya, Y1=Y1, okS=okS, under=under, vis=vis, lidv=lidv, lidt=lidt, DE=DE, smile=SMILE, mv=mv, mb=mb, mt=mt)
+Xp = M.X0[M.sl['FaceParts']]; RaP = Xp + rbf(Xp * U) / U   # teeth, tongue and lashes under the same warp
+np.savez(WH + 'fit.npz', Ra=Ra, RaP=RaP, Y0=Y0, Ya=Ya, Y1=Y1, okS=okS, under=under, vis=vis, lidv=lidv, lidt=lidt, DE=DE, smile=SMILE, mv=mv, mb=mb, mt=mt)

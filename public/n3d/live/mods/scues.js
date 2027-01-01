@@ -145,7 +145,8 @@ export async function make(API) {
     if (t - nearT > (C.slow ? 1.2 : .5)) nearV = Math.max(0, nearV - dt * .8); nearS += (nearV - nearS) * (1 - Math.exp(-dt * (C.slow ? 7 : 16))); const stage = gotHit && t - (fx.length ? fx[fx.length - 1].t0 : -9) < .8 ? 'got' : nearS >= .6 || t - nearlyT < .15 ? 'nearly' : 'far'; D.v = nearS; D.stage = stage;
     /* R1: the quiet white lights: she sees these joints now */
     if (okS && C.opt.dots) { const L = W ? chain(W) : [11, 12, 15, 16, 23, 24]; for (const i of L) { const p = his(i); if (!p || W && W.pts.includes(i) || inHead(p, H)) continue; const r = Math.max(3, S * .09); g.globalAlpha = .3; g.fillStyle = INK; circ(p, r + 1.5); g.fill(); g.globalAlpha = .62; g.fillStyle = '#fff'; circ(p, r); g.fill(); g.globalAlpha = 1; D.dots.push([p[0], p[1], i]); } }
-    if (W) { if (okS) ghost(S); const r0 = Math.max(11, S * .3), r1 = Math.max(10, swHer() * .27), any = okS && W.pts.some(i => his(i));
+    const spent = gotHit && fx.length && t - fx[fx.length - 1].t0 > .8 || gotHit && !fx.length; /* after the hit the ring is done: it does not come back gold before the next ask */
+    if (W && !spent) { if (okS) ghost(S); const r0 = Math.max(11, S * .3), r1 = Math.max(10, swHer() * .27), any = okS && W.pts.some(i => his(i));
       W.pts.forEach((i, n) => { const p = okS ? his(i) : null; if (p) { const q = ring(p, r0, nearS, stage, H); if (q) D.his.push([...q, i]); } });
       /* on HER: the same ring in the same colour and the same fill, in the same picture. Dim while she cannot see his joint */
       const hb = API.renderer.domElement.getBoundingClientRect().bottom, hin = cl((t - W.t - .3) / .3); /* after a new ask her picture may still be moving to its new frame */

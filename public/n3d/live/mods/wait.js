@@ -66,7 +66,7 @@ export async function make(API) {
   function close() { S.st = 'closing'; show(false); document.body.classList.add('waitend'); try { API.go(API.mover('idle'), .5); } catch (e) { } API.P('done'); S.ended = 'nobody'; lg('end', { why: 'nobody', after: +(c() - S.t0).toFixed(1) });
     /* the game's ending is a show for a child who played. Nobody played: it stays away (its own switch "the ending is on" is held for the moment of `done`) */
     const E = O.end === 'game' ? [] : [window.ENDS, window.BYE].filter(Boolean).map(o => [o, o.on]); for (const e of E) e[0].on = true; try { fire('done', { why: 'nobody' }); } finally { for (const e of E) e[0].on = e[1]; }
-    if (!API.FILM && API.CFG.start !== 'auto') { const g = $('go'), b = $('cam'), n = $('nocam'); if (g) g.hidden = false; if (b) b.textContent = 'Play again'; if (n) n.hidden = true; }
+    if (!API.FILM && API.CFG.start !== 'auto') { const g = $('go'), b = $('cam'), n = $('nocam'); if (g) g.hidden = false; if (b) b.textContent = 'Play again'; if (n) n.hidden = true; const hi = g && g.querySelector('.dhi'); if (hi) hi.textContent = hi.textContent.replace(/^That was fun, (.*)!$/, 'Ready, $1?'); /* the door's "That was fun" is for a child who played */ }
     S.st = 'over'; if (!API.held) API.hold(); }
 
   /* a finger or a key: somebody is there */

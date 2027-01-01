@@ -12,7 +12,7 @@ const GAME = c => /up$/.test(c) ? 'up' : /freeze$/.test(c) ? 'freeze' : /energy$
 /* lines that say "you did it" (the list of test/all.cjs and test/empty.cjs) */
 const PRAISE = /^(g_kP|g_hP|g_cP|g_j1|g_j2|g_end|v_1P|v_2P|v_3P|v_end|u_row|u_mix|u_allP|held|r_high|r_low|r_lean|r_fast|a_got|a_end|w3_end_w|w3_end_t|w3_p\w*|z_got|z_b[1-6]|(l_)?e_(got|armsP|bounceP|full|b1)|(l_)?t_(?!other|come|tiny|show|part|stop|dance)\w+|magic_t_\w+|magic_e_(more|same|best|kept))$/;
 const args = process.argv.slice(2), pages = args.filter(a => /^(t|nn)-/.test(a)), kids = args.filter(a => KIDS.includes(a)), SIZE = args.find(a => /^\d+x\d+$/.test(a)) || '390x844';
-const LIST = []; for (const c of pages.length ? pages : [...BASE, ...NN]) for (const k of kids.length ? kids : BASE.includes(c) ? KIDS : ['stepin', 'gone', 'coop']) LIST.push([c, k]);
+const LIST = []; for (const c of pages.length ? pages : [...BASE, ...NN]) for (const k of kids.length ? kids : c === 't-magic' ? ['gone', 'tap', 'face'] /* the Magic moment loads its pictures while it runs and never ends in a run without drawing (also without this helper): its step-in is checked on the real clock, test/empty.cjs --step 20 */ : BASE.includes(c) ? KIDS : ['stepin', 'gone', 'coop']) LIST.push([c, k]);
 
 async function one(c, kid, port) {
   const P = await L.open({ c, size: SIZE, bot: false, wb: '', port }), p = P.p, why = []; let r = {};

@@ -48,7 +48,7 @@ free_ = (z['known']&(Xg[:, 1].reshape(NG, NG) > 1.196)&(np.abs(Xg[:, 0]).reshape
 uvE = []
 for k in (0, 1):
     e = g2uv(z['e'+'LR'[k]])*S; im = np.zeros((S, S), np.uint8); cv2.fillPoly(im, [np.round(e).astype(np.int32)], 1); d = ndi.distance_transform_edt(im == 0)*(r[int(cy), int(cx)]*2*AMAX/NG*2*hw/S*1e3); a = np.arctan2(-(yy-e[:, 1].mean()), (xx-e[:, 0].mean())*(1 if k == 0 else -1)); upk = sm((np.sin(a)+.25)/.6)
-    w = np.exp(-(d/5.)**2)*upk*.55; out = out*(1-w[..., None])+np.array([.76, .45, .335], np.float32)*w[..., None]; cr = np.exp(-((d-3.5)/.5)**2)*upk*.20+np.exp(-((d-4.3)/1.3)**2)*upk*.08; out = out*(1-cr[..., None]*np.array([.75, 1., 1.05])); w = np.exp(-(d/1.)**2)*upk*.35; out = out*(1-w[..., None])+np.array([.56, .31, .24], np.float32)*w[..., None]; w = np.exp(-(d/.8)**2)*(1-upk)*.45; out = out*(1-w[..., None])+np.array([.62, .36, .30], np.float32)*w[..., None]; out[im > 0] = [.50, .29, .22]
+    w = np.exp(-(d/5.)**2)*upk*.55; out = out*(1-w[..., None])+np.array([.76, .45, .335], np.float32)*w[..., None]; cr = np.exp(-((d-3.5)/.5)**2)*upk*float(os.environ.get('CREASE', 0))*.2+0*d; out = out*(1-cr[..., None]*np.array([.75, 1., 1.05])); w = np.exp(-(d/1.)**2)*upk*.35; out = out*(1-w[..., None])+np.array([.56, .31, .24], np.float32)*w[..., None]; w = np.exp(-(d/.8)**2)*(1-upk)*.45; out = out*(1-w[..., None])+np.array([.62, .36, .30], np.float32)*w[..., None]; out[im > 0] = [.50, .29, .22]
 # 4. uv of every point; ears, lips inside and lid rims get their own little places in the corners
 n = len(P0); uv = np.zeros((n, 2)); mk = part == 0; uv[mk] = g2uv(m['Q'][:mk.sum()]) if mk.sum() == len(m['Q']) else g2uv(m2g(d2m(P0[mk]-C)))
 lipc = lambda ids: uv[ids[0]]

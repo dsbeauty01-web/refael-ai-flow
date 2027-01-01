@@ -127,10 +127,10 @@ def lashes(D_, clo):
             for _ in range(8): c[1:-1] = .5*c[1:-1]+.25*(c[2:]+c[:-2])
             tg = np.gradient(c, axis=0); tg = nrm(tg); r = nrm(c-e); nn = np.cross(r, tg); nn = nrm(nn); nn *= np.sign(nn[:, 1].mean())*(1 if up else -1); nn = np.stack([ndi.gaussian_filter1d(nn[:, a], 6) for a in range(3)], 1); nn = nrm(nn)
             i = np.linspace(0, 180, M_).round().astype(int); c, tg, r, nn, s1 = c[i], tg[i], r[i], nn[i], ss[i]; cl = clo[kk]; o = 1-s1      # o: 1 at the outer corner
-            if up: Ln = (ev('LU0', .0024)+ev('LU1', .0080)*np.clip(o, 0, 1)**1.5)*np.clip(s1*0+1, 0, 1)*np.clip((1-s1)/.16, .18, 1); fan = -(.06+.72*o**1.3); lift = 1-1.42*cl
+            if up: Ln = (ev('LU0', .0040)+ev('LU1', .0064)*np.clip(o, 0, 1)**1.15)*np.clip(s1*0+1, 0, 1)*np.clip((1-s1)/.16, .18, 1); fan = -(.06+.72*o**1.3); lift = 1-1.42*cl
             else: Ln = (.0016+.0017*o)*np.clip((1-s1)/.3, .2, 1)*(1-cl); fan = -(.1+.6*o); lift = 1-.9*cl; Ln = Ln*(1-cl)
             for k_ in range(K_):
-                t = k_/(K_-1); rt = .62*(t-.38*t*t); nt_ = (.50*t+.62*t**1.9)*lift; p = c+(r*.0004-nn*(.0011 if up else .0005)*(1-t))*(1 if up else 1-cl)+Ln[:, None]*(r*rt+nn*nt_*(1. if up else .9)+tg*(fan*.62*(.5*t+.5*t*t))[:, None]); out.append(p)
+                t = k_/(K_-1); rt = .62*(t-.38*t*t); nt_ = (.50*t+.62*t**1.9)*lift; p = c+(r*.0004-nn*(.0006 if up else .0005)*(1-t))*(1 if up else 1-cl)+Ln[:, None]*(r*rt+nn*nt_*(1. if up else .9)+tg*(fan*.62*(.5*t+.5*t*t))[:, None]); out.append(p)
     return np.concatenate(out)
 LF, LU = [], []; b = 0
 for kk in (0, 1):

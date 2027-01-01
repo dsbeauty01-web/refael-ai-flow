@@ -78,7 +78,7 @@ function page(API, P) {
   const st = document.createElement('style'); st.textContent = `
   #rb,#rt,#rn,#ab,#old,#say{display:none!important}
   #pml{position:fixed;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);z-index:20;max-width:calc(100vw - 24px);width:max-content;box-sizing:border-box;padding:10px 18px;border-radius:20px;background:#fff;color:#34205f;font:800 clamp(18px,5vw,24px)/1.15 "Baloo 2","Nunito",system-ui,sans-serif;text-align:center;opacity:0;transition:opacity .3s;pointer-events:none}#pml.on{opacity:1}
-  #you{right:auto!important;left:50%!important;transform:translateX(-50%);bottom:max(60px,env(safe-area-inset-bottom))!important;width:min(25vw,14vh,150px)!important;border-width:3px;border-color:#fff;z-index:6}#you b{display:none}
+  #you{right:auto!important;left:50%!important;transform:translateX(-50%);bottom:max(60px,env(safe-area-inset-bottom))!important;width:min(25vw,14vh,150px)!important;border-width:3px;border-color:#fff;z-index:6;pointer-events:none}#you b{display:none}
   body.pmgo #cr{left:8px;bottom:max(8px,env(safe-area-inset-bottom));font-size:12px;line-height:1.2;max-width:min(calc(100vw - 180px),460px);opacity:1;background:#120b34b0;border-radius:8px;padding:3px 7px}
   @media (min-aspect-ratio:1/1){#you{left:auto!important;right:16px!important;transform:none;width:min(15vw,26vh,210px)!important}}`; document.head.append(st);
   const e = document.createElement('div'); e.id = 'pml'; e.setAttribute('aria-live', 'polite'); document.body.append(e); { const c = API.$('cr'); if (c) document.body.append(c); } /* the credit line stays in sight (her own test buttons, which carried it, are hidden here) */ let cur = '', till = 0, src = '', shown = new Set(), last = '';

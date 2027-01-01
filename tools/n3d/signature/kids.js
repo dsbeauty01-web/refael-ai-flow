@@ -1,0 +1,1 @@
+window.SIGKID = { start() { }, fingerGo: () => true, finger(t) { const c = document.getElementById('c'); const x = innerWidth * (.5 + .3 * Math.sin(t * 5)), y = innerHeight * (.5 + .12 * Math.sin(t * 7.3)); for (const k of ['pointerdown', 'pointermove']) c.dispatchEvent(new PointerEvent(k, { clientX: x, clientY: y, bubbles: true, pointerId: 1, isPrimary: true })); } };

@@ -49,8 +49,8 @@ function face(API) {
   /* the last word on her mouth, only for the picture that is drawn (the numbers of the page come back after it): her resting face already smiles with closed lips as in the approved picture, so standing still she shows no teeth; dancing, laughing and talking open the mouth */
   const O = F3.O = Object.assign({ rest: .40, open: .9 }, CFG.realhead), HER = []; root.traverse(o => { const i = o.isMesh && o.morphTargetInfluences, d = i && o.morphTargetDictionary; if (d && d.smileOpen !== undefined) HER.push([i, d, new Float32Array(i.length)]); });
   const s0 = API.scene.onBeforeRender, s1 = API.scene.onAfterRender; let calm = 1, last = 0;
-  API.scene.onBeforeRender = function (...a) { const r = s0 && s0.apply(this, a), t = performance.now() / 1000, dt = Math.min(.1, t - last); last = t; if (!F3.free) { const want = API.talking || API.song() ? 0 : 1; calm += (want - calm) * (1 - Math.exp(-dt * 6)); for (const [i, d, k] of HER) { k.set(i); const sm = n => { i[d[n]] *= O.rest + (1 - O.rest) * .45 * (1 - calm); }; sm('mouthSmileLeft'); sm('mouthSmileRight'); i[d.smileOpen] *= O.open * (1 - calm); } } return r; };
-  API.scene.onAfterRender = function (...a) { if (!F3.free) for (const [i, , k] of HER) i.set(k); return s1 && s1.apply(this, a); };
+  API.scene.onBeforeRender = function (...a) { const r = s0 && s0.apply(this, a), t = performance.now() / 1000, dt = Math.min(.1, t - last); last = t; if (!F3.free) { const want = API.talking || API.song() ? 0 : 1; calm += (want - calm) * (1 - Math.exp(-dt * 6)); for (const [i, d, k] of HER) { for (let j = 0; j < k.length; j++) k[j] = i[j]; const sm = n => { i[d[n]] *= O.rest + (1 - O.rest) * .45 * (1 - calm); }; sm('mouthSmileLeft'); sm('mouthSmileRight'); i[d.smileOpen] *= O.open * (1 - calm); } } return r; };
+  API.scene.onAfterRender = function (...a) { if (!F3.free) for (const [i, , k] of HER) for (let j = 0; j < k.length; j++) i[j] = k[j]; return s1 && s1.apply(this, a); };
 }
 const VS = `
 #include <common>

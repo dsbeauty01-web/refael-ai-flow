@@ -50,8 +50,8 @@ d = {**{k_: d[k_] for k_ in d.files}, 'ank': anc}
 rh = np.linalg.norm(P0['LeftUpLeg'] - P0['LeftLeg']) + np.linalg.norm(P0['LeftLeg'] - P0['LeftFoot']); ym = []
 for f, (ul, ft) in enumerate((('LeftUpLeg', 0), ('RightUpLeg', 1))):
     o = G[:, 0] @ (P0[ul] - P0['Hips']); dd = d['ank'][:, ft] - (d['root'] + o); ym.append(d['ank'][:, ft, 1] + np.sqrt(np.maximum(.01, (rh * .992) ** 2 - dd[:, 0] ** 2 - dd[:, 2] ** 2)) - o[:, 1])
-# the drop in parts of her own leg, phrase by phrase as measured on the filmed page against the film (round 3: side phrase 30 % too small, hips and deep phrase 20 to 35 % too big)
-gain = gf(np.select([(tt > 4.7) & (tt < 8.75), (tt > 8.75) & (tt < 13.5), (tt > 13.5) & (tt < 18.2)], [1.25, .86, .90], 1.), 5); ry = top - (top - d['root'][:, 1]) * gain
+# the drop in parts of her own leg, phrase by phrase as measured on the filmed page against the film (round 3: side phrase 30 % too small, hips and deep phrase 20 to 35 % too big by the tracker, 12 % too small by her bones: left as the fit gave them)
+gain = gf(np.select([(tt > 4.7) & (tt < 8.75), (tt > 8.75) & (tt < 13.5), (tt > 13.5) & (tt < 18.2)], [1.3, .97, 1.0], 1.08), 5); ry = top - (top - d['root'][:, 1]) * gain
 A[:, 57] = np.minimum(ry + float(os.environ.get('TALL', '.012')) * (1 - dep), np.min(ym, 0)) - P0['Hips'][1]
 A[:, 69:79] = c
 # collar bones: the engine lifts a shoulder by (arm up * .34 + this number) round the chest's own z

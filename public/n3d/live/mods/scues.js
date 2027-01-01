@@ -30,7 +30,7 @@ export async function make(API) {
   const bd = document.createElement('div'); bd.id = 'c5b'; bd.setAttribute('role', 'status'); bd.innerHTML = '<svg viewBox="0 0 24 24"></svg><span></span>'; document.body.append(bd);
   const g = cv.getContext('2d'), v3 = new API.T.Vector3(), calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const C = { level: 1, pace: 1, slow: false, hz: 0, state: 'nobody', shown: '', log: [], dbg: {}, refused: 0, hits: 0, tips: [], on: true, opt: { badge: true, dots: true, ...(typeof API.CFG.scues === 'object' ? API.CFG.scues : {}) } };
-  let W = null, nearV = 0, nearS = 0, nearT = -9, nearlyT = -9, toneT = -9, toneV = 0, wantT = 0, everNear = false, gotHit = false, streak = 0, misses = 0, tip = null, lastTip = '', fx = [], lastK = null, resT = -9, luma = 255, lumaT = -9, stT = 0, stC = 'nobody', helpT = 0, t = 0;
+  let W = null, hard = false, nearV = 0, nearS = 0, nearT = -9, nearlyT = -9, toneT = -9, toneV = 0, wantT = 0, everNear = false, gotHit = false, streak = 0, misses = 0, tip = null, lastTip = '', fx = [], lastK = null, resT = -9, luma = 255, lumaT = -9, stT = 0, stC = 'nobody', helpT = 0, t = 0;
   const RT = [], HS = {}, lc = document.createElement('canvas'); lc.width = 8; lc.height = 6; const lg = lc.getContext('2d', { willReadFrequently: true });
   const note = (k, v) => { C.log.push([+t.toFixed(3), k, v]); if (C.log.length > 600) C.log.shift(); API.fire('cue5', { k, v }); };
 
@@ -74,21 +74,22 @@ export async function make(API) {
   /* ---------- the calls ---------- */
   const partPts = (part, side) => { const P = part === 'body' ? ['wrist', 'ankle'] : [part], S = side === 2 ? [0, 1] : [side ? 1 : 0], a = [], b = []; for (const p of P) for (const s of S) if (HIS[p]) { a.push(HIS[p][s]); b.push(HER[p][s]); } return [a, b]; };
   const seesW = () => !!W && W.pts.some(sure);
-  const level = () => { C.level = streak >= 3 ? 0 : misses >= 2 || W && !everNear && t - wantT > 6 ? 2 : 1; C.pace = C.level === 2 ? .75 : 1; };
+  /* R8: the help level stays until he gets one; the clean level needs three in a row */
+  const level = () => { if (misses >= 2 || W && W.judged && !everNear && t - wantT > 6) hard = true; C.level = hard ? 2 : streak >= 3 ? 0 : 1; C.pace = C.level === 2 ? .75 : 1; };
   function want(part, side = 0, move = '', o = {}) {
-    if (W && !gotHit && W.judged) { misses++; streak = 0; } if (!part) { W = null; nearV = 0; tip = null; level(); return null; }
+    if (W && !gotHit && W.judged && W.saw) { misses++; streak = 0; } /* a task he was not seen in is no miss */ if (!part) { W = null; nearV = 0; tip = null; level(); return null; }
     const [pts, bones] = partPts(part, side); W = { part, side, move, pts, bones, t: t, judged: o.judged !== false, o }; nearV = nearS = toneV = 0; everNear = gotHit = false; wantT = t; nearT = nearlyT = -9; level(); note('want', part + ':' + side + ':' + move); return W;
   }
   function near(v) {
     if (!W) return false; if (!seesW()) { C.refused++; return false; }                                              /* R11 */
-    v = cl(v); const was = nearV; nearV = v; nearT = t; if (v >= .6 && was < .6) { nearlyT = t; everNear = true; note('nearly', +v.toFixed(2)); tone(784, .06, .05); }
+    v = cl(v); W.saw = true; const was = nearV; nearV = v; nearT = t; if (v >= .6 && was < .6) { nearlyT = t; everNear = true; note('nearly', +v.toFixed(2)); tone(784, .06, .05); }
     if (v > toneV + .07 && t - toneT > .12 && v < 1) { toneT = t; toneV = v; note('tone', Math.round(330 * 2 ** v)); tone(330 * 2 ** v, .07, .045); } if (v < toneV - .2) toneV = v;
     level(); return v >= 1 ? 'got' : v >= .6 ? 'nearly' : 'far';
   }
   function hit(grade = 'ok') {
     if (!W || !seesW()) { C.refused++; note('refused', grade); return false; }                                      /* R11: nothing is praised that she did not see */
     const n = grade === 'perfect' ? 3 : grade === 'good' ? 2 : 1, H = hisHead(), HH = herHead();
-    fx.push({ t0: t, n, his: W.pts.filter(sure).map(i => i), her: W.bones.slice(), H, HH }); gotHit = true; streak++; misses = 0; C.hits++; nearV = 1; tip = null; level();
+    fx.push({ t0: t, n, his: W.pts.filter(sure).map(i => i), her: W.bones.slice(), H, HH }); gotHit = true; streak++; misses = 0; hard = false; C.hits++; nearV = 1; tip = null; level();
     note('hit', grade); [660, 880, 1320].slice(0, n).forEach((f, i) => tone(f, .1, .07, i * .08)); return true;
   }
   function help(kinds) { const L = (Array.isArray(kinds) ? kinds : [kinds]).filter(Boolean); if (!L.length) return null; const k = L.find(x => x !== lastTip) || null; if (!k) return null; /* R8: never the same tip twice in a row */ lastTip = k; tip = { k, t0: t }; C.tips.push(k); note('tip', k); return k; }
@@ -141,17 +142,18 @@ export async function make(API) {
     t = API.clock; look(dt); const Wp = innerWidth, Hp = innerHeight, k = Math.min(1.5, devicePixelRatio || 1); if (cv.width !== Math.round(Wp * k) || cv.height !== Math.round(Hp * k)) { cv.width = Math.round(Wp * k); cv.height = Math.round(Hp * k); } g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, Wp, Hp);
     const D = C.dbg = { dots: [], his: [], her: [], stars: [], state: C.state }, P = pane(); badge(P); if (!C.on) return;
     const S = sw(), H = hisHead(), HH = herHead(), seen = C.state !== 'nobody' && C.state !== 'dark' && C.state !== 'face';
+    const okS = C.state === 'ok'; /* while she does not see him well only the badge and the help picture talk (no ring on a body that is half a face) */
     /* the meter is eased: with a slow tracker it moves over one result time, and it falls back when nothing new was told (R6, R9) */
     if (t - nearT > (C.slow ? 1.2 : .5)) nearV = Math.max(0, nearV - dt * .8); nearS += (nearV - nearS) * (1 - Math.exp(-dt * (C.slow ? 7 : 16))); const stage = gotHit && t - (fx.length ? fx[fx.length - 1].t0 : -9) < .8 ? 'got' : nearS >= .6 || t - nearlyT < .15 ? 'nearly' : 'far'; D.v = nearS; D.stage = stage;
     /* R1: the quiet white lights: she sees these joints now */
-    if (seen && C.opt.dots) { const L = W ? chain(W) : [11, 12, 15, 16, 23, 24]; for (const i of L) { const p = his(i); if (!p || W && W.pts.includes(i) || inHead(p, H)) continue; const r = Math.max(3, S * .09); g.globalAlpha = .3; g.fillStyle = INK; circ(p, r + 1.5); g.fill(); g.globalAlpha = .62; g.fillStyle = '#fff'; circ(p, r); g.fill(); g.globalAlpha = 1; D.dots.push([p[0], p[1], i]); } }
-    if (W) { ghost(S); const r0 = Math.max(12, S * .22), r1 = Math.max(10, swHer() * .2), any = W.pts.some(i => his(i));
-      W.pts.forEach((i, n) => { const p = his(i); if (p) { const q = ring(p, r0, nearS, stage, H); if (q) D.his.push([...q, i]); } });
+    if (okS && C.opt.dots) { const L = W ? chain(W) : [11, 12, 15, 16, 23, 24]; for (const i of L) { const p = his(i); if (!p || W && W.pts.includes(i) || inHead(p, H)) continue; const r = Math.max(3, S * .09); g.globalAlpha = .3; g.fillStyle = INK; circ(p, r + 1.5); g.fill(); g.globalAlpha = .62; g.fillStyle = '#fff'; circ(p, r); g.fill(); g.globalAlpha = 1; D.dots.push([p[0], p[1], i]); } }
+    if (W) { if (okS) ghost(S); const r0 = Math.max(12, S * .22), r1 = Math.max(10, swHer() * .2), any = okS && W.pts.some(i => his(i));
+      W.pts.forEach((i, n) => { const p = okS ? his(i) : null; if (p) { const q = ring(p, r0, nearS, stage, H); if (q) D.his.push([...q, i]); } });
       /* on HER: the same ring in the same colour and the same fill, in the same picture. Dim while she cannot see his joint */
       W.bones.forEach(b => { const p = her(b); if (p) { const q = ring(p, r1, any ? nearS : 0, any ? stage : 'far', HH, any ? 1 : .6); if (q) D.her.push([...q, b]); } });
       /* R10: the wanted joint is out of the picture: an arrow at that edge of his side points in */
       if (seen && !any && API.pl.pts) { const k0 = API.pl.pts[W.pts[0]], mxr = k0 ? 1 - k0.x : .5, cy = P.y + P.h * .5, u = calm ? .5 : (t * 1.2) % 1; if (k0 && (k0.x <= .02 || k0.x >= .98 || k0.visibility < .5 && Math.abs(mxr - .5) > .3)) { const left = mxr < .5, x0 = left ? P.x + 14 : P.x + P.w - 14, x1 = x0 + (left ? 1 : -1) * (34 + 10 * u); arrow([x0, cy], [x1, cy], GOLD, 6, .95); D.edge = left ? 'left' : 'right'; } } }
-    tipDraw(S, P);
+    if (okS) tipDraw(S, P);
     /* R7: the hit on the exact joint */
     fx = fx.filter(f => t - f.t0 < 1.1); for (const f of fx) { const a = t - f.t0, u = cl(a / .45), r0 = Math.max(12, S * .22);
       const at = [...f.his.map(i => [his(i), r0, H]), ...f.her.map(b => [her(b), Math.max(10, swHer() * .2), HH])];
@@ -164,7 +166,7 @@ export async function make(API) {
   }
   const chain = w => { const L = []; for (const s of w.side === 2 ? [0, 1] : [w.side ? 1 : 0]) { if (['wrist', 'elbow', 'shoulder'].includes(w.part)) L.push(HIS.shoulder[s], HIS.elbow[s], HIS.wrist[s]); else L.push(HIS.hip[s], HIS.knee[s], HIS.ankle[s], HIS.shoulder[s], HIS.wrist[s]); } return L; };
 
-  Object.assign(C, { seen: () => ({ state: C.state, hz: +C.hz.toFixed(1), slow: C.slow, sure: C.state === 'ok' }), want, near, hit, help, his, her, sure, reset() { streak = misses = 0; W = null; fx = []; tip = null; lastTip = ''; C.hits = C.refused = 0; C.tips = []; level(); } });
+  Object.assign(C, { seen: () => ({ state: C.state, hz: +C.hz.toFixed(1), slow: C.slow, sure: C.state === 'ok' }), want, near, hit, help, his, her, sure, reset() { streak = misses = 0; hard = false; W = null; fx = []; tip = null; lastTip = ''; C.hits = C.refused = 0; C.tips = []; level(); } });
   Object.defineProperties(C, { wanted: { get: () => W }, streak: { get: () => streak }, misses: { get: () => misses } });
   window.CUES5 = API.cues5 = C;
   const adapt = (await import('./scues-games.js').catch(() => null)), AD = adapt && adapt.makeAdapters ? adapt.makeAdapters(API, C) : null;

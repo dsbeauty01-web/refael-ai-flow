@@ -1,0 +1,9 @@
+{"as": "t-wave3", "title": "Nova: the wave together", "wave3": null, "split": 0, "ui": 0, "model": "nova-real.glb", "shape": null,
+ "fit": {"head": 1, "arm": 1, "leg": 1, "shoulder": 1, "toe": 0, "thumb": 0.45, "tuck": [0, 0, 0], "mouth": 1, "lens": [1.06, 30], "lensShot": [1, 0], "marks": {"Hips": [0, 0.085, 0.03]}, "top": 0.26, "ring": 1.6, "tint": 0.45},
+ "motions": "nn/moves", "credit": "Spring Rig (CC-BY) Blender Foundation | studio.blender.org (changed by us)", "sharp": {"max": 3, "min": 2, "env": 1, "trk": 1}, "nn": {},
+ "voice": "./voice-together/", "limit": 1, "quick": ["in", "whoa", "lead"],
+ "mods": ["pals", "alive", "move", "door", "nn", "life", "together", "place", "nnfeet"], "looks": {"a": {"mods": ["pals", "alive", "move", "door", "nn", "together", "place", "nnfeet"]}},
+ "place": {"look": "sky"}, "pals": {"rabbit": {"at": [-0.60, -1.0]}, "monster": {"at": [0.62, -1.05]}},
+ "show": [{"mod": "together"}, {"part": "done"}], "shots": {"wait": [0, 560, 760], "alive": [0, 560, 800]}, "shotsWide": {"alive": [0, 560, 800]},
+ "listen": null, "live": null, "brain": null, "chat": null, "start": null, "song": null, "say": ["in", "whoa", "lead", "same", "like", "send", "yours", "got", "big", "tiny", "slow", "fast", "more", "help", "almost", "friends", "last", "now", "sky", "keep", "better", "thanks", "five", "bye", "close", "mid", "one", "gone", "back", "finger", "still", "p_dawn", "p_hall", "p_sky", "kept"],
+ "together": {}, "arrive": {"who": "nn", "intro": 1, "tips": "arms", "bye": false}}

@@ -1,0 +1,3 @@
+#!/usr/bin/env node
+/* the players of wave3/robots.cjs on the touched up copy: node tests.cjs [page] [words] */
+const R = require('../wave3/robots.cjs'), [c = 'o-look', ...w] = process.argv.slice(2); (async () => { const s = await R.L.serve(0); let bad = 0, n = 0; for (const k in R.KID) { if (w.length && !w.some(x => k.includes(x))) continue; const r = await R.one(k, s.port, { c, size: '390x844' }); n++; if (r.bad.length) bad++; console.log(r.bad.length ? 'FAIL' : 'PASS', k.padEnd(36), 'end', r.end, 'passes', r.pass, 'counted', r.made, r.bad.join(' ; ')); } console.log(n - bad, 'of', n, 'pass'); await R.L.closeBrowser(); s.close(); })();

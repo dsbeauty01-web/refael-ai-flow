@@ -16,11 +16,15 @@ const NOVA = {
  vec3 tb=vec3(.533,.310,.224),tt=sampledDiffuseColor.rgb/tb;float bl=clamp((tt.r/max(tt.g,.01)-1.)*.85,0.,.55);diffuseColor.rgb*=mix(vec3(1.),vec3(.99,.975-.50*bl,.955-.46*bl)/max(tt,vec3(.05)),.80*uTu);
 #endif
 #ifdef USE_COLOR
- diffuseColor.rgb*=mix(vec3(1.),pow(max(vColor.rgb,vec3(.05)),vec3(-.20,-.12,-.10)),uTu);
+ float lid=0.;
+#ifdef USE_MAP
+ lid=TULID*(1.-smoothstep(.55,1.15,min(length((vMapUv-vec2(.385,.345))/vec2(.085,.085)),length((vMapUv-vec2(.625,.335))/vec2(.085,.085)))));   /* her closed lids looked bruised */
+#endif
+ diffuseColor.rgb*=mix(vec3(1.),pow(max(vColor.rgb,vec3(.05)),mix(vec3(-.20,-.12,-.10),vec3(-.62,-.58,-.60),lid)),uTu);
 #endif
 }`, e: `{${P}${SHINE}float s=dot(outgoingLight,vec3(.3,.59,.11))/max(.001,dot(diffuseColor.rgb,vec3(.3,.59,.11)));
  outgoingLight+=uTu*diffuseColor.rgb*vec3(.17,.050,.030)*(1.-smoothstep(.25,.95,s));                                  /* light that went in comes out red in the shade */
- float nh=clamp(dot(tuN,tuH),0.,1.);outgoingLight+=uTu*vec3(1.,.88,.80)*(pow(nh,9.)*.055+pow(nh,46.)*.060);${RIM('mix(vec3(.30),diffuseColor.rgb,.55)*1.45')}}` },
+ float nh=clamp(dot(tuN,tuH),0.,1.);outgoingLight+=uTu*vec3(1.,.88,.80)*(pow(nh,8.)*.050+pow(nh,40.)*.030);${RIM('mix(vec3(.30),diffuseColor.rgb,.55)*1.45')}}` },
   hair: { c: `if(diffuseColor.g>diffuseColor.r*1.02&&diffuseColor.g>diffuseColor.b*1.2)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.56,.30,.028),uTu);`, e: `{${P}${SHINE}float gold=step(diffuseColor.b*2.2,diffuseColor.g);
  vec3 T=uTuU-tuN*dot(uTuU,tuN);T=normalize(T+vec3(1e-4,0.,0.));float k=st-.5;float a=dot(normalize(T+tuN*(.10+k*.34)),tuH),b=dot(normalize(T+tuN*(-.16+k*.5)),tuH);
  float w=smoothstep(-.15,.5,dot(tuN,tuL));outgoingLight+=uTu*(1.-gold)*w*(vec3(1.,.74,.80)*pow(max(0.,1.-a*a),40.)*(.26+1.15*st*st)+vec3(1.,.42,.60)*pow(max(0.,1.-b*b),10.)*.20*(.3+st));
@@ -33,9 +37,9 @@ const NOVA = {
  float d1=length(q-vec2(-.33,.40)),d2=length(q-vec2(.34,-.36));i=mix(i,vec3(1.3,1.26,1.24),1.-smoothstep(.25-px,.25+px,d1));i=mix(i,vec3(1.,.80,.86),.50*(1.-smoothstep(.12-px,.12+px,d2)));
  c=mix(c,i,ir*step(0.,vTu2));outgoingLight=mix(outgoingLight,c,uTu);}` } };
 const RIO = {
-  skin: `{${P}float dark=smoothstep(.02,.10,outgoingLight.g);outgoingLight=mix(outgoingLight,pow(max(outgoingLight,vec3(0.)),vec3(.86,.89,.91))*vec3(1.,.985,.97),uTu*dark);outgoingLight+=uTu*dark*vec3(1.,.84,.74)*pow(clamp(dot(tuN,normalize(tuV+normalize((viewMatrix*vec4(-.5,.66,.56,0.)).xyz))),0.,1.),14.)*.035;outgoingLight+=uTu*dark*outgoingLight*vec3(.10,.02,.0)*(1.-smoothstep(.1,.5,outgoingLight.r));${RIM('mix(vec3(.20),outgoingLight,.6)*.75*dark')}}`,
-  hair: `{${P}${RIM('vec3(.085)*smoothstep(.0,.05,outgoingLight.r+outgoingLight.g)')}}`, cloth: `{${P}${RIM('mix(vec3(.12),outgoingLight,.55)*.8')}}`,
-  eye: `outgoingLight=mix(outgoingLight,pow(max(outgoingLight,vec3(0.)),vec3(.86))*1.06,uTu);` };
+  skin: `{${P}float dark=smoothstep(.02,.10,outgoingLight.g);outgoingLight=mix(outgoingLight,pow(max(outgoingLight,vec3(0.)),vec3(.78,.83,.86))*vec3(.985,.96,.935),uTu*dark);outgoingLight+=uTu*dark*vec3(1.,.84,.74)*pow(clamp(dot(tuN,normalize(tuV+normalize((viewMatrix*vec4(-.5,.66,.56,0.)).xyz))),0.,1.),14.)*.035;outgoingLight+=uTu*dark*outgoingLight*vec3(.10,.02,.0)*(1.-smoothstep(.1,.5,outgoingLight.r));${RIM('mix(vec3(.20),outgoingLight,.6)*.75*dark')}}`,
+  hair: `{${P}float l=dot(outgoingLight,vec3(.3,.59,.11));outgoingLight=mix(outgoingLight,outgoingLight/(1.+5.*max(0.,l-.018))+vec3(.0045,.0022,.0018),.62*uTu);${RIM('vec3(.085)*smoothstep(.0,.05,outgoingLight.r+outgoingLight.g)')}}`, cloth: `{${P}${RIM('mix(vec3(.12),outgoingLight,.55)*.8')}}`,
+  eye: `{vec3 c=max(outgoingLight,vec3(0.));float am=smoothstep(1.8,4.,c.r/(c.b+.004))*smoothstep(.03,.12,c.r);c=mix(pow(c,vec3(.80))*1.04,c*vec3(1.42,1.36,1.5)+vec3(.02,.008,.002),am);outgoingLight=mix(outgoingLight,c,uTu);}` };
 
 function eyePlace(T, g) { const p = g.attributes.position, c = g.attributes.color; if (!p || !c) return false; const ix = new Set(g.index.array), bx = [[9, 9, -9, -9], [9, 9, -9, -9]], iris = i => { const r = c.getX(i), q = c.getY(i); return r > .025 && r < .07 && q < r * .7 && p.getZ(i) > .07; };
   for (const i of ix) if (iris(i)) { const b = bx[p.getX(i) > 0 ? 1 : 0], x = p.getX(i), y = p.getY(i); b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y); } if (bx.some(b => !(b[2] - b[0] > .01 && b[2] - b[0] < .05 && b[3] - b[1] > .01 && b[3] - b[1] < .05))) { console.warn('touchup: eyes not found', JSON.stringify(bx)); return false; }
@@ -51,7 +55,7 @@ export async function make(API) {
     const kind = rio ? n.slice(0, 3) === 'rs_' && RIO[n.slice(3)] && { e: RIO[n.slice(3)] } : n === 'p_skin' || n === 'p_head' ? NOVA.skin : n === 'p_hair' ? NOVA.hair : n === 'p_cloth' ? NOVA.cloth : n === 'p_eyes' ? NOVA.eyes : null; if (!kind) return;
     if (kind.v && !eyePlace(T, o.geometry)) return;
     const f0 = m.onBeforeCompile, k0 = m.customProgramCacheKey, r0 = m.roughness, e0 = m.envMapIntensity, key = k0 ? k0.call(m) : '';
-    m.onBeforeCompile = (h, r) => { if (f0) f0.call(m, h, r); if (!h.fragmentShader.includes(OP)) return; Object.assign(h.uniforms, U); h.fragmentShader = head + h.fragmentShader.replace(OP, kind.e + '\n' + OP); if (kind.v) { h.vertexShader = h.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aTu;varying vec2 vTu;varying float vTu2;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvTu=aTu.xy;vTu2=aTu.z;'); h.fragmentShader = 'varying vec2 vTu;varying float vTu2;\n' + h.fragmentShader; } if (kind.c) h.fragmentShader = h.fragmentShader.replace(CO, kind.c + '\n' + CO); };
+    m.onBeforeCompile = (h, r) => { if (f0) f0.call(m, h, r); if (!h.fragmentShader.includes(OP)) return; Object.assign(h.uniforms, U); h.fragmentShader = head + h.fragmentShader.replace(OP, kind.e + '\n' + OP); if (kind.v) { h.vertexShader = h.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aTu;varying vec2 vTu;varying float vTu2;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvTu=aTu.xy;vTu2=aTu.z;'); h.fragmentShader = 'varying vec2 vTu;varying float vTu2;\n' + h.fragmentShader; } if (kind.c) h.fragmentShader = '#define TULID ' + (n === 'p_head' ? '1.' : '0.') + '\n' + h.fragmentShader; if (kind.c) h.fragmentShader = h.fragmentShader.replace(CO, kind.c + '\n' + CO); };
     m.customProgramCacheKey = () => key + '|touchup|' + n; if (n === 'p_eyes') { m.roughness = .5; m.envMapIntensity = .5; } m.needsUpdate = true;
     undo.push(() => { m.onBeforeCompile = f0; m.customProgramCacheKey = k0; m.roughness = r0; m.envMapIntensity = e0; m.needsUpdate = true; }); });
   /* a phone that cannot build these materials keeps the look it had; nobody sees a message for a touch-up */

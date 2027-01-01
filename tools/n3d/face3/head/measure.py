@@ -2,7 +2,7 @@
 from common import *; import os
 import sculpt
 from scipy.spatial import cKDTree
-WH='/dev/shm/nw/head/'; HERE=os.path.dirname(os.path.abspath(__file__)); M=sculpt.Model(WH+'m/nova',['Face','FaceParts']); f=np.load(WH+'fit.npz'); C=np.load(HERE+'/wrap.npz'); tp=np.load(WH+'tp.npz'); TX,TN,cls=tp['X'].astype(float),tp['N'].astype(float),tp['cls']
+WH='/dev/shm/f3/head/'; HERE=os.path.dirname(os.path.abspath(__file__)); M=sculpt.Model(WH+'m/nova',['Face','FaceParts']); f=np.load(WH+'fit.npz'); C=np.load(HERE+'/wrap.npz'); tp=np.load(WH+'tp.npz'); TX,TN,cls=tp['X'].astype(float),tp['N'].astype(float),tp['cls']
 Pw=M.Pw; X1=Pw+C['dX'].astype(float); XS=X1+C['dS'].astype(float); Y1=f['Y1']; sk=np.where(cls==0)[0]; t=cKDTree(TX[sk]); ok=f['okS']
 def dist(X):
     d,j=t.query(X); c=TX[sk[j]]; n=TN[sk[j]]; pl=np.abs(((X-c)*n).sum(1)); lat=np.sqrt(np.maximum(d*d-pl*pl,0)); return np.where(lat<.002,pl,d)

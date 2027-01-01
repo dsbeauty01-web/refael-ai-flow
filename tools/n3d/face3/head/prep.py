@@ -2,7 +2,7 @@
 python3 prep.py  ->  $W/head/tp.npz : X (points in her space), N, F, uv, cls (0 skin, 1 hair, 2 cloth, 3 eyeball, 4 inside of the mouth), eye opening outlines, landmark lifts."""
 from common import *; import json, lm
 from scipy import ndimage as ndi
-WH='/dev/shm/nw/head/'; import os; al=json.load(open(os.path.dirname(os.path.abspath(__file__))+'/face_align.json' if os.environ.get('FACE_ALIGN') else '/dev/shm/nw/align.json')); s,R,t=al['s'],np.array(al['R']),np.array(al['t']); X=s*TP@R.T+t; N=vnormals(X,TF)
+WH='/dev/shm/f3/head/'; import os; al=json.load(open(os.path.dirname(os.path.abspath(__file__))+'/face_align.json' if os.environ.get('FACE_ALIGN') else '/dev/shm/f3/align.json')); s,R,t=al['s'],np.array(al['R']),np.array(al['t']); X=s*TP@R.T+t; N=vnormals(X,TF)
 tc=tex(timg,Tuv)[:,:3]; r,g,b=tc.T
 hair=(g<r*.42)&(b>g*1.25)&(r>.2); cloth=((b<r*.38)&(g>r*.55)&(r>.45))|((b>r*1.05)&(b>g*1.2)); cls=np.zeros(len(X),np.int8); cls[hair]=1; cls[cloth]=2
 # the front picture: eye openings and landmarks
@@ -20,6 +20,10 @@ cls[front&inside[vy,vx]&(cls==0)]=3; cls[front&mouth[vy,vx]&(cls!=1)]=4
 # teeth and tongue behind the lips that the picture did not see
 deep=(cls==0)&(np.abs(X[:,0])<.03)&(X[:,1]>L[INNER][:,1].min()*0+(-(L[INNER][:,1].max()-S/2)/sc+c0[1]))&(X[:,1]<(-(L[INNER][:,1].min()-S/2)/sc+c0[1]))&(X[:,2]<zb[vy,vx]-.004)&(X[:,2]>.0); cls[deep]=4
 for e in ec: cls[(cls==0)&(tc.max(1)<.50)&(np.linalg.norm(X-(e+[0,-.002,.02]),axis=1)<.027)]=5   # lashes: spikes of their own, not skin
+# [face3] this head has magenta BROWS, the hair rule takes them: hair points in front, inside the brow outline of the landmark model (grown by 4 mm), are skin again (their colour is the brow paint)
+BROW=[[70,63,105,66,107,55,65,52,53,46],[300,293,334,296,336,285,295,282,283,276]]; bm=np.zeros((S,S),np.uint8)
+for ix_ in BROW: cv2.fillConvexPoly(bm,cv2.convexHull(L[ix_].astype(np.int32)),1)
+bm=ndi.binary_dilation(bm.astype(bool),iterations=int(.004*sc)); isbrow=(cls==1)&front&bm[vy,vx]; cls[isbrow]=0; print('brow points given back to the skin',int(isbrow.sum()))
 print('lash',(cls==5).sum(),'points',len(X),'skin',(cls==0).sum(),'hair',(cls==1).sum(),'cloth',(cls==2).sum(),'eyeball',(cls==3).sum(),'mouth',(cls==4).sum())
 np.savez(WH+'tp.npz',X=X.astype(np.float32),N=N.astype(np.float32),F=TF,uv=Tuv.astype(np.float32),cls=cls,hullL=hulls[0],hullR=hulls[1],LT=XT,LTf=fT,L2=L,view=np.array([S,sc,*c0]))
 o=im.copy(); cm={1:(1,0,1),2:(1,1,0),3:(0,0,1),4:(0,1,1),5:(1,0,0)}; f=fidk; m=f>=0; c=cls[TF[f[m]]].max(1); oo=o[m]

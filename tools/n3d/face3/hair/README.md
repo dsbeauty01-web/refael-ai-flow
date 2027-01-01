@@ -3,8 +3,8 @@
 One new hair for New Nova: braid crown, cap and loose face strands from the generated HEAD model, ponytail with its yellow band and end curls from the generated BODY model, joined, reduced, painted into one picture of its own, skinned to her own bones.
 
 ## Run
-`python3 tools/n3d/novawrap/hair/apply.py IN.glb OUT.glb` (about 4 s, no graphics card). IN = `public/n3d/puppet/nova-film.glb`, the head stage's output, or this stage's own output (it can run again).
-Needs `W` (default /dev/shm/nw/) with `npm/node_modules` (@gltf-transform/core, extensions, functions, meshoptimizer), python numpy + scipy, and `../align.json` (the head helper's shared transform; `ALIGN=path` to give another).
+`python3 tools/n3d/face3/hair/apply.py IN.glb OUT.glb` (about 4 s, no graphics card). IN = `public/n3d/puppet/nova-film.glb`, the head stage's output, or this stage's own output (it can run again).
+Needs `W` (default /dev/shm/f3/) with `npm/node_modules` (@gltf-transform/core, extensions, functions, meshoptimizer), python numpy + scipy, and `../align.json` (the head helper's shared transform; `ALIGN=path` to give another).
 Env: `CLEAR=0` no lifting out of her face skin, `TURN=0` tail not turned onto her bones, `TURNMAX=50` degrees.
 
 Page: model name + `"mods": ["real", "star", "film", "wrap", "life"]` ("wrap" after "star" and "film", before "life"; in a game `"mods+": ["nn", "star", "film", "wrap", "life", "nnfeet"]`).
@@ -37,7 +37,7 @@ TRAP for the final page: `mods/star.js` takes the small eyeball only when the mo
 - Picture 1024 x 1024 webp, 140 KB (smaller than the 250 to 400 KB asked: at 1024 and quality 90 it is not more). No normal picture.
 - Model after the stage: 3.60 MB on nova-film.glb (was 3.24), 3.70 MB on the head stage's output (3.38 before).
 - Draw calls: one saved (17 -> 16 on the test page): the old Hair + Tail were two draws, the new hair is one. Page numbers at 384x692, triangles with the room: old 90,505 / 76,597 / 72,361, new 83,271 / 61,372 / 53,882 for levels 0 / 1 / 2. The new paint is opaque (the old one used coverage alpha).
-- Fit on nova-film.glb: 1,236 hair points lay under her skin (deepest 9.1 mm), lifted. On the head stage's first output (/dev/shm/nw/head/nova-wraphead.glb, 06:26): 589 points, deepest 4.4 mm. Cut edge of the cap above her skin there: forehead and temples 1.2 to 1.6 mm (after lifting), round the ears middle 3.7 mm, most 7.3 mm, nape 7.0 to 7.2 mm; the skirt closes these.
+- Fit on nova-film.glb: 1,236 hair points lay under her skin (deepest 9.1 mm), lifted. On the head stage's first output (/dev/shm/f3/head/nova-wraphead.glb, 06:26): 589 points, deepest 4.4 mm. Cut edge of the cap above her skin there: forehead and temples 1.2 to 1.6 mm (after lifting), round the ears middle 3.7 mm, most 7.3 mm, nape 7.0 to 7.2 mm; the skirt closes these.
 
 ## Traps paid for
 - A `#` comment at the end of a one-line Python statement swallows the rest (three times here too).
@@ -77,7 +77,7 @@ Credit on the page stays: Spring Rig (CC-BY) Blender Foundation | studio.blender
 - Bending a 9 cm wide tail round the sharp corner of the bone line at Pony2 folds it: the bone line must be smoothed wide (SOFT) and the frames must start at the band.
 - A reducer that keeps picture seams cannot go under about a fifth of a layout with 2,300 charts: give the far level its own layout.
 - Tube triangles wound inwards are drawn as back faces: dark, lit from the wrong side.
-- The test page can live outside the repo: srv.cjs also serves W (/dev/shm/nw/live/NAME.json, /dev/shm/nw/puppet/NAME.glb).
+- The test page can live outside the repo: srv.cjs also serves W (/dev/shm/f3/live/NAME.json, /dev/shm/f3/puppet/NAME.glb).
 
 ## Weak spots, round 2
 - The bent tail is lumpy where the fan was folded round the top of the bone line; from the side it stands tall over the head. It reads as a full ponytail at phone size, in a close-up it looks a little like crumpled cloth.

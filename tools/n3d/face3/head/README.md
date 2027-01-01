@@ -3,9 +3,9 @@
 New Nova's OWN head meshes wrapped onto the generated Tripo head. Same points, same order, same UVs, joints and weights, all 44 shape names on Face and FaceParts. No triangle changes.
 
 ```
-. /dev/shm/nw/env.sh
-python3 tools/n3d/novawrap/head/apply.py IN.glb OUT.glb        # 2 s from the cache in this folder
-REFIT=1 python3 tools/n3d/novawrap/head/apply.py IN.glb OUT.glb   # the whole fit again, about 2 minutes (needs /dev/shm/nw/raw/nova-face-tripo.glb and /dev/shm/nw/align.json)
+. /dev/shm/f3/env.sh
+python3 tools/n3d/face3/head/apply.py IN.glb OUT.glb        # 2 s from the cache in this folder
+REFIT=1 python3 tools/n3d/face3/head/apply.py IN.glb OUT.glb   # the whole fit again, about 2 minutes (needs /dev/shm/f3/raw/nova-face3-tripo.glb and /dev/shm/f3/align.json)
 ```
 IN = `public/n3d/puppet/nova-film.glb` or the output of the hair stage (tried on both). The script refuses clearly: a file without Face / FaceParts / Neck / Eyes, without the 44 shapes, a model that already has this head, a Face that is not the face the cache was made for, a `skin_color` picture that other meshes use.
 Knobs (environment): `SMILE_FULL=1` keeps the old travel of smileOpen (default 0.67 = the smile of the picture), `NOSKIN=1` leaves the old picture, fit: `SMILE`, `SKULL`, `TEETH_DY`, bake: `TONE` (0 = Tripo colours as painted, 1 = lifted to the brightness of the old picture; default 0.8), `FRECK`, `Q`.

@@ -2,22 +2,26 @@
 her Face with the smile on (0.67 smileOpen = the Tripo expression) is wrapped onto the Tripo skin: marks -> smooth warp -> closest-point fit with a stiffness that goes down.
 Writes $W/head/fit.npz : Y0 (her welded skin with the smile, before), Y1 (after the fit), data weights, and the marks. rest.py makes the rest face from it."""
 from common import *; import json, lm
-sys.path.insert(0, '/home/claude/refael-ai-flow/tools/n3d/face'); import sculpt
+sys.path.insert(0, '/dev/shm/nw/r57/tools/n3d/face'); import sculpt
 from scipy.spatial import cKDTree
 from scipy.interpolate import RBFInterpolator
 from scipy.sparse import coo_matrix, csr_matrix, identity, kron, diags, bmat
 from scipy.sparse.linalg import spsolve
 from scipy.sparse.csgraph import dijkstra
 import os
-WH = '/dev/shm/nw/head/'; SMILE = float(os.environ.get('SMILE', .67))
+WH = '/dev/shm/f3/head/'; SMILE = float(os.environ.get('SMILE', .67))
 M = sculpt.Model(WH + 'm/nova', ['Face', 'FaceParts']); nw = M.nw; fpI = I('FaceParts'); nF = len(P)
 tp = np.load(WH + 'tp.npz'); TX, TN, TFc, cls = tp['X'].astype(float), tp['N'].astype(float), tp['F'], tp['cls']
 weld = lambda D: (lambda o: (np.add.at(o, M.wi, D), o / np.bincount(M.wi)[:, None])[1])(np.zeros((nw, 3)))
-DE = weld(M.old['smileOpen'][M.fs]) * SMILE; Y0 = M.Pw + DE
+# [face3] the generated head of lane n57 has a closed mouth with a soft smile. The expression her face wears while it is fitted is a mix of her own shapes (EXPR, json), not the open smile
+import json as _json
+EXPR = _json.loads(os.environ.get('EXPR', '{"mouthSmileLeft": 0.4, "mouthSmileRight": 0.4, "cheekSquintLeft": 0.15, "cheekSquintRight": 0.15}')); SMILE = 1.
+EX_ALL = sum(M.old[n] * w for n, w in EXPR.items()) if EXPR else np.zeros_like(M.X0)
+DE = weld(EX_ALL[M.fs]); Y0 = M.Pw + DE
 
 # ---------- marks: the landmark model on both heads (front pictures), lifted to the meshes
 S, sc = int(tp['view'][0]), tp['view'][1]; c0 = tp['view'][2:5]
-Yf = M.X0.copy(); Yf += M.old['smileOpen'] * SMILE; PA_ = np.concatenate([Yf, E]); FA_ = np.concatenate([F, fpI + nF, EF + len(Yf)]); col = np.concatenate([colA[:nF], np.ones((len(Yf) - nF, 3)) * .9, eyecol(E)])
+Yf = M.X0.copy(); Yf += EX_ALL; PA_ = np.concatenate([Yf, E]); FA_ = np.concatenate([F, fpI + nF, EF + len(Yf)]); col = np.concatenate([colA[:nF], np.ones((len(Yf) - nF, 3)) * .9, eyecol(E)])
 p2 = np.stack([(PA_[:, 0] - c0[0]) * sc + S / 2, -(PA_[:, 1] - c0[1]) * sc + S / 2], 1); fid, bar, zb = rast(p2, PA_[:, 2], FA_, S, S); LH = lm.detect(shade(fid, bar, FA_, col=col)); XH, fH, bH = lm.lift(LH, fid, bar, FA_, PA_)
 OVAL = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109]
 LT, fT = tp['LT'], tp['LTf']; ok = (fH >= 0) & (fH < len(F)) & (fT >= 0) & (np.arange(len(LH)) < 468); ok[OVAL] = False

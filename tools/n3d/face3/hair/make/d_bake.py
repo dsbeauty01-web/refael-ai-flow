@@ -4,7 +4,7 @@
 The lowest STRIP rows are the loose strands' strip (painted here: strand colours of the model, fine streaks along the strand).
 -> tmp/hair.png, hair_n.png (fine + middle level), hairfar.png, hairfar_n.png (far level, 256)
 TAILK: the generated tail is painted much lighter than the head's hair, this pulls it back. DEEP: the generated paint is flatter and lighter than her picture (measured on the page). AO: strength of the occlusion."""
-import sys,os,cv2; sys.path.insert(0,'/dev/shm/nw/hair/c'); from tl import *
+import sys,os,cv2; sys.path.insert(0,'/dev/shm/f3/hair/c'); from tl import *
 from scipy.spatial import cKDTree
 from scipy.ndimage import distance_transform_edt,gaussian_filter
 A=np.load(T+'A.npz'); B=np.load(T+'B.npz'); C=np.load(T+'C.npz'); MM=float(B['MM']); TAILK=float(os.environ.get('TAILK','.74')); DEEP=float(os.environ.get('DEEP','1.32')); AO=float(os.environ.get('AO','1.0')); STRIP=int(C['strip']); RES0=int(C['RES'])

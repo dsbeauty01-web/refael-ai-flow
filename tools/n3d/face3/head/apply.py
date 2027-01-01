@@ -1,12 +1,12 @@
 """python3 apply.py IN.glb OUT.glb : New Nova's head wrapped onto the Tripo head (lane n56, stage HEAD of NOVA-WRAP).
 IN = public/n3d/puppet/nova-film.glb or the output of another stage. Same points, order, UVs, joints, weights, all 44 shape names.
 Runs from the cache in this folder (wrap.npz = her fitted rest skin, skin.webp = the baked face picture) in well under a minute.
-Without the cache, or with REFIT=1, the heavy steps run first (raw.py, prep.py, fit.py, rest.py, bake.py; about 4 minutes; they need the raw Tripo head in /dev/shm/nw/raw and align.json).
-Needs: node with @gltf-transform/core, extensions, meshoptimizer, sharp (NODE_PATH or $W/npm/node_modules), python3 with numpy, scipy. Work folder: $W/head (default /dev/shm/nw/head)."""
+Without the cache, or with REFIT=1, the heavy steps run first (raw.py, prep.py, fit.py, rest.py, bake.py; about 4 minutes; they need the raw Tripo head in /dev/shm/f3/raw and align.json).
+Needs: node with @gltf-transform/core, extensions, meshoptimizer, sharp (NODE_PATH or $W/npm/node_modules), python3 with numpy, scipy. Work folder: $W/head (default /dev/shm/f3/head)."""
 import sys, os, subprocess, json, time, shutil
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H)
 if len(sys.argv) < 3: raise SystemExit(__doc__)
-IN, OUT = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2]); W = os.environ.get('W', '/dev/shm/nw/'); WH = W + 'head/'; d = WH + 'm/apply'; t = time.time()
+IN, OUT = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2]); W = os.environ.get('W', '/dev/shm/f3/'); WH = W + 'head/'; d = WH + 'm/apply'; t = time.time()
 if not os.path.exists(IN): raise SystemExit('REFUSED: no such file ' + IN)
 os.makedirs(d, exist_ok=True); nm = WH + 'node_modules'
 if not os.path.exists(nm):   # a module script finds its packages only in a node_modules folder above it
@@ -27,7 +27,7 @@ for m in ('Face', 'FaceParts'):
     if miss or len(meta[m]['names']) != 44: raise SystemExit('REFUSED: %s has %d shapes, 44 are needed (missing: %s). Give the model WITH the face of lane n44.' % (m, len(meta[m]['names']), ' '.join(miss) or 'none of the key ones'))
 if meta['Face']['names'] != meta['FaceParts']['names']: raise SystemExit('REFUSED: Face and FaceParts do not carry the same shape names in the same order')
 if os.environ.get('REFIT') or not os.path.exists(H + '/wrap.npz') or not (os.path.exists(H + '/skin.webp') or os.environ.get('NOSKIN')):
-    if not os.path.exists(W + 'raw/nova-face-tripo.glb') or not os.path.exists(W + 'align.json'): raise SystemExit('REFUSED: no cache (wrap.npz, skin.webp) and no raw Tripo head in %sraw + align.json to make it from.' % W)
+    if not os.path.exists(W + 'raw/nova-face3-tripo.glb') or not os.path.exists(W + 'align.json'): raise SystemExit('REFUSED: no cache (wrap.npz, skin.webp) and no raw Tripo head in %sraw + align.json to make it from.' % W)
     for s in ('raw.py', 'prep.py', 'fit.py', 'rest.py', 'bake.py'): print('...', s, flush=True); subprocess.run([sys.executable, H + '/' + s, IN], check=True)
 import numpy as np, sculpt, build
 M = sculpt.Model(d, ['Face', 'FaceParts']); build.build(M, d)

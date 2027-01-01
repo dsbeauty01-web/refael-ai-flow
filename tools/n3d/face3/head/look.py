@@ -1,7 +1,7 @@
 """clay pictures of welded skin stages against the Tripo head: python3 look.py OUT.jpg KEY [KEY..] (keys of fit.npz / rest.npz: Y0 Ya Y1 X1 ...)"""
 from common import *
-sys.path.insert(0,'/home/claude/refael-ai-flow/tools/n3d/face'); import sculpt
-WH='/dev/shm/nw/head/'; M=sculpt.Model(WH+'m/nova',['Face','FaceParts']); tp=np.load(WH+'tp.npz'); TX=tp['X'].astype(float); TFc=tp['F']; Tuv_=tp['uv'].astype(float)
+sys.path.insert(0,'/dev/shm/nw/r57/tools/n3d/face'); import sculpt
+WH='/dev/shm/f3/head/'; M=sculpt.Model(WH+'m/nova',['Face','FaceParts']); tp=np.load(WH+'tp.npz'); TX=tp['X'].astype(float); TFc=tp['F']; Tuv_=tp['uv'].astype(float)
 D={}
 for f in ('fit.npz','rest.npz'):
     try: D.update(np.load(WH+f))

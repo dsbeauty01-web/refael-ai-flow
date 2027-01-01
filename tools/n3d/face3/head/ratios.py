@@ -1,6 +1,6 @@
 """[round 3] three face ratios from the landmark model on pictures: python3 ratios.py name=PICTURE ...  (front page renders and the target picture crop; the target is a 3/4 view, so its numbers are rough)"""
 import sys, numpy as np
-sys.path.insert(0, '/dev/shm/nw/head'); import lm
+sys.path.insert(0, '/dev/shm/f3/head'); import lm
 from PIL import Image
 for a in sys.argv[1:]:
     n, f = a.split('='); im = np.asarray(Image.open(f).convert('RGB'), np.float32) / 255; L = lm.detect(im)

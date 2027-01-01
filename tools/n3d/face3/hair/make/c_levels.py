@@ -1,6 +1,6 @@
 """stage C (round 2): cap + braid and tail + band reduced SEPARATELY with the relief protected, skirt, own picture layout, lower levels with the same layout. Loose strands are not taken from the generated mesh any more (apply.py builds clean ones). -> tmp/C.npz
 Relief protected: the reducer works on a copy of the surface in which every bump stands RELIEF times higher over the smoothed surface, so braid plaits and lock grooves cost more than the smooth cap."""
-import sys,subprocess,os; sys.path.insert(0,'/dev/shm/nw/hair/c'); from tl import *
+import sys,subprocess,os; sys.path.insert(0,'/dev/shm/f3/hair/c'); from tl import *
 from scipy.sparse import coo_matrix,identity
 import xatlas
 B=np.load(T+'B.npz'); MM=float(B['MM']); C=B['C']; RELIEF=float(os.environ.get('RELIEF','2.6')); STRIP=int(os.environ.get('STRIP','60'))
@@ -9,7 +9,7 @@ BUD=dict(fine=(19600,11400),mid=(6900,4300),far=(2500,1750))
 def simp(V,F,n,attr=None,aw=0,prune=0):
     V.astype(np.float32).tofile(T+'s_p.bin'); F.astype(np.uint32).tofile(T+'s_i.bin'); a=['-','0','0']
     if attr is not None: attr.astype(np.float32).tofile(T+'s_a.bin'); a=[T+'s_a.bin',str(attr.shape[1]),str(aw)]
-    r=subprocess.run(['node','hair_simp.mjs',T+'s_p.bin',T+'s_i.bin',str(n),T+'s_o.bin']+a+[str(prune)],cwd='/dev/shm/nw/npm',capture_output=True,text=True); print('  ',r.stdout.strip(),r.stderr.strip()[:300]); return np.fromfile(T+'s_o.bin',np.uint32).reshape(-1,3).astype(np.int64)
+    r=subprocess.run(['node','hair_simp.mjs',T+'s_p.bin',T+'s_i.bin',str(n),T+'s_o.bin']+a+[str(prune)],cwd='/dev/shm/f3/npm',capture_output=True,text=True); print('  ',r.stdout.strip(),r.stderr.strip()[:300]); return np.fromfile(T+'s_o.bin',np.uint32).reshape(-1,3).astype(np.int64)
 def compact(V,F,*extra):
     u,iv=np.unique(F,return_inverse=True); return (V[u],iv.reshape(-1,3))+tuple(e[u] for e in extra)
 def vnorm(V,F):

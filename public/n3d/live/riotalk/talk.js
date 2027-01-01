@@ -34,12 +34,13 @@ body #cbar#cbar#cbar #lmic[data-s=on]{background:#ff5c8a;color:#fff}#lmic[data-s
 #rpic{position:fixed;left:calc(var(--hx,0px) + var(--hw,100vw)/2);bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(calc(var(--hw,100vw) - 12px),560px);background:#2a1b52f5;border-radius:22px;padding:9px;display:grid;grid-template-columns:repeat(4,1fr);gap:7px;z-index:9;box-sizing:border-box}#rpic[hidden]{display:none}#rpic.yn{grid-template-columns:1fr 1fr;width:min(calc(var(--hw,100vw) - 40px),400px);bottom:max(30px,env(safe-area-inset-bottom))}
 #rpic button{border:0;border-radius:16px;padding:6px 2px 7px;min-height:72px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#34205f;font:800 clamp(12.5px,3.5vw,16px)/1.05 "Baloo 2","Nunito",system-ui,sans-serif;cursor:pointer;box-shadow:0 3px 0 #0005}#rpic button svg{width:36px;height:36px;flex:none}#rpic button:active{transform:translateY(2px)}#rpic button:focus-visible{outline:4px solid #fff}#rpic.yn button{min-height:104px;font-size:20px}#rpic.yn button svg{width:48px;height:48px}
 body.rpic #rui#rui{visibility:hidden}body.rpic #ryou#ryou,body.rpic #lsay#lsay#lsay{visibility:hidden}
-#rname{position:fixed;left:calc(var(--nw,100vw)/2);top:calc(var(--nh,50vh) - 62px);transform:translateX(-50%) rotate(-3deg);background:#ffd23f;color:#34205f;font:800 clamp(26px,9vw,44px)/1 "Baloo 2","Nunito",system-ui,sans-serif;padding:8px 20px 9px;border-radius:18px;z-index:7;pointer-events:none;box-shadow:0 4px 0 #34205f66}#rname[hidden]{display:none}
+body.rpic #lnote#lnote#lnote{top:calc(var(--hy,50vh) + 6px)}body.rtend #lsay#lsay#lsay{bottom:auto;top:calc(var(--hy,50vh) + 10px)}
+#rname{position:fixed;left:calc(var(--nw,100vw)/2);top:calc(var(--nh,50vh) - 104px);transform:translateX(-50%) rotate(-3deg);background:#ffd23f;color:#34205f;font:800 clamp(26px,9vw,44px)/1 "Baloo 2","Nunito",system-ui,sans-serif;padding:8px 20px 9px;border-radius:18px;z-index:7;pointer-events:none;box-shadow:0 4px 0 #34205f66}#rname[hidden]{display:none}
 @media (min-aspect-ratio:1/1){#rpic button{font-size:15px}#cbar#cbar#cbar,body #cbar#cbar#cbar button{width:92px}body #cbar#cbar#cbar button{font-size:15px;min-height:74px}#cbar button svg{width:34px;height:34px}}
-@media (prefers-reduced-motion:no-preference){#lmic#lmic[data-q=ear] .me{animation:rtear 1.1s ease-in-out infinite}@keyframes rtear{50%{transform:scale(1.16)}}}`;
+@media (prefers-reduced-motion:no-preference){#lmic#lmic[data-q=ear] .me{animation:rtear 1.1s ease-in-out infinite}@keyframes rtear{50%{transform:scale(1.16)}}#cbar button.call{animation:rtcall 1.3s ease-in-out 4!important}@keyframes rtcall{50%{transform:scale(1.09);background:#ffd23f}}}`;
 const FOLLOW = /^(?:(?:yeah|yea|yep|yup|uh|um|er|huh|uh-huh|mm|mmm|mhm|hm|hmm|right|wow|whoa|cool|nice|great|sure|aha|ah|oh|ooh|haha|ha|lol|good|alright|all|got|it|i|see|so|really|awesome|amazing|ok|okay|yes)[\s,.!-]*){1,4}$/i;
 /* single words that stop him in the middle of a line. Any other single word over his voice waits for the end of the phrase: it may be his own voice out of the speaker */
-const ONE = /^(?:hi|hello|help|again|slower|slow|ready|tired|stop|next|skip|back|who|what|whose|nova)$/i;
+const ONE = /^(?:hi|hello|help|again|slower|slow|ready|tired|stop|next|skip|back|who|what|whose|nova|i'm|my|can|could|no|please|mom|why|how)$/i;
 /* several takes of one thought: never the same one twice in a row */
 const VAR = { k_hi: 3, v_name: 2, v_who: 2, r_name: 2, v_ready: 2, v_once: 2, r_slow: 2, k_fun: 3, r_yeah: 3, v_more: 4, v_again: 2, v_dunno: 2, r_bye: 2 };
 const ABOUT = { care: ["I'm okay", 'It hurts'], care2: ["I'm okay", 'It hurts'], give: ['Yes', 'Not yet'] };
@@ -65,7 +66,7 @@ export async function makeTalk(API, body) {
   window.CHAT = { TEXT: TXT, lines, open: false, said: '', clip, shut: () => false, read: () => ({}), soft: () => '', reply: k => text(k), seenEl: () => null, faceBox: () => null, input: (i, t, by, r) => { const k = i || (r && r.intent); if (k === 'back') return leave(); if (k === 'tired') return bye(); } };
 
   /* the same page for both files, with four differences: music counts only in the dance, no word of the child leaves in an event, no `done` for the ears until he may answer "Want to go again?", his own recordings */
-  const mine = { start: [] }, CFG = { ...API.CFG, door: undefined, listen: { lang: 'en-US', tail: .4, before: 1.5, quiet: true, settle: .7, ...(O.listen || {}) }, live: { voice: 'riotalk/voice/', about: 'r_helpshow', turn: '', long: 999, breath: .4, finish: .6, cap: 25, ...(O.live || {}) } };
+  const mine = { start: [] }, CFG = { ...API.CFG, door: undefined, listen: { lang: 'en-US', tail: .4, before: 1.5, quiet: true, settle: .7, ...(O.listen || {}) }, live: { voice: 'riotalk/voice/', about: 'r_helpshow', turn: '', long: 999, breath: .22, finish: .35, word: .2, cap: 25, ...(O.live || {}) } };
   const PX = new Proxy(API, { get: (o, k) => k === 'CFG' ? CFG : k === 'song' ? song : k === 'songGain' ? gain : k === 'part' ? (ended() && c() - doneAt < O.after ? { n: 'after' } : o.part) : k === 'fire' ? fire : k === 'on' ? on : o[k], set: (o, k, v) => { o[k] = v; return true; } });
   function gain(k, s) { API.songGain(k, s); API.fire('under', { k }); }   /* his song has layers of its own: they get quieter with it */
   function fire(n, d = {}) { if (n === 'heard' || n === 'live') { const { text: _, ...x } = d; d = x; } API.fire(n, d); }
@@ -73,12 +74,12 @@ export async function makeTalk(API, body) {
   const [M1, M2] = await Promise.all([import('../mods/listen.js'), import('../mods/live.js')]); try { const k = 'nova.listen.v1', o = JSON.parse(sessionStorage.getItem(k) || '{}'); sessionStorage.setItem(k, JSON.stringify({ ...o, on: 0 })); } catch (e) { }   /* a microphone that was on with Nova does not open here by itself */
   const live = await M2.make(PX), ears = await M1.make(PX), L = window.LIVE, E = window.LISTEN; for (const f of mine.start) f({}); L.load(); const mic = $('lmic'); mic.prepend(Object.assign(document.createElement('i'), { style: 'display:contents', innerHTML: MIC + EAR })); { const i = mic.firstChild; mic.prepend(...i.childNodes); i.remove(); }
   const text = k => (L.clip(k) || {}).t || '';
-  if (!E.can) pics(false);
+  (E.can ? mic : open).classList.add('call');   /* a soft nod of the button, four times: here you can talk to him */
 
   /* ---------- his takes ---------- */
   const turn = {}; function pick(k) { const n = VAR[k]; if (!n) return k; let i = turn[k] === undefined ? 0 : (turn[k] + 1) % n, q = () => k + (i ? i + 1 : ''); if (q() === said) i = (i + 1) % n; turn[k] = i; return q(); }
   const about = () => { const p = RUP.step; if (ended()) return 'r_helpgo'; if (p === 'dance') return 'r_helpdance'; if (RUP.copy) return API.LINES['h_' + p] && Math.random() < .5 ? 'h_' + p : 'r_helpcopy'; if (p === 'hello' || p === 'place') return 'r_helpstart'; return 'r_helpshow'; };
-  L.vary = (k, t) => { if (k === '@about') k = about(); if (k === 'k_hi' || k === 'v_yes' && /\b(hi|hey|hello)\b/i.test(t || '')) k = 'k_hi'; if (k === 'v_lost') k = 'v_more'; k = pick(k); if (/^v_(more|again)/.test(k)) pics(true, 'unclear'); said = k; return k; };
+  let at = ['', -1]; L.vary = (k, t) => { if (k === at[0] && at[1] === c()) return k; /* asked twice in one moment: the same take */ if (k === '@about') k = about(); if (k === 'k_hi' || k === 'v_yes' && /\b(hi|hey|hello)\b/i.test(t || '')) k = 'k_hi'; if (k === 'v_lost') k = 'v_more'; k = pick(k); if (/^v_(more|again)/.test(k)) pics(true, 'unclear'); said = k; at = [k, c()]; return k; };
   L.keys = Object.keys(TXT);
 
   /* ---------- answers ---------- */
@@ -105,7 +106,7 @@ export async function makeTalk(API, body) {
   function want(x) { const t = norm(x).replace(/[.,!?]+$/g, '').replace(/^(?:(?:hey|hi|hello|ok|okay|please|um|uh|so|yo) )*(?:nova[, ]+)?(?:please )?(?=\S)/, m => /^(hey|hi|hello|yo) $/.test(m) ? '' : ''), raw = norm(x).replace(/[.,!?]+/g, ''), n = raw.split(/\s+/).length;
     if (/^(?:(?:hi|hello|hey|yo|hiya|good|morning|afternoon|evening|there|nova|hallo|helo)\s*)+$/.test(raw) && !/^(good|there|nova)+$/.test(raw.replace(/\s/g, ''))) return 'hi'; if (/\b(?:can|do|did) you hear me\b|\bare you (?:there|listening)\b/.test(t)) return 'here';
     if (/\bwho'?s? turn\b|\bwhose turn\b|\bwho(?:'s| is| goes)? (?:next|first|now)\b|\b(?:is it )?(?:my|your) turn\b/.test(t)) return 'whose';
-    if (/\bwhat(?:'s| is|s)? your name\b|\byour name\b/.test(t)) return 'name'; if (/\bwho (?:are|r) you\b|\bwho is (?:that|this)\b/.test(t)) return 'who';
+    if (/\bwhat(?:'s| is|s)? your name\b|\byour name\b/.test(t)) return 'name'; if (/\bwho (?:are|r) you\b|\bwho you are\b|\babout you(?:rself)?$|\bwho is (?:that|this)\b/.test(t)) return 'who';
     if (/\b(?:slow|slower|slowly|too fast|slow motion)\b/.test(t) && !/\b(?:too|so) slow\b|\bnot slow/.test(t) && n <= 8) return 'slow';
     if (/\b(?:don't|didn't|not) (?:really )?(?:like|love)\b|\bnot fun\b|\bi hate (?:it|this)\b/.test(t)) return 'dislike';
     if (!no.test(t) && n <= 8 && /\b(?:again|repeat|one more|once more|replay)\b/.test(t)) return 'again'; if (!no.test(t) && n <= 5 && /^(?:skip|next|pass)\b|\b(?:skip (?:it|this|that)|next one)\b/.test(t)) return 'skip';
@@ -138,13 +139,13 @@ export async function makeTalk(API, body) {
   const row = new Float32Array(109), s5 = RIO.api.s5, q1 = new API.T.Quaternion(), q2 = new API.T.Quaternion(); let earK = 0;
   const film = (r, m) => { const f = RIO.film; if (f && f.ready) f.row(r, c(), m); else r.set(RIO.api.STAND); };
   const pose = (n, f) => { if (posed === n) return; posed = n; body.mine = true; RIO.src(f, { n: 'talk ' + n, look: 1, fade: .4 }); body.mine = false; };
-  const listen = () => { const t0 = c(); pose('ear', r => { film(r, 'rest'); const a = RIO.api, k = a.s5((c() - t0) / .45); a.bend(r, 1, .07 * k, 0, 0); a.bend(r, 4, .03 * k, 0, -.10 * k); a.bend(r, 5, .02 * k + .025 * k * Math.sin((c() - t0) * 2.3), 0, -.06 * k);
-    /* one hand behind his ear */ const e = O.ear || [[.52, -.62, .58], [.12, .98, -.05], [-.10, 1, -.02], .2, .9, 1.1]; row.set(r); a.arm(row, 1, ...e); a.curl(row, 1, .18, .25); for (const j of [11, 12, 13]) { q1.fromArray(r, j * 4); q2.fromArray(row, j * 4); q1.slerp(q2, k).toArray(r, j * 4); } for (let i = 96; i < 101; i++) r[i] += (row[i] - r[i]) * k; r[102] = .25 * k; }); };
+  const listen = () => { const t0 = c(); pose('ear', r => { film(r, 'rest'); const a = RIO.api, k = a.s5((c() - t0) / .45); a.bend(r, 1, .07 * k, 0, 0); a.bend(r, 4, .03 * k, 0, .09 * k); a.bend(r, 5, .02 * k + .025 * k * Math.sin((c() - t0) * 2.3), 0, .07 * k);
+    /* one hand behind his ear */ const e = O.ear || [[.72, -.30, .50], [-.40, .85, -.15], [-.30, .95, -.05], .2, .9, 1.1]; row.set(r); a.arm(row, 1, ...e); a.curl(row, 1, .18, .25); for (const j of [11, 12, 13]) { q1.fromArray(r, j * 4); q2.fromArray(row, j * 4); q1.slerp(q2, k).toArray(r, j * 4); } for (let i = 96; i < 101; i++) r[i] += (row[i] - r[i]) * k; r[102] = .25 * k; }); };
   const talk = () => pose('talk', r => film(r, 'talk'));
   const back = () => { if (!posed) return; posed = ''; if (body.game) { body.mine = true; RIO.src(body.game[0], { ...body.game[1], fade: .4 }); body.mine = false; } };
 
-  API.on('start', () => { doneAt = -99; posed = ''; S.demo = 0; endAfter = null; lastText = ['', -9]; bar.hidden = false; pics(false); for (const e of [EY]) void e; });
-  API.on('done', () => { doneAt = c(); after.on = true; }); API.on('pause', () => { pics(false); undemo(false); });
+  API.on('start', () => { doneAt = -99; posed = ''; S.demo = 0; endAfter = null; lastText = ['', -9]; pics(false); document.body.classList.remove('rtend'); });
+  API.on('done', () => { doneAt = c(); after.on = true; document.body.classList.add('rtend'); pics(false); }); API.on('pause', () => { pics(false); undemo(false); });
   API.on('say', d => { rio = d && d.n; }); let bad = '';
   const WORD = { off: 'Talk to me', ear: 'I hear you', rio: 'Rio talks', on: 'Listening', wait: 'Opening' };
   return { before(dt) {
@@ -157,10 +158,11 @@ export async function makeTalk(API, body) {
       /* two pictures when he asks yes or no; the twelve when he did not understand; they go away by themselves */
       if (/^(shall|sure|rush|care|care2|sad)$/.test(L.kind) && (L.st === 'ask' || L.st === 'answer')) { if (!S.open || S.yn !== L.kind) pics(true, 'ask', L.kind); picT = t + 1; } else if (S.yn) pics(false); else if (S.open && t > picT) pics(false);
       /* no microphone: say so once and put the pictures there */
-      const k = E.note; if (k !== bad) { bad = k; if (/^(blocked|none|nomic|net|service|lang|stops|taken|again)$/.test(k)) pics(true, 'no mic'); } const nt = $('lnote'); if (nt && / or type/.test(nt.textContent)) nt.textContent = nt.textContent.replace(/the buttons or type|the buttons, or type/, 'the pictures').replace('Use the pictures.', 'Tap the pictures!'); if (nt && S.open && !/^(first)$/.test(k) && nt.style.top !== 'calc(var(--hy,50vh) + 8px)') nt.style.top = '';
-      const st = !E.on ? 'off' : E.hearing || L.st === 'floor' || E.text && !E.final && t - quiet < 1 ? 'ear' : API.talking ? 'rio' : E.live ? 'on' : t - (S.onAt || 0) > 4 ? 'on' : 'wait'; if (E.on !== S.was) { S.was = E.on; S.onAt = t; if (E.on) pics(false); } if (st !== S.state) { S.state = st; mic.dataset.q = st; mic.dataset.w = WORD[st]; }
+      const k = E.note; if (k !== bad) { bad = k; if (k === 'none') open.classList.add('call'); if (/^(blocked|nomic|net|service|lang|stops|taken|again)$/.test(k)) pics(true, 'no mic'); } const nt = $('lnote'); if (nt && / or type/.test(nt.textContent)) nt.textContent = nt.textContent.replace(/the buttons or type|the buttons, or type/, 'the pictures').replace('Use the pictures.', 'Tap the pictures!');
+      const st = !E.on ? 'off' : E.hearing || L.st === 'floor' || E.text && !E.final && t - quiet < 1 ? 'ear' : API.talking ? 'rio' : E.live ? 'on' : t - (S.onAt || 0) > 4 ? 'on' : 'wait'; if (E.on !== !!S.was) { S.was = E.on; S.onAt = t; mic.classList.remove('call'); if (E.on) pics(false); } if (st !== S.state) { S.state = st; mic.dataset.q = st; mic.dataset.w = WORD[st]; }
       if (E.cfg) E.cfg.settle = /\b(my|name|is|the|a|an|i|i'm|im|to|want|and|you|your|what|who|how|can|do|are|it|this|call|me)$/i.test(E.text || '') && !/\b(who are you|do it|like (it|this)|what do i do)$/i.test(E.text) ? 1.7 : .7;   /* an open sentence gets time, a whole one an answer within a second */
       if (API.held && !S.demo) { if (L.st === 'floor' || L.st === 'ask' || L.st === 'think' || L.st === 'open' && L.act === 'more') listen(); else if (L.st === 'answer' || L.st === 'bridge' || L.st === 'again' || !L.st) talk(); } else if (!S.demo && posed) back();
+      if (L.st === 'floor' && window.AFACE && AFACE.look) AFACE.look('face', .5, 1);   /* his eyes stay on the child */
       RIO.ask = L.st === 'floor' ? 1 : RIO.ask && !RUP.out && posed === '' && S.ak ? 0 : RIO.ask; S.ak = L.st === 'floor'; },
     after() { } };
 }

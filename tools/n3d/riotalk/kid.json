@@ -1,0 +1,9 @@
+[{"say":"hello Rio","when":"RUP.step==='hello'||RUP.step==='knees'","pause":0.1,"rest":2.6},
+{"say":"Tom","when":"!__n.api.talking","rest":3.2},
+{"say":"who are you","when":"__n.api.lineNow()&&RUP.step==='knees'","pause":0.8,"rest":5.5},
+{"say":"whose turn is it","when":"!RTLIVE()","rest":3.5},
+{"say":"purple elephant banana","when":"!RTLIVE()","rest":4},
+{"say":"can you do it slower","when":"!__n.api.talking","rest":7},
+{"say":"I like it","when":"!RTLIVE()","rest":3.5},
+{"say":"stop","when":"!RTLIVE()","rest":3.2},
+{"say":"yes","when":"!__n.api.talking","rest":3.5}]

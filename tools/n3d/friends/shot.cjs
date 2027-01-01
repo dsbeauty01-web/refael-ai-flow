@@ -1,0 +1,21 @@
+// FRIENDS lane (n61): stills and films of a page, drawn in software, libraries from a local copy when $THREE_LOCAL is set.
+// node shot.cjs 'c=friend-lab&film=1' 384x693 OUT 't0:js' 't1:js' ...   every step: run js, then a still OUT-<i>.jpg
+// FILM=24 (pictures a second) with steps 'film:SECONDS:js' writes OUT-<i>.mp4
+const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), cp = require('child_process');
+const SITE = path.resolve(__dirname, '../../../public/n3d'), LOC = process.env.THREE_LOCAL || '', TY = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.glb': 'model/gltf-binary', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.png': 'image/png', '.mp3': 'audio/mpeg', '.css': 'text/css', '.svg': 'image/svg+xml' };
+const S = http.createServer((q, r) => { const f = path.join(SITE, path.normalize(decodeURIComponent(q.url.split('?')[0]))); if (!f.startsWith(SITE) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': TY[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-store', 'access-control-allow-origin': '*' }); fs.createReadStream(f).pipe(r); });
+(async () => {
+  await new Promise(o => S.listen(0, '127.0.0.1', o)); const [qs, size, out, ...steps] = process.argv.slice(2), [w, h] = size.split('x').map(Number), t0 = Date.now();
+  const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
+  const p = await (await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: +process.env.DSF || 1 })).newPage(), err = [];
+  if (LOC) await p.route('https://cdn.jsdelivr.net/npm/three@*/**', r => { const f = LOC + r.request().url().replace(/.*three@[^/]+/, ''); r.fulfill({ path: f, contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' } }); });
+  p.on('pageerror', e => err.push('PAGE ' + e.message.slice(0, 400))); p.on('console', m => { if (/error|warning/.test(m.type()) && !/GL Driver|GPU stall|ReadPixels|swiftshader|AudioContext/i.test(m.text())) err.push(m.text().slice(0, 500)); if (process.env.LOG) console.log(m.text().slice(0, 300)); }); p.on('response', r => { if (r.status() >= 400) err.push(r.status() + ' ' + r.url().slice(-80)); });
+  await p.goto(/^https?:/.test(qs) ? qs : `http://127.0.0.1:${S.address().port}/play.html?${qs}`, { timeout: 120000 });
+  await p.waitForFunction('window.ready === true', null, { timeout: 150000, polling: 300 }).catch(() => err.push('never ready')); console.log('ready', ((Date.now() - t0) / 1000).toFixed(1) + 's');
+  let i = 0; for (const s of steps) { const m = s.match(/^film:([\d.]+):([\s\S]*)$/), name = out + '-' + i++;
+    if (m) { const fps = +process.env.FILM || 20, n = Math.round(m[1] * fps), d = name + '.d'; fs.rmSync(d, { recursive: true, force: true }); fs.mkdirSync(d, { recursive: true }); await p.evaluate(m[2] || '0').catch(e => err.push('JS ' + e.message.slice(0, 300)));
+      for (let k = 0; k < n; k++) { const u = await p.evaluate(([dt, q]) => { step(dt); const c = document.getElementById('c') || document.querySelector('canvas'); return c.toDataURL('image/jpeg', q); }, [1 / fps, .9]); fs.writeFileSync(`${d}/${String(k).padStart(4, '0')}.jpg`, Buffer.from(u.split(',')[1], 'base64')); }
+      cp.execSync(`ffmpeg -v error -y -framerate ${fps} -i ${d}/%04d.jpg -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2" -pix_fmt yuv420p -crf 20 ${name}.mp4`); if (!process.env.KEEP) fs.rmSync(d, { recursive: true }); console.log(name + '.mp4'); continue; }
+    const r = await p.evaluate(s).catch(e => err.push('JS ' + e.message.slice(0, 300))); await p.screenshot({ path: name + '.jpg', type: 'jpeg', quality: 88, timeout: 120000 }); console.log(name + '.jpg', r === undefined ? '' : JSON.stringify(r), ((Date.now() - t0) / 1000).toFixed(1) + 's'); }
+  console.log(await p.evaluate('JSON.stringify({stats:window.stats||null,friends:window.FRIENDS?FRIENDS.info:null})').catch(() => '')); console.log(err.length ? 'ERRORS ' + JSON.stringify([...new Set(err)].slice(0, 12)) : 'no errors'); await b.close(); S.close();
+})();

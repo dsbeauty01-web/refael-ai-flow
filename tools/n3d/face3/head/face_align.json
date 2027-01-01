@@ -1,0 +1,26 @@
+{
+ "s": 0.2037812201812619,
+ "R": [
+  [
+   -0.014215396504694272,
+   -0.29673418352430925,
+   -0.954854306598853
+  ],
+  [
+   -0.1318508419024283,
+   0.9471682573819772,
+   -0.29238270758991464
+  ],
+  [
+   0.9911676336482317,
+   0.12174200809971132,
+   -0.05258902425425475
+  ]
+ ],
+ "t": [
+  -0.0062302472769543375,
+  1.1926643481055825,
+  0.006074686998623041
+ ],
+ "note": "[round 3] the FACE transform of the head stage only (x_her = s * R @ x_tripo + t): the Tripo face at the landmark best-fit size on her face (157 landmark pairs above the mouth, align1.py), so the face keeps HER size and proportions. The hair stage keeps ../align.json (Tripo eye openings on her eye bones, 14 % bigger)."
+}

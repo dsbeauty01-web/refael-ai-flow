@@ -1,0 +1,16 @@
+#!/usr/bin/env node
+/* n53: open any play.html page headless with YOUR OWN fed body points (feed.js) and look.   node lab.cjs <c> [--size 384x693] [--fps 5] [--worker] [--sec 30] [--shot out.jpg] [--dot 15] [--throttle 4] [--extra '&x=1']
+   Prints: step of the game, pl.seen, results a second, API.camPic, the CSS place of point --dot. Needs THREE_DIR (three@0.188.0 unpacked), NODE_PATH with playwright. Changes nothing in the repo. */
+const L = require('../test/lib.cjs'), path = require('path'), A = process.argv.slice(2), flag = (n, d) => { const i = A.indexOf('--' + n); return i < 0 ? d : A.splice(i, 2)[1]; }, has = n => { const i = A.indexOf('--' + n); if (i < 0) return false; A.splice(i, 1); return true; };
+const size = flag('size', '384x693'), fps = +flag('fps', 20), sec = +flag('sec', 30), shot = flag('shot'), dot = flag('dot'), thr = +flag('throttle', 0), extra = flag('extra', ''), worker = has('worker'), c = A[0] || 'nn-wave';
+(async () => { const srv = await L.serve(0), P = await L.open({ c, size, port: srv.port, bot: false, wb: '', extra, init: () => { try { sessionStorage.setItem('nova.door.v1', JSON.stringify({ name: 'Rafi' })); } catch (e) { } } });
+  for (const f of ['../qa/doll.js', './feed.js']) await P.p.addScriptTag({ path: path.join(__dirname, f) });
+  await L.begin(P, false);
+  /* the child: stands, and lifts his LEFT arm (point 15) out to the side and waves it slowly */
+  await P.p.evaluate(([fps, worker]) => { C5.start({ fps, worker, seq: t => C5.stand(t, { L: .55 + .12 * Math.sin(t * 2.2), out: 0 }) }); const t0 = QA.tick; QA.tick = dt => { const r = t0(dt); if (window.START && START.step === 'name' && !window.__named) { window.__named = 1; __n.api.fire('name', { name: 'Rafi', by: 'typed' }); } return r; }; }, [fps, worker]);
+  if (thr) { const cdp = await P.ctx.newCDPSession(P.p); await cdp.send('Emulation.setCPUThrottlingRate', { rate: thr }); }
+  const t0 = Date.now(); await P.p.evaluate(s => QA.run(s, 1 / 30), sec); const wall = (Date.now() - t0) / 1000;
+  const r = await P.p.evaluate(d => { const n = __n, g = n.api.game, W = window.W3, F = window.FZ; return { part: P.n, now: +n.now.toFixed(1), src: n.pl.src, seen: n.pl.seen, pts: n.pl.pts ? n.pl.pts.length : 0, results: C5.n, asks: C5.asks, hz: C5.hz(), camPic: n.api.camPic, perfTrip: n.api.perf && n.api.perf.trip, wave3: W && { step: W.step, copy: W.copy, first: W.first, duo: W.duo }, freeze: F && { phase: F.phase, round: F.round }, dot: d != null ? C5.dot(+d) : null, yc2: !!document.getElementById('yc2'), cam: (() => { const y = document.getElementById('yc2') || document.getElementById('yc'); const q = y && y.getContext('2d'); return q && { cam: q.__cam, m: q.__m, cv: [y.width, y.height], css: y.getBoundingClientRect().toJSON() }; })() }; }, dot ?? null);
+  console.log(JSON.stringify(r)); console.log('wall seconds for', sec, 'game seconds:', wall.toFixed(1), '| errors', JSON.stringify(P.log.errors.slice(0, 3)), JSON.stringify(P.log.bad.slice(0, 3)));
+  if (shot) { await P.p.evaluate(d => { QA.draw(); if (d != null) C5.dot(+d); }, dot ?? null); await P.p.screenshot({ path: shot, type: 'jpeg', quality: 62 }); }
+  await P.close(); await L.closeBrowser(); await srv.close(); })().catch(e => { console.error('CRASH', e); process.exit(2); });

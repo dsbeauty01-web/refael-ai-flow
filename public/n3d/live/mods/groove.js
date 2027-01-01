@@ -56,12 +56,15 @@ export async function make(API) {
       const cx = (R0[59] + R0[62]) / 2; for (const f of [59, 62]) { p[f] = mix(p[f], R0[f] - cx, k); p[f + 1] = mix(p[f + 1], 0, k); p[f + 2] = mix(p[f + 2], R0[f + 2] - (R0[61] + R0[64]) / 2, k); } for (const j of [12, 13]) { gq(p, j, q1); gq(R0, j, q2); pq(p, j, q1.slerp(q2, k)); }
       if (all > .01) { R0[57] = mix(hT / 16000, R0[57], O.deep); const w = ss(all * 1.2) * (1 - S.k); for (let j = 0; j < 12; j++) { gq(p, j, q1); gq(R0, j, q2); pq(p, j, q1.slerp(q2, w)); } p[56] = mix(p[56], R0[56] - cx, w); p[57] = mix(p[57], R0[57], w); p[58] = mix(p[58], R0[58], w); p[67] = mix(p[67], R0[67], w); p[68] = mix(p[68], R0[68], w); S.all = w; } else S.all = 0; } else S.all = 0;
     if (S.k > 0) { FC.set(R1.subarray(69)); if (S.k > .998) put(p, R1); else { R2.set(p); melt(R2, p.slice(), R1, S.k, false); put(p, R2); } }
-    zero(Math.max(S.k, S.all));
+    zero(Math.max(S.k, S.all)); shoulders();
   }
+  /* her collar bones are short (5 cm): the page's big shrug turned them so far that the shoulders went in and the body thin. Here they turn less and the shoulders go straight up for the rest */
+  const CLV = ['LeftShoulder', 'RightShoulder'].map(n => ({ b: B[n], p: B[n].position.clone() })), up3 = new T.Vector3(), MAXS = .55;
+  function shoulders() { const g = game(); for (const i of [0, 1]) { const c = CLV[i], v = g && g.shrug ? g.shrug[i] : 0; if (S.l < .01 && !c.on) continue; const k = S.l, over = Math.max(0, v - MAXS) * k; if (g && g.shrug) g.shrug[i] = v - over; c.on = S.l >= .01; c.b.position.copy(c.p); if (over > 0) { up3.set(0, 1, 0).applyQuaternion(c.b.parent.getWorldQuaternion(q1).invert()); c.b.position.addScaledVector(up3, Math.min(.024, over * .022) / (c.sc = c.sc || c.b.parent.getWorldScale(new T.Vector3()).y)); } } }
   /* the page's own shrug and chin lift are added by the engine: not on top of the film */
   function zero(w) { const g = game(); S.w = w; if (g && g.shrug && w > .01) { g.shrug[0] *= 1 - w; g.shrug[1] *= 1 - w; } }
   return {
-    before() { const s = st(); if (!s || !O.lesson) return; if (s.jam) return;
+    before() { const s = st(); if (!s) return; if (s.jam && O.dance) { API.closer = 0; return; } /* she stands on her feet here: no gliding nearer while she dances */ if (!O.lesson || s.jam) return;
       if (!s.env) { if (ownEnv && s.env === null) { } s.env = ownEnv = { t0: 0, beat: shape(soft), own: 1 }; } else if (s.env.beat && !s.env.beat.g) s.env.beat = shape(s.env.beat); },
     after() { if (probe < 2) { for (const f of FB) for (const x of f) x[probe ? 'z' : 'a'] = x.b.quaternion.clone(); probe++; return; }
       if (S.k > .01) for (let i = 0; i < 10; i++) for (const x of FB[i]) { q1.copy(x.a).slerp(x.z, FC[i]); x.b.quaternion.slerp(q1, S.k); }

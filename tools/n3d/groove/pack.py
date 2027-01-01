@@ -10,6 +10,11 @@ JN = ['Hips','Spine','Spine1','Spine2','Neck','Head','LeftArm','LeftForeArm','Le
 G = d['G'].copy(); G[:, [16, 19]] = d['rf']; N = len(G)
 # the face tracker reads this cartoon face as looking 17 degrees down: the mean is put at HEADP, every nod stays
 fx = G[:, 5] @ np.array([1., 0, 0]); pit = np.degrees(np.arcsin(np.clip((G[:, 5] @ np.array([0, 0, 1.]))[:, 1], -1, 1))); dp = np.radians(float(os.environ.get('HEADP', '-4')) - pit[:640].mean()); G[:, 5] = R.from_rotvec(-fx * dp).as_matrix() @ G[:, 5]; G[:, 4] = R.from_rotvec(-fx * dp * .35).as_matrix() @ G[:, 4]; print('head pitch was', pit[:640].mean().round(1))
+# how far the trunk leans to the camera or back cannot be read from one front film over a whole phrase (it came out 10 degrees forward in one phrase, 15 back in the next): the slow part is pulled to LEAN, the quick part (the chest answering the knees) stays
+from scipy.ndimage import gaussian_filter1d as gf
+u = G[:, 3] @ np.array([0, 1., 0]); lean = np.degrees(np.arctan2(u[:, 2], u[:, 1])); slow = gf(lean, 1.2 * float(d['fps']), mode='nearest'); L0 = float(os.environ.get('LEAN', '5')); dl = np.radians((L0 + .25 * (slow - 5)) - slow)
+for j, w in ((0, .6), (1, .8), (2, .9), (3, 1.), (4, .5), (6, 1.), (10, 1.)): G[:, j] = R.from_rotvec(np.outer(dl * w, [1, 0, 0])).as_matrix() @ G[:, j]
+print('lean was', slow[::90].round(0), 'bounce part', (lean - slow).std().round(1))
 ix = [J.index(j) for j in JN] + [16, 19]; A = np.zeros((N, 79))
 q = R.from_matrix(G[:, ix].reshape(-1, 3, 3)).as_quat().reshape(N, 14, 4)
 for i in range(1, N): m = (q[i] * q[i - 1]).sum(-1) < 0; q[i][m] *= -1

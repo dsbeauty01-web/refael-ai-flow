@@ -1,0 +1,3 @@
+#!/bin/bash
+# a copy of the site (links) in which t-freeze, t-energy, t-up are the o- pages: every older test runs on them unchanged.  swap.sh OUT ; then SITE_DIR=OUT node tools/n3d/test/all.cjs ...
+set -e; SRC=$(cd "$(dirname "$0")/../../../public/n3d" && pwd); O=$1; rm -rf "$O"; cp -rl "$SRC" "$O"; for g in freeze energy up; do rm "$O/live/t-$g.json"; cp "$SRC/live/o-$g.json" "$O/live/t-$g.json"; done

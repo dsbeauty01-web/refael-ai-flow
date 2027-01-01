@@ -55,7 +55,7 @@ export function makeIso(X, G) {
   const takeBack = () => { for (const a of ahead) if (a.t > X.clock + .01) { const L = window.LOG || [], i = L.indexOf(a.rec); if (i >= 0) L.splice(i, 1); try { a.s && a.s.stop(); } catch (e) { } } ahead = []; };
 
   /* ---------- he moved: the only place where a sound, a light and the picture answer him ---------- */
-  function hit(by, p) { const c = X.clock; if (!S.on || !p || S.turn === 'me' || !S.turn) return; if (c - S.lastHit < (by === 'lift' ? .7 * G.ct * S.slow : .3)) return; S.lastHit = c; const n = S.hits[p.id] = (S.hits[p.id] || 0) + 1; S.now++; if (by === 'lift' || rest <= RESTLESS) S.sure[p.id] = 1; /* a child who bounces about all the time gets his sounds, but no win for it */ S.fill[p.id] = cl(n / 2); note('hit', { part: p.id, by, n });
+  function hit(by, p) { const c = X.clock; if (!S.on || !p || S.turn === 'me' || !S.turn) return; if (by !== 'finger' && X.pf && X.pf.shaky) return; /* [n67 playfix, only o-up] the whole picture shakes: a phone in a hand, no lift of his */ if (c - S.lastHit < (by === 'lift' ? .7 * G.ct * S.slow : .3)) return; S.lastHit = c; const n = S.hits[p.id] = (S.hits[p.id] || 0) + 1; S.now++; if (by === 'lift' || rest <= RESTLESS) S.sure[p.id] = 1; /* a child who bounces about all the time gets his sounds, but no win for it */ S.fill[p.id] = cl(n / 2); note('hit', { part: p.id, by, n });
     G.sound(p, n); const at = hisPt(p); fx.push({ k: 'ring', t: c, p: at, col: p.color }); if (!calm) fx.push({ k: 'fly', t: c, p: at, col: p.color, to: p.id }); else S.popT = { id: p.id, t: c }; X.smile = 1; X.gold = Math.max(X.gold, .25); }
   /* [CLI-FILL] a child who sways or fidgets already while she shows (`rest`, how fast his whole body goes in her turn) must move the asked part clearly more than his noise line: measured, somebody who only sways reaches 1.0 to 1.2 of it with rest over .3, a shy child's true lift 1.0 to 1.6 with a quiet body */
   let rest = 0, wait_ = null; const RESTLESS = .3, CLEAR = 1.6, need = p => G.need ? G.need(p, rest > RESTLESS) : rest > RESTLESS ? CLEAR : 0; X.on('trying', () => { const p = S.cur, J = window.TRY && TRY.J; if (!p || p.all && G.kind === 'notes') return; if (J && Math.max(J.now.k, J.cur ? J.cur.k : 0) < need(p)) { wait_ = p; return; } hit('try', p); });
@@ -118,7 +118,8 @@ export function makeIso(X, G) {
         /* no try: together, once, smaller, then on */
         if (!stop() && !S.now && !along && !S.blind) { note('no try', { part: p.id }); const b1 = b0 + len + he; S.turn = ''; setTurn('both', p); G.begin(p, 'both'); S.bar = b1; S.he = 4 * f; S.size = .65; S.tops = (S.toldTog ? (p.togT || [1, 2, 3]) : (p.togL || [2, 3])).map(x => b1 + x * f); if (!S.toldTog) { S.toldTog = true; S.say('i_tog'); } if (X.cheer) X.cheer('wave'); G.show(p, S.tops, .65, b1, f); yield* until(b1 + 4 * f - .28); if (!stop() && G.here()) lastLook(p); S.next = b1 + 4 * f; } else S.next = b0 + len + he; }
       G.ask(p, false); S.redo = 0; if (stop()) takeBack(); if (S.play || G.quit()) return; if (S.again) { note('again', { part: p.id }); S.next = Math.ceil(B() + .15); tries = 1; continue; } if (S.skip) { S.skip = false; S.skips++; S.next = Math.ceil(B() + .15); note('next', { part: p.id }); if (S.skips >= 2) S.play = true; return; } if (S.now) S.skips = 0; if (i < n - 1) comet(true, p); return; } }
-  const alongHit = p => { for (const t of S.tops) if (!S.did.has(t) && B() >= t - .03) { S.did.add(t); S.fill[p.id] = 1; if (G.open) G.open(p); } };
+  /* [n67 playfix, only o-up] no camera: a finger that slides up (or a tap) in his half is his lift. What he did not do is not counted */ let fy = null; if (X.CFG.pf) addEventListener('pointerdown', e => { if (S.on && S.turn === 'both' && pl.src === 'finger' && S.cur && !(e.target.closest && e.target.closest('button,input'))) hit('finger', S.cur); }); const finger = () => { const f = X.CFG.pf && pl.src === 'finger' && S.turn === 'both' ? X.finger : null; if (!f) { fy = null; return; } if (fy === null || f[1] < fy) fy = f[1]; else if (f[1] - fy > .1) { fy = f[1]; hit('finger', S.cur); } };
+  const alongHit = p => { if (X.CFG.pf && pl.src === 'finger') return; for (const t of S.tops) if (!S.did.has(t) && B() >= t - .03) { S.did.add(t); S.fill[p.id] = 1; if (G.open) G.open(p); } };
 
   /* ---------- the lesson. Gives when the game should begin (on the count S.next) ---------- */
   const seenK = 'nova.iso.' + G.key;
@@ -133,6 +134,6 @@ export function makeIso(X, G) {
   /* he asks or tells something: she answers (the page's own way, over the quieter music); a turn he talked through comes once more */
   X.on('heard', d => { if (S.on && d && d.final && d.text) S.redo = 1; }); X.on('chat', d => { if (S.on && d && !/^(again|skip|slow)$/.test(d.intent || '')) S.redo = 1; });
   S.reset = () => { S.musicEnd(); Object.assign(S, { on: false, keep: false, cur: null, play: false, game: false }); setTurn('', null); fx.length = 0; document.body.classList.remove('iso'); };
-  S.tick = () => { music(); if (S.on) { restless(); if (G.tick) G.tick(); } draw(); };
+  S.tick = () => { music(); if (S.on) { restless(); finger(); if (G.tick) G.tick(); } draw(); };
   return S;
 }

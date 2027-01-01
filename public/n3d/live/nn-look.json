@@ -1,0 +1,16 @@
+{
+ "on": false,
+ "after": "nn",
+ "mods": [
+  "star",
+  "film",
+  "look3",
+  "nnlook"
+ ],
+ "keys": {
+  "model": "nova-star-look.glb",
+  "nn": {
+   "head": 1.15
+  }
+ }
+}

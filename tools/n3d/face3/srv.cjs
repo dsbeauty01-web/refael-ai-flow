@@ -1,0 +1,4 @@
+/* node srv.cjs [port] : the repo's public/n3d as /site/ ; W = work folder (default /dev/shm/face) */
+const http=require('http'),fs=require('fs'),path=require('path');const TY={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.json':'application/json','.glb':'model/gltf-binary','.mp4':'video/mp4','.webp':'image/webp','.jpg':'image/jpeg','.png':'image/png','.mp3':'audio/mpeg','.wasm':'application/wasm'};
+const W=process.env.W||'/dev/shm/face/',N=(process.env.ROOT||W+'repo')+'/public/n3d/';
+http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[0]).replace('/site/','');const L=[N+u,W+u];const t=i=>{if(i>=L.length){r.writeHead(404);return r.end()}fs.readFile(L[i],(e,b)=>{if(e)return t(i+1);r.writeHead(200,{'content-type':TY[path.extname(u)]||'application/octet-stream','cache-control':'no-store'});r.end(b)})};t(0)}).listen(+process.argv[2]||8978);

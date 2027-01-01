@@ -271,3 +271,12 @@ While `ISO.on` try.js says and sounds nothing (the lesson's own note answers), a
 ## freeze3.js (31 Dec 2026, lane n31)
 The owner's old Freeze in the 3D game: one song file that holds the whole game (`live/freeze3/song.mp3`, `plan.json`), figures and filmed dances (`live/freeze3/figures.js`, `moves.*`), the judge of `freeze-judge.js`. On in `t-freeze` and `t-freeze3`. The game before it: `freeze.js`, page `t-freeze-old`, address `?c=t-freeze&freeze=1`.
 How it is made, tested and scored: `tools/n3d/freeze3/README.md`.
+
+## wait.js (1 Jan 2027, lane n50 WAIT)
+Nobody in the picture: the same law as Rio's (rioup.js, lane n46), as one helper for Nova's and New Nova's games. On in `t-wave3, t-freeze, t-up, t-energy, t-magic` (`"wait"` in `mods`), so also in `nn-wave, nn-freeze, nn-up, nn-energy`. Address `&wait=off` = the page without it.
+- Camera on and no body found: after her hello the game stands still (the engine's own `hold()`, nothing in a game is changed), the sign STEP IN stands in the child's half, she invites 3 times, 15 s apart, then one quiet line and the start button "Play again". No ending show, no praise, nothing counted (`done {why: 'nobody'}`).
+- Somebody steps in: "There you are!" (at the start) or "You're back with me!" (in the middle), and the game goes on where it stood. A child who leaves in the middle gets the same wait after 1.5 s.
+- Any tap, NEXT, AGAIN or key ends the wait at once (nobody is stuck); she waits again only after she has seen somebody and lost them again.
+- Somebody = any body the tracker finds (only a face, cut at the knees, standing still). Dark room (where `API.dark` exists) is not "nobody". Finger play: nothing happens.
+- Settings `"wait": { start, grace, first, every, n, after, l: 1 (lines in her live voice, the Wave), down: 'place' (first invitation at the start), end: 'game' (show the game's own ending after the last wait), lines }`.
+- Lines: `live/wait/lines.json` (id -> t, d, m, file). Events `wait {k: 'gone'|'invite'|'back'|'skip'|'bye'|'end'}`. Debug: `window.WAIT`. Tests: `tools/n3d/wait/README.md`.

@@ -55,6 +55,8 @@ Credits = characters, if they are ever recorded with ElevenLabs instead. Nothing
 | m_yes_magic | Wild! I saw that! |  |
 | p_secret2 | Next time: a new secret move! | Next time: another new move. |
 | p_freeze2 | Next time: can you beat it again? |  |
+| t_up_me (1 Jan 2027) | That's you, dancing to your song! | That's you. On your own beat. |
+| p_energy_star (1 Jan 2027) | Next time: reach your star! |  |
 
-Nova: 49 lines, 1305 characters (her goodbye is an older recording, voice/end, not counted). Rio: 17 lines, 417 characters.
+Nova: 51 lines, 1365 characters (her goodbye is an older recording, voice/end, not counted). Rio: 18 lines, 446 characters. (p_energy_gold and, with a camera, t_up are no longer spoken; their recordings stay.)
 Numbers ("5 freezes", "84") are never spoken: they stand big on the stage.

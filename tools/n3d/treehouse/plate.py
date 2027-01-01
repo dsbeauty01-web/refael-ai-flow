@@ -10,7 +10,7 @@ K = {
   lan=[(2,40,37,43),(2,237,48,47),(211,124,49,43),(631,26,49,50)], bulb=[(156,62),(298,74),(38,124),(3,141),(404,66),(493,40)],
   pots=[[(36,142),(120,142),(106,201),(50,201)], [(38,60),(80,42),(122,60),(122,145),(36,145)], [(178,50),(250,45),(252,85),(180,85)]],
   cord=[[(58,0),(38,150)],[(73,0),(60,90),(58,140)],[(88,0),(82,150)],[(100,0),(112,90),(120,160)],[(192,0),(175,95)],[(212,0),(209,82)],[(243,0),(256,50)],[(24,140),(34,205)],[(112,100),(96,145)]],
-  leaf=[(28,0,150,392),(172,0,300,232),(194,222,286,540),(221,540,288,706),(540,0,652,226),(668,0,690,82)], dark=[(590,110,652,226)],
+  leaf=[(28,0,150,392),(172,0,300,232),(194,222,286,540),(221,540,288,706),(540,0,652,226),(668,0,690,82)], dark=[(585,105,655,232)],
   rope=[([(656,0),(660,300),(664,500),(669,805)],17)] + [([(654,a),(740,b)],16) for a,b in [(90,76),(158,146),(225,212),(296,284),(368,356),(439,430),(512,506),(585,580),(654,650),(725,722),(800,801)]],
   green=[(0,400,225,760),(225,595,450,790),(590,550,720,720)], sky=[(440,110,735,420)], seed=None),
  'wide': dict(size=(1280, 720), win=None, ell=(667,233,183.5,165),
@@ -22,7 +22,17 @@ K = {
   green=[(0,190,110,420),(270,280,480,480),(480,380,560,450),(780,350,880,440),(920,300,1180,480),(200,210,290,340)], sky=[(620,120,850,290)], seed=None)}
 S = lambda x, a, b: np.clip((x - a) / (b - a), 0, 1) ** 2 * (3 - 2 * np.clip((x - a) / (b - a), 0, 1))
 for k, c in K.items():
-    im = cv2.imread(f'{src}/{k}.png'); h, w = im.shape[:2]; f = im.astype(np.float32) / 255; b, g, r = f[..., 0], f[..., 1], f[..., 2]; lum = .114 * b + .587 * g + .3 * r
+    im = cv2.imread(f'{src}/{k}.png'); h, w = im.shape[:2]
+    # crisper boards (the picture is shown a little larger than it is), and the shine on the window frame warm, not greenish
+    fl = np.clip((np.arange(h) - (776 if k == 'tall' else 490)) / 30, 0, 1)[:, None, None]; q = im.astype(np.float32); q = q + (q - cv2.GaussianBlur(q, (0, 0), 1.3)) * (.45 + .75 * fl) + (q - cv2.GaussianBlur(q, (0, 0), 5)) * .22 * fl; im = np.clip(q, 0, 255).astype(np.uint8)
+    hs = cv2.cvtColor(im, cv2.COLOR_BGR2HSV); rm = np.zeros((h, w), np.uint8)
+    if k == 'tall': cv2.polylines(rm, [np.array(c['win'], np.int32)], True, 255, 34)
+    else: x_, y_, a_, e_ = c['ell']; cv2.ellipse(rm, ((x_, y_), (2 * a_ + 16, 2 * e_ + 16), 0), 255, 34)
+    g_ = ((rm > 0) & (hs[..., 2] > 205) & (hs[..., 0] > 17) & (hs[..., 0] < 42)).astype(np.float32); inside = np.zeros((h, w), np.uint8)
+    if k == 'tall': cv2.fillPoly(inside, [np.array(c['win'], np.int32)], 255)
+    else: cv2.ellipse(inside, ((x_, y_), (2 * a_, 2 * e_), 0), 255, -1)
+    g_[inside > 0] = 0; g_ = cv2.GaussianBlur(g_, (0, 0), 1.2)[..., None]; im = np.clip(im * (1 - g_ * (1 - np.array([.80, .87, 1.0]))), 0, 255).astype(np.uint8)
+    f = im.astype(np.float32) / 255; b, g, r = f[..., 0], f[..., 1], f[..., 2]; lum = .114 * b + .587 * g + .3 * r
     z = lambda: np.zeros((h, w), np.uint8)
     win = z()
     if c['win']: cv2.fillPoly(win, [np.array(c['win'], np.int32)], 255)
@@ -42,6 +52,7 @@ for k, c in K.items():
     near |= cv2.dilate(lm, np.ones((3, 3), np.uint8))
     for p, t in c['rope']: cv2.polylines(near, [np.array(p, np.int32)], False, 255, t, cv2.LINE_AA)
     a = cv2.GaussianBlur(near, (0, 0), .9); hole = cv2.dilate(near, np.ones((5, 5), np.uint8))
+    for x0, y0, x1, y1 in c['dark']: hole[y0:y1, x0:x1] = np.maximum(hole[y0:y1, x0:x1], cv2.dilate(near, np.ones((13, 13), np.uint8))[y0:y1, x0:x1])   # leaves in front of the bright sky: no pale ghost stays behind them
     clean = cv2.inpaint(im, hole, 6, cv2.INPAINT_TELEA); soft = cv2.GaussianBlur(clean, (0, 0), 2.2); m = cv2.GaussianBlur(hole, (0, 0), 2)[..., None] / 255.; clean = (clean * (1 - m) + soft * m).astype(np.uint8)
     # the view: what is in the hole, carried on a little past its edge
     inn = cv2.erode(win, np.ones((7, 7), np.uint8)); ys, xs = np.where(win); P = 20; x0, x1, y0, y1 = max(0, xs.min() - P), min(w, xs.max() + P), max(0, ys.min() - P), min(h, ys.max() + P)

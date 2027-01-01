@@ -1,0 +1,10 @@
+# TREEHOUSE (lane n72, 1 and 2 Jan 2027)
+The room and light of the picture the owner approved ("Treehouse approved.", 1 Jan 2027, 23:01), live. ONE key in a page json: `"treehouse": 1` (the engine puts `mods/treehouse.js` last and loads the room picture). `&treehouse=0` = the lilac room.
+Pages: o-tree (Wave), o-tree-rio, o-tree-duet, o-tree-freeze, o-tree-energy, o-tree-up, o-tree-home; the one game: nova-game-tree and g-wave-tree, g-freeze-tree, g-up-tree, g-energy-tree, written by `pages.py` from the GLUE pages (run it again when those change). Put "aliveface", "touchup" in "mods+" as well.
+
+Source pictures (our own, Google Drive): approved 1aFXsMncpv63Jx1sm7oy0McAXLQQO3Q2a, empty tall 1RGUB8X3wuc_wT52d5-b2JzriEbid5eTJ, empty wide 1rMVd-zwD3VMByFUMLAbNp84IxXC2RNOf.
+- `plate.py <folder with tall.png wide.png> <live/treehouse>` layers; `arrive_plate.py` the small room for the loading seconds; `poster.cjs` the loading pictures with her and Rio (png, then PIL webp quality 80).
+- `cmp.cjs` her whole body in the crop of the approved picture; `shots.cjs`, `smoke.cjs` (7 pages x 3 sizes), `same.cjs` (the game says and judges the same with and without), `speed.cjs` (processor slowed 4 times), `real.cjs` (own clock, also the live site), `walk.cjs`, `kids.cjs` (the GLUE tests on the treehouse game).
+
+How it works: every shot of the engine is a window cut from one fixed 1707 x 1500 picture, so the room lies in the same frame and can never slide under her. Each picture has its own eye height; her feet stay at line 1076. Her shadow and mirror come from the picture just drawn: the room is written with alpha 0, people with alpha 1, a strip over her feet is copied and read back upside down (mirror) and laid flat (shadow) in the next picture.
+Traps: the engine sets key and beat AFTER the add-ons ran, so the lamps are set in scene.onBeforeRender. `"as"` is not followed twice. Loading textures uses Math.random (uuid), so seeded pretend children in Up judge 2 beats a little differently: that is the test, not the game. HOME must be /root for the live site tests (certificates).

@@ -8,7 +8,7 @@
    Works with touchup, aliveface, groove, duet. Debug: window.TREE. Notes: tools/n3d/treehouse/README.md */
 const DIR = new URL('../treehouse/', import.meta.url).href;
 /* s, x, y: where the picture lies in the engine's 1707 x 1500 picture; H: its eye line there; far: the box of the window view in the picture; nh: height of the near layer */
-const PIC = { tall: { w: 720, h: 1280, s: 1.05, x: 508, y: 100, H: 772, far: [223, 81, 720, 624], nh: 820, sun: [580, 336], win: [485, 350, 245, 255] }, wide: { w: 1280, h: 720, s: 1.45, x: 0, y: 120, H: 701, far: [464, 48, 871, 418], nh: 510, sun: [740, 232], win: [667, 233, 184, 165] } };
+const PIC = { tall: { w: 720, h: 1280, s: 1.05, x: 430, y: 100, H: 772, far: [223, 81, 720, 624], nh: 820, sun: [580, 336], win: [485, 350, 245, 255] }, wide: { w: 1280, h: 720, s: 1.45, x: 0, y: 120, H: 701, far: [464, 48, 871, 418], nh: 510, sun: [740, 232], win: [667, 233, 184, 165] } };
 PIC.big = { ...PIC.tall, s: 1.2, x: 406, y: -20, H: 748 };   /* the same tall picture, larger: for an upright picture that shows two people */
 const PW = 1707, PH = 1500, F = 1973.3, FEET = 1076, DIST = 3.95;
 const FRAG = `varying vec2 u;uniform vec4 r,pl,fb;uniform sampler2D t,tN,tF,tM,tE;uniform float ice,beat,gold,tt,nh,foot,ek,song,lift,sweep,asp;uniform vec2 par,zm,sz,sunP;uniform vec4 eb,bird,fc,pf[2],seg;uniform float segk;
@@ -23,7 +23,7 @@ void main(){vec2 P=r.xy+vec2(u.x,1.-u.y)*r.zw;vec2 q=(P*vec2(${PW}.,${PH}.)-pl.x
  if(M.r>.003){vec2 f=(m0-par*.55-sunP)*(1.+zm.x*.12)+sunP;f.y=clamp(f.y,fb.y,fb.w);vec3 v=pic(tF,(f-fb.xy)/(fb.zw-fb.xy)).rgb;float sky=M.b;
   float cl=ns(vec2((m0.x*asp+tt*.0016)*9.,m0.y*26.))*.65+ns(vec2((m0.x*asp+tt*.0026)*21.,m0.y*50.))*.35;v=mix(v,vec3(1.,.80,.72),sky*smoothstep(.50,.86,cl)*.30);   /* one slow cloud */
   vec2 b=(m0-bird.xy)*sz/bird.z;float ax=abs(b.x),wy=ax*(.62+.45*bird.w)-ax*ax*.20;float bd=(1.-smoothstep(.12,.42,abs(b.y+wy)-.20*(1.-ax*.3)))*step(ax,3.2);v=mix(v,vec3(.42,.27,.33),bd*sky*.8);
-  vec2 sd=(m0-sunP)*sz/sz.y;float sr=length(sd);v+=vec3(1.,.72,.36)*(.16+.03*sin(tt*.6))*exp(-sr*sr*60.);c=mix(c,v,M.r);}
+  vec2 sd=(m0-sunP)*sz/sz.y;float sr=length(sd);v+=vec3(1.,.72,.36)*(.07+.02*sin(tt*.6))*exp(-sr*sr*60.);c=mix(c,v,M.r);}
  float down=clamp(m0.y*1.15,0.,1.);vec2 sw=vec2(sin(tt*.72+m0.x*7.)+.45*sin(tt*1.31+m0.x*19.+m0.y*6.),.25*sin(tt*.9+m0.x*11.))*down*(1.-smoothstep(.60,1.,m0.y/nh))*7./sz;
  vec2 nq=(m0+par+sw-vec2(.5,.45))/(1.+zm.x)+vec2(.5,.45);nq.y=abs(nq.y);nq.x=nq.x<0.?-nq.x:nq.x>1.?2.-nq.x:nq.x;
  if(nq.y<nh){vec4 n=pic(tN,vec2(nq.x,nq.y/nh));n.a*=smoothstep(nh,nh-.006,nq.y);c=mix(c,n.rgb,n.a);}
@@ -46,7 +46,7 @@ void main(){vec2 P=r.xy+vec2(u.x,1.-u.y)*r.zw;vec2 q=(P*vec2(${PW}.,${PH}.)-pl.x
 /* her materials: the last touch of light, in front of everything touchup and look did */
 const LOOK = {
   all: `{vec3 N_=normalize(normal),V_=normalize(vViewPosition);float f_=min(1.-clamp(dot(N_,V_),0.,1.),.9)*(gl_FrontFacing?1.:.3),s_=smoothstep(-.10,.85,dot(N_,uSunV)),w_=smoothstep(.05,.9,dot(N_,uVioV));/*GRADE*/outgoingLight=mix(outgoingLight,min(outgoingLight,diffuseColor.rgb*KCAP+KADD),uTree);   /* the low sun behind her throws white sparks on grazing edges: capped, the soft edges below are the sun */
- outgoingLight+=uTree*uSunC*KALL*(pow(f_,1.7)*1.7+pow(f_,6.)*4.5+.10*f_)*mix(vec3(.26),diffuseColor.rgb,.62)*KSUN;outgoingLight+=uTree*uVioC*w_*pow(f_,2.2)*mix(vec3(.20),diffuseColor.rgb,.6)*KVIO;`,
+ outgoingLight+=uTree*uSunC*KALL*(pow(f_,1.5)*1.7+pow(f_,5.)*4.5+.14*f_)*mix(vec3(.26),diffuseColor.rgb,.62)*KSUN;outgoingLight+=uTree*uVioC*w_*pow(f_,2.2)*mix(vec3(.20),diffuseColor.rgb,.6)*KVIO;`,
   eyes: `{float l_=dot(outgoingLight,vec3(.3,.59,.11));outgoingLight*=mix(vec3(1.),vec3(2.3,1.8,1.45),smoothstep(.006,.022,l_)*(1.-smoothstep(.07,.13,l_))*uTree);}`,   /* the brown of her eyes reads from further away */
   end: `if(!gl_FrontFacing)outgoingLight=mix(outgoingLight,min(outgoingLight,diffuseColor.rgb*.42),uTree);}`,   /* the inside of sleeves and collar: the sun behind her does not shine through */
   /* colours measured against the approved picture (tools/n3d/treehouse/README.md): evening light takes the blue out */
@@ -80,7 +80,7 @@ function sneakers(T, o) { const g0 = o.geometry, ix = g0.index && g0.index.array
 
 export async function make(API) {
   const { T, CFG, Q, B, root, renderer, bg, scene, cam, on, lights, phone } = API; if (!CFG.treehouse || Q.get('treehouse') === '0') return {};
-  const O = { reflect: .85, fall: [.95, 1.7], sway: 1, dust: 1, shoes: 1, look: 1, sun: 3.4, key: 1.85, violet: 1.2, hemi: .9, ...(typeof CFG.treehouse === 'object' ? CFG.treehouse : {}) }, still = matchMedia('(prefers-reduced-motion: reduce)').matches, rio = !!window.RIOSTAR || !!window.RIO;
+  const O = { reflect: .85, fall: [.95, 1.7], sway: 1, dust: 1, shoes: 1, look: 1, sun: 3.4, key: 1.66, violet: 1.2, hemi: .9, ...(typeof CFG.treehouse === 'object' ? CFG.treehouse : {}) }, still = matchMedia('(prefers-reduced-motion: reduce)').matches, rio = !!window.RIOSTAR || !!window.RIO;
   const S = window.TREE = { O, state: 'on', pic: '', t: 0, set: {} }, U = bg.uniforms, V4 = (...a) => new T.Vector4(...a), V2 = (...a) => new T.Vector2(...a);
   const blank = (() => { const x = new T.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1); x.needsUpdate = true; return x; })();
   const load = n => new Promise((ok, no) => new T.TextureLoader().load(DIR + n + '.webp', x => { x.colorSpace = T.NoColorSpace; x.minFilter = x.magFilter = T.LinearFilter; x.generateMipmaps = false; x.premultiplyAlpha = false; ok(x); }, undefined, no));
@@ -99,7 +99,7 @@ export async function make(API) {
   const light = () => { put(key, 0xffdfbd, O.key, -1.5, 2.3, 3.4); put(rim, 0xffa550, O.sun, sunL.x, sunL.y + .7, sunL.z); put(fill, 0xffc9a0, .75, 2.2, 1.0, 2.4); put(rim2, 0xa678ff, O.violet, -2.6, 2.1, -.9); hemi.color.set(0xffe2c8); hemi.groundColor.set(0xd9803c); hemi.intensity = .55; scene.environmentIntensity = .20; }; light();
   key.castShadow = false;   /* no shadow picture at all: the floor part of the room shader lays her shadow */
   for (const o of scene.children) { const m = o.material; if (m && m.isShadowMaterial) { o.visible = false; } else if (o.isMesh && o.renderOrder === 1 && m && m.isMeshBasicMaterial && m.map && o.geometry.type === 'PlaneGeometry') m.color.set(0x2a0f08); }
-  const UL = { uTree: { value: O.look ? 1 : 0 }, uSunV: { value: new T.Vector3() }, uVioV: { value: new T.Vector3() }, uSunC: { value: new T.Color(2.5, 1.45, .62) }, uVioC: { value: new T.Color(.70, .42, 1.25) } }, done = new Set(); S.UL = UL;
+  const UL = { uTree: { value: O.look ? 1 : 0 }, uSunV: { value: new T.Vector3() }, uVioV: { value: new T.Vector3() }, uSunC: { value: new T.Color(3.6, 2.0, .80) }, uVioC: { value: new T.Color(.70, .42, 1.25) } }, done = new Set(); S.UL = UL;
   const OP = '#include <opaque_fragment>';
   const dress = o => { const m = o.isMesh && o.material; if (!m || Array.isArray(m) || done.has(m) || m.onBeforeCompile.__tree || !(m.isMeshStandardMaterial || m.isMeshPhysicalMaterial)) return; done.add(m); const n = m.name || '', kind = n === 'p_skin' || n === 'p_head' || n === 'rs_skin' ? 'skin' : n === 'p_hair' || n === 'rs_hair' ? 'hair' : n === 'p_cloth' || n === 'rs_cloth' ? 'cloth' : n === 'p_eyes' || n === 'rs_eye' ? 'eyes' : 'x';
     const weave = n === 'p_cloth', f0 = m.onBeforeCompile, k0 = m.customProgramCacheKey, key0 = k0 ? k0.call(m) : '', ks = { skin: '1.5', hair: '1.7', cloth: '1.25', x: '.8' }[kind], kv = { skin: '.16', hair: '.6', cloth: '.9', x: '.6' }[kind];
@@ -128,7 +128,7 @@ export async function make(API) {
     /* the child cut out of his own picture (duet/cut.js): the same evening light, a little warmth over all of him and the edge light of sun and lanterns. Nothing else of him is touched */ if (kid === null) { kid = 0; for (const o of scene.children) { const q = o.material && o.material.uniforms; if (q && q.tint && q.c1 && q.c2 && q.gain) kid = q; } } if (kid && kid.tint.value) { kid.tint.value.setRGB(1.10, .98, .84); kid.c1.value.setRGB(.60, .42, 1); kid.c2.value.setRGB(1, .66, .30); } return r; };
   /* ---------- life ---------- */
   let segK = 0, song = 0, sw = 0, birdT = 6, px = 0, py = 0, zz = 0; on('win', () => { if (!sw) sw = .001; }); on('stepdone', () => { if (!sw) sw = .001; }); on('party', () => { if (!sw) sw = .001; }); API.treePass = () => { if (!sw) sw = .001; };
-  let two = false; const pick = () => { const r = U.r.value, w = r.z * PW, a = w / (r.w * PH); if (r.z === 1 && r.w === 1 && !API.started) return; if (API.started && (a >= .8 || API.HALF && API.HALF.on) || w > 752) two = true; const k = a >= .8 || API.HALF && API.HALF.on ? 'wide' : two ? 'big' : 'tall'; if (k !== S.pic) { if (S.set[file(k)]) show(k); else set(file(k)).catch(() => { }); } };
+  let two = false; const pick = () => { const r = U.r.value, w = r.z * PW, a = w / (r.w * PH); if (r.z === 1 && r.w === 1 && !API.started) return; if (API.started && (a >= .8 || API.HALF && API.HALF.on) || w > 692) two = true; const k = a >= .8 || API.HALF && API.HALF.on ? 'wide' : two ? 'big' : 'tall'; if (k !== S.pic) { if (S.set[file(k)]) show(k); else set(file(k)).catch(() => { }); } };
   return {
     before(dt) { pick(); const ice = U.ice.value, r = U.r.value, p = PIC[S.pic]; if (!still) { S.t += dt * (1 - Math.min(1, ice * 1.15)); } U.tt.value = S.t; song += ((API.song() && !still ? 1 : 0) - song) * (1 - Math.exp(-dt * 1.5)); U.song.value = song * (1 - ice);
       if (sw) { sw += dt / 2.6; if (sw >= 1) sw = 0; } U.sweep.value = still ? 0 : sw; U.beat.value *= still ? .3 : 1.5;

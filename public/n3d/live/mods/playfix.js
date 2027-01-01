@@ -16,6 +16,8 @@ const CSS = `#pfs{position:fixed;left:calc(var(--hx,0px) + var(--hw,100vw)/2);bo
 @keyframes pfc{0%,15%{transform:scale(2.1) translateY(26px)}65%,100%{transform:scale(1)}}@keyframes pfl{0%,15%{transform:translateX(-50px)}65%,100%{transform:none}}@keyframes pfr{0%,15%{transform:translateX(50px)}65%,100%{transform:none}}
 @media (prefers-reduced-motion:reduce){#pfs .kid{animation:none!important}}
 body.pfon #uui,body.pfon #ui,body.pfon #usign,body.pfon #c2sign,body.pfon #scard,body.pfon #sarr,body.pfon #wsign,body.pfon #isign,body.pfon #uturn,body.pfon #uher,body.pfon #fzcard,body.pfon #isoc,body.pfon #big{visibility:hidden!important}
+@media (min-aspect-ratio:1/1){body.pf.ui.split:not(.door) #big#big#big#big{left:0!important;width:var(--nw)!important;top:auto!important;bottom:calc(var(--H) - var(--nh) + 92px)!important}}   /* a laptop: the big word stood on his head; now it stands in her half, over her words */
+body.pf.ui.split[data-lay=dance]:not(.waiton) #cst,body.pf.fzr.ui.split #cst{visibility:hidden}   /* in a dance she jumps: her face went under the little state badge */
 button,a,input{touch-action:manipulation}button.pfp{filter:brightness(1.18);transform:scale(.94)}#uui button,#ui button{-webkit-tap-highlight-color:transparent}`;
 const PIC = '<svg viewBox="0 0 120 84" aria-hidden="true"><defs><clipPath id="pfk"><rect x="6" y="5" width="108" height="74" rx="9"/></clipPath></defs><rect x="6" y="5" width="108" height="74" rx="9" fill="#8df5c8"/><g clip-path="url(#pfk)"><g class="kid" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="60" cy="24" r="8" fill="#ffb27a"/><path d="M60 37v17M60 40l-12 8M60 40l12 8" stroke="#7a52e8" stroke-width="8"/><path d="M60 56l-6 18M60 56l6 18" stroke="#34205f" stroke-width="7"/></g></g><rect x="6" y="5" width="108" height="74" rx="9" fill="none" stroke="#fff" stroke-width="5"/></svg>';
 
@@ -23,7 +25,7 @@ export async function make(API) {
   if (API.Q.get('pf') === 'off') return {};
   const C = Object.assign({}, DEF, API.CFG.pf), { on, fire, $, pl } = API, c = () => API.clock, wide = () => innerWidth > innerHeight;
   const S = window.PF = { st: '', k: '', t0: 0, waited: 0, log: [], twice: [], shaky: false, seen: '', closeOk: false }, lg = (k, d = {}) => { S.log.push([+c().toFixed(2), k, d]); if (S.log.length > 200) S.log.shift(); fire('log', { k: 'playfix.' + k, ...d }); fire('place', { k, ...d }); };
-  const st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
+  const st = document.createElement('style'); st.textContent = CSS; document.head.append(st); document.body.classList.add('pf');
   const sign = document.createElement('div'); sign.id = 'pfs'; sign.hidden = true; sign.setAttribute('role', 'status'); sign.innerHTML = PIC + '<span></span><button type="button" hidden>Play here</button>'; document.body.append(sign); const word = sign.querySelector('span'), here = sign.querySelector('button');
 
   /* ---------- 2 and 3: her lines ---------- */
@@ -31,6 +33,7 @@ export async function make(API) {
   for (const k of ['lift', 'streak']) on(k, d => { if (k === 'lift' || d && d.n > 0) liftT = c(); });
   on('say', d => { if (d && d.t) said.add(String(d.t).trim()); });
   API.say = (n, pr, x) => { const t = (x && x.t || text(n)).trim(); if (/^t_(come|tiny|show)/.test(n) && c() - liftT < C.jamS) { S.twice.push([+c().toFixed(1), n, 'he dances']); return 0; }
+    if (API.Q.get('lesson') === '1') return say0(n, pr, x);   /* the older, longer lesson counts with her words: they must come again */
     if (C.mute.includes(n)) { S.twice.push([+c().toFixed(1), n, 'not in his turn']); return 0; }
     if (t && said.has(t) && !C.free.includes(n) && !/^wait_/.test(n)) { const a = (C.alt[n] || []).find(q => API.LINES[q] && !said.has(text(q))); S.twice.push([+c().toFixed(1), n, a || 'silent']); return a ? say0(a, pr) : 0; }
     return say0(n, pr, x); };
@@ -46,7 +49,7 @@ export async function make(API) {
   const inX = p => p.x > .015 && p.x < .985, inP = p => inX(p) && p.y > .01 && p.y < .99, sure = p => (p.visibility ?? 1) > .5 && inP(p);
   function look() { const k = pl.pts; if (k === last) return res; last = k; if (!k || !k[11] || !k[12]) { H = []; return res = ''; } const t = c(), v = API.vid, A = v && v.videoHeight ? v.videoWidth / v.videoHeight : 4 / 3, L = k[11], R = k[12], w = Math.hypot((L.x - R.x) * A, L.y - R.y), mid = (L.x + R.x) / 2;
     /* does the whole picture shake (a phone in a hand)? All points go the same way, sideways AND up and down, and he does not move inside it. Only asked when he is close */
-    const P = [0, 7, 8, 11, 12, 13, 14, 23, 24].map(i => [k[i].x * A, k[i].y]); H.push([t, P]); while (H[0][0] < t - .6) H.shift(); const o = H.find(h => h[0] > t - .34); if (o && t - o[0] > .1) { const g = t - o[0], d = P.map((p, i) => [(p[0] - o[1][i][0]) / g, (p[1] - o[1][i][1]) / g]), m = d.reduce((a, q) => [a[0] + q[0] / d.length, a[1] + q[1] / d.length], [0, 0]), r = d.reduce((a, q) => a + Math.hypot(q[0] - m[0], q[1] - m[1]) / d.length, 0), a = 1 - Math.exp(-Math.min(.3, t - lastT) / 1.2); ex += (Math.abs(m[0]) - ex) * a; ey += (Math.abs(m[1]) - ey) * a; er += (r - er) * a; } lastT = t; const near = !wide() && !(sure(k[25]) && sure(k[26])); S.shaky = near && ex > (S.byHand ? .009 : .02) && ey > (S.byHand ? .009 : .02) && er < (S.byHand ? .5 : .33) * Math.hypot(ex, ey);   /* [CLI-FILL] picture heights a second */
+    const P = [0, 7, 8, 11, 12, 13, 14, 23, 24, 15, 16].map(i => [k[i].x * A, k[i].y]); H.push([t, P]); while (H[0][0] < t - .6) H.shift(); const o = H.find(h => h[0] > t - .34); if (o && t - o[0] > .1) { const g = t - o[0], d = P.map((p, i) => [(p[0] - o[1][i][0]) / g, (p[1] - o[1][i][1]) / g]), m = d.reduce((a, q) => [a[0] + q[0] / d.length, a[1] + q[1] / d.length], [0, 0]), r = d.reduce((a, q) => a + Math.hypot(q[0] - m[0], q[1] - m[1]) / d.length, 0), a = 1 - Math.exp(-Math.min(.3, t - lastT) / 1.2); ex += (Math.abs(m[0]) - ex) * a; ey += (Math.abs(m[1]) - ey) * a; er += (r - er) * a; } lastT = t; S.m = [+(ex / w).toFixed(3), +(ey / w).toFixed(3), +(er / w).toFixed(3)]; const near = !wide() && !(sure(k[25]) && sure(k[26])); S.shaky = near && ex > (S.byHand ? .1 : .2) * w && ey > (S.byHand ? .08 : .15) * w && er < (S.byHand ? .55 : .4) * Math.hypot(ex, ey) && er < .3 * w;   /* shoulder widths a second, measured on the pretend children (tools/n3d/playfix): phone in a hand .29 to .6 sideways, .22 to .37 up and down, .08 to .24 inside him; a dancer .66, .74, .52 and more; somebody who stands .38, .09, .19 */
     const e = S.st && S.k !== 'close' ? .06 : .015 /* once asked to move over he must be clearly inside: nobody is sent to and fro at the edge */, out = [11, 12, 23, 24].map(i => k[i].x < e ? -1 : k[i].x > 1 - e ? 1 : 0), lo = out.filter(q => q < 0).length, hi = out.filter(q => q > 0).length, hips = sure(k[23]) && sure(k[24]), full = sure(L) && sure(R);
     if (w < .75 * A && (lo > 0) !== (hi > 0) && (out[0] || out[1])) return res = (lo ? 'right' : 'left');   /* the picture is a mirror: x 0 of the camera is the right side of the screen */
     S.hand = Math.min(2.5, Math.max(0, (S.hand || 0) + (S.shaky ? 1 : -1) * Math.min(.3, t - (S.handT || t)))); S.handT = t; if (S.hand > (S.byHand ? .01 : 1.5)) { S.byHand = true; return res = 'close'; } if (!wide() && !hips && w > .24 || w > (wide() ? .62 : .5)) return res = 'close'; return res = full ? 'ok' : hips ? 'ok' : 'part'; }
@@ -64,7 +67,7 @@ export async function make(API) {
   addEventListener('pointerdown', e => { const b = e.target && e.target.closest && e.target.closest('button'); if (b) { b.classList.add('pfp'); setTimeout(() => b.classList.remove('pfp'), 170); } if (S.st === 'wait' && !(b && b === here)) goOn(S.k === 'close' ? 'here' : 'tap'); }, true);
   on('start', () => { said.clear(); S.twice.length = 0; S.log.length = 0; Object.assign(S, { st: '', waited: 0, closeOk: false, shaky: false, hand: 0, handT: 0, byHand: false }); over = false; bad = good = tries = sides = mids = 0; beganAt = c(); liftT = -99; ex = ey = er = 0; hide(); document.body.classList.remove('waitend'); });
   on('done', () => { if (S.st === 'wait') { S.st = ''; hide(); if (API.held) API.release(false); } });
-  API.pf = { get shaky() { return S.shaky; }, get waiting() { return S.st === 'wait'; } };
+  API.pf = { get shaky() { return S.shaky && !S.closeOk; } /* he said "here": then everything he does counts */, get waiting() { return S.st === 'wait'; } };
 
   return { before(dt = .03) {
     if (!API.started || API.away) return; if (over) { if (!API.held) API.hold(); return; } if (pl.src !== 'cam' || API.part.n === 'done') { if (S.st) { S.st = ''; hide(); if (API.held) API.release(true); } return; }
@@ -73,7 +76,7 @@ export async function make(API) {
     const w = c() - S.t0; if (!API.held) { if (busy()) return; API.hold(); } if (wrong) { good = 0; show(k); } else if (k) { good += dt; if (good > (S.k !== 'close' || S.byHand ? 1 : C.ok)) return goOn('ok'); } else good = 0;
     if (n === 0 && w > .25) { if (speak(k || S.k, 0)) n = 1; else if (w > 2) n = 1; } else if (n === 1 && w > C.second) { n = 2; speak(S.k, 1); }
     if (w - beck > 5.5) { beck = w; if (!API.talking && n) { API.snd('win', .12); if (API.cheer) API.cheer('wave'); } }   /* a soft sound and a wave of the friends: she waits, nothing is broken */
-    if (S.k === 'close') { if (w > C.button && here.hidden) here.hidden = false; if (w > C.self && !S.shaky && !API.talking) return goOn('here'); } else here.hidden = true;
+    if (S.k === 'close') { if (w > C.button && here.hidden) here.hidden = false; if (w > C.self && !S.shaky && !S.byHand && !API.talking) return goOn('here'); } else here.hidden = true;
     if (S.k !== 'close') sides += dt; if (w > C.most || sides > C.most) end();
   } };
 }

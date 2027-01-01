@@ -37,7 +37,7 @@ export async function make(API) {
   }
   function seeSimple(dt) {                      // finger or robot: the same simple numbers her body follows (as the friends add-on measures them)
     const a = sm.arms, v = [a[0][0][0], a[0][0][1], a[0][1][0], a[0][1][1], a[1][0][0], a[1][0][1], a[1][1][0], a[1][1][1], sm.duck * 2, sm.lean * 2, sm.x];
-    if (prevSm && dt > 0) { let d = 0; for (let i = 0; i < v.length; i++) d += Math.abs(v[i] - prevSm[i]); S.raw = STILL ? 0 : clamp(d / dt / 20, 0, 1.5); } prevSm = v; S.rArm = S.raw; S.rBody = S.raw / (PX ? 1.5 : 2.6); S.desk = false; S.far = 0; S.pts = 7;
+    if (prevSm && dt > 0) { let d = 0; for (let i = 0; i < v.length; i++) d += Math.abs(v[i] - prevSm[i]); S.raw = STILL ? 0 : clamp(d / dt / 20, 0, 1.5); } prevSm = v; S.rArm = S.raw; S.rBody = S.raw / (PX ? 1 : 2.6); S.desk = false; S.far = 0; S.pts = 7;
   }
 
   /* ---------- screen: the meter, the note, the result ---------- */
@@ -182,7 +182,7 @@ export async function make(API) {
       S.arms = ez(S.arms, pl.seen ? S.rArm || 0 : 0, 2.5, dt); S.body = ez(S.body, pl.seen ? S.rBody || 0 : 0, 2.5, dt);
       S.rate = S.on && pl.seen ? Math.pow(clamp((S.e * gain - e0) / (C.e1 - e0)), 1.5) : 0;
       if (O && S.on && pl.seen) { const a = Math.pow(clamp((S.arms * gain - O_A[0]) / (O_A[1] - O_A[0])), 1.3), b = Math.pow(clamp((S.body * gain - O_B[0]) / (O_B[1] - O_B[0])), 1.2); S.pa = a; S.pb = b; S.rate = S.lv === 0 ? Math.max(a, .5 * S.rate) : S.lv === 1 ? Math.max(b, .45 * S.rate) : Math.max(S.rate, .8 * b); S.by.arms += a * dt; S.by.body += b * dt; const w = S.lv === 0 ? a : S.lv === 1 ? b : S.rate; if (w > .15 && w >= S.rate * .9) S.got += S.rate * dt / C.fill; }   /* the part she asked for fills at full speed, any other movement at half: loose, as the owner wants it */
-      { const tr = S.on && pl.seen && API.trying && API.trying.now.state >= 4 && API.trying.now.sure; trS = clamp(trS + (tr ? dt : -1.5 * dt)); if (tr && (!PX || trS > .1)) S.rate = Math.max(S.rate, PX ? .55 + .35 * clamp((trS - .3) / .5) : C.shy ?? .55); if (PX && API.pf && API.pf.shaky) S.rate = 0; /* a phone that shakes in a hand is no dance */ }   /* [n22] a child who dances small fills the light too, slower: the try judge (mods/try.js) knows a small bounce from standing and swaying */
+      { const tr = S.on && pl.seen && API.trying && API.trying.now.state >= 4 && API.trying.now.sure; trS = clamp(trS + (tr ? dt : -1.5 * dt)); if (tr && (!PX || trS > .03)) S.rate = Math.max(S.rate, PX ? .55 + .35 * clamp((trS - .3) / .5) : C.shy ?? .55); if (PX && API.pf && API.pf.shaky) S.rate = 0; /* a phone that shakes in a hand is no dance */ }   /* [n22] a child who dances small fills the light too, slower: the try judge (mods/try.js) knows a small bounce from standing and swaying */
       if (S.on) { S.t += dt; const mv = S.rate > .15; if (mv) { S.moved += dt; S.idle = Math.max(0, S.idle - 2 * dt); /* a short twitch does not count as an answer to her invitation */ S.charge += S.rate * dt / C.fill; API.gold = Math.max(API.gold, .25 * S.charge); } else { S.idle += dt; if (!(API.trying && API.trying.recent)) S.charge = Math.max(0, S.charge - dt / C.drain); }
         seenUp = Math.max(seenUp, (sm.arms[0][0][1] + sm.arms[0][1][1]) / 2, (sm.arms[1][0][1] + sm.arms[1][1][1]) / 2); seenDuck = Math.max(seenDuck, sm.duck); lean0 = Math.min(lean0, sm.lean); lean1 = Math.max(lean1, sm.lean);
         if (!CUE) { if (S.charge >= 1 && S.level < N) levelUp(); }

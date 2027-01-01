@@ -145,6 +145,8 @@ export function drawYouCues(g, K, S, o = {}) {
   const hitAge = S.hit ? S.t - S.hit.t : 9, hitK = hitAge < HIT ? hitAge / HIT : -1, gr = S.hit ? GRADE[S.hit.grade] || .5 : 0, nearAge = S.near ? S.t - S.near.t : 9, nearK = nearAge < NEAR ? nearAge / NEAR : -1;
   if (window.CUE) window.CUE.flash = hitK >= 0 && hitK < .9;
   g.save(); g.lineCap = 'round';
+  /* [n67 playfix, o- pages only] no ring and no light on his face: a hole in the shape of it (the crown over his head stays) */
+  if (window.PF && K.nose && K.shL && K.shR) { const q = Math.hypot(K.shL[0] - K.shR[0], K.shL[1] - K.shR[1]); g.beginPath(); g.rect(-999, -999, 2999, 2999); g.ellipse(K.nose[0], K.nose[1] + .02 * q, .33 * q, .40 * q, 0, 0, 7); g.clip('evenodd'); }
   if (S.aura > .01 && K.shL && K.shR) { const a = cl(S.aura), sw = Math.hypot(K.shL[0] - K.shR[0], K.shL[1] - K.shR[1]), hip = K.hipL && K.hipR ? (K.hipL[1] + K.hipR[1]) / 2 : (K.shL[1] + K.shR[1]) / 2 + 1.4 * sw, cx = (K.shL[0] + K.shR[0]) / 2, cy = ((K.shL[1] + K.shR[1]) / 2 + hip) / 2, R = sw * (1.5 + 1.3 * a) * (1 + .04 * L); g.globalCompositeOperation = 'lighter'; g.globalAlpha = .14 + .16 * a; /* [n23] his own face stays to be seen in the light */ g.drawImage(GLOW[GOLD], cx - R, cy - R * 1.35, 2 * R, 2.7 * R); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; }   // the energy glow around the whole body
   const arc = (rx, ry, a0, a1, w, c, al) => { g.globalAlpha = al; g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.ellipse(0, 0, rx, ry, 0, a0, a1); g.stroke(); };
   for (const p of PARTS) {

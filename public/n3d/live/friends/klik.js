@@ -12,7 +12,7 @@ export default {
   acts: { scan: 2.4, tune: 1.8, tick: 2.4, tilt: 1.5, look2: 2.0 },
   uniforms: (T, EX) => ({ uGl: { value: new T.Vector3(...EX.face.glass) }, uBar: { value: new T.Vector3(0, 0, 0) } }),
   fragHead: 'uniform vec3 uGl,uBar;float rbox(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}',
-  paint: 'diffuseColor.rgb=mix(diffuseColor.rgb,min(diffuseColor.rgb*1.22,vec3(1.)),clamp(vG,0.,1.));fEmi+=(diffuseColor.rgb*.55+vec3(.10,.06,.0))*vG;',
+  paint: 'diffuseColor.rgb=mix(diffuseColor.rgb,min(diffuseColor.rgb*1.22,vec3(1.)),clamp(vG,0.,1.));fEmi+=diffuseColor.rgb*diffuseColor.rgb*.40*vG;',
   /* the glass: a dark plate over the painted face, and the face again as light: rings that look, blink and smile, a mouth of sound bars when he talks */
   face: `{vec3 fr=vR-uO;vec2 p=vec2(dot(fr,uX),dot(fr,uU));float fz=dot(fr,uF);if(fz>.085&&abs(p.x)<.2){float sd=rbox(p,uGl.xy,uGl.z),pw=max(length(fwidth(p))*.75,1e-5),in_=cov(sd-.001,pw);if(in_>0.){
     vec3 g=mix(uC[1],uC[0],smoothstep(-.09,.05,p.y+p.x*.25));g+=vec3(.05,.06,.12)*smoothstep(.012,-.0,abs(p.x*.5-p.y+.045)-.016)*.55;g*=.55+.45*smoothstep(0.,-.014,sd);float L=0.,H=0.;
@@ -20,7 +20,7 @@ export default {
       float sq=mix(1.,.10,c);vec2 e=vec2(q.x,q.y/sq);float d=abs(length(e)-r*.74)-r*.27;float shut=max(abs(q.x)-r*.85,abs(q.y+r*.1+q.x*q.x*9.)-r*.13);d=mix(d,shut,smoothstep(.45,.75,c));float ring=cov(d,pw);float dot_=cov(length(q-uGz*vec2(.006,.005)-vec2(0.,.002))-r*.20,pw)*(1.-smoothstep(.2,.6,c));
       vec2 a=q+vec2(0.,r*.55);float arc=max(abs(length(a)-r*.95)-r*.20,-(a.y-r*.10));float ha=cov(arc,pw);L=max(L,mix(max(ring,dot_*.0),ha,smoothstep(.35,.65,h)));H+=exp(-max(mix(d,arc,h),0.)*85.)*.20;}
     vec2 m=p-uMo.xy;float talk=uBar.x;float sm=max(abs(length(m-vec2(0.,uMo.z*.75))-uMo.z*1.05)-.0052,m.y+uMo.z*.02);float op=max(length(m*vec2(1.,1.15)+vec2(0.,.0))-uMo.z*(.75+.45*uOpen),m.y-.004);float mo=mix(cov(sm,pw),cov(op,pw),smoothstep(.25,.5,uOpen)*(1.-talk));
-    float bar=0.;for(int i=0;i<5;i++){float k2=abs(float(i)-2.),x=(float(i)-2.)*.0135,hh=.001+.019*uOpen*(1.-.27*k2)*(.35+.65*abs(sin(uTm*(9.+k2*3.)+k2*1.4)));vec2 bq=vec2(m.x-x,m.y+.006-k2*k2*.0022);bq.y-=clamp(bq.y,-hh,hh);bar=max(bar,cov(length(bq)-.0048,pw));}L=max(L,mix(mo,bar,talk));H+=exp(-max(sm,0.)*120.)*.10*(1.-talk);
+    float bar=0.;{float hh=.0035+.020*uOpen;vec2 bq=vec2(m.x,m.y+.006-m.x*m.x*6.);bar=cov(rbox(bq,vec2(.030-.006*uOpen,hh),min(hh,.012)),pw);}   /* one soft bar of light that opens with the sound */L=max(L,mix(mo,bar,talk));H+=exp(-max(sm,0.)*120.)*.10*(1.-talk);
     diffuseColor.rgb=mix(diffuseColor.rgb,g,in_);fEye=uC[2]*(L*.95+H*.55)*in_;fFlat=max(fFlat,in_);fGls=max(fGls,in_*.15);fEmi*=1.-in_;}}}`,
   make(K, F) {
     const { cl, ss, bell, PI } = K, SV = {}; let hitT = 9, lastI = -1, kick = 0, swing = 0;
@@ -39,7 +39,7 @@ export default {
       const a = {}; a.hx = servo('hx', W.hx, 1.1 * fast, dt); a.hy = servo('hy', W.hy + (s.lv > .05 ? 0 : st(5, s.yaw * .55)), 5 * fast, dt); a.hr = servo('hr', W.hr, 3.6 * fast, dt); a.hp = servo('hp', W.hp + (s.lv > .05 ? -.05 : st(6, -s.pitch * .8)), 3.5 * fast, dt); a.bx = servo('bx', W.bx, 1.0 * fast, dt); a.by = servo('by', W.by + (s.lv > .05 ? s.yaw * .25 : st(4, s.yaw * .4)), 4.5 * fast, dt); a.d = servo('d', W.d, 9 * fast, dt);
       const A = { L: [servo('L0', W.L[0], 9 * fast, dt), servo('L1', W.L[1], 13 * fast, dt)], R: [servo('R0', W.R[0], 9 * fast, dt), servo('R1', W.R[1], 13 * fast, dt)] };
       o.yaw = 0; o.sx = 1 + .03 * hb; const br = s.lv > .05 ? 0 : .004 * Math.sin(t * 2.1);
-      const tl = servo('tl', W.tl, 2.2 * fast, dt), sf = servo('st', W.st, 16 * fast, dt), jolt = kick * Math.cos(t * 70) * .024; K.rot('root', .05 * hb, 0, tl); K.shift('root', -tl * .05, Math.abs(tl) * .10, 0); K.rot('body', -.10 * hb, a.by, jolt * 1.5); K.shift('body', a.bx + jolt, br + .03 * hit - .028 * hb - servo('kn', W.kn, 1.1 * fast, dt), .05 * hb); K.rot('head', a.hp - .05 * hit, a.hy + spin - (s.lv > .05 ? a.by : 0), a.hr); K.shift('head', a.hx, .012 * hb, 0); K.rot('dial', 0, 0, a.d);
+      const tl = servo('tl', W.tl, 2.2 * fast, dt), sf = servo('st', W.st, 16 * fast, dt), jolt = kick * Math.cos(t * 70) * .012, pj = kick; K.rot('root', .05 * hb, 0, tl); K.shift('root', -tl * .05, Math.abs(tl) * .10, 0); K.rot('body', -.10 * hb - .07 * pj, a.by, jolt * 1.5 - tl * .45); K.shift('body', a.bx + jolt, br + .03 * hit - .028 * hb - .020 * pj - servo('kn', W.kn, 1.1 * fast, dt), .05 * hb + .034 * pj); K.rot('head', a.hp - .05 * hit + .07 * pj, a.hy + spin - (s.lv > .05 ? a.by : 0), a.hr); K.shift('head', a.hx, .012 * hb, 0); K.rot('dial', 0, 0, a.d);
       for (const k2 of ['L', 'R']) { const sg = k2 === 'L' ? 1 : -1, up = A[k2][0] + .16 * hb, el = up + A[k2][1]; K.dir('sh' + k2, sg * Math.sin(up), -Math.cos(up), .10); K.dir('el' + k2, sg * Math.sin(el), -Math.cos(el), .24); K.dir('ha' + k2, sg * Math.sin(el), -Math.cos(el), .24); }
       /* the spring on his head: the one loose thing, so you SEE how hard he stopped */
       const wob = K.spring('wob', -(a.hx * 7 + a.hr * 1.2 + a.bx * 6) - a.hy * .25, 4.2, .10, dt), wo2 = K.spring('wo2', o.y * -2 - hb * .5 - a.hp * .6, 4.6, .10, dt); K.rot('aer0', wo2 * .5, 0, cl(wob, -1.1, 1.1) * .55); K.rot('aer1', wo2 * .6, 0, cl(wob, -1.1, 1.1) * .8); kick *= Math.exp(-dt * 9);

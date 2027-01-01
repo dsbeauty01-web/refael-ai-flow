@@ -40,6 +40,7 @@ def rig(m):
     red &= (y > .78); W[red] = 0; W[red, N['cap']] = 1; part[red] = 3
     tl = comps(m, (z < -.116) & (y < .45) & (y > .2) )[0]; tm = np.zeros(m.nw, bool); tm[tl] = 1; d = np.linalg.norm(m.W - [.0, .345, -.11], axis=1); a = smoothstep(.0, .05, d) * tm; b = smoothstep(.09, .16, d); W[tm] *= (1 - a)[tm][:, None]; W[tm, N['tail0']] += (a * (1 - b))[tm]; W[tm, N['tail1']] += (a * b)[tm]
     W /= W.sum(1, keepdims=True); fx[:, 1] = part / 16; R.B_tip += [('LeftToeBase', [.105, .02, .17]), ('RightToeBase', [-.105, .02, .17]), ('LeftHand', [.30, .36, .012]), ('RightHand', [-.30, .36, .012]), ('Head', [0, .9, 0]), ('earL', [.27, .67, .02]), ('earR', [-.27, .67, .02]), ('tail', [.17, .36, -.22]), ('cap', [0, .97, 0])]
+    calm(m, eyes(m, [0, .749, 0], [[-.089, .004, .0335, .0405], [.089, .004, .0335, .0405]], k=1.35) & (z < .175))
     f = face(m, [0, .749, 0], [[-.089, 0, .0335, .0405], [.089, 0, .0335, .0405]], [0, -.077, .072, .026])
     for k_ in f['skin']: k_[1] = [round(.5 * (a_ + b_), 4) for a_, b_ in zip(k_[0], k_[2] if k_ is f['skin'][0] else k_[3])]   # under the eye lies the pale muzzle: her lids stay fur
     f['skin'][0][3] = f['skin'][0][0]; f['skin'][1][2] = f['skin'][1][0]; return B, W, fx, dict(H=1.0, face=f, rough=.8)

@@ -6,5 +6,5 @@
   "energy": ["energy-crew", "nn-energy"],
   "up": ["up-band", "nn-up"]
  },
- "back": []
+ "back": ["wave", "freeze", "energy", "up"]
 }

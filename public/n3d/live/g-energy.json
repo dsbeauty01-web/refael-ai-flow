@@ -1,1 +1,1 @@
-{"as": "o-energy", "title": "Nova: energy", "glue": {"page": "energy"}, "door": {"back": "nova-game"}, "ends": {"home": "play.html?c=nova-game"}, "mods+": ["aliveface", "glue", "touchup"]}
+{"as": "o-energy", "title": "Nova: energy", "glue": {"page": "energy"}, "door": {"back": "nova-game"}, "ends": {"home": "play.html?c=nova-game"}, "mods+": ["aliveface", "glue", "touchup"], "arrive": {"bye": false, "say": false, "tips": "knees", "in": "b"}, "limit": 1}

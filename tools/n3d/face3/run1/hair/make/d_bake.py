@@ -36,6 +36,7 @@ for kk in ((0,1),(2,),(3,)):
     if g_.sum()<500: continue
     la,lb=np.log(np.maximum(col[g_],.01)),np.log(np.maximum(pcol[g_],.01)); mu,su=la.mean(0),la.mean(1).std(); mv_,sv=lb.mean(0),lb.mean(1).std(); con=min(1.9,sv/su); print('hair part',kk,'from the picture',round(float((wf[m_]>.5).mean()),2),'paint -> picture: middle',np.exp(mu).round(3),np.exp(mv_).round(3),'contrast',round(float(con),2)); l=np.log(np.maximum(col[m_],.01)); lm_=l.mean(1,keepdims=True)-mu.mean(); col[m_]=np.exp(mv_+(l-mu-lm_)*1.+lm_*con).clip(0,1)
 col=col*(1-wf[:,None])+pcol*wf[:,None]
+wi=C['wisp'][F[ti,0]]; col[wi]=np.array([.54,.14,.27],np.float32)
 # dots that took skin colour at the cut edge, and the skirt, get the nearest hair colour, a bit darker (the root of the hair)
 h,sa,va=hsv(col); hs=(h+180)%360-180; good=((hs>-62)&(hs<-2)&(sa>.42))|((hs>20)&(hs<62)&(sa>.40)&(C['kind'][F[ti,0]]==3)); dk=(col.max(1)<.17)&(C['kind'][F[ti,0]]!=3); col[dk]=np.maximum(col[dk],np.array([.17,.035,.075],np.float32)); good|=dk; good&=~C['isk'][F[ti]].any(1); print('dots repainted (skin colour at the cut, skirt):',int((~good).sum()))
 hk=(C['kind'][F[ti,0]]!=3)[:,None]; lum=(col*np.array([.3,.59,.11],np.float32)).sum(1,keepdims=True); col=np.where(hk,np.clip(lum+(col-lum)*SAT,0,1)**DEEP*LIFT,col)       # deeper colour for the hair, the band stays

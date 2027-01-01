@@ -33,7 +33,7 @@ def lashes(M, X1, Dw, loops, d, MO):
             for i in range(nL):
                 u = (i + .5 + rng.uniform(-.35, .35)) / nL; u = .10 + .90 * u if up else .22 + .76 * u
                 L = (.0030 + .0060 * np.clip((u - .15) / .75, 0, 1) ** 1.2) * ev('LASHK', 1.) if up else (.0016 + .0016 * u) * ev('LASHK2', 1.)
-                blades.append((side, up, u, L * rng.uniform(.55, 1.15), rng.uniform(-.22, .22), (.00052 if up else .00028) * rng.uniform(.8, 1.2) * ev('LASHW', .85)))
+                blades.append((side, up, u, L * rng.uniform(.55, 1.15), rng.uniform(-.22, .22), ((.00042 + .00030 * u) if up else .00028) * rng.uniform(.8, 1.2) * ev('LASHW', .85)))
     O = [order_loop(M, l) for l in loops]; SP = [split(X1[o]) for o in O]; K = 4
     def make(X, closed):
         P = []

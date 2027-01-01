@@ -3,7 +3,7 @@ import sys,subprocess,os; sys.path.insert(0,'/dev/shm/nw/hair/c'); from tl impor
 from scipy.spatial import cKDTree
 import xatlas
 B=np.load(T+'B.npz'); MM=float(B['MM']); C=B['C']
-FINE,MID,FAR=[int(x) for x in (os.environ.get('LV','38500,14000,5000')).split(',')]
+FINE,MID,FAR=[int(x) for x in (os.environ.get('LV','37600,14000,5000')).split(',')]
 def simp(V,F,n,attr=None,aw=0,prune=0):
     V.astype(np.float32).tofile(T+'s_p.bin'); F.astype(np.uint32).tofile(T+'s_i.bin'); a=['-','0','0']
     if attr is not None: attr.astype(np.float32).tofile(T+'s_a.bin'); a=[T+'s_a.bin',str(attr.shape[1]),str(aw)]
@@ -32,22 +32,40 @@ be=bedges(F1); bv=np.unique(be); print('open edges',len(be),'open points',len(bv
 # the cut edge of the cap is ragged (it followed the painted colour): smooth it along itself
 nb=[[] for _ in range(len(V1))]
 for x,y in be: nb[x].append(y); nb[y].append(x)
-for it in range(4):
+for it in range(14):
     P0=V1.copy()
     for v in bv:
-        if kind1[v]==0 and len(nb[v])==2: V1[v]=.5*P0[v]+.25*(P0[nb[v][0]]+P0[nb[v][1]])
+        if kind1[v]<2 and len(nb[v])==2: V1[v]=.5*P0[v]+.25*(P0[nb[v][0]]+P0[nb[v][1]])
 N1=vnorm(V1,F1)
 toC=C-V1[bv]; toC/=np.linalg.norm(toC,axis=1,keepdims=True); k=kind1[bv]; inn=np.where((k==1)[:,None],-N1[bv]*.8+toC*.2,-N1[bv]*.35+toC*.65); inn/=np.linalg.norm(inn,axis=1,keepdims=True); depth=np.where(k==1,3.,np.where(k==3,14.,7.))*MM
 new=V1[bv]+inn*depth[:,None]; mp=np.full(len(V1),-1); mp[bv]=len(V1)+np.arange(len(bv)); sk=np.r_[np.c_[be[:,1],be[:,0],mp[be[:,0]]],np.c_[be[:,1],mp[be[:,0]],mp[be[:,1]]]]
 V1=np.r_[V1,new]; F1=np.r_[F1,sk]; isk=np.r_[np.zeros(len(kind1),bool),np.ones(len(bv),bool)]; kind1=np.r_[kind1,kind1[bv]]; tip1=np.r_[tip1,tip1[bv]]; tpar1=np.r_[tpar1,tpar1[bv]]; print('fine level with skirt:',len(F1),'triangles',len(V1),'points')
+# ---- flying hairs: a few dozen thin curved hairs at crown, braid and tail (finest level only), so the outline is not cut with scissors
+def wisps(V,F,N,kind,n,seed=11):
+    rng=np.random.default_rng(seed); al=__import__('json').load(open('/dev/shm/nw/align.json')); RA=np.array(al['R']); up=RA[1]; P=[];Fc=[];Kd=[];Tp=[];b=len(V); band=B['bandc']; cand=np.flatnonzero((kind<3)&((N@up>-.1)|(kind==2))&(np.linalg.norm(V-band,axis=1)>45*MM)); W=MM*float(os.environ.get('WISPW','.42'))
+    for i in range(n):
+        v=rng.choice(cand); p0=V[v]; nn=N[v]; t=(p0-band) if kind[v]==2 else (band-p0); t=t-nn*(t@nn); t/=np.linalg.norm(t)+1e-9
+        if kind[v]!=2 and rng.random()<.5: t=-t
+        side=np.cross(nn,t); L=rng.uniform(18,46)*MM; bend=rng.uniform(-.5,.5); lift=rng.uniform(.05,.24); K=7; pts=[]
+        for k in range(K): u=k/(K-1); pts.append(p0-nn*.6*MM+L*(t*(u-.12*u*u)+nn*lift*(np.sin(np.pi*min(u*1.05,1))*.55+.35*u)+side*bend*u*u))
+        for k,q in enumerate(pts):
+            d=pts[min(k+1,K-1)]-pts[max(k-1,0)]; d/=np.linalg.norm(d)+1e-9; w=np.cross(d,RA[2]); w/=np.linalg.norm(w)+1e-9; u=k/(K-1); ww=W*(1-.8*u)
+            if k<K-1: P+= [q-w*ww/2,q+w*ww/2]
+            else: P+=[q]
+            m=2 if k<K-1 else 1; Kd+=[kind[v]]*m; Tp+=[tpar1[v] if kind[v]==2 else .25+.6*u]*m
+        for k in range(K-1): a=b+2*k; Fc+=[[a,a+1,a+2]]+([[a+1,a+3,a+2]] if k<K-2 else [])
+        b+=2*(K-1)+1
+    return np.array(P),np.array(Fc),np.array(Kd),np.array(Tp)
+NW_=int(os.environ.get('WISPS','70')); nf0=len(F1)
+if NW_: wp,wf,wk,wt=wisps(V1[:len(N1)],F1,N1,kind1[:len(N1)],NW_); wf=wf-len(N1)+len(V1); wtail=wk==2; F1=np.r_[F1,wf]; V1=np.r_[V1,wp]; isk=np.r_[isk,np.zeros(len(wp),bool)]; kind1=np.r_[kind1,np.where(wtail,2,1)]; tip1=np.r_[tip1,np.where(wtail,0,wt)]; tpar1=np.r_[tpar1,np.where(wtail,wt,0)]; print('flying hairs',NW_,'triangles',len(wf))
 # ---- its own picture layout
 RES=int(os.environ.get('RES','1024')); at=xatlas.Atlas(); at.add_mesh(V1.astype(np.float32),F1.astype(np.uint32)); co=xatlas.ChartOptions(); co.max_iterations=2; co.max_cost=float(os.environ.get('CHART','6')); co.normal_deviation_weight=1.0; co.roundness_weight=.01; co.straightness_weight=2.; po=xatlas.PackOptions(); po.padding=3; po.resolution=RES; po.bilinear=True; po.blockAlign=False; po.bruteForce=False; at.generate(co,po); vm,Fx,UV=at[0]; print('layout: charts',at.chart_count,'picture',at.width,at.height,'points',len(vm),'used',at.utilization)
 V2=V1[vm]; F2=Fx.astype(np.int64); kind2,tip2,tpar2,isk2=kind1[vm],tip1[vm],tpar1[vm],isk[vm]
 # ---- lower levels: same points, same layout
-out={}
+out={}; nowisp=F2[:nf0] if NW_ else F2
 for name,n in (('mid',MID),('far',FAR)):
-    f=simp(V2,F2,n,attr=UV,aw=.5,prune=.004 if name=='far' else 0); out[name]=f
-np.savez(T+'C.npz',V=V2,F=F2,UV=UV,kind=kind2,tip=tip2,tpar=tpar2,isk=isk2,Fmid=out['mid'],Ffar=out['far'],vm=vm,W=at.width,H=at.height)
+    f=simp(V2,nowisp,n,attr=UV,aw=.5,prune=.004 if name=='far' else 0); out[name]=f
+np.savez(T+'C.npz',wisp=(vm>=len(V1)-(len(wp) if NW_ else 0)),V=V2,F=F2,UV=UV,kind=kind2,tip=tip2,tpar=tpar2,isk=isk2,Fmid=out['mid'],Ffar=out['far'],vm=vm,W=at.width,H=at.height)
 print('levels',len(F2),len(out['mid']),len(out['far']))
 import trimesh
 for nm,f in (('fine',F2),('mid',out['mid']),('far',out['far'])): trimesh.Trimesh(V2,f,process=False).export(T+f'C_{nm}.glb')

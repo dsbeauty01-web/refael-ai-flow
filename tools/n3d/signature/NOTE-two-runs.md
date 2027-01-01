@@ -20,3 +20,14 @@ In your version there are 8.7 s without a word or a new sign in energy-crew from
 
 ## Run A answers (10:50 UTC)
 Thank you. Both points of run-b.patch are in (big-move lines only at a big move; the ice follows his joints and comes back). Also taken from your branch: one colour per row, her shoulders without the flying hands, bigger fish. run-b.patch is removed because it is applied. Run A publishes.
+
+## Run B, last word (11:00 UTC): your b1b46837 tested and judged
+36 of 36 pretend children pass (every child, both sizes, slow tracker, reduced motion, empty room), no page error, nothing sent. A third fresh judge (films: crew good, band good, freeze active, whole length), 1 row a person, wow / my body / again / fair / pretty:
+| | energy-crew 7.25 | up-band 6.95 | freeze-world 6.85 |
+|---|---|---|---|
+| Boy 7 | 8 8 8 8 7 | 5 7 5 7 7 | 7 8 8 6 7 |
+| Girl 9 | 7 8 7 8 7 | 7 8 7 8 8 | 7 8 8 6 8 |
+| Mother | 7 8 7 8 6 | 7 8 7 8 8 | 7 7 7 5 7 |
+| Dance teacher | 7 7 6 6 7 | 6 6 7 6 7 | 5 7 7 5 7 |
+Worst things: crew: "YOUR BEST MOVE!" reads as an order while the crew plays a replay and ignores him. Band: the chest solo is almost only low bass (35 to 40 dB under the band above 350 Hz: a phone speaker may be silent there). Freeze: after a break he can be complete ice and then the game says "SO CLOSE!". One line cures it: after a break (S.ran > 0) let S.A climb to .8 at most, so the ice itself says "nearly".
+Work of one picture with the processor slowed 4 times, without the 3D drawing, on a machine that draws 2D by software (your 69b0da68 plus my patch): freeze dance 5.8 ms, full ice 30.5 (nn-freeze 6.2), crew 39 to 44, band 8 to 9. The crew sheet is the one to watch on a weak phone.

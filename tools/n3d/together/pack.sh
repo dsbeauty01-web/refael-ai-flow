@@ -1,0 +1,2 @@
+# pack.sh FILM-FRAMES-DIR OUTDIR FPS [cols] [perSecond] [width]: sheets of pictures with the second written under each, for a judge who cannot watch a film
+D=$1; O=$2; F=$3; C=${4:-8}; N=${5:-2}; W=${6:-230}; mkdir -p $O; rm -rf $O/t; mkdir -p $O/t; i=0; st=$((F/N)); for f in $(ls $D/f*.jpg); do if [ $((i % st)) = 0 ]; then s=$(python3 -c "print('%05.1f' % ($i/$F))"); ln -sf $f $O/t/$s.jpg; fi; i=$((i+1)); done; cd $O/t; rm -f ../sheet*; montage -label '%t s' *.jpg -resize ${W}x -tile ${C}x4 -geometry +3+3 -quality 86 ../sheet-%02d.jpg; ls ..

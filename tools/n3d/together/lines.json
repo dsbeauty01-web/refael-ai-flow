@@ -4,7 +4,7 @@
  "lead": "Move your arm! I'll do what you do!",
  "same": "Ha! We're the same!",
  "like": "Ooh, I like that one!",
- "send": "Catch my light!",
+ "send": "Here comes a wave. Catch it!",
  "yours": "You've got it! Now wave it back!",
  "got": "Yes! I got it!",
  "big": "Whoa! That was huge!",
@@ -33,5 +33,14 @@
  "p_dawn": "Next time, the sun comes up!",
  "p_hall": "Next time, the tunnel of light!",
  "p_sky": "Next time, the night city!",
- "kept": "I promised! Look at this place!"
+ "kept": "I promised! Look at this place!",
+ "p2": "Now a fast one!",
+ "p3": "Now way up high!",
+ "p4": "Two lights! Use both arms!",
+ "shoulder": "All the way to your shoulder!",
+ "elbow": "I saw your elbow go!",
+ "high": "Wow, so high!",
+ "both": "Both arms! Wow!",
+ "hf": "High five! Hand up!",
+ "charge": "Hold it. Hold it."
 }

@@ -1,21 +1,21 @@
 {
   "v": 1,
-  "note": "One entry for each friend and game. page = the live game page (/n3d/play.html?c=PAGE), read from main on 31 Dec 2026. since = the day it came into the app (for the 'new' dot).",
+  "note": "One entry for each friend and game. page = the live game page (/n3d/play.html?c=PAGE), read from main on 31 Dec 2026. since = the day it came into the app (for the 'new' dot). [n51 SHOW, 1 Jan 2027, owner: \"New Nova looks better\"] The FIRST friend in this list is the default: New Nova (id newnova, shown as \"Nova\"). The first Nova stays as the second choice, shown as \"First Nova\"; ids and pages did not change.",
   "friends": [
-    { "id": "nova", "name": "Nova", "img": "img/nova.webp", "face": "img/nova-face.webp", "color": "#ffd23f", "since": "2026-12-31",
+    { "id": "newnova", "name": "Nova", "img": "img/newnova.webp", "face": "img/newnova-face.webp", "color": "#ff9ecb", "since": "2026-12-31",
+      "games": [
+        { "page": "nn-wave", "title": "Wave", "icon": "wave", "color": "#8df5c8", "since": "2026-12-31" },
+        { "page": "nn-freeze", "title": "Freeze", "icon": "freeze", "color": "#bfe6ff", "since": "2026-12-31" },
+        { "page": "nn-up", "title": "Up Groove", "icon": "up", "color": "#ffd23f", "since": "2026-12-31" },
+        { "page": "nn-energy", "title": "Energy", "icon": "energy", "color": "#ffb3e6", "since": "2026-12-31" }
+      ] },
+    { "id": "nova", "name": "First Nova", "img": "img/nova.webp", "face": "img/nova-face.webp", "color": "#ffd23f", "since": "2026-12-31",
       "games": [
         { "page": "t-wave3", "title": "Wave", "icon": "wave", "color": "#8df5c8", "since": "2026-12-31" },
         { "page": "t-freeze", "title": "Freeze", "icon": "freeze", "color": "#bfe6ff", "since": "2026-12-31" },
         { "page": "t-up", "title": "Up Groove", "icon": "up", "color": "#ffd23f", "since": "2026-12-31" },
         { "page": "t-energy", "title": "Energy", "icon": "energy", "color": "#ffb3e6", "since": "2026-12-31" },
         { "page": "t-magic", "title": "Magic", "icon": "magic", "color": "#d9c2ff", "since": "2026-12-31" }
-      ] },
-    { "id": "newnova", "name": "New Nova", "img": "img/newnova.webp", "face": "img/newnova-face.webp", "color": "#ff9ecb", "since": "2026-12-31",
-      "games": [
-        { "page": "nn-wave", "title": "Wave", "icon": "wave", "color": "#8df5c8", "since": "2026-12-31" },
-        { "page": "nn-freeze", "title": "Freeze", "icon": "freeze", "color": "#bfe6ff", "since": "2026-12-31" },
-        { "page": "nn-up", "title": "Up Groove", "icon": "up", "color": "#ffd23f", "since": "2026-12-31" },
-        { "page": "nn-energy", "title": "Energy", "icon": "energy", "color": "#ffb3e6", "since": "2026-12-31" }
       ] },
     { "id": "rio", "name": "Rio and Bobo", "img": "img/rio.webp", "face": "img/rio-face.webp", "color": "#5fd6d0", "since": "2026-12-31",
       "games": [

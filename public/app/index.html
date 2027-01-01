@@ -49,6 +49,6 @@ addEventListener('error',function(e){var t=e.target;if(t&&t!==window&&t.tagName)
 (function(){var on=/[?&]account=1/.test(location.search)||/access_token=|error_description=/.test(location.hash);try{on=on||!!localStorage.getItem('nova.app.auth.v1')||localStorage.getItem('nova.app.flag')==='1'}catch(e){}
 window.NOVA_ACCOUNT=on;if(on){document.write('<script src="config.js?v=4"><\/script><script src="sync.js?v=4"><\/script>')}})();
 </script>
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>

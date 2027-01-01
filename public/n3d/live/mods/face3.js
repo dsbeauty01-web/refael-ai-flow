@@ -6,15 +6,15 @@
    Levels: mods/film.js switches Tail / TailMid / TailFar by their names; when it does not run (?film0=1, a page without "film") the same rule runs here. Force a level: ?hair=0|1|2.
    Page json, optional: "wrap": { "shine": 1.6, "swing": 1, "rim": 1.2, "gain": 0.86 } (these are the defaults). Off (her hair then shows with the plain cloth paint): ?wrap0=1. Debug: window.WRAP (WRAP.mat, WRAP.level, WRAP.meshes). */
 /* ---------- the face (lane n57). The picture of her skin already holds the light of her approved picture, so the page adds only a little: a soft warm side, a soft shade, a thin edge. Eyes: iris, ring, pupil and light spot measured in the picture. */
-const SKIN3 = `float w3=smoothstep(0.,1.,clamp((nl+.55)/1.45,0.,1.));vec3 kl=uKeyC/vec3(1.17,1.01,.86),sk=uSky/vec3(.49,.45,.57);
+const SKIN3 = `A*=1.+.13*smoothstep(.0012,.0045,fwidth(vMapUv.x)+fwidth(vMapUv.y));float w3=smoothstep(0.,1.,clamp((nl+.55)/1.45,0.,1.));vec3 kl=uKeyC/vec3(1.17,1.01,.86),sk=uSky/vec3(.49,.45,.57);
   vec3 c=A*mix(vec3(.60,.46,.47)*sk,vec3(1.,1.,1.)*kl,w3);c+=A*uFillC*clamp(dot(N,vdir(uFill))*.6+.4,0.,1.)*.10;c+=A*vec3(.12,.020,.012)*exp(-pow((nl+.10)/.30,2.))*.5;
   vec3 H=normalize(L+V);float nh=clamp(dot(N,H),0.,1.);c+=vec3(1.,.93,.84)*pow(nh,26.)*.018*uGloss*smoothstep(.03,.14,A.g);float r=rimOf(N,V,3.6);c+=mix(uRimC,A*1.5,.70)*r*.22*smoothstep(.03,.14,A.g);outgoingLight=shoulder(icy(c));`;
-const EYE3 = `R=.478;r=length(q)/R;f=length(p)/R;float fk=clamp(1.-fwidth(an)*9.,0.,1.),fib=(sin(an*29.+sin(an*5.)*1.7)*.5+sin(an*53.+2.+f*4.)*.35+sin(an*17.+1.)*.35)*fk;pu=.49*uPupil;
-  vec3 g=mix(vec3(.034,.120,.054),vec3(.130,.315,.120),clamp(.50-.55*p.y/R+.26*fib*smoothstep(.5,.75,f),0.,1.));g=mix(g,vec3(.235,.190,.026),exp(-pow((f-.56)/.105,2.))*(.80+.22*fib));
+const EYE3 = `px=min(px,.15);R=.478;r=length(q)/R;f=length(p)/R;float fk=clamp(1.-fwidth(an)*9.,0.,1.),fib=(sin(an*29.+sin(an*5.)*1.7)*.5+sin(an*53.+2.+f*4.)*.35+sin(an*17.+1.)*.35)*fk;float fa=smoothstep(.09,.30,fwidth(r));pu=(.50+.10*fa)*uPupil;
+  vec3 g=mix(vec3(.034,.120,.054),vec3(.130,.315,.120),clamp(.50-.55*p.y/R+.36*fib*smoothstep(.5,.75,f),0.,1.));g=mix(g,vec3(.235,.190,.026),exp(-pow((f-.56)/.105,2.))*(.80+.22*fib));
   g+=vec3(.05,.11,.035)*exp(-dot(p/R-vec2(.10,-.68),p/R-vec2(.10,-.68))/.16);g=mix(g,vec3(.010,.034,.018),smoothstep(.80,1.0,f)*.9);g=mix(vec3(.0035,.0035,.005),g,smoothstep(pu-px*1.2,pu+px*1.8+.02,f));
   vec3 wh=mix(vec3(.78,.715,.685),vec3(.56,.43,.40),smoothstep(.50,1.0,length(q)));vec3 c=mix(g,wh,smoothstep(1.-px*1.5,1.+px*1.5,r));
-  float top=dot(n,Y);c*=mix(vec3(1.),vec3(.42,.33,.32),smoothstep(.10,.50,top+.10*abs(n.x)));c*=mix(vec3(1.),vec3(.88,.80,.78),smoothstep(-.28,-.46,top));
-  vec2 h=(q-v2*.12)/R;float ca=cos(.5),sa=sin(.5);vec2 hh=h-vec2(-.33,.34);hh=vec2(ca*hh.x+sa*hh.y,(ca*hh.y-sa*hh.x)*1.18);c=mix(c,vec3(.93,.95,.96),.95*(1.-smoothstep(.175-px*1.2,.175+px*1.2,length(hh))));c+=vec3(.018,.022,.03)*(1.-smoothstep(.1,.42,length(h-vec2(.16,.20))))*step(f,pu);c=mix(c,vec3(.75,.9,.78),.28*(1.-smoothstep(.05,.13,length(h-vec2(.30,-.42)))));
+  float top=dot(n,Y);c*=mix(vec3(1.),vec3(.42,.33,.32),smoothstep(.04,.44,top+.10*abs(n.x)));c*=mix(vec3(1.),vec3(.88,.80,.78),smoothstep(-.28,-.46,top));
+  vec2 h=(q-v2*.12)/R;float ca=cos(.5),sa=sin(.5);vec2 hh=h-vec2(-.33,.34);hh=vec2(ca*hh.x+sa*hh.y,(ca*hh.y-sa*hh.x)*1.18);c=mix(c,vec3(.93,.95,.96),(.95-.25*fa)*(1.-smoothstep(.175-px*.7,.175+px*.9,length(hh))));c+=vec3(.018,.022,.03)*(1.-smoothstep(.1,.42,length(h-vec2(.16,.20))))*step(f,pu);c=mix(c,vec3(.75,.9,.78),.28*(1.-fa)*(1.-smoothstep(.05,.13,length(h-vec2(.30,-.42)))));
   outgoingLight=icy(c);}`;
 function patch(m, name, f) { const n = m.clone(), f0 = m.onBeforeCompile; n.name = m.name; n.onBeforeCompile = h => { f0(h); f(h); }; n.customProgramCacheKey = () => 'face3-' + name; n.forceSinglePass = true; return n; }
 function face(API) {
@@ -22,20 +22,20 @@ function face(API) {
   /* her eyeballs are the small ones (mods/star.js knows that only from the old file names): the lids must lie on the right ball */
   const d0 = API.scene.onBeforeRender; API.scene.onBeforeRender = function (...a) { const r = d0 && d0.apply(this, a); U.uRad.value = .0238 * API.B.Head.getWorldScale(sv).x; return r; };
   const cut = (h, a, b, t, who) => { const s = h.fragmentShader, i = s.indexOf(a), j = s.indexOf(b, i); if (i < 0 || j < 0) return console.error('face3: the paint of ' + who + ' has changed in live/novastar.js'); h.fragmentShader = s.slice(0, i) + t + s.slice(j + b.length); };
-  const skin = h => cut(h, 'vec3 sh=pow(A', 'outgoingLight=shoulder(icy(c));', SKIN3, 'skin'), eye = h => cut(h, 'float fib=', 'outgoingLight=icy(c);}', EYE3, 'eyes');
+  const skin = h => { h.vertexShader = h.vertexShader.replace('/uRad))*.62;', '/uRad))*.25;'); cut(h, 'vec3 sh=pow(A', 'outgoingLight=shoulder(icy(c));', SKIN3, 'skin'); }, eye = h => cut(h, 'float fib=', 'outgoingLight=icy(c);}', EYE3, 'eyes');
   root.traverse(o => { if (!o.isMesh) return; const n = o.name;
-    if (n === 'Face' || n === 'Neck') { o.material = F3[n] = patch(o.material, n, n === 'Neck' ? h => { skin(h); h.fragmentShader = h.fragmentShader.replace('vec3(.60,.46,.47)*sk', 'vec3(.66,.56,.55)*sk').replace('float w3=', 'A*=.90;float w3='); } : skin); o.material.vertexColors = false; /* the dark places in her points were made for the old hair */ }
+    if (n === 'Face' || n === 'Neck') { o.material = F3[n] = patch(o.material, n, n === 'Neck' ? h => { skin(h); h.fragmentShader = h.fragmentShader.replace('vec3(.60,.46,.47)*sk', 'vec3(.66,.56,.55)*sk').replace('float w3=', 'A*=.97;float w3='); } : skin); o.material.vertexColors = false; /* the dark places in her points were made for the old hair */ }
     else if (n === 'Eyes') o.material = F3.eye = patch(o.material, 'eye', eye);
     else if (n === 'FaceParts') {   /* lashes, teeth, gums, tongue, cave in one mesh: uv.y says which */
       const m = F3.parts = new T.MeshLambertMaterial({ side: T.DoubleSide, toneMapped: false }); m.defines = { USE_UV: '' }; m.forceSinglePass = true; o.castShadow = false;
       m.onBeforeCompile = h => { for (const k of ['uIce', 'uKey', 'uEL', 'uER', 'uFw', 'uRad']) h.uniforms[k] = U[k];
-        h.vertexShader = h.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uEL,uER,uFw;uniform float uRad;').replace('#include <project_vertex>', `if(vUv.y<.2){vec4 wp=modelMatrix*vec4(transformed,1.);float R=uRad*1.022;for(int i=0;i<2;i++){vec3 c=i==0?uEL:uER,d=wp.xyz-c;float l=max(length(d),1e-5);if(l<R&&dot(d,uFw)>0.)wp.xyz=c+d*(R/l);}transformed=(inverse(modelMatrix)*wp).xyz;}
+        h.vertexShader = h.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uEL,uER,uFw;uniform float uRad;').replace('#include <project_vertex>', `if(vUv.y<.2){vec4 wp=modelMatrix*vec4(transformed,1.);float R=uRad*1.045;for(int i=0;i<2;i++){vec3 c=i==0?uEL:uER,d=wp.xyz-c;float l=max(length(d),1e-5);if(l<R&&dot(d,uFw)>0.)wp.xyz=c+d*(R/l);}transformed=(inverse(modelMatrix)*wp).xyz;}
 #include <project_vertex>
-if(vUv.y<.2){vec4 b=projectionMatrix*(mvPosition+vec4(0.,0.,.0042,0.));gl_Position.z=b.z/b.w*gl_Position.w;}`);
+if(vUv.y<.2){vec4 b=projectionMatrix*(mvPosition+vec4(0.,0.,.0095,0.));gl_Position.z=b.z/b.w*gl_Position.w;}`);
         h.fragmentShader = h.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uIce;uniform vec3 uKey;').replace('#include <lights_lambert_fragment>', '').replace('#include <lights_fragment_begin>', '').replace('#include <lights_fragment_maps>', '').replace('#include <lights_fragment_end>', '').replace('#include <opaque_fragment>', `{float k=vUv.y,u=vUv.x;vec3 N=normal,V=normalize(vViewPosition),L=normalize((viewMatrix*vec4(uKey,0.)).xyz);float w=clamp(dot(N,L)*.5+.5,0.,1.),nh=clamp(dot(N,normalize(L+V)),0.,1.);
  if(k<.2)outgoingLight=mix(mix(vec3(.030,.014,.012),vec3(.008,.005,.005),k*10.),vec3(.075,.030,.024),u*.6+(1.-k*10.)*.25);
  else if(k<.4)outgoingLight=vec3(.050,.006,.008);
- else {float g=smoothstep(.52,.68,k)*(1.-step(.8,k));vec3 te=mix(vec3(.90,.86,.80),vec3(.60,.50,.43),smoothstep(.45,1.,u)),gu=vec3(.52,.16,.14);if(k>.8){te=mix(vec3(.60,.20,.19),vec3(.16,.03,.035),smoothstep(.15,.85,u));g=0.;}
+ else {float g=smoothstep(.52,.68,k)*(1.-step(.8,k));vec3 te=mix(vec3(.90,.86,.80),vec3(.44,.33,.28),smoothstep(.35,1.,u)),gu=vec3(.52,.16,.14);if(k>.8){te=mix(vec3(.60,.20,.19),vec3(.16,.03,.035),smoothstep(.15,.85,u));g=0.;}
   vec3 A=mix(te,gu,g);outgoingLight=A*(.55+.50*w)+pow(nh,40.)*.10*(1.-g)*(1.-.7*step(.8,k));}
  outgoingLight=mix(outgoingLight,dot(outgoingLight,vec3(.3,.59,.11))*vec3(.78,.95,1.22),uIce*.4);}
 #include <opaque_fragment>`); }; m.customProgramCacheKey = () => 'face3-parts'; o.material = m; } });
@@ -61,19 +61,19 @@ uniform sampler2D map;uniform vec3 uKey,uKeyC,uFill,uFillC,uSky,uRimC;uniform fl
 vec3 vdir(vec3 w){return normalize((viewMatrix*vec4(w,0.)).xyz);}
 vec3 shoulder(vec3 c){return mix(c,1.-exp(-(c-.62)/.38)*.38,step(.62,c));}
 vec3 icy(vec3 c){float l=dot(c,vec3(.3,.59,.11));return mix(c,mix(c,l*vec3(.78,.95,1.22),.42),uIce);}
-void main(){vec3 N=normalize(vN);bool ft=gl_FrontFacing;if(!ft)N=-N;vec3 V=normalize(vV),L=vdir(uKey),A=texture2D(map,vUv).rgb*uGain;
+void main(){vec3 N=normalize(vN);bool ft=gl_FrontFacing;if(!ft)N=-N;vec3 V=normalize(vV),L=vdir(uKey),A=texture2D(map,vUv).rgb*uGain;A=mix(A,A*1.30+vec3(.045,.004,.018),vC.g*vC.g*step(.4,vC.b));
  float hairK=vC.b>.2&&vC.b<.3?0.:1.,lum=dot(A,vec3(.45,.35,.2)),nl=dot(N,L),w=smoothstep(0.,1.,clamp((nl+.55)/1.55,0.,1.));
- vec3 c=A*(uSky*vec3(.92,.70,.92)*.80+uKeyC*1.10*w+uFillC*.8*clamp(dot(N,vdir(uFill)),0.,1.));
+ vec3 kl=uKeyC/vec3(1.17,1.01,.86),sk=uSky/vec3(.49,.45,.57),c=A*(mix(vec3(.56,.50,.56)*sk,vec3(1.05)*kl,w)+uFillC*.25*clamp(dot(N,vdir(uFill)),0.,1.));
  vec3 T=normalize(vT-N*dot(vT,N)+N*1e-4),H=normalize(L+vec3(0.,.25,0.)+V);float st=clamp(lum*5.2,0.,1.),a=dot(normalize(T+N*(st*.40-.26)),H),b=dot(normalize(T+N*(st*.46-.04)),H),vis=smoothstep(-.2,.6,nl)*vC.r*vC.r*hairK*uShine;
  c+=vec3(1.,.44,.60)*pow(max(0.,1.-a*a),44.)*vis*(.03+.40*st*st);c+=vec3(.86,.13,.30)*pow(max(0.,1.-b*b),7.)*vis*.16*(.4+.6*st);       /* two bands along the strand; the painted strands break them up */
- float f=1.-clamp(dot(N,V),0.,1.),r=ft?pow(f,2.4)*(.30+.70*smoothstep(-.2,.75,N.y+.45*abs(N.x))):0.;c*=ft?1.:.45;c*=.35+.65*vC.r;
+ float f=1.-clamp(dot(N,V),0.,1.),r=ft?pow(f,2.4)*(.30+.70*smoothstep(-.2,.75,N.y+.45*abs(N.x))):0.;c*=ft?1.:.72;c*=.35+.65*vC.r;
  c+=mix(uRimC,mix(vec3(1.,.26,.52),A*6.,1.-hairK),.72)*r*(.24+.22*uBeat)*uRim*smoothstep(.45,1.,vC.r);
  gl_FragColor=vec4(shoulder(icy(c)),1.);
  #include <colorspace_fragment>
 }`;
 export async function make(API) {
   face(API);
-  const { T, Q, CFG, root } = API, O = Object.assign({ shine: .85, swing: 1, rim: .55, gain: .80 }, CFG.wrap), W = window.WRAP = { meshes: {}, level: -1 }, V3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
+  const { T, Q, CFG, root } = API, O = Object.assign({ shine: .38, swing: 1, rim: 1, gain: 1.1 }, CFG.wrap), W = window.WRAP = { meshes: {}, level: -1 }, V3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
   const NAMES = ['Tail', 'TailMid', 'TailFar'], LV = []; root.traverse(o => { if (o.isMesh && /face3mane/.test(o.material && o.material.name || '')) { W.meshes[o.name] = o; const i = NAMES.indexOf(o.name); if (i >= 0) LV[i] = o; } });
   const list = Object.values(W.meshes); if (!list.length) { console.warn('wrap: this model has no wrapped hair (material nova_face3mane), nothing to paint'); return {}; }
   /* levels: the same rule as mods/film.js, used only when film does not do it */

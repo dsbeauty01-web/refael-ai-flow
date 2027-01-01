@@ -1,0 +1,56 @@
+"""NOVA-WRAP, step B: the new hair on New Nova.   python3 tools/n3d/novawrap/hair/apply.py IN.glb OUT.glb      (about 15 s, no graphics card)
+IN = public/n3d/puppet/nova-film.glb or the head stage's output (or this stage's own output: it can run again).
+What it does: takes the finished reduced hair (data/hair.npz + data/hair.webp, made once by make/ from the two generated models), puts it on her head with the shared transform align.json (x_her = s*R@x + t),
+lifts loose strands and cap out of her face skin where they would cut it (her Face mesh as it is in IN), skins it to her bones (cap, braid, band, loose strands: Head; the tail along Pony1..Pony4 with wide soft weights),
+removes her old hair (Hair, Tail, TailMid, TailFar) and packs the model again. The new hair = three whole levels named Tail / TailMid / TailFar, material nova_wrapmane, painted by live/mods/wrap.js.
+Point colours for the paint: r = shade (dark at the skirt under the hairline), g = how late it swings (0 fixed .. 1 tip), b = 1 tail, .5 loose strand, 0 cap and braid, .25 band; a = a number that differs from lock to lock.
+Needs: W (work folder, default /dev/shm/nw/) with npm/node_modules (@gltf-transform/core, extensions, functions, meshoptimizer). Env: ALIGN=path (default: ../align.json beside this folder, then W/align.json), CLEAR=0 (no lifting out of the face)."""
+import subprocess,sys,os,shutil,json
+H=os.path.dirname(os.path.abspath(__file__)); W=os.environ.get('W','/dev/shm/nw/'); 
+if len(sys.argv)<3: sys.exit(__doc__)
+IN,OUT=os.path.abspath(sys.argv[1]),os.path.abspath(sys.argv[2]); D=os.path.join(W,'hair/ap'); shutil.rmtree(D,ignore_errors=True); os.makedirs(D); os.environ['NF']=D
+def run(what,cmd,cwd=None):
+    r=subprocess.run(cmd,cwd=cwd,capture_output=True,text=True); t=[l for l in (r.stdout+r.stderr).splitlines() if 'quantize' not in l and 'prune' not in l]; print('--',what+':','\n   '.join(t[-8:]),flush=True)
+    if r.returncode: sys.exit('STOPPED at: '+what)
+for f in ('unpack','build'): shutil.copy(f'{H}/{f}.mjs',f'{W}/npm/wh_{f}.mjs')
+run('unpack',['node','wh_unpack.mjs',IN,D],cwd=W+'/npm')
+import numpy as np; sys.path.insert(0,H); from g import *
+from scipy.spatial import cKDTree
+need=[j for j in ('Head','Pony1','Pony2','Pony3','Pony4') if j not in JI]+[x for x in ('Face',) if x not in M['meshes']]
+if need: sys.exit('STOPPED: the base has no '+', '.join(need))
+AL=next((p for p in (os.environ.get('ALIGN'),H+'/../align.json',W+'/align.json') if p and os.path.exists(p)),None)
+if not AL: sys.exit('STOPPED: no align.json (the shared transform of the head helper)')
+a=json.load(open(AL)); S=float(a['s']); Ra=np.array(a['R'],float).reshape(3,3); ta=np.array(a['t'],float); print('-- transform from',os.path.relpath(AL),'scale',round(S,4))
+Z=np.load(H+'/data/hair.npz'); un=lambda v:v/(np.linalg.norm(v,axis=-1,keepdims=True)+1e-20); ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
+V=S*Z['V'].astype(float)@Ra.T+ta; N=un(Z['N'].astype(float)@Ra.T); TN=un(Z['T'].astype(float)@Ra.T); kind=Z['kind']; tip=Z['tip'].astype(float); u=Z['u'].astype(float); shade=Z['shade'].astype(float); rnd=Z['rnd'].astype(float); F=[Z['F0'],Z['F1'],Z['F2']]; skirt=shade<.9
+# ---- out of her face: hair that rides on the head must not lie under her skin (her face may have been reshaped by the head stage)
+rep={}
+if os.environ.get('CLEAR','1')!='0':
+    fp,fn=skin('Face',normals=True); fi=arr('Face','I'); rng=np.random.default_rng(5); tri=fp[fi]; ar=np.linalg.norm(np.cross(tri[:,1]-tri[:,0],tri[:,2]-tri[:,0]),axis=1); pick=rng.choice(len(fi),90000,p=ar/ar.sum()); b=rng.dirichlet([1,1,1],90000); sp=(tri[pick]*b[:,:,None]).sum(1); sn=un((fn[fi[pick]]*b[:,:,None]).sum(1)); tree=cKDTree(sp)
+    d,j=tree.query(V); sd=((V-sp[j])*sn[j]).sum(1); rigid=(kind!=2)&~skirt; near=d<.02
+    want=np.where(kind==1,.0022,.0012); push=np.where(rigid&near,np.clip(want-sd,0,.012),0.)
+    edge=rigid&(kind==0); rep=dict(cut=int((rigid&near&(sd<0)).sum()),deep=float(-sd[rigid&near].min()*1000),moved=int((push>0).sum()))
+    # smooth the lift over the mesh so no single point jumps out, then make sure the depth is still reached
+    f=F[0]; e=np.r_[f[:,[0,1]],f[:,[1,2]],f[:,[2,0]]]; 
+    for it in range(6):
+        acc=np.zeros(len(V)); cnt=np.zeros(len(V)); np.add.at(acc,e[:,0],push[e[:,1]]); np.add.at(acc,e[:,1],push[e[:,0]]); np.add.at(cnt,e[:,0],1); np.add.at(cnt,e[:,1],1); sm=acc/np.maximum(cnt,1); push=np.where(rigid,np.maximum(push,sm*.9),0.)
+    # doubled points at picture seams must move the same way
+    key=np.round(V/1e-6).astype(np.int64); _,inv=np.unique(key,axis=0,return_inverse=True); inv=inv.ravel(); mx=np.zeros(inv.max()+1); np.maximum.at(mx,inv,push); push=mx[inv]; dirn=np.zeros((inv.max()+1,3)); np.add.at(dirn,inv,sn[j]); V=V+un(dirn)[inv]*push[:,None]; rep['lift']=float(push.max()*1000)
+    hl=rigid&(kind==0)&near; print(f"-- her face skin: {rep['cut']} hair points lay under it (deepest {rep['deep']:.1f} mm), {rep['moved']} lifted, most {rep['lift']:.1f} mm")
+# ---- skin: Head, and the tail along her four tail bones
+P=[WREST[JI['Pony%d'%k]][:3,3] for k in (1,2,3,4)]; seg=[np.linalg.norm(P[i+1]-P[i]) for i in range(3)]; seg.append(np.mean(seg)); cum=np.r_[0,np.cumsum(seg)]/np.sum(seg)      # where each bone starts along the chain, 0..1
+cl=S*Z['cl'].astype(float)@Ra.T+ta; band=S*Z['bandc'].astype(float)@Ra.T+ta; print('-- tail: band middle',band.round(3),'Pony1 starts',P[0].round(3),'=',round(float(np.linalg.norm(band-P[0])*1000)),'mm apart; chain',round(float(np.sum(seg)*1000)),'mm, tail middle line',round(float(np.linalg.norm(np.diff(cl,axis=0),axis=1).sum()*1000)),'mm')
+J0=[.03,cum[1],cum[2],cum[3]]; HW=[.13,.11,.11,.11]; c=[np.where(kind==2,ss(j-(0 if i==0 else h),j+h,u),0.) for i,(j,h) in enumerate(zip(J0,HW))]
+for i in range(1,4): c[i]=np.minimum(c[i],c[i-1])
+wd=np.stack([1-c[0],c[0]-c[1],c[1]-c[2],c[2]-c[3],c[3]],1); ids=np.array([JI['Head']]+[JI['Pony%d'%k] for k in (1,2,3,4)]); order=np.argsort(-wd,axis=1)[:,:4]; ww=np.take_along_axis(wd,order,1); ww[ww<.004]=0; ww/=ww.sum(1,keepdims=True); jj=np.where(ww>0,ids[order],0)
+g=np.where(kind==2,u,np.where(kind==1,tip,0.)); b=np.select([kind==2,kind==1,kind==3],[1.,.5,.25],0.); col=np.stack([shade,np.clip(g,0,1),b,rnd],1)
+np.linalg.inv(WREST).transpose(0,2,1).astype(np.float32).tofile(D+'/wh_IBM.bin')
+def wnorm(f):
+    key=np.round(V/1e-6).astype(np.int64); _,inv=np.unique(key,axis=0,return_inverse=True); inv=inv.ravel(); n=np.cross(V[f[:,1]]-V[f[:,0]],V[f[:,2]]-V[f[:,0]]); o=np.zeros((inv.max()+1,3))
+    for k in range(3): np.add.at(o,inv[f[:,k]],n)
+    o=o[inv]; l=np.linalg.norm(o,axis=1,keepdims=True); return np.where(l>1e-12,o/np.maximum(l,1e-12),N)
+for name,f in zip(('Tail','TailMid','TailFar'),F):
+    used=np.zeros(len(V),bool); used[f.ravel()]=True; re=np.cumsum(used)-1; nn=wnorm(f.astype(np.int64))
+    for k,x in (('POSITION',V),('NORMAL',nn),('_TAN',TN),('TEXCOORD_0',np.c_[Z['UV'][:,0],1-Z['UV'][:,1]]),('COLOR_0',col),('JOINTS_0',jj),('WEIGHTS_0',ww)): np.asarray(x[used],np.float32).tofile(f'{D}/wh_{name}_{k}.bin')
+    re[f].astype(np.uint32).tofile(f'{D}/wh_{name}_I.bin')
+run('build',['node','wh_build.mjs',D,OUT,H+'/data/hair.webp'],cwd=W+'/npm'); print('written',OUT)

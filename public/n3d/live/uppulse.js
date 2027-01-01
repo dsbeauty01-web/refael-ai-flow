@@ -46,7 +46,7 @@ export function signals(y) {
 }
 
 export function makeUpPulse(X) {
-  const { B: BONE, MV, hip, turn, scene, cam, pl, part, P, say: say0, snd, burst, go, $, CFG, dance, blend, blendArms } = X;
+  const { B: BONE, MV, hip, turn, scene, cam, pl, part, P, snd, burst, go, $, CFG, dance, blend, blendArms } = X; const say0 = (...a) => X.say(...a); /* [n67] asked at the moment she speaks, so an add-on (mods/playfix.js) can keep a line from coming twice; without it nothing changes */
   const W = CFG.uppulse, BOT = Q.get('wb') || 'good', KID = (W.mode || 'kid') === 'kid';
   const M = W[KID ? 'kid' : 'pro'], CT = 60 / M.tempo, SIZE = M.size;            // seconds per count, how big she moves
   const WIN = M.window * 360, DOWN = 110, LATB = (W.latency ?? .1) / CT;         // degrees of a count; camera lateness in counts

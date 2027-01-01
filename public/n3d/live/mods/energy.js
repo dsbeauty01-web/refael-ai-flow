@@ -18,7 +18,7 @@ export async function make(API) {
   /* [cues-2 lane, 27 Dec late] with the cue add-on on the page ("cues" in the page json; "energy": {"beat": false} turns it off): a full level waits for the next beat of the
      music, so the level-up lands ON the beat with the closing ring of the cue kit (at most 1.2 s); a player who moves softly (seen moving, but under the bar that fills)
      gets the event near {part: 'energy'} = "you're moving, more!" (never a verdict). API.energy = this state (live = the movement now, 0..1 of full speed; due; of). */
-  const CUE = !!CFG.cues && C.beat !== false, SOFT0 = C.soft ?? .17, SOFTSEC = C.softSec ?? 2.5, SOFTGAP = C.softGap ?? 7; let lastB = 0, softAt = -99; API.energy = S; S.of = C.levels; S.due = 0; S.live = 0; S.soft = 0;
+  const PX = !!(CFG.pf && CFG.pf.energy); let carry = 0, trS = 0; /* [n67 playfix] only on pages with "pf": {"energy": 1} (o-energy): light he has earned is never taken away, the lesson begins with its words, a small true move fills faster */ const CUE = !!CFG.cues && C.beat !== false, SOFT0 = C.soft ?? .17, SOFTSEC = C.softSec ?? 2.5, SOFTGAP = C.softGap ?? 7; let lastB = 0, softAt = -99; API.energy = S; S.of = C.levels; S.due = 0; S.live = 0; S.soft = 0;
 
   /* ---------- seeing ---------- */
   const JP = [0, 11, 12, 13, 14, 15, 16], F = {}, SL = {}; let lastK = null, lastT = 0, hipT = 0, prevSm = null, seenUp = 0, seenDuck = 0, lean0 = 0, lean1 = 0;
@@ -37,7 +37,7 @@ export async function make(API) {
   }
   function seeSimple(dt) {                      // finger or robot: the same simple numbers her body follows (as the friends add-on measures them)
     const a = sm.arms, v = [a[0][0][0], a[0][0][1], a[0][1][0], a[0][1][1], a[1][0][0], a[1][0][1], a[1][1][0], a[1][1][1], sm.duck * 2, sm.lean * 2, sm.x];
-    if (prevSm && dt > 0) { let d = 0; for (let i = 0; i < v.length; i++) d += Math.abs(v[i] - prevSm[i]); S.raw = STILL ? 0 : clamp(d / dt / 20, 0, 1.5); } prevSm = v; S.rArm = S.raw; S.rBody = S.raw / 2.6; S.desk = false; S.far = 0; S.pts = 7;
+    if (prevSm && dt > 0) { let d = 0; for (let i = 0; i < v.length; i++) d += Math.abs(v[i] - prevSm[i]); S.raw = STILL ? 0 : clamp(d / dt / 20, 0, 1.5); } prevSm = v; S.rArm = S.raw; S.rBody = S.raw / (PX ? 1.5 : 2.6); S.desk = false; S.far = 0; S.pts = 7;
   }
 
   /* ---------- screen: the meter, the note, the result ---------- */
@@ -129,7 +129,7 @@ export async function make(API) {
   const LEVELS = [{ id: 'arms', line: 'e_arms', mv: () => beatMv(armsUp), your: 's_you', sign: 'YOUR TURN: ARMS', praise: 'e_armsP', parts: ['hands'] }, { id: 'bounce', line: 'e_bounce', mv: () => beatMv(bounceMv), your: 's_you2', sign: 'YOUR TURN: BOUNCE', praise: 'e_bounceP', parts: ['hips', 'shoulders'] }, { id: 'everything', line: 'e_all', mv: () => big3(0), your: 's_you3', sign: 'YOUR TURN: EVERYTHING', praise: '', parts: ['shoulders', 'hands'] }];
   /* his turn: the light fills with his own movement. Gives star | next | again | moved | gone */
   function* fillUp(i, L, slow) {   // slow = nothing came in the part before: she joins in sooner and goes on sooner
-    let tog = false, half = false, inv = API.clock, best = 0, how = ''; const T = API.clock; S.lv = i; S.got = 0; S.charge = 0; S.idle = 0; S.due = 0; S.on = true; S.parts = L.parts; API.P('dance', i + 1); API.shot = 'dance'; const n0 = S.level; let soft = -9;
+    let tog = false, half = false, inv = API.clock, best = 0, how = ''; const T = API.clock; S.lv = i; S.got = 0; S.charge = PX ? carry : 0; carry = 0; S.idle = 0; S.due = 0; S.on = true; S.parts = L.parts; API.P('dance', i + 1); API.shot = 'dance'; const n0 = S.level; let soft = -9;
     while (!how) { yield .04; if (S.level > n0) { how = 'star'; break; } if (KS.skip) { how = 'next'; break; } if (KS.again) { how = 'again'; break; } const t = API.clock - T;
       if (pl.src === 'cam' && !pl.seen) { S.goneT = S.goneT || API.clock; if (API.clock - S.goneT > 2.2) { S.on = false; API.halt(); API.go(API.mover('idle'), .4); const w = yield* K.place(() => { const v = seeNow(); return v === 'close' && !S.whole ? 'ok' : v; }, true); S.goneT = 0; if (w === 'along' && !pl.seen) { how = 'gone'; break; } KS.skip = false; API.play(); API.go(tog ? L.mv() : API.mover('watch'), .4); S.on = true; S.idle = 0; inv = API.clock; } continue; } S.goneT = 0;
       if (!half && S.charge > .52) { half = true; API.fire('start.seen', {}); if (i !== 1 && API.clock - T > 1.5) K.say('e_half', 0); }   /* true: the light is half full */
@@ -137,11 +137,11 @@ export async function make(API) {
       if (!tog && (S.idle > (slow ? 4 : O.tog) || t > 15 && S.charge < .5)) { tog = true; K.turn('both'); API.go(L.mv(), .4); K.say('s_tog', 0); inv = API.clock; continue; }
       if (API.clock - inv > O.idle) { inv = API.clock; if (S.rate > .02 || S.e > SOFT0) { if (API.clock - (S.moreT || -99) > 12 && (S.nMore = (S.nMore || 0) + 1) <= O.soft && (S.moreT = API.clock)) K.say('e_more', 0); else K.join(); } else K.join(); }
       if (S.idle > (slow ? 13 : O.moveon) || t > (slow ? 24 : O.max)) how = 'moved'; }
-    S.on = false; S.parts = null; if (how !== 'star') S.charge = 0; paint(); return how; }
+    S.on = false; S.parts = null; if (how !== 'star') { carry = PX ? Math.min(.9, S.charge) : 0; S.charge = carry; } paint(); return how; }
   function* begin_() {
     const back = K.known('nova.energy.seen'), brief = () => !!(window.LIVE && window.LIVE.brief); S.her = S.herT = 0;
-    yield* K.begin({ today: () => { API.shot = 'game'; API.go(API.mover('idle'), .5); } }); S.herOn = true; K.turn('me'); API.P('show'); API.shot = 'dance'; API.play(); K.music(.9, .1); API.go(beatMv(small), .4); let swap = false; yield* beats(10, b => { S.herT = b < 4 ? .22 : clamp(.22 + .78 * (b - 4) / 4.6); if (b > 3.6 && !swap) { swap = true; API.go(big3(0), .5); } });
-    if (S.herT > .9) { API.gold = 1; API.burst(50, 0, 1.0, .35, 1.4); API.snd('win', .5); API.smile = 1; } yield .5; API.halt(); KS.skip = KS.again = false; K.ui.hidden = false; S.herT = 0; API.go(API.mover('idle'), .4); yield .5;
+    yield* K.begin({ today: () => { API.shot = 'game'; API.go(API.mover('idle'), .5); } }); S.herOn = true; K.turn('me'); API.P('show'); API.shot = 'dance'; const words = PX && !back && !brief(); /* [n67] the next two sentences show the very same two moves: the silent show before them is for somebody who knows the game */ if (!words) { API.play(); K.music(.9, .1); } API.go(beatMv(small), .4); let swap = false; yield* beats(words ? 0 : 10, b => { S.herT = b < 4 ? .22 : clamp(.22 + .78 * (b - 4) / 4.6); if (b > 3.6 && !swap) { swap = true; API.go(big3(0), .5); } });
+    if (S.herT > .9) { API.gold = 1; API.burst(50, 0, 1.0, .35, 1.4); API.snd('win', .5); API.smile = 1; } yield words ? .1 : .5; API.halt(); KS.skip = KS.again = false; K.ui.hidden = false; S.herT = 0; API.go(API.mover('idle'), .4); yield words ? .05 : .5;
     if (!back && !brief()) for (; ;) {
       yield* K.line('e_small', { pad: .1, hold: 2.1, move: () => { API.go(beatMv(b => API.blend(API.pose(), MV.idle(API.clock), MV.groove(b), .55)), .3); }, marks: [['light', () => { S.herT = .2; API.snd('win', .1); }]] }); if (!K.stop()) yield* K.line('e_big', { pad: .1, hold: 2.6, move: () => { API.go(beatMv(armsUp), .22); }, marks: [['light', () => { S.herT = 1; API.gold = .9; API.burst(34, 0, 1.0, .35, 1.2); API.snd('win', .4); }]] });
       if (KS.again) { KS.again = false; S.herT = 0; continue; } break; }
@@ -149,10 +149,10 @@ export async function make(API) {
     /* one together: her arms go up on "up" and down on "down", then the music carries both of them */
     for (; ;) { KS.again = false; S.herOn = false; S.mine = true; S.level = 0; S.charge = 0; paint(); K.turn('both', 'ARMS UP... AND DOWN'); API.P('show'); let f = () => 0, t0 = 0; yield* K.line('e_try', { pad: .05, move: (k, d, t) => { t0 = t; const u = k.up ?? 1.2, n = k.down ?? 1.9; f = curve([[0, 0], [u - .32, 0], [u + .06, 1], [n - .1, 1], [n + .3, 0]]); API.go(() => reach(f(API.clock - t0)), .3); }, hold: 2.3 }); if (KS.skip) { KS.skip = false; break; }
       API.play(); K.music(.8, .1); API.go(beatMv(armsUp), .3); API.P('dance', 0); API.shot = 'dance'; S.lv = 0; S.got = 0; S.on = true; S.parts = ['hands']; S.trial = true; const m0 = S.moved, T = API.clock; while (API.clock - T < 9 && S.charge < .42 && !K.stop()) yield .04; const ok = S.charge >= .42 || S.moved - m0 > 2.2; S.on = false; S.trial = false; S.parts = null; if (ok) { API.snd('win', .45); API.gold = .7; API.smile = 1; API.fire('start.seen', {}); } yield .3; API.halt(); if (KS.again) continue; API.P('ask'); K.turn(''); API.go(API.mover('talk'), .3); yield* K.line(ok ? 'e_got' : 'e_on'); break; }
-    S.mine = true; S.charge = 0; S.moved = 0; paint(); KS.skip = KS.again = false;
+    S.mine = true; carry = PX ? S.charge : 0; if (!PX) S.charge = 0; S.moved = 0; paint(); KS.skip = KS.again = false;
   }
   function* talk() {
-    Object.assign(S, { on: false, level: 0, charge: 0, moved: 0, t: 0, idle: 0, result: null, e: 0, arms: 0, body: 0, by: { arms: 0, body: 0 }, got: 0, nMore: 0, moreT: -99, goneT: 0, upT: 0, legT: -9, due: 0, soft: 0, mine: false, herOn: false, her: 0, herT: 0, trial: false }); stars.forEach(s => s.classList.remove('pop')); paint();
+    carry = trS = 0; Object.assign(S, { on: false, level: 0, charge: 0, moved: 0, t: 0, idle: 0, result: null, e: 0, arms: 0, body: 0, by: { arms: 0, body: 0 }, got: 0, nMore: 0, moreT: -99, goneT: 0, upT: 0, legT: -9, due: 0, soft: 0, mine: false, herOn: false, her: 0, herT: 0, trial: false }); stars.forEach(s => s.classList.remove('pop')); paint();
     let gone = (yield* begin_()) === 'gone', row = 0; if (!gone) { S.by = { arms: 0, body: 0 }; API.play(); }
     for (let i = 0; i < N && !gone && row < 2; i++) { const L = LEVELS[i]; API.fire('step', { id: L.id, i, of: N }); let how = '';
       for (let first = true; ;) { KS.skip = KS.again = false; S.herOn = true; S.herT = 0; K.turn('me'); API.P('show'); API.shot = 'dance'; K.music(.8, .15);
@@ -181,7 +181,7 @@ export async function make(API) {
       S.arms = ez(S.arms, pl.seen ? S.rArm || 0 : 0, 2.5, dt); S.body = ez(S.body, pl.seen ? S.rBody || 0 : 0, 2.5, dt);
       S.rate = S.on && pl.seen ? Math.pow(clamp((S.e * gain - e0) / (C.e1 - e0)), 1.5) : 0;
       if (O && S.on && pl.seen) { const a = Math.pow(clamp((S.arms * gain - O_A[0]) / (O_A[1] - O_A[0])), 1.3), b = Math.pow(clamp((S.body * gain - O_B[0]) / (O_B[1] - O_B[0])), 1.2); S.pa = a; S.pb = b; S.rate = S.lv === 0 ? Math.max(a, .5 * S.rate) : S.lv === 1 ? Math.max(b, .45 * S.rate) : Math.max(S.rate, .8 * b); S.by.arms += a * dt; S.by.body += b * dt; const w = S.lv === 0 ? a : S.lv === 1 ? b : S.rate; if (w > .15 && w >= S.rate * .9) S.got += S.rate * dt / C.fill; }   /* the part she asked for fills at full speed, any other movement at half: loose, as the owner wants it */
-      if (S.on && pl.seen && API.trying && API.trying.now.state >= 4 && API.trying.now.sure) S.rate = Math.max(S.rate, C.shy ?? .55);   /* [n22] a child who dances small fills the light too, slower: the try judge (mods/try.js) knows a small bounce from standing and swaying */
+      { const tr = S.on && pl.seen && API.trying && API.trying.now.state >= 4 && API.trying.now.sure; trS = clamp(trS + (tr ? dt : -1.5 * dt)); if (tr && (!PX || trS > .1)) S.rate = Math.max(S.rate, PX ? .55 + .35 * clamp((trS - .3) / .5) : C.shy ?? .55); if (PX && API.pf && API.pf.shaky) S.rate = 0; /* a phone that shakes in a hand is no dance */ }   /* [n22] a child who dances small fills the light too, slower: the try judge (mods/try.js) knows a small bounce from standing and swaying */
       if (S.on) { S.t += dt; const mv = S.rate > .15; if (mv) { S.moved += dt; S.idle = Math.max(0, S.idle - 2 * dt); /* a short twitch does not count as an answer to her invitation */ S.charge += S.rate * dt / C.fill; API.gold = Math.max(API.gold, .25 * S.charge); } else { S.idle += dt; if (!(API.trying && API.trying.recent)) S.charge = Math.max(0, S.charge - dt / C.drain); }
         seenUp = Math.max(seenUp, (sm.arms[0][0][1] + sm.arms[0][1][1]) / 2, (sm.arms[1][0][1] + sm.arms[1][1][1]) / 2); seenDuck = Math.max(seenDuck, sm.duck); lean0 = Math.min(lean0, sm.lean); lean1 = Math.max(lean1, sm.lean);
         if (!CUE) { if (S.charge >= 1 && S.level < N) levelUp(); }

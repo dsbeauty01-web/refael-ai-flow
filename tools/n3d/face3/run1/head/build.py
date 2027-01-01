@@ -29,11 +29,11 @@ def lashes(M, X1, Dw, loops, d, MO):
     """new fine lashes: thin curved tapered blades on the lid edge, longer towards the outer corner, soft short ones below, and a thin lid line. Every blade is built again on the moved lid in every face shape, so it turns with the lid."""
     rng = np.random.default_rng(7); ev = lambda k, v: float(os.environ.get(k, v)); blades = []
     for side in (0, 1):
-        for up, nL in ((1, int(ev('LASHU', 92))), (0, int(ev('LASHL', 26)))):
+        for up, nL in ((1, int(ev('LASHU', 72))), (0, int(ev('LASHL', 26)))):
             for i in range(nL):
                 u = (i + .5 + rng.uniform(-.35, .35)) / nL; u = .10 + .90 * u if up else .22 + .76 * u
-                L = (.0030 + .0060 * np.clip((u - .15) / .75, 0, 1) ** 1.2) * ev('LASHK', 1.) if up else (.0016 + .0016 * u) * ev('LASHK2', 1.)
-                blades.append((side, up, u, L * (rng.uniform(.80, 1.12) if i % 3 == 1 else rng.uniform(.5, .85)), (1 - i % 3) * .30 * up + rng.uniform(-.08, .08), ((.00042 + .00030 * u) if up else .00028) * rng.uniform(.8, 1.2) * ev('LASHW', .78)))
+                L = (.0028 + .0058 * np.clip((u - .15) / .75, 0, 1) ** 1.2) * ev('LASHK', 1.) if up else (.0016 + .0016 * u) * ev('LASHK2', 1.)
+                blades.append((side, up, u, L * (rng.uniform(.88, 1.15) if i % 3 == 1 else rng.uniform(.62, .9)), (1 - i % 3) * .42 * up + rng.uniform(-.06, .06), ((.00060 + .00110 * u ** 1.4) if up else .00030) * rng.uniform(.8, 1.2) * ev('LASHW', .66)))
     O = [order_loop(M, l) for l in loops]; SP = [split(X1[o]) for o in O]; K = 4
     def make(X, closed):
         P = []
@@ -47,7 +47,7 @@ def lashes(M, X1, Dw, loops, d, MO):
             for s_, up, u, L, sp_, w in blades:
                 if s_ != side: continue
                 if not up: L = L * (1 - .9 * cl)
-                c, tg, r, n = cu[up]; f = u * 119; i = min(int(f), 118); q = lambda z: z[i] * (1 - f + i) + z[i + 1] * (f - i); c, tg, r, n = q(c), q(tg), q(r), q(n); fan = (u - .36) * 1.45 + sp_
+                c, tg, r, n = cu[up]; f = u * 119; i = min(int(f), 118); q = lambda z: z[i] * (1 - f + i) + z[i + 1] * (f - i); c, tg, r, n = q(c), q(tg), q(r), q(n); fan = (u - .34) * 1.75 + sp_
                 out = r * .95 + tg * fan * .9 + n * (.10 if up else .05); lift = (n * (.95 if up else .75)) * (1 - 1.36 * cl * up); root = c + r * .0004 + n * (.0002 if up else -.0001)
                 for k in range(K):
                     t = k / (K - 1); p = root + L * (out * (t - .30 * t * t) * .72 + lift * (.12 * t + .88 * t * t) + tg * fan * .25 * t * t); wd = w * (1 - .96 * t ** 1.4) * (1 if up else 1 - cl); P += [p - tg * wd * .5, p + tg * wd * .5] if k < K - 1 else [p]
@@ -55,7 +55,7 @@ def lashes(M, X1, Dw, loops, d, MO):
             for up in (1, 0):
                 c, tg, r, n = cu[up]; uu = np.linspace(0, 1, 120)
                 for i in range(0, 120, 5):
-                    i = min(i, 119); u = uu[i]; w = ((.00035 + .00085 * np.clip(u * 1.3, 0, 1)) if up else .00028 * np.clip(u * 2, 0, 1)) * ev('LINEW', 1.35) * min(1, 6 * (1 - u) + .25) * min(1, 8 * u + .1) * (1 if up else 1 - cl); b = c[i] + r[i] * .00045; P += [b - n[i] * .00015 * (1 if up else 1 - cl), b + n[i] * w + r[i] * w * .25]
+                    i = min(i, 119); u = uu[i]; w = ((.00045 + .00125 * np.clip(u * 1.1, 0, 1) ** 1.5) if up else .00028 * np.clip(u * 2, 0, 1)) * ev('LINEW', 1.35) * min(1, 6 * (1 - u) + .25) * min(1, 8 * u + .1) * (1 if up else 1 - cl); b = c[i] + r[i] * .00045; P += [b - n[i] * .00015 * (1 if up else 1 - cl), b + n[i] * w + r[i] * w * .25]
         return np.array(P)
     F = []; col = []; v = 0
     for side in (0, 1):
@@ -96,7 +96,7 @@ def mouth(M, X1, Dw, AMT, zf, JA):
         x = abs(u) * cuts[-1]; i = min(np.searchsorted(cuts, x, 'right') - 1, len(cuts) - 2); t = (x - cuts[i]) / (cuts[i + 1] - cuts[i]); return np.sin(np.pi * np.clip(t, 0, 1)) ** .45, i
     A_ = np.radians(78); z0 = lz - ev('TZ', .0052)
     def up(u, v):
-        t, i = tooth(u); a = u * A_; e = np.array([np.sin(a), 0, np.cos(a) * 1.1]); e /= np.linalg.norm(e); q = arch(a); top = ly + .0075; bot = ly - .0022 + .0034 * u * u + (1 - t) * .0005 + (.0003 if i == 1 else 0); vv = np.array([0, .30, .72, .93, 1., 1.])[int(round(v * 5))]; y = top + (bot - top) * vv; bulge = .0010 * np.sin(np.pi * min(vv, .9)) * t - (1 - t) * .0005 * min(1, vv * 4) - (.0016 if v > .99 else 0); return np.array([0, y, z0]) + q + e * (.0006 + bulge)
+        t, i = tooth(u); a = u * A_; e = np.array([np.sin(a), 0, np.cos(a) * 1.1]); e /= np.linalg.norm(e); q = arch(a); top = ly + .0075; bot = ly - .0022 + .0034 * u * u + (1 - t) * .00028 + (.0002 if i == 1 else 0); vv = np.array([0, .30, .72, .93, 1., 1.])[int(round(v * 5))]; y = top + (bot - top) * vv; bulge = .0010 * np.sin(np.pi * min(vv, .9)) * t - (1 - t) * .0005 * min(1, vv * 4) - (.0016 if v > .99 else 0); return np.array([0, y, z0]) + q + e * (.0006 + bulge)
     def low(u, v):
         t, i = tooth(u); a = u * A_; e = np.array([np.sin(a), 0, np.cos(a) * 1.1]); e /= np.linalg.norm(e); q = arch(a, .80); top = ly - .0042 + .0022 * u * u - (1 - t) * .0008; bot = ly - .0098; vv = np.array([0, .30, .72, .93, 1., 1.])[int(round(v * 5))]; y = bot + (top - bot) * vv; bulge = .0008 * np.sin(np.pi * min(vv, .9)) * t - (1 - t) * .0008 * min(1, vv * 4) - (.0014 if v > .99 else 0); return np.array([0, y, z0 - .0068]) + q + e * (.0004 + bulge)
     grid(up, 73, 6, lambda u, v: [abs(u), .5 if v > .1 else .7], 0); k0 = len(F); grid(low, 61, 6, lambda u, v: [abs(u), .5 if v > .1 else .7], 1)
@@ -142,7 +142,7 @@ def build(M, d, C=None, log=print):
     Dw = {n: carry2(AMT.get(n, 1.) * Dold[n] - OFF.get(n, 0.) * Smi) for n in M.names}
     # [round 4] open mouths rounder, not wider: the corners go out only half as far, the jaw opens a little more, and the chin stays round when it goes down
     lowf = sm((1.120 - X1[:, 1]) / .02) * sm((X1[:, 2] + .0) / .03); mreg = sm((.045 - np.linalg.norm((X1 - [0, 1.128, .075]) * [1, 1.2, .8], axis=1)) / .02)
-    for n, kx, kj in (('smileOpen', .45, .16), ('laugh', .45, .10)): Dw[n][:, 0] *= 1 - (1 - kx) * mreg * (np.sign(Dw[n][:, 0]) == np.sign(X1[:, 0])); Dw[n] += kj * Dw['jawOpen']; JA.update({n: kj}); Dw[n][:, 1] += .0024 * np.exp(-(X1[:, 0] / .012) ** 2) * sm((X1[:, 1] - 1.1215) / .003) * sm((1.139 - X1[:, 1]) / .010) * sm((.25 - M.jw) / .15) * (X1[:, 2] > .07); Dw[n] += .55 * (Dw['cheekSquintLeft'] + Dw['cheekSquintRight']) + (.8 if n == 'smileOpen' else 0) * (Dw['eyeSquintLeft'] + Dw['eyeSquintRight']); Dw[n][:, 1] -= .0017 * np.exp(-((np.abs(X1[:, 0]) - .0135) / .0065) ** 2) * sm((M.jw - .45) / .25) * sm((X1[:, 1] - 1.100) / .010) * (X1[:, 2] > .06)
+    for n, kx, kj in (('smileOpen', .45, .16), ('laugh', .45, .10)): Dw[n][:, 0] *= 1 - (1 - kx) * mreg * (np.sign(Dw[n][:, 0]) == np.sign(X1[:, 0])); Dw[n] += kj * Dw['jawOpen']; JA.update({n: kj}); Dw[n][:, 1] += .0024 * np.exp(-(X1[:, 0] / .012) ** 2) * sm((X1[:, 1] - 1.1215) / .003) * sm((1.139 - X1[:, 1]) / .010) * sm((.25 - M.jw) / .15) * (X1[:, 2] > .07); Dw[n] += .55 * (Dw['cheekSquintLeft'] + Dw['cheekSquintRight']) + (1.5 if n == 'smileOpen' else 0) * (Dw['eyeSquintLeft'] + Dw['eyeSquintRight']); Dw[n][:, 1] -= .0017 * np.exp(-((np.abs(X1[:, 0]) - .0135) / .0065) ** 2) * sm((M.jw - .45) / .25) * sm((X1[:, 1] - 1.100) / .010) * (X1[:, 2] > .06)
     for n in ('jawOpen', 'smileOpen', 'laugh', 'wow', 'viseme_aa', 'viseme_O'): Dw[n][:, 0] += X1[:, 0] * lowf * .07 * np.clip(np.linalg.norm(Dw[n], axis=1) / .018, 0, 1)
     iz = np.where(zf > 0)[0]; oz = np.where(zf == 0)[0]; Adj = (M.A > 0).astype(float).tocsr(); inn = np.where(np.linalg.norm(Pw - [0, 1.131, .078], axis=1) < .05, 1., 0.) * np.where((zf == 0) & (Pw[:, 2] < .045), 0., 1.); lk_ = sp.diags(np.where(zf == 2, .02, 1.) * np.where(zf == 0, inn, 1.)); Adj = Adj @ lk_; Lb = (sp.diags(np.maximum(np.asarray(Adj.sum(1)).ravel(), 1e-9)) - Adj).tocsr(); LU = spla.splu(Lb[iz][:, iz].tocsc()); LO = Lb[iz][:, oz]
     for n in M.names: Dw[n][iz] = LU.solve(-(LO @ Dw[n][oz]))   # the first centimetre behind the lips is a membrane between the lips and the deep mouth: no tears at the corners
@@ -159,7 +159,8 @@ def build(M, d, C=None, log=print):
             for q in wi_: D[q] = ed[int(src[q])]
             # the wall field is softened along the edge, then the skin round it follows as a thin sheet (bi-harmonic): no folds
             act = np.isfinite(dist) & (dist < reach) & ~wallm; ia = np.where(act)[0]; Lb = (sp.identity(nw, format='csr') - M.A); BB = (Lb @ Lb).tocsr(); K = BB[ia][:, ia]; rhs = -(BB[ia] @ D); D[ia] = spla.spsolve(K.tocsc(), rhs); return D
-        raise_ = .0006 * wlo[:, None] * np.array([0, 1, 0]); bt = onball(mid + .0006 * wide[:, None] * np.array([0, 1, 0]), 1.022); Dw[n] = solve(bt, lw + raise_, float(os.environ.get('LIDR', .017)))
+        bump = lambda u: (.0006 * np.sin(np.pi * np.clip(u, 0, 1)) ** .8 + .0011 * np.exp(-((u - .27) / .19) ** 2) * np.clip(u / .08, 0, 1))[:, None] * np.array([0, 1, 0])   # the lids meet on a level line, not on the slanted lower lid: a half shut eye must not look sly
+        raise_ = bump(sl2); bt = onball(mid + bump(su), 1.022); Dw[n] = solve(bt, lw + raise_, float(os.environ.get('LIDR', .017)))
         arch = float(os.environ.get('ARCH', .0062)); Dw['eyeHappy' + side] = solve(onball(mid + arch * wide[:, None] * np.array([0, 1, 0]), 1.024), onball(lw + (arch - .0004) * wlo[:, None] * np.array([0, 1, 0]), 1.014), .017) + carry2(Dold['cheekSquint' + side]) * .5 * (1 - np.clip(1 - dist / .012, 0, 1))[:, None] if True else 0
         for nn in (n, 'eyeHappy' + side):
             B = X1 + Dw[nn]; v = B - e; l = np.linalg.norm(v, axis=1); ins_ = (l < RAD * 1.014) & (v[:, 2] > 0) & (dist < .03) & ~wallm; Dw[nn][ins_] += v[ins_] / l[ins_, None] * (RAD * 1.014 - l[ins_])[:, None]
@@ -194,6 +195,7 @@ def build(M, d, C=None, log=print):
     sculpt.write(M, d, (base, bn), {n: (S[n], SN[n]) for n in M.names}, list(M.names))
     # ---- neck: the top follows the skin under the chin, the lowest ring stays where it is
     Nk = np.fromfile(d + '/Neck.pos.f32', np.float32).reshape(-1, 3).astype(float); up = Nk[:, 1] > 1.0; h = sm((Nk[:, 1] - 1.052) / (1.105 - 1.052)) * up; dk, jk = M.tree.query(Nk, k=6); wk = 1 / (dk + 2e-3) ** 2; wk /= wk.sum(1)[:, None]; mv = ((X1 - Pw)[jk] * wk[:, :, None]).sum(1) * h[:, None]
+    axc = np.array([0, 0, Nk[up][:, 2].mean()]); rd = (Nk - axc) * [1, 0, 1]; rd /= np.maximum(np.linalg.norm(rd, axis=1), 1e-9)[:, None]; mv = mv - rd * (.0030 * sm((Nk[:, 1] - 1.066) / .02) * up)[:, None]   # the tube stands 3 mm inside the skin of the head: one clean edge, no patches where both would cross
     Nn = Nk + mv; NI = np.fromfile(d + '/Neck.idx.u32', np.uint32).reshape(-1, 3); NN = np.fromfile(d + '/Neck.nor.f32', np.float32).reshape(-1, 3).astype(float)
     fn = np.cross(Nn[NI[:, 1]] - Nn[NI[:, 0]], Nn[NI[:, 2]] - Nn[NI[:, 0]]); nn = np.zeros_like(Nn)
     for k in range(3): np.add.at(nn, NI[:, k], fn)

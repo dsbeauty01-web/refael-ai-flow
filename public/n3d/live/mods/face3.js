@@ -11,9 +11,9 @@ const SKIN3 = `A*=1.+.13*smoothstep(.0012,.0045,fwidth(vMapUv.x)+fwidth(vMapUv.y
   vec3 H=normalize(L+V);float nh=clamp(dot(N,H),0.,1.);c+=vec3(1.,.93,.84)*pow(nh,26.)*.018*uGloss*smoothstep(.03,.14,A.g);float r=rimOf(N,V,3.6);c+=mix(uRimC,A*1.5,.70)*r*.22*smoothstep(.03,.14,A.g);outgoingLight=shoulder(icy(c));`;
 const EYE3 = `px=min(px,.15);R=.478;r=length(q)/R;f=length(p)/R;float fk=clamp(1.-fwidth(an)*9.,0.,1.),fib=(sin(an*29.+sin(an*5.)*1.7)*.5+sin(an*53.+2.+f*4.)*.35+sin(an*17.+1.)*.35)*fk;float fa=smoothstep(.09,.30,fwidth(r));pu=(.50+.10*fa)*uPupil;
   vec3 g=mix(vec3(.034,.120,.054),vec3(.130,.315,.120),clamp(.50-.55*p.y/R+.36*fib*smoothstep(.5,.75,f),0.,1.));g=mix(g,vec3(.235,.190,.026),exp(-pow((f-.56)/.105,2.))*(.80+.22*fib));
-  g+=vec3(.05,.11,.035)*exp(-dot(p/R-vec2(.10,-.68),p/R-vec2(.10,-.68))/.16);g=mix(g,vec3(.010,.034,.018),smoothstep(.80,1.0,f)*.9);g=mix(vec3(.0035,.0035,.005),g,smoothstep(pu-px*1.2,pu+px*1.8+.02,f));
+  g+=vec3(.085,.19,.055)*exp(-dot(p/R-vec2(.06,-.66),p/R-vec2(.06,-.66))/.20);g=mix(g,vec3(.010,.034,.018),smoothstep(.80,1.0,f)*.9);g=mix(vec3(.0035,.0035,.005),g,smoothstep(pu-px*1.2,pu+px*1.8+.02,f));
   vec3 wh=mix(vec3(.78,.715,.685),vec3(.56,.43,.40),smoothstep(.50,1.0,length(q)));vec3 c=mix(g,wh,smoothstep(1.-px*1.5,1.+px*1.5,r));
-  float top=dot(n,Y);c*=mix(vec3(1.),vec3(.42,.33,.32),smoothstep(.04,.44,top+.10*abs(n.x)));c*=mix(vec3(1.),vec3(.88,.80,.78),smoothstep(-.28,-.46,top));
+  float top=dot(n,Y);c*=mix(vec3(1.),vec3(.30,.235,.24),smoothstep(-.02,.42,top+.10*abs(n.x)));c*=mix(vec3(1.),vec3(.88,.80,.78),smoothstep(-.28,-.46,top));
   vec2 h=(q-v2*.12)/R;float ca=cos(.5),sa=sin(.5);vec2 hh=h-vec2(-.33,.34);hh=vec2(ca*hh.x+sa*hh.y,(ca*hh.y-sa*hh.x)*1.18);c=mix(c,vec3(.93,.95,.96),(.95-.25*fa)*(1.-smoothstep(.175-px*.7,.175+px*.9,length(hh))));c+=vec3(.018,.022,.03)*(1.-smoothstep(.1,.42,length(h-vec2(.16,.20))))*step(f,pu);c=mix(c,vec3(.75,.9,.78),.28*(1.-fa)*(1.-smoothstep(.05,.13,length(h-vec2(.30,-.42)))));
   outgoingLight=icy(c);}`;
 function patch(m, name, f) { const n = m.clone(), f0 = m.onBeforeCompile; n.name = m.name; n.onBeforeCompile = h => { f0(h); f(h); }; n.customProgramCacheKey = () => 'face3-' + name; n.forceSinglePass = true; return n; }
@@ -61,13 +61,13 @@ uniform sampler2D map;uniform vec3 uKey,uKeyC,uFill,uFillC,uSky,uRimC;uniform fl
 vec3 vdir(vec3 w){return normalize((viewMatrix*vec4(w,0.)).xyz);}
 vec3 shoulder(vec3 c){return mix(c,1.-exp(-(c-.62)/.38)*.38,step(.62,c));}
 vec3 icy(vec3 c){float l=dot(c,vec3(.3,.59,.11));return mix(c,mix(c,l*vec3(.78,.95,1.22),.42),uIce);}
-void main(){vec3 N=normalize(vN);bool ft=gl_FrontFacing;if(!ft)N=-N;vec3 V=normalize(vV),L=vdir(uKey),A=texture2D(map,vUv).rgb*uGain;A=mix(A,A*1.30+vec3(.045,.004,.018),vC.g*vC.g*step(.4,vC.b));
+void main(){vec3 N=normalize(vN);bool ft=gl_FrontFacing;if(!ft)N=-N;vec3 V=normalize(vV),L=vdir(uKey),A=texture2D(map,vUv).rgb*uGain;A=mix(A,A*1.18+vec3(.025,.002,.010),vC.g*vC.g*step(.4,vC.b));
  float hairK=vC.b>.2&&vC.b<.3?0.:1.,lum=dot(A,vec3(.45,.35,.2)),nl=dot(N,L),w=smoothstep(0.,1.,clamp((nl+.55)/1.55,0.,1.));
  vec3 kl=uKeyC/vec3(1.17,1.01,.86),sk=uSky/vec3(.49,.45,.57),c=A*(mix(vec3(.56,.50,.56)*sk,vec3(1.05)*kl,w)+uFillC*.25*clamp(dot(N,vdir(uFill)),0.,1.));
  vec3 T=normalize(vT-N*dot(vT,N)+N*1e-4),H=normalize(L+vec3(0.,.25,0.)+V);float st=clamp(lum*5.2,0.,1.),a=dot(normalize(T+N*(st*.40-.26)),H),b=dot(normalize(T+N*(st*.46-.04)),H),vis=smoothstep(-.2,.6,nl)*vC.r*vC.r*hairK*uShine;
  c+=vec3(1.,.44,.60)*pow(max(0.,1.-a*a),44.)*vis*(.03+.40*st*st);c+=vec3(.86,.13,.30)*pow(max(0.,1.-b*b),7.)*vis*.16*(.4+.6*st);       /* two bands along the strand; the painted strands break them up */
- float f=1.-clamp(dot(N,V),0.,1.),r=ft?pow(f,2.4)*(.30+.70*smoothstep(-.2,.75,N.y+.45*abs(N.x))):0.;c*=ft?1.:.72;c*=.35+.65*vC.r;
- c+=mix(uRimC,mix(vec3(1.,.26,.52),A*6.,1.-hairK),.72)*r*(.24+.22*uBeat)*uRim*(1.+.9*step(.9,vC.b))*smoothstep(.45,1.,vC.r);
+ float f=1.-clamp(dot(N,V),0.,1.),r=ft?pow(f,2.4)*(.30+.70*smoothstep(-.2,.75,N.y+.45*abs(N.x))):0.;c*=ft?vec3(1.):vec3(.66,.42,.50);c*=.35+.65*vC.r;
+ c+=mix(uRimC,mix(vec3(1.,.20,.46),A*6.,1.-hairK),.88)*r*(.24+.22*uBeat)*uRim*(1.+.9*step(.9,vC.b))*smoothstep(.45,1.,vC.r);
  gl_FragColor=vec4(shoulder(icy(c)),1.);
  #include <colorspace_fragment>
 }`;

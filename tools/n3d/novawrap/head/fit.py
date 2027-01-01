@@ -31,6 +31,7 @@ lidv = []; lidt = []
 for k, e in enumerate(ec):
     Lp = min(M.loops(), key=lambda l: np.linalg.norm(M.Pw[l].mean(0) - e)); o = order_loop(M, Lp); p = Y0[o]; hull = tp['hullL' if k == 0 else 'hullR']
     hd = np.concatenate([np.linspace(hull[i], hull[(i + 1) % len(hull)], 12, endpoint=False) for i in range(len(hull))])   # dense outline
+    hc = (hd.min(0) + hd.max(0)) / 2; hd = hc + (hd - hc) * [float(os.environ.get('EYEW', 1.14)), float(os.environ.get('EYEH', 1.10))] + [0, float(os.environ.get('EYEUP', .0004))]   # [round 2] the opening as big as today's (36.7 x 24.8 mm), in the Tripo outline
     for rh, rt in zip(split(p), split(hd)):
         sh = arc(p[rh]); st = arc(hd[rt]); tx = np.interp(sh, st, hd[rt, 0]); ty = np.interp(sh, st, hd[rt, 1]); dist = .0238 * 1.012 + np.minimum(np.linalg.norm(M.Pw[o[rh]] - e, axis=1) - .0238, .0005)   # the lid edge lies on her eyeball (at most 0.5 mm off, where it was off before): no gap at the corners
         tz = e[2] + np.sqrt(np.maximum(dist ** 2 - (tx - e[0]) ** 2 - (ty - e[1]) ** 2, 1e-8)); lidv.append(o[rh]); lidt.append(np.stack([tx, ty, tz], 1))
@@ -51,7 +52,7 @@ def seen(Y):
         for pit in (0, 25, -25):
             Rv = rotX(np.radians(pit)) @ rotY(np.radians(yaw)); q2, z, _ = view(Y, M.Iw, Rv, 640, 640); f_, b_, zb_ = rast(q2, z, M.Iw, 640, 640); x = np.clip(np.round(q2[:, 0]).astype(int), 0, 639); y = np.clip(np.round(q2[:, 1]).astype(int), 0, 639); v |= z > zb_[y, x] - .0012
     return v
-rim = np.isfinite(lg) & (lg < .005)   # the lid edge band: tight rings, carried by the lid edge and the stiffness, never pulled at the Tripo lashes
+rim = np.isfinite(lg) & (lg < float(os.environ.get('RIM', .010)))   # the lid edge band: tight rings, carried by the lid edge and the stiffness, never pulled at the Tripo lashes
 vis = seen(Ya) & seen(M.Pw) & ~rim; print('her points seen from outside', vis.sum(), 'of', nw)
 
 # ---------- B: closest points, stiffness going down

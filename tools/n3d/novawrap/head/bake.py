@@ -17,7 +17,9 @@ ty = cKDTree(f['Y1']); cen = TX[TFc].mean(1); near = ty.query(cen, distance_uppe
 rng = np.random.default_rng(1); cnt = np.maximum(1, np.round(a_ / a_.sum() * 3.2e6).astype(int)); ti = np.repeat(np.arange(len(Tn)), cnt); r1 = np.sqrt(rng.random(len(ti))); r2 = rng.random(len(ti)); bc = np.stack([1 - r1, r1 * (1 - r2), r1 * r2], 1)
 sp = (TX[Tn[ti]] * bc[:, :, None]).sum(1).astype(np.float32); su = (Tuv_[Tn[ti]] * bc[:, :, None]).sum(1); sc_ = cls[Tn].max(1)[ti]; fnT = np.cross(TX[Tn[:, 1]] - TX[Tn[:, 0]], TX[Tn[:, 2]] - TX[Tn[:, 0]]); fnT /= np.maximum(np.linalg.norm(fnT, axis=1), 1e-12)[:, None]; print('Tripo samples', len(sp))
 tree = cKDTree(sp); d, j = tree.query(pos.astype(np.float32), workers=2); col = tex(timg, su[j])[:, :3]; c = sc_[j]; agree = (nor * fnT[ti[j]]).sum(1)
-lipz = (rz['m'][M.wi][ff] * b).sum(1); good = (c == 0) & (d < .0035) & (agree > .2) & ~t_in & ~((lipz > .05) & (col.max(1) < .5))   # round the lips no dark colour is taken (shade between teeth and lip)
+from scipy.sparse.csgraph import dijkstra
+lg_ = dijkstra(M.G, indices=f['lidv'][:136], min_only=True, limit=.02); lg_ = np.where(np.isfinite(lg_), lg_, 9.)[M.wi]; rimd = (lg_[ff] * b).sum(1)   # [round 2] within 4 mm of her lid edge nothing is taken (the Tripo lashes smear brown there): skin colour from around fills it
+lipz = (rz['m'][M.wi][ff] * b).sum(1); good = (c == 0) & (d < .0035) & (agree > .2) & ~t_in & ~((lipz > .05) & (col.max(1) < .5)) & (rimd > float(os.environ.get('RIMPX', .004)))   # round the lips no dark colour is taken (shade between teeth and lip)
 # under the hair: the nearest Tripo surface is hair
 hairy = (c == 1) & (d < .02)
 img = np.zeros((S, S, 3), np.float32); ok = np.zeros((S, S), bool); hz = np.zeros((S, S), bool); ins = np.zeros((S, S), bool); img[m] = col; ok[m] = good; hz[m] = hairy; ins[m] = t_in
@@ -40,10 +42,13 @@ x0, y0 = int(Nuv[:, 0].min() * S) - 6, int(Nuv[:, 1].min() * S) - 6; patch = np.
 mask = m & ~patch; out = old.copy()
 # ---- tone: her skin paint was made for a lighter picture (the old one); the Tripo colours are lifted part of the way to the old level, all colour differences inside the face are kept
 TONE = float(os.environ.get('TONE', .8)); ref = m.copy(); ref[m] = good & (pos[:, 1] > 1.13) & (pos[:, 1] < 1.23) & (np.abs(pos[:, 0]) < .05); mo = np.median(old[ref], 0); mnw = np.median(img[ref], 0); gain = (mo / mnw) ** TONE; print('skin tone median: old picture', mo.round(3), 'Tripo', mnw.round(3), 'gain used', gain.round(3))
-new = 1 - (1 - np.clip(new * gain, 0, 2)) * (np.clip(new * gain, 0, 2) <= 1) if False else np.clip(new * gain, 0, 1); tone = np.clip(tone * gain, 0, 1)
+gain = gain * np.array([.985, .965, .985]); new = np.clip(new * gain, 0, 1); tone = np.clip(tone * gain, 0, 1)   # [round 2] measured on the page against the target picture: forehead, blush and chin within a few percent
+# [round 2] a softer blush: where the skin is redder than her plain skin, a part of the extra red is taken out (not on the lips)
+BL = float(os.environ.get('BLUSH', .3)); rg0 = np.median(new[ref][:, 0] / new[ref][:, 1]); rb0 = np.median(new[ref][:, 0] / new[ref][:, 2]); lipm = np.zeros((S, S), np.float32); lipm[m] = lipz; lipm = cv2.GaussianBlur(lipm, (0, 0), 4); k_ = (1 - np.clip(lipm * 6, 0, 1)) * BL
+new[..., 1] *= np.maximum(new[..., 0] / np.maximum(new[..., 1], 1e-3) / rg0, 1) ** k_; new[..., 2] *= np.maximum(new[..., 0] / np.maximum(new[..., 2], 1e-3) / rb0, 1) ** k_; new = np.clip(new, 0, 1)
 # ---- her own freckles (the target picture has them, the Tripo paint does not): the fine dark dots of the old picture, laid over the new one on nose and cheeks
 fr = np.clip(old / np.maximum(cv2.GaussianBlur(old, (0, 0), 9), 1e-3), .55, 1.); fr = np.where(fr.min(2, keepdims=True) < .965, fr, 1.); yy, xx = np.mgrid[0:S, 0:S] / S; box = np.clip((xx - .30) / .04, 0, 1) * np.clip((.70 - xx) / .04, 0, 1) * np.clip((yy - .555) / .02, 0, 1) * np.clip((.70 - yy) / .02, 0, 1)
-new = new * (1 + (fr - 1) * box[..., None] * float(os.environ.get('FRECK', 1.)))
+new = new * (1 + (fr - 1) * box[..., None] * float(os.environ.get('FRECK', .8)))
 # texels just outside the triangles get the nearest colour (no seam lines), the rest of the picture is the old one
 _, (iy, ix) = ndi.distance_transform_edt(~mask, return_indices=True); grow = ndi.binary_dilation(mask, iterations=6); out[grow] = new[iy, ix][grow]; out[patch] = tone
 Image.fromarray((np.clip(out, 0, 1) * 255).astype(np.uint8)).save(WH + 'out/skin_new.png')

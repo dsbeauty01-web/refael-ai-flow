@@ -5,6 +5,6 @@ for pn,face in poses.items():
     for yaw in yaws:
         cam={'yaw':yaw,'pitch':0,'h':h,'y':y,'face':1}; init=None
         if isinstance(face,dict) and '_cam' in face: cam.update(face.pop('_cam'))
-        f=f'/dev/shm/nw/head/out/s_{cfg}_{pn.replace(" ","-")}_{int(yaw)}.png'; F+=['-label',pn+(' 3/4' if yaw else ''),f]; J.append({'out':f,'cfg':cfg,'port':8991,'size':[480,540],'cam':cam,'face':face,'stills':[0.05],'pre':1.0})
+        f=f'/dev/shm/nw/head/out/s_{cfg}_{pn.replace(" ","-")}_{int(yaw)}.png'; F+=['-label',pn+(' 3/4' if yaw else ''),f]; J.append({'out':f,'cfg':cfg,'port':int(os.environ.get('PORT',8970)),'extra':os.environ.get('EXTRA','&hair=0'),'size':[480,540],'cam':cam,'face':face,'stills':[0.05],'pre':1.0})
 json.dump(J,open('/dev/shm/nw/head/job_sheet.json','w')); subprocess.run(['node',os.environ['NW']+'/head/shot.cjs','/dev/shm/nw/head/job_sheet.json'],check=True)
 subprocess.run(['montage','-pointsize','20',*F,'-tile',f'{COLS}x','-geometry','+2+2','-quality','86',out],check=True)

@@ -28,7 +28,7 @@ def build(M, d, C=None, log=print):
     C = C or np.load(HERE + '/wrap.npz'); nw = M.nw; fs = M.fs; Pw = M.Pw
     dr, jr_ = cKDTree(C['ref']).query(Pw)   # the cache is matched by place, so a model that was packed again (other rounding, other welding) still fits
     if dr.max() > 5e-4: raise SystemExit('REFUSED: the Face of this model is not the face the cached fit was made for (%d of %d skin points are more than 0.5 mm away from it; worst %.1f mm). Give the model BEFORE this stage, or run the fit again: REFIT=1 python3 apply.py IN OUT (needs the raw Tripo head in /dev/shm/nw/raw).' % ((dr > 5e-4).sum(), nw, dr.max() * 1e3))
-    C = {'dX': C['dX'][jr_], 'dS': C['dS'][jr_], 'teeth': C['teeth'], 'smile': C['smile']}
+    C = {'dX': C['dX'][jr_], 'dS': C['dS'][jr_], 'teeth': C['teeth'], 'smile': C['smile'], 'tb': C['tb'], 'tsm': C['tsm']}
     weld = lambda D: (lambda o: (np.add.at(o, M.wi, D), o / np.bincount(M.wi)[:, None])[1])(np.zeros((nw, 3)))
     X1 = Pw + C['dX'].astype(float); Ds = C['dS'].astype(float); fp = M.sl['FaceParts']; X0 = M.X0
     loops = [min(M.loops(), key=lambda l: np.linalg.norm(Pw[l].mean(0) - e)) for e in EC]; lid = np.zeros(nw, bool); lid[np.concatenate(loops)] = True
@@ -67,11 +67,11 @@ def build(M, d, C=None, log=print):
     anc = (Pw[jq] * wq[:, :, None]).sum(1); sl_, Rl = np.where(lash, se[jq[:, 0]], s[jq[:, 0]]), np.where(lash[:, None, None], Re[jq[:, 0]], R[jq[:, 0]]); bl = ((X1 - Pw)[jq] * wq[:, :, None]).sum(1) + carry(sl_, Rl, Xp - anc) - (Xp - anc)
     # teeth and tongue: one turn, size and place for all of them (from the smooth warp that carried the closed lips, see rest.py)
     tw = C['teeth'].astype(float); st, Rt, tt = tw[0], tw[1:10].reshape(3, 3), tw[10:13]; log('teeth and tongue: size %.3f, moved mm %s' % (st, np.round((st * Rt @ np.array([0, 1.131, .075]) + tt - [0, 1.131, .075]) * 1e3, 1)))
-    bt = st * Xp @ Rt.T + tt - Xp; b = np.where(lash[:, None], bl, bt); base[fp] = b
+    bt = C['tb'].astype(float); b = np.where(lash[:, None], bl, bt); base[fp] = b   # teeth and tongue: their own rest places from the cache (upper row bigger, see rest.py)
     for n in M.names:
         Do = M.old[n][fp]; skin_old = (weld(M.old[n][fs])[jq] * wq[:, :, None]).sum(1); skin_new = (Dw[n][jq] * wq[:, :, None]).sum(1)
         Dl = skin_new + carry(sl_, Rl, Do - skin_old)   # lashes: the skin's new move plus their own extra move, turned
-        Dt = st * Do @ Rt.T * (SM if n == 'smileOpen' else 1.); S[n][fp] = np.where(lash[:, None], Dl, Dt)
+        Dt = C['tsm'].astype(float) * (SM / float(C['smile'])) if n == 'smileOpen' else st * Do @ Rt.T; S[n][fp] = np.where(lash[:, None], Dl, Dt)
     # ---- normals
     N1 = M.wnormals(X1); bn = np.zeros((M.n, 3)); bn[fs] = N1[M.wi] - M.raw['Face']['N']; Nfp = M.raw['FaceParts']['N']; Rp = np.where(lash[:, None, None], Rl, Rt[None]); bn[fp] = np.einsum('iab,ib->ia', Rp, Nfp) - Nfp
     SN = {}

@@ -25,7 +25,8 @@ def symd(D, j): return .5 * (D + D[j] * [-1, 1, 1])
 
 def mirror_i(M, k=4):
     """for fields: the value at the mirrored place, blended from the nearest welded points (exact twin where there is one)"""
-    t = cKDTree(M.Pw); d, j = t.query(M.Pw * [-1, 1, 1], k=k); w = 1 / (d + 1e-5) ** 2; w[d[:, 0] < 2e-5, 1:] = 0; return j, w / w.sum(1)[:, None]
+    jd = np.zeros((M.nw, 3)); np.add.at(jd, M.wi, M.old['jawOpen'][M.fs]); jd /= np.bincount(M.wi)[:, None]   # closed lips touch: a point of the lower lip must not borrow from the upper lip, so "near" also means "moves alike with the jaw"
+    Q = np.c_[M.Pw, jd * .6]; t = cKDTree(Q); d, j = t.query(Q * [-1, 1, 1, -1, 1, 1], k=k); w = 1 / (d + 1e-5) ** 2; w[d[:, 0] < 2e-5, 1:] = 0; return j, w / w.sum(1)[:, None]
 
 
 def symi(D, MI): j, w = MI; return .5 * (D + (D[j] * w[:, :, None]).sum(1) * [-1, 1, 1])

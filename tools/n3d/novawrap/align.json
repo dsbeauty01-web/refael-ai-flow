@@ -1,0 +1,26 @@
+{
+ "s": 0.23220294974722283,
+ "R": [
+  [
+   0.03639022752666074,
+   -0.310514968305352,
+   -0.9498716785960538
+  ],
+  [
+   -0.13166335267673238,
+   0.9407258860531175,
+   -0.3125693025098588
+  ],
+  [
+   0.9906263235461092,
+   0.13643775785281517,
+   -0.006650212749699209
+  ]
+ ],
+ "t": [
+  -0.010617577502901591,
+  1.19166384735569,
+  0.0026006053523648723
+ ],
+ "note": "x_her = s * R @ x_tripo + t (metres, her rest pose room space as g.py skin() gives it). Tripo head file nova-face-tripo.glb. Eye openings of the Tripo head sit on her LeftEye / RightEye bones (+-0.0357, 1.178, 0.0502), her eyeball (radius 0.0238) touches the Tripo eye surface; pitch from 157 face landmarks above the mouth. Written by the HEAD helper, lane n56."
+}

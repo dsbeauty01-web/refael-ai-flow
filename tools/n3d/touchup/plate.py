@@ -16,7 +16,7 @@ def bake(src, dst, k):
     # 3. light falls off from the ring to the corners; the ring fills the room round it
     d = np.hypot((x - 877) / 760, (y - 590) / 620); im = im ** (1 + k['fall'] * 1.3 * ss(.5, 1.3, d) * (1 - .75 * ss(860, 1000, y)))[..., None]; im = im * (1 + .05 * k['glow'] * np.exp(-(d / .5) ** 2))[..., None]
     # the plain wall one step deeper (the ring, the bulbs and she stand out), most inside the ring
-    wall = (1 - ss(840, 870, y)) * (1 - ss(.80, .90, im.min(-1))) * G(((im[..., 2] > im[..., 1] * 1.06) & (im[..., 0] > im[..., 1] * .98)).astype(np.float32), 2.); ins = 1 - ss(200, 262, np.hypot(x - 877, y - 590)); im = im ** (1 + k['deep'] * wall * (.55 + .45 * ins))[..., None]
+    wall = (1 - ss(840, 870, y)) * (1 - ss(.86, .95, G(im.min(-1), 3.))) * G(((im[..., 2] > im[..., 1] * 1.06) & (im[..., 0] > im[..., 1] * .98) | (np.hypot(x - 877, y - 590) < 262)).astype(np.float32), 2.); ins = 1 - ss(200, 262, np.hypot(x - 877, y - 590)); im = im ** (1 + k['deep'] * wall * (.55 + .45 * ins))[..., None]
     # 4. glow of what shines
     hot = np.clip((im.min(-1) - .80) / .2, 0, 1)[..., None] * im * ((y < 840)[..., None]); im = 1 - (1 - im) * (1 - np.clip(k['glow'] * (b3(hot, 14) * .30 * np.array([1, .80, .97]) + b3(hot, 60) * .34 * np.array([1, .66, .96])), 0, 1))
     # 5. a few soft far lights on the wall

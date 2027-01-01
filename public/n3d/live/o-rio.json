@@ -1,1 +1,1 @@
-{"as": "rio-up", "title": "Rio: the up groove (touched up, test)", "mods+": ["touchup"], "pals": {"rabbit": {"px": [0.145, 1.0, 0.36], "z": 1.25}, "monster": {"px": [0.855, 1.0, 0.27], "z": 1.25}}}
+{"as": "rio-up", "title": "Rio: the up groove (touched up, test)", "mods+": ["touchup"], "touchup": {"pals": {"rabbit": [0.145, 1.0, 0.36], "monster": [0.855, 1.0, 0.27]}}}

@@ -21,6 +21,15 @@ Switches added: fit `YAWDP` (1 = body turn from shoulder width plus depth by a p
 Other tools: `rest.cjs` (a character's bones at rest from its page), `proxy.py` (fit against tracker, seconds), `requa.sh` (numbers again after a change of qa.py, no filming), `sheets.py` (stills for the outside judge), `live.cjs` (the page as a visitor gets it).
 Needs: python with mediapipe, onnxruntime, jax, opencv, scipy; models in `$MODELS` (heavy.task, hand.task, face.task from Google's model store; rtmw3d.onnx = RTMW3D-x from the Hugging Face hub); node with playwright; three@0.188 in `$NPM`.
 
+## Round 9 (1 Jan 2027, second run): the closed loop
+`loop.py CHAR TAG clip ..` reads what the QA of round TAG still saw off between film and filmed character (same tracker on both) and adds it to `$W/CHAR/mo/clip.corr.npz`; `LOOPK=1 REDO=ret ./all.sh NEXTTAG CHAR "clip:Label .."` retargets with it, films and scores again. Three to four turns; stop when the mean no longer rises (Nova: 85.0, 86.8, 87.2, 87.8, 88.1; Rio: 87.7, 89.0, 89.8, 89.3).
+```
+./all.sh r0 nova "hype:Hype"; for k in 1 2 3; do python3 loop.py nova r$((k-1)) hype; LOOPK=1 REDO=ret ./all.sh r$k nova "hype:Hype"; done
+```
+What is fed back (only the slow part: median of 5 pictures, then a blur of 2; the film's stops still come from the film's own points): elbows and wrists from the shoulder (arm lengths, or the place on the body when that is nearer), hips against the ankles (this is what bends the knees: the crouch and the landings), each ankle's own share (the stance; a standing foot is moved as one whole stand and stays nailed), heel and toe height (a standing foot keeps its ball, only the heel comes up), nose from the shoulders and shoulders from the hips (a soft price in the solve), fingers per finger. Switches in retarget.py: `LOOPK` (0 = off = round 6), `LOOPH` hips, `LOOPA` ankles, `LOOPZ` most depth a stand may move (0.10 m), `LOOPF` heel and toe, `LOOPT` head and chest, `LOOPW`, `LOOPG` fingers; loop.py: `GAIN` .7, `GS` 2.
+Said plainly: the loop makes the character READ like the film to this tracker from this camera. Where the tracker reads the cartoon body wrongly, the loop follows the wrong reading. An outside judge on blind stills saw the gain in the knees (hype, turn) and none in the calm clips.
+QA change (weights unchanged, "before" scored again): `SEEN=.75` = a joint's timing is read only from pictures where the tracker sees that joint in film and character (`SEEN=0` = every picture, the ruler until then). Reason: in the full turn the nose is hidden and guessed; two clips whose head turns differ by 1 degree read 0.44 and 2.38 frames.
+
 ## The page add-on
 `public/n3d/live/mods/motion.js`, listed LAST in a page's `mods`, with `"motion": {"bin": "motion/nova"}`. It uses the body of the page's own add-on (REAL or RIO), so legs come from hips and ankles. `window.MOTION`: `play(name)`, `stop()`, `names`, `t`, `hold`, `speed`, `pure` (true = the row and nothing else; false = the page's breath and look stay on top). `&mbin=motion/other` in the address loads another clip set.
 
@@ -38,4 +47,6 @@ Put `"motion"` LAST in the game page's `"mods"` and add `"motion": {"bin": "moti
 - One long "stand" can hold a step or a slide: nailing it to its middle place loses the stance in depth. But a heel swivel moves the FITTED foot by 8 cm while the toes stay: only split when the toes move in the picture.
 - Foot slide must be measured where the foot touches the floor and against the film's own drift. Measured at the toe bone, a heel-up swivel counted as 2.7 cm of slide.
 - pack.py writes into public/n3d/live/motion of the checkout: two runs at once for the same character overwrite each other, and `git checkout` of that folder during a run films the old clip.
+- Do not snapshot a round by copying files right after its QA ends while the next round is already starting: keep `public/n3d/live/motion/CHAR.bin|json` and `mo/*.corr.npz` per round.
+- The first loop version lifted and tilted NAILED feet: 0.6 cm of slide, more lost than won. A standing foot keeps its ball.
 - Run to run, the same code gives up to about 1 point of difference per clip (the solver and the film's re-encode). Smaller gains are not gains.

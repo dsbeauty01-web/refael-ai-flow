@@ -3,7 +3,7 @@
    Saved play goes only through NovaMemory (memory.js). This file sends nothing; the account code (sync.js) is loaded only for a grown-up (index.html). */
 (function () {
   'use strict';
-  var M = window.NovaMemory, SY = window.NOVA_ACCOUNT ? window.NovaSync : null, BUILD = 'n42-app 2027-01-01 b8';
+  var M = window.NovaMemory, SY = window.NOVA_ACCOUNT ? window.NovaSync : null, BUILD = 'n42-app 2027-01-01 b9';
   var app = document.getElementById('app'), stage = document.getElementById('stage'), first = document.getElementById('first');
   var F = null, lastAfter = null, deferredInstall = null, swWaiting = false, CONSENT = '2026-12-31';
   var Q = new URLSearchParams(location.search);
@@ -36,6 +36,12 @@
   function go(h) { if (location.hash === '#' + h) render(); else location.hash = h; }
   function friend(id) { return F.friends.filter(function (f) { return f.id === id; })[0] || F.friends[0]; }
   function gameOf(page) { var g = null; F.friends.forEach(function (f) { f.games.forEach(function (x) { if (x.page === page) g = Object.assign({ friend: f }, x); }); }); return g; }
+  /* [n64 SWITCH, 1 Jan 2027] WHICH PAGE A GAME OPENS. The list is ../n3d/live/games.json (one file for the app, the games door and the game pages). friends.json keeps the game's lasting id (nn-wave ...): stars, stickers and the promise hang on it, so a child loses nothing when a game gets a new version or goes back to the classic one. */
+  var SW = null;
+  function loadSwitch() { return fetch('../n3d/live/games.json', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) { SW = j; }); }
+  function pair(page) { var gs = (SW || {}).games || {}; for (var k in gs) if (gs[k].indexOf(page) >= 0) return { id: k, pages: gs[k] }; return null; }
+  function realPage(page) { var p = pair(page), cl = {}, sp = {}; if (!p) return page; try { cl = JSON.parse(localStorage.getItem('nova.classic.v1')) || {}; sp = JSON.parse(localStorage.getItem('nova.speed.v1')) || {}; } catch (e) { }
+    return p.pages[(SW.back || []).indexOf(p.id) >= 0 || cl[p.id] || (p.id === 'wave' && Date.now() - (sp.nocut || 0) < 7 * 864e5) ? 1 : 0]; }
   function kid() { return M.activeChild(); }
   function myFriend() { return friend(kid().friend); }
   function catalogue() { var c = []; F.friends.forEach(function (f) { f.games.forEach(function (g) { c.push({ id: 'g:' + g.page, title: g.title + ' with ' + f.name, icon: g.icon, color: g.color, friend: f.id }); }); }); return c.concat(F.extraStickers || []); }
@@ -141,7 +147,8 @@
     var camRule = camSet === 'yes' && !noCamOnce ? 'camera' : "camera 'none'";
     M.pick({ friend: g.friend.id, game: page }); M.markSeen(c.id, ['new:' + page]); blip(880, .2); quietOn();
     G = { page: page, friend: g.friend.id, sid: null, active: 0, last: Date.now(), ended: false, res: null, again: false };
-    stage.innerHTML = '<div class="wait"><img src="' + esc(g.friend.face) + '" alt=""></div><iframe title="' + esc(g.title + ' with ' + g.friend.name) + '" allow="' + camRule + '; autoplay; fullscreen; microphone \'none\'" src="../n3d/play.html?c=' + encodeURIComponent(page) + '"></iframe>' +
+    if (!SW) window.NovaBanner('For a grown-up: the list of games did not load (games.json). The classic games open. Check the internet and open the app again.');
+    stage.innerHTML = '<div class="wait"><img src="' + esc(g.friend.face) + '" alt=""></div><iframe title="' + esc(g.title + ' with ' + g.friend.name) + '" allow="' + camRule + '; autoplay; fullscreen; microphone \'none\'" src="../n3d/play.html?c=' + encodeURIComponent(realPage(page)) + '"></iframe>' +
       '<button class="home-btn" aria-label="Home">' + svg('home') + '</button>';
     stage.hidden = false; app.hidden = true;
     stage.querySelector('.home-btn').addEventListener('click', function () { closeGame(); });
@@ -173,7 +180,7 @@
     try { w = fr.contentWindow; href = w.location.href; doc = w.document; if (!doc || !doc.body) return; } catch (e) { return; }
     if (!href || href === 'about:blank') return;
     var c = (/[?&]c=([^&#]+)/.exec(href) || [])[1];
-    if (!/\/n3d\/play\.html/.test(href) || decodeURIComponent(c || '') !== G.page) return closeGame(); /* the game's own "All games" door: back to the app */
+    if (!/\/n3d\/play\.html/.test(href) || (decodeURIComponent(c || '') !== G.page && ((pair(G.page) || {}).pages || []).indexOf(decodeURIComponent(c || '')) < 0)) return closeGame(); /* the game's own "All games" door: back to the app */
     var goEl = doc.getElementById('go'), cam = doc.getElementById('cam'), S = null; try { S = w.NLOG && w.NLOG.SUM; } catch (e) { }
     var hiddenGo = !goEl || goEl.hidden || !cam || !cam.getClientRects().length; /* the start buttons are gone = the game runs */
     var started = S ? (S.starts || 0) > 0 : !!(w.ready && hiddenGo);
@@ -409,7 +416,7 @@
   M.dropOpen(); quietOff(); gateShut();
   /* the site builder's badge sits at the bottom right of the published page (the owner can switch it off on a paid plan): keep our buttons clear of it */
   setTimeout(function () { var b = document.getElementById('lovable-badge'); if (b && b.getBoundingClientRect().width) document.documentElement.classList.add('has-badge'); }, 1500);
-  fetch('friends.json?v=5').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) {
+  Promise.all([fetch('friends.json?v=5').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }), loadSwitch().catch(function () { addEventListener('online', function () { loadSwitch().catch(function () { }); }); })]).then(function (a) { return a[0]; }).then(function (j) {
     F = j; F.friends.forEach(function (f) { f.games.forEach(function (g) { M.titles[g.page] = g.title + ' with ' + f.name; }); });
     /* [n51 SHOW, 1 Jan 2027] New Nova is the first friend. Until today the first Nova was the default, so she is the saved friend of every child who played. Once on each device every such child meets New Nova;
        the first Nova stays one tap away under "Pick a friend" and a choice made after today is kept. Nothing else of the saved play changes. */

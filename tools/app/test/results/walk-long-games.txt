@@ -1,18 +1,10 @@
-PASS game t-magic starts inside the app and the app notices  finger
-INFO t-magic the app saw the end of the game: false
-PASS game t-magic saved a session and shows the after-game screen  {"id":"996bbbaa-3a46-4c55-833f-a1dd441c7f0d","childId":"6f86ffef-2907-4a9c-9c52-6d3286d8b45d","day":"2026-12-31","startedAt":1798716058401,"minutes":3.6,"game":"t-magic","friend":"nova","finished":fal
-INFO t-magic session {"id":"996bbbaa-3a46-4c55-833f-a1dd441c7f0d","childId":"6f86ffef-2907-4a9c-9c52-6d3286d8b45d","day":"2026-12-31","startedAt":1798716058401,"minutes":3.6,"game":"t-magic","friend":"nova","finished":false,"won":false,"stars":1,"practised":[],"counts":{},"unseen":[],"detail":false}
-PASS after t-magic not wider than the screen
-PASS after t-magic no red banner
-PASS after t-magic pictures loaded
-PASS after t-magic buttons fit and have names
-PASS game t-up starts inside the app and the app notices  finger
-INFO t-up the app saw the end of the game: true
-PASS game t-up saved a session and shows the after-game screen  {"id":"b9a5b7c0-f6bc-45bf-9483-9b91ea6865d4","childId":"f0ef4de1-0ecd-45ef-9035-02f434b57a29","day":"2026-12-31","startedAt":1798716281183,"minutes":1.1,"game":"t-up","friend":"nova","finished":true,"
-INFO t-up session {"id":"b9a5b7c0-f6bc-45bf-9483-9b91ea6865d4","childId":"f0ef4de1-0ecd-45ef-9035-02f434b57a29","day":"2026-12-31","startedAt":1798716281183,"minutes":1.1,"game":"t-up","friend":"nova","finished":true,"won":false,"stars":2,"practised":[],"counts":{},"unseen":[],"detail":true}
-PASS after t-up not wider than the screen
-PASS after t-up no red banner
-PASS after t-up pictures loaded
-PASS after t-up buttons fit and have names
+PASS game nn-up starts inside the app and the app notices  finger
+INFO nn-up the app saw the end of the game: true
+PASS game nn-up saved a session and shows the after-game screen  {"id":"6da68a14-6dad-4f9f-a440-c40f801527ed","childId":"a9c419be-0e92-4c8b-b948-28bbf5899572","day":"2027-01-01","startedAt":1798809415092,"minutes":0.9,"game":"nn-up","friend":"newnova","finished":tr
+INFO nn-up session {"id":"6da68a14-6dad-4f9f-a440-c40f801527ed","childId":"a9c419be-0e92-4c8b-b948-28bbf5899572","day":"2027-01-01","startedAt":1798809415092,"minutes":0.9,"game":"nn-up","friend":"newnova","finished":true,"won":false,"stars":2,"practised":[],"counts":{},"unseen":[],"detail":false}
+PASS after nn-up not wider than the screen
+PASS after nn-up no red banner
+PASS after nn-up pictures loaded
+PASS after nn-up buttons fit and have names
 
-TOTAL 12 passed, 0 failed
+TOTAL 6 passed, 0 failed

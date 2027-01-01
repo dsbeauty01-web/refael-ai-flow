@@ -1,0 +1,10 @@
+{
+ "note": "[n64 SWITCH, 1 Jan 2027] WHICH GAME A CHILD GETS. In each list the first page is the game, the second is the classic one. Put a game's word into \"back\" (for example \"back\": [\"wave\"]) and the app and the games door open the classic page again. Read by live/switch.js (door, game pages) and app/app.js. Direct links never change.",
+ "games": {
+  "wave": ["wave-together", "nn-wave"],
+  "freeze": ["freeze-world", "nn-freeze"],
+  "energy": ["energy-crew", "nn-energy"],
+  "up": ["up-band", "nn-up"]
+ },
+ "back": []
+}

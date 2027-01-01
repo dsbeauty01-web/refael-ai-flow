@@ -33,7 +33,7 @@ TRAP for the final page: `mods/star.js` takes the small eyeball only when the mo
 - Her face: hair that rides on the head is lifted out of her Face mesh as it is in IN (1.2 mm cap, 2.2 mm strands, smoothed), the skirt is laid onto her skin and 1.5 mm into it.
 
 ## Numbers
-- Triangles: fine 33,899 / mid 12,000 / far 4,510 (points 26,814 / 12,6xx / 6,6xx). Whole model at the finest level 82,717 (nova-film.glb: 89,951), in the file with all levels 99,227.
+- Triangles: fine 33,899 / mid 12,000 / far 4,510 (points 26,814 / 12,738 / 6,622). Whole model at the finest level 82,717 (nova-film.glb: 89,951), in the file with all levels 99,227.
 - Picture 1024 x 1024 webp, 140 KB (smaller than the 250 to 400 KB asked: at 1024 and quality 90 it is not more). No normal picture.
 - Model after the stage: 3.60 MB on nova-film.glb (was 3.24), 3.70 MB on the head stage's output (3.38 before).
 - Draw calls: one saved (17 -> 16 on the test page): the old Hair + Tail were two draws, the new hair is one. Page numbers at 384x692, triangles with the room: old 90,505 / 76,597 / 72,361, new 83,271 / 61,372 / 53,882 for levels 0 / 1 / 2. The new paint is opaque (the old one used coverage alpha).

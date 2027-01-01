@@ -42,5 +42,6 @@ def nalu(m):
 B_tip = []
 def finish(name, m, B, W, fx, ex, out):
     ex.update(name=name, tips={k: [round(float(x), 4) for x in v] for k, v in B_tip}, bmin=[round(float(v), 5) for v in m.P.min(0)], bmax=[round(float(v), 5) for v in m.P.max(0)]); write(out, m, B, W[m.w], fx[m.w], ex)
-if __name__ == '__main__':
+if __name__ == "__main__":
+    sys.modules["rig"] = sys.modules["__main__"]
     import importlib; n, a, b = sys.argv[1:4]; m = load(a); fn = globals().get(n) or getattr(importlib.import_module('rig_' + n), 'rig'); finish(n, m, *fn(m), b)

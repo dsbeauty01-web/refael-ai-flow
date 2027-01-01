@@ -35,13 +35,13 @@ const EYES = `{vec3 fr=vR-uO;vec2 fp=vec2(dot(fr,uX),dot(fr,uU));float fz=dot(fr
     e=uC[3]*(1.-.30*smoothstep(.35,1.05,q.y)-.16*smoothstep(.7,1.,d));vec2 a=p2-gz-vec2(0.,-.02);float r=length(a),ri=IRIS;e=mix(e,mix(uC[1],uC[0],smoothstep(-.9*ri,.5*ri,a.y)),cov(r-ri,aa*1.1));e=mix(e,uC[2],cov(r-ri*.62,aa*1.1));
     vec2 h=a-vec2(.34,.40)*ri;e=mix(e,vec3(1.),cov(length(h)-.27*ri,aa));h=a-vec2(-.34,-.38)*ri;e=mix(e,vec3(1.,.96,.9),cov(length(h)-.11*ri,aa)*.7);
   #endif
-  float c=uLid[i].x,hp=uLid[i].y,x2=q.x*q.x;float yu=mix(1.5,-.20,c)-mix(.42,-.34,c)*x2,yl=max(mix(-1.5,-.30,smoothstep(.5,1.,c))+mix(0.,.34,c)*x2,mix(-1.6,.30,hp)-.95*x2*hp);
+  float c=uLid[i].x,hp=uLid[i].y,x2=q.x*q.x;float yu=mix(1.5,-.20,c)-mix(.42,-.34,c)*x2,yl=mix(-1.5,-.30,smoothstep(.5,1.,c))+mix(0.,.34,c)*x2;float ya=.30-.85*x2;yu=mix(yu,ya,smoothstep(.1,.9,hp));yl=mix(yl,ya,smoothstep(.0,.8,hp));   /* joy: both lids meet in one clean curved line */
   yu+=(i==0?.17:-.17)*q.x*min(1.,c*1.6);float ins=cov(d-1.03,aa),lid=max(cov(yu-q.y,aa),cov(q.y-yl,aa));
   #if LIDREST==1
     lid=max(lid,0.);
   #endif
   vec3 lc=sk*(1.-.12*smoothstep(.5,0.,abs(q.y-yu))*step(yu,q.y));float pat=1.-smoothstep(1.16,1.38,d);diffuseColor.rgb=mix(diffuseColor.rgb,e,ins);diffuseColor.rgb=mix(diffuseColor.rgb,lc,lid*pat);
-  float vis=step(.06,c+hp);float ln=max(cov(abs(q.y-yu)-.055-.03*c,aa)*step(.06,c),cov(abs(q.y-yl)-.045,aa)*step(.5,hp)*.55)*cov(d-1.10,aa);diffuseColor.rgb=mix(diffuseColor.rgb,uC[0]*.5,ln*.92*vis);
+  float vis=step(.06,c+hp);float ln=max(cov(abs(q.y-yu)-.055-.03*c,aa)*step(.06,c)*(1.-smoothstep(.4,.8,hp)),cov(abs(q.y-ya)-.095,aa*1.2)*smoothstep(.55,.9,hp)*cov(abs(q.x)-.80,aa*1.5))*cov(d-1.12,aa);diffuseColor.rgb=mix(diffuseColor.rgb,uC[0]*.5,ln*.92*vis);
   fFlat=max(fFlat,max(ins*(1.-lid),lid*pat));fGls=max(fGls,ins*(1.-lid));}}
   vec2 m=(fp-uMo.xy)/uMo.z;if(uOpen>.02&&abs(m.x)<1.3&&abs(m.y)<2.4){float w=mix(.66,.96,uSmile),mx=m.x/w,k=1.-mx*mx,aa=length(fwidth(m))*.75;if(k>0.){float top=-uMo.w/uMo.z*(1.-m.x*m.x),bot=top-uOpen*MOUTHH*sqrt(k);float in_=cov(m.y-top,aa)*cov(bot-m.y,aa);
     vec3 mc=mix(vec3(.22,.018,.035),vec3(.07,.004,.012),smoothstep(bot,top,m.y));vec2 tg=vec2(mx*1.05,(m.y-bot)/(uOpen*MOUTHH)*1.25+.05);mc=mix(mc,vec3(.86,.16,.19),cov(length(tg)-.58,aa*1.5));diffuseColor.rgb=mix(diffuseColor.rgb,mc,in_);float rim=(1.-in_)*cov(m.y-top-.05,aa)*cov(bot-m.y-.10,aa);diffuseColor.rgb*=1.-.45*rim;fFlat=max(fFlat,in_);}}}}`;
@@ -110,9 +110,9 @@ function step(API, F, dt) {
   const sm = API.sm || {}, pl = API.pl || {}; if (F._calm === null) { const a = Math.abs(sm.x || 0), m = Math.abs(a - (F.px || 0)) / Math.max(dt, .001) + Math.abs((sm.swing || 0)) * .6; F.px = a; F.calmV = ez(F.calmV, pl.src === 'cam' && pl.seen ? cl(1.15 - m * 1.2) : F.frozen ? 1 : .35, 2.2, dt); } else F.calmV = ez(F.calmV, F._calm, 3, dt); s.calm = F.calmV;
   /* ---- where it looks ---- */
   const hp = F.headP || (F.headP = K.V()), to = F.toP || (F.toP = K.V()); hp.set(F.at.x, F.at.y + F.size * .7, F.at.z); const root = API.root, talking = !!API.talking;
-  if (!F.frozen) { F.lookT = (F.lookT || 0) - dt; if (F.lookT <= 0) { F.lookT = 1.6 + Math.random() * 3.4; F.eye = Math.random() < (talking ? .75 : .24) ? 'nova' : 'child'; F.jx = (Math.random() - .5) * .5; F.jy = (Math.random() - .5) * .25; } }
+  if (!F.frozen) { F.lookT = (F.lookT || 0) - dt; if (F.lookT <= 0) { F.eye = Math.random() < (talking ? .7 : .3) && F.eye !== 'nova' ? 'nova' : 'child'; F.lookT = F.eye === 'nova' ? .9 + Math.random() * .7 : 2 + Math.random() * 3; F.jx = (Math.random() - .5) * .5; F.jy = (Math.random() - .5) * .25; } }
   const want = F.lookAt || (F.lv > .25 || F.ch ? 'child' : F.eye) || 'child'; if (want === 'nova' && root) to.set(root.position.x, 1.12, root.position.z + .1); else if (want && want.isVector3) to.copy(want); else to.copy(cam.position);
-  const dx = to.x - hp.x, dy = to.y - hp.y, dz = to.z - hp.z, yw = cl(Math.atan2(dx, dz), -1.25, 1.25) + F.turn, pt = cl(Math.atan2(dy, Math.hypot(dx, dz)), -.5, .6);
+  const dx = to.x - hp.x, dy = to.y - hp.y, dz = to.z - hp.z, yw = cl(Math.atan2(dx, dz), -.85, .85) + F.turn, pt = cl(Math.atan2(dy, Math.hypot(dx, dz)), -.5, .6);
   if (!F.frozen) { F.yaw = ez(F.yaw, yw, 5.5, dt); F.pitch = ez(F.pitch, pt, 5.5, dt); F.gx = ez(F.gx, cl((yw - F.yaw) * 1.6 + (F.jx || 0) * (want === 'child' ? .35 : 1), -1, 1), 16, dt); F.gy = ez(F.gy, cl((pt - F.pitch) * 1.6 + (F.jy || 0), -1, 1), 16, dt); }
   s.yaw = F.yaw; s.pitch = F.pitch; s.at = want;
   /* ---- asleep when nobody is there ---- */
@@ -125,24 +125,24 @@ function step(API, F, dt) {
     F.talk = Math.max(0, F.talk - dt); }
   s.t = F.t; s.lv = F.lv; s.act = F.act; s.u = F.act ? F.act.t / F.act.d : 0; s.ch = F.ch; s.cu = F.ch ? F.ch.t / F.ch.d : 0; s.cp = F.ch ? F.ch.p : 0; s.passes = F.passes;
   /* ---- the body: the friend's own mover ---- */
-  const o = s.out || (s.out = {}); if (!F.frozen || F.froze <= dt * 1.5) Object.assign(o, { x: 0, y: 0, z: 0, yaw: 0, tilt: 0, roll: 0, sx: 1, sy: 1, happy: 0, open: 0, lids: 0, gx: 0, gy: 0, sh: 1, smile: 1, wide: 0 });
+  const o = s.out || (s.out = {}); if (!F.frozen || o.sx === undefined) Object.assign(o, { x: 0, y: 0, z: 0, yaw: 0, tilt: 0, roll: 0, sx: 1, sy: 1, happy: 0, open: 0, lids: 0, gx: 0, gy: 0, sh: 1, smile: 1, wide: 0 });
   if (!F.frozen) mv.pose(s, o, dt); else if (mv.hold) mv.hold(s, o, dt);
   const k = F.k * (.02 + .98 * ss(F.vis)); F.g.position.copy(F.at); F.body.position.set(o.x, o.y, o.z); F.body.scale.set(k * o.sx, k * o.sy, k * o.sx); F.body.rotation.set(o.tilt, o.yaw, o.roll, 'YXZ');
-  const sh = F.g.children[1], hi = cl(1 - (F.at.y + o.y) * 1.1, .25, 1), w = D.shade[0] * F.size * (1.25 - .25 * hi) * F.vis * o.sh; sh.position.set(o.x, .004 - F.at.y + .0006 * NAMES.indexOf(F.name), o.z + .02); sh.scale.set(w, w * D.shade[1], 1); sh.material.opacity = .52 * hi;
+  const sh = F.g.children[1], hi = cl(1 - (F.at.y + o.y) * .9, .35, 1), w = D.shade[0] * F.size * (1.25 - .25 * hi) * F.vis * o.sh; sh.position.set(o.x, .004 - F.at.y + .0006 * NAMES.indexOf(F.name), o.z + .02); sh.scale.set(w, w * D.shade[1], 1); sh.material.opacity = .34 + .26 * hi;
   /* ---- the face ---- */
-  if (!F.frozen) { if (F.t > F.nextBlink) { F.blinkT = F.t; F.nextBlink = F.t + (Math.random() < .16 ? .32 : 1.8 + Math.random() * 3.2); } }
-  const bu = (F.t - F.blinkT) / .19, bk = F.frozen ? 0 : bu >= 0 && bu < 1 ? (bu < .35 ? ss(bu / .35) : 1 - ss((bu - .35) / .65)) : 0; F.hx = ez(F.hx, Math.max(o.happy, F.ch ? .95 : 0) * (F.frozen ? 0 : 1), 14, dt); const base = Math.max(o.lids, s.sleep), lid = Math.max(base, bk * (1 - F.hx));
+  if (!F.frozen) { if (F.t > F.nextBlink) { F.blinkT = F.t; F.nextBlink = F.t + (Math.random() < .2 ? .32 : 1.3 + Math.random() * 2.5); } }
+  const bu = (F.t - F.blinkT) / (D.blink || .24), bk = F.frozen ? 0 : bu >= 0 && bu < 1 ? (bu < .3 ? ss(bu / .3) : bu < .5 ? 1 : 1 - ss((bu - .5) / .5)) : 0; F.hx = ez(F.hx, Math.max(o.happy, F.ch ? .95 : 0) * (F.frozen ? 0 : 1), 14, dt); const base = Math.max(o.lids, s.sleep), lid = Math.max(base, bk * (1 - F.hx));
   F.wink = Math.max(0, F.wink - dt); const wk = bell((.5 - F.wink) / .5) * (F.wink > 0 ? 1 : 0); U.uLid.value[0].set(lid, F.hx * (1 - lid)); U.uLid.value[1].set(Math.max(lid, wk), F.hx * (1 - lid) * (1 - wk));
   const tk = F.talk > 0 ? .25 + .6 * Math.abs(Math.sin(F.t * 13.1) * Math.sin(F.t * 7.3 + 1)) : 0; F.mo = ez(F.mo || 0, F.frozen ? Math.min(F.mo || 0, .2) : Math.max(o.open, tk, F.ch ? .85 : 0), 20, dt); U.uOpen.value = F.mo; U.uSmile.value = F.talk > 0 && !F.ch ? .55 : 1; U.uGz.value.set(cl(F.gx + o.gx, -1, 1), cl(F.gy + o.gy, -1, 1)); U.uTm.value = F.t; if (mv.face) mv.face(s, o, { lid, happy: F.hx, open: F.mo, wink: wk });
 }
 
 /* ---------- sound: one family for each friend, made in code, through one soft volume ---------- */
-let BUS = null, NB = null; function bus(AC) { if (!BUS || BUS.context !== AC) { BUS = AC.createGain(); BUS.gain.value = .2; const c = AC.createDynamicsCompressor(); c.threshold.value = -14; c.ratio.value = 5; BUS.connect(c).connect(AC.destination); NB = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const d = NB.getChannelData(0); let s = 7; for (let i = 0; i < d.length; i++) d[i] = ((s = s * 16807 % 2147483647) / 2147483647) * 2 - 1; } return BUS; }
-function play(API, F, kind, p = 1) {
+let BUS = null, NB = null; function bus(AC) { if (!BUS || BUS.context !== AC) { BUS = AC.createGain(); BUS.gain.value = .2; const c = AC.createDynamicsCompressor(); c.threshold.value = -10; c.ratio.value = 6; BUS.connect(c).connect(AC.destination); NB = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const d = NB.getChannelData(0); let s = 7; for (let i = 0; i < d.length; i++) d[i] = ((s = s * 16807 % 2147483647) / 2147483647) * 2 - 1; } return BUS; }
+export function play(API, F, kind, p = 1) {
   const fn = F.D.sounds[kind] || F.D.sounds.hi; F.heard = (F.heard || 0) + 1; if (F.lastS && performance.now() - F.lastS < 90) return; F.lastS = performance.now(); let wait = 0; const AC = API.AC;
   if (API.song && API.song() && kind !== 'hit') { const bps = API.CFG && API.CFG.song && API.CFG.song.bps || 1.8333, h = (Math.ceil(API.beat() * 2) - API.beat() * 2) / 2 / bps; wait = h < .03 ? 0 : h; }   /* on the next half beat */
-  const len = fn.sec || .5; if (!fn.quiet) F.q.push({ t: wait, f: () => F.say(len) }); API.fire && API.fire('snd', { n: 'friend_' + F.name + '_' + kind, g: p }); if (!AC || AC.state !== 'running' || API.MUTE) return;
-  try { const out = bus(AC), t0 = AC.currentTime + wait + .005, duck = API.talking ? .4 : 1, v = cl(p, .3, 1) * duck;
+  const len = fn.sec || .5; if (!fn.quiet) F.q.push({ t: wait, f: () => F.say(len) }); API.fire && API.fire('snd', { n: 'friend_' + F.name + '_' + kind, g: p }); if (!AC || AC.state !== 'running' && !AC.startRendering || API.MUTE) return;
+  try { const out = bus(AC), t0 = AC.currentTime + wait + .005, duck = API.talking ? .4 : 1, v = cl(p, .3, 1) * duck * (F.D.vol && F.D.vol[kind] || 1);
     fn({ AC, t: t0, v,
       tone(t, d, f, o = {}) { const a = AC.createOscillator(), g = AC.createGain(); a.type = o.type || 'sine'; const F0 = [].concat(f); a.frequency.setValueAtTime(F0[0], t0 + t); F0.slice(1).forEach((x, i) => a.frequency[o.step ? 'setValueAtTime' : 'exponentialRampToValueAtTime'](x, t0 + t + d * (i + 1) / (F0.length - 1) * (o.bend || 1))); const pk = (o.v ?? .5) * v; g.gain.setValueAtTime(.0001, t0 + t); g.gain.exponentialRampToValueAtTime(pk, t0 + t + (o.a || .012)); g.gain.exponentialRampToValueAtTime(.0002, t0 + t + d); let n = a; if (o.fm) { const m = AC.createOscillator(), mg = AC.createGain(); m.frequency.value = o.fm[0]; mg.gain.value = o.fm[1]; m.connect(mg).connect(a.frequency); m.start(t0 + t); m.stop(t0 + t + d + .02); } for (const [ty, fr, q] of o.form || []) { const b = AC.createBiquadFilter(); b.type = ty; b.frequency.value = [].concat(fr)[0]; if (fr[1]) b.frequency.linearRampToValueAtTime(fr[1], t0 + t + d); b.Q.value = q || 1; n.connect(b); n = b; } n.connect(g).connect(out); a.start(t0 + t); a.stop(t0 + t + d + .03); },
       noise(t, d, f, o = {}) { const a = AC.createBufferSource(), b = AC.createBiquadFilter(), g = AC.createGain(); a.buffer = NB; a.loop = true; b.type = o.type || 'bandpass'; b.Q.value = o.q || 1.2; const F0 = [].concat(f); b.frequency.setValueAtTime(F0[0], t0 + t); F0.slice(1).forEach((x, i) => b.frequency.exponentialRampToValueAtTime(x, t0 + t + d * (i + 1) / (F0.length - 1))); const pk = (o.v ?? .3) * v; g.gain.setValueAtTime(.0001, t0 + t); g.gain.exponentialRampToValueAtTime(pk, t0 + t + (o.a || .01)); g.gain.exponentialRampToValueAtTime(.0002, t0 + t + d); a.connect(b).connect(g).connect(out); a.start(t0 + t, Math.random() * .5); a.stop(t0 + t + d + .03); } }); } catch (e) { R.log.push('sound ' + e.message); }

@@ -22,7 +22,7 @@ def rig(m):
     part[y < .25] = 6
     # neck and head
     h = smoothstep(.567, .603, y); h = np.maximum(h, (y > .574) * smoothstep(.066, .082, np.hypot(x, z)));   # the chin is head, not neck
-     hm = y > .56; nk = smoothstep(.553, .575, y) * (1 - h); W[hm] *= np.maximum(0, 1 - h - nk)[hm][:, None]; W[hm, N['Neck']] += nk[hm]; W[hm, N['Head']] += h[hm]; part[y > .585] = 2
+    hm = y > .56; nk = smoothstep(.553, .575, y) * (1 - h); W[hm] *= np.maximum(0, 1 - h - nk)[hm][:, None]; W[hm, N['Neck']] += nk[hm]; W[hm, N['Head']] += h[hm]; part[y > .585] = 2
     # arms: how far along the surface from the finger tip; so the side of the shirt under the arm stays shirt
     for s, k in ((1, 'Left'), (-1, 'Right')):
         sel = np.where((s * x > .2) & (y < .5) & (y > .25))[0]; tip = sel[np.argmax(s * x[sel] - y[sel])]; g = dijkstra(G, indices=tip); P = np.array([[s * .118, .508, 0], [s * .178, .458, 0], [s * .236, .412, 0], [s * .30, .36, 0]]); ax = (P[2] - P[0]) / np.linalg.norm(P[2] - P[0]); t = (m.W - P[0]) @ ax; L1 = np.linalg.norm(P[1] - P[0]); L2 = np.linalg.norm(P[2] - P[0])

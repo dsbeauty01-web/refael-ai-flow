@@ -1,18 +1,18 @@
 /* KLIK, the toy robot (lane n61). His dance: ISOLATION. One part moves, clicks into place and stops dead; everything else stands like a shop window doll. The part that moves is lit, his eyes go to it. Then one HIT through the whole body. Used by mods/friend.js. */
 const Q = Math.PI / 2;
 /* eight counts, two clicks a count. Every line changes ONE part only: [part that is lit, what changes]. hx head to the side, hy head turn, hr head tilt, bx body to the side, by body turn, L/R = [arm up from hanging, elbow], d = dial */
-const DANCE = [['head', { hx: .075 }], ['head', { hx: -.075 }], ['head', { hx: 0 }], ['L', { L: [1.55, -1.5] }], ['L', { L: [1.55, 0] }], ['L', { L: [1.55, 1.5] }], ['R', { R: [1.55, -1.5] }], ['R', { R: [1.55, 1.5] }],
-  ['body', { bx: .065 }], ['body', { bx: -.065 }], ['body', { bx: 0 }], ['dial', { d: 1.3 }], ['head', { hy: .7 }], ['head', { hy: 0 }], ['all', { L: [.55, .1], R: [.55, .1], d: 0 }], ['all', {}],
-  ['R', { R: [1.55, -1.5] }], ['R', { R: [1.55, -.2] }], ['R', { R: [1.55, -1.5] }], ['L', { L: [1.55, 1.5] }], ['head', { hr: .34 }], ['head', { hr: -.34 }], ['head', { hr: 0 }], ['L', { L: [1.55, -1.5] }],
-  ['body', { by: .5 }], ['body', { by: -.5 }], ['body', { by: 0 }], ['L', { L: [2.5, .35] }], ['R', { R: [2.5, .35] }], ['dial', { d: -1.3 }], ['all', { L: [.55, .1], R: [.55, .1], d: 0 }], ['all', {}]];
-const STATE = []; { let s = { hx: 0, hy: 0, hr: 0, bx: 0, by: 0, L: [.55, .1], R: [.55, .1], d: 0 }; for (const [, c] of DANCE) { s = { ...s, ...c }; STATE.push(s); } }
-const PART = { body: 1, head: 2, dial: 3, L: 4, R: 5 };
+const DANCE = [['head', { hx: .075 }], ['head', { hx: -.075 }], ['head', { hx: 0 }], ['L', { L: [1.55, -1.5] }], ['L', { L: [1.55, 0] }], ['L', { L: [1.5, 1.05] }], ['R', { R: [1.55, -1.5] }], ['R', { R: [1.5, 1.05] }],
+  ['tip', { tl: .17 }], ['tip', { tl: -.17 }], ['tip', { tl: 0 }], ['dial', { d: 1.3 }], ['fL', { st: 1 }], ['fR', { st: -1 }], ['all', { L: [.95, -.3], R: [.95, -.3], d: 0, st: 0 }], ['all', {}],
+  ['R', { R: [1.55, -1.5] }], ['R', { R: [1.55, -.2] }], ['R', { R: [1.55, -1.5] }], ['L', { L: [1.5, 1.05] }], ['head', { hr: .34 }], ['head', { hr: -.34 }], ['head', { hr: 0 }], ['L', { L: [1.55, -1.5] }],
+  ['body', { bx: .075, by: .35 }], ['body', { bx: -.075, by: -.35 }], ['body', { bx: 0, by: 0 }], ['L', { L: [2.5, .35] }], ['R', { R: [2.5, .35] }], ['dial', { d: -1.3 }], ['all', { L: [.55, .1], R: [.55, .1], d: 0 }], ['all', {}]];
+const STATE = []; { let s = { hx: 0, hy: 0, hr: 0, bx: 0, by: 0, L: [.55, .1], R: [.55, .1], d: 0, tl: 0, st: 0 }; for (const [, c] of DANCE) { s = { ...s, ...c }; STATE.push(s); } }
+const PART = { body: 1, head: 2, dial: 3, L: 4, R: 5, fL: 6, fR: 7 };
 export default {
-  size: .42, at: [.48, .6], shade: [.95, .6], rough: .42, env: 1, rim: .25, bulge: 0, glow: '#8ffff0', gain: 1.05, ownGlow: true, passSec: .55, passSound: 'hit', eye: ['#0c0e1e', '#232a52', '#bafff2', '#ffffff'],
+  size: .56, at: [.48, .5], shade: [.95, .6], rough: .42, env: 1, rim: .25, bulge: 0, glow: '#8ffff0', gain: 1.05, ownGlow: true, passSec: .55, passSound: 'hit', eye: ['#0c0e1e', '#232a52', '#bafff2', '#ffffff'],
   acts: { scan: 2.4, tune: 1.8, tick: 2.4, tilt: 1.5, look2: 2.0 },
   uniforms: (T, EX) => ({ uGl: { value: new T.Vector3(...EX.face.glass) }, uBar: { value: new T.Vector3(0, 0, 0) } }),
   fragHead: 'uniform vec3 uGl,uBar;float rbox(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}',
-  paint: 'diffuseColor.rgb=mix(diffuseColor.rgb,min(diffuseColor.rgb*1.35+vec3(.05),vec3(1.)),clamp(vG,0.,1.));fEmi+=uGc*vG*.16;',
+  paint: 'diffuseColor.rgb=mix(diffuseColor.rgb,min(diffuseColor.rgb*1.22,vec3(1.)),clamp(vG,0.,1.));fEmi+=(diffuseColor.rgb*.55+vec3(.10,.06,.0))*vG;',
   /* the glass: a dark plate over the painted face, and the face again as light: rings that look, blink and smile, a mouth of sound bars when he talks */
   face: `{vec3 fr=vR-uO;vec2 p=vec2(dot(fr,uX),dot(fr,uU));float fz=dot(fr,uF);if(fz>.085&&abs(p.x)<.2){float sd=rbox(p,uGl.xy,uGl.z),pw=max(length(fwidth(p))*.75,1e-5),in_=cov(sd-.001,pw);if(in_>0.){
     vec3 g=mix(uC[1],uC[0],smoothstep(-.09,.05,p.y+p.x*.25));g+=vec3(.05,.06,.12)*smoothstep(.012,-.0,abs(p.x*.5-p.y+.045)-.016)*.55;g*=.55+.45*smoothstep(0.,-.014,sd);float L=0.,H=0.;
@@ -20,16 +20,16 @@ export default {
       float sq=mix(1.,.10,c);vec2 e=vec2(q.x,q.y/sq);float d=abs(length(e)-r*.74)-r*.27;float shut=max(abs(q.x)-r*.85,abs(q.y+r*.1+q.x*q.x*9.)-r*.13);d=mix(d,shut,smoothstep(.45,.75,c));float ring=cov(d,pw);float dot_=cov(length(q-uGz*vec2(.006,.005)-vec2(0.,.002))-r*.20,pw)*(1.-smoothstep(.2,.6,c));
       vec2 a=q+vec2(0.,r*.55);float arc=max(abs(length(a)-r*.95)-r*.20,-(a.y-r*.10));float ha=cov(arc,pw);L=max(L,mix(max(ring,dot_*.0),ha,smoothstep(.35,.65,h)));H+=exp(-max(mix(d,arc,h),0.)*85.)*.20;}
     vec2 m=p-uMo.xy;float talk=uBar.x;float sm=max(abs(length(m-vec2(0.,uMo.z*.75))-uMo.z*1.05)-.0052,m.y+uMo.z*.02);float op=max(length(m*vec2(1.,1.15)+vec2(0.,.0))-uMo.z*(.75+.45*uOpen),m.y-.004);float mo=mix(cov(sm,pw),cov(op,pw),smoothstep(.25,.5,uOpen)*(1.-talk));
-    float bar=0.;for(int i=0;i<5;i++){float x=(float(i)-2.)*.0125,hh=.0045+.020*uOpen*(.35+.65*abs(sin(uTm*(11.+float(i)*2.3)+float(i)*1.9)));bar=max(bar,cov(max(abs(m.x-x)-.0040,abs(m.y+.004)-hh),pw));}L=max(L,mix(mo,bar,talk));H+=exp(-max(sm,0.)*120.)*.10*(1.-talk);
-    diffuseColor.rgb=mix(diffuseColor.rgb,g,in_);fEye=uC[2]*(L*.95+H*.55)*in_;fFlat=max(fFlat,in_);fGls=max(fGls,in_*.72);fEmi*=1.-in_;}}}`,
+    float bar=0.;for(int i=0;i<5;i++){float k2=abs(float(i)-2.),x=(float(i)-2.)*.0135,hh=.001+.019*uOpen*(1.-.27*k2)*(.35+.65*abs(sin(uTm*(9.+k2*3.)+k2*1.4)));vec2 bq=vec2(m.x-x,m.y+.006-k2*k2*.0022);bq.y-=clamp(bq.y,-hh,hh);bar=max(bar,cov(length(bq)-.0048,pw));}L=max(L,mix(mo,bar,talk));H+=exp(-max(sm,0.)*120.)*.10*(1.-talk);
+    diffuseColor.rgb=mix(diffuseColor.rgb,g,in_);fEye=uC[2]*(L*.95+H*.55)*in_;fFlat=max(fFlat,in_);fGls=max(fGls,in_*.15);fEmi*=1.-in_;}}}`,
   make(K, F) {
     const { cl, ss, bell, PI } = K, SV = {}; let hitT = 9, lastI = -1, kick = 0, swing = 0;
     /* a servo: runs at one speed to its place and stops dead. No slow-in, no slow-out: that is the whole idea of him */
     const servo = (k, want, sp, dt) => { let v = SV[k]; if (v === undefined) v = want; const d = want - v, s = sp * dt; if (Math.abs(d) <= s) { if (d) kick = Math.max(kick, Math.min(1, Math.abs(sp) * .06)); v = want; } else v += Math.sign(d) * s; return SV[k] = v; };
-    return { face(s, o, f) { F.U.uBar.value.x = F.talk > 0 && !s.ch ? 1 : 0; }, pose(s, o, dt) {
-      const t = s.t, act = s.act && s.act.n, u = s.u, ch = s.ch, cu = s.cu; let W = { hx: 0, hy: 0, hr: 0, hp: 0, bx: 0, by: 0, L: [.55, .1], R: [.55, .1], wL: 0, wR: 0, d: 0 }, lit = null, k = 0, fast = 1;
+    return { hold() { for (let i = 1; i < 9; i++) K.glow(i, 0, 0, 1, 0); }, face(s, o, f) { F.U.uBar.value.x = F.talk > 0 && !s.ch ? 1 : 0; }, pose(s, o, dt) {
+      const t = s.t, act = s.act && s.act.n, u = s.u, ch = s.ch, cu = s.cu; let W = { hx: 0, hy: 0, hr: 0, hp: 0, bx: 0, by: 0, L: [.55, .1], R: [.55, .1], wL: 0, wR: 0, d: 0, tl: 0, st: 0 }, lit = null, k = 0, fast = 1;
       const st = (n, v) => Math.round(v * n) / n;   /* his small moves come in clicks too */
-      if (s.lv > .05) { const h = s.beat * 2, i = Math.floor(h), N = s.lv < 1.4 ? 16 : 32, j = ((i % N) + N) % N, D = STATE[j]; W = { ...W, ...D, hp: 0 }; lit = DANCE[j][0]; k = Math.exp(-(h - i) * 1.1) * cl(s.lv * 1.5); fast = 1.7; if (i !== lastI) { lastI = i; if (lit === 'all' && DANCE[j][1].L) hitT = 0; } }
+      if (s.lv > .05) { const h = s.beat * 2, i = Math.floor(h), N = s.lv < 1.4 ? 16 : 32, j = ((i % N) + N) % N, D = STATE[j]; W = { ...W, ...D, hp: 0 }; lit = DANCE[j][0]; k = Math.exp(-(h - i) * 2.6) * cl(s.lv * 1.5); fast = 1.7; if (i !== lastI) { lastI = i; if (lit === 'all' && DANCE[j][1].L) hitT = 0; } }
       else { lastI = -1; if (act === 'scan') { W.hy = [0, .6, .6, -.6, -.6, 0][Math.min(5, Math.floor(u * 6))]; lit = 'head'; } if (act === 'tune') { W.d = [0, .8, 1.6, .8, 0][Math.min(4, Math.floor(u * 5))]; W.R = [.9, 1.9]; lit = 'dial'; o.gy = -1; } if (act === 'tick') { W.L = [1.5, Math.floor(u * 8) % 2 ? -1.5 : -.9]; lit = 'L'; } if (act === 'tilt') { W.hr = u < .75 ? .32 * s.act.v : 0; lit = 'head'; if (u > .25 && u < .5 && F.wink <= 0) F.wink = .5; } if (act === 'look2') { W.by = u < .7 ? .35 * s.act.v : 0; lit = 'body'; } k = act && lit ? .55 * bell(u) ** .3 : 0; }
       if (act === 'nod') W.hp = Math.floor(u * 6) % 2 ? .28 : 0; if (act === 'hi') { W.R = [1.6, .9 + (Math.floor(u * 9) % 2 ? .55 : -.25)]; W.hr = -.16; lit = 'R'; k = .4; }
       for (const p of s.passes) if (!p.k) { p.k = 1; hitT = 0; }
@@ -39,15 +39,16 @@ export default {
       const a = {}; a.hx = servo('hx', W.hx, 1.1 * fast, dt); a.hy = servo('hy', W.hy + (s.lv > .05 ? 0 : st(5, s.yaw * .55)), 5 * fast, dt); a.hr = servo('hr', W.hr, 3.6 * fast, dt); a.hp = servo('hp', W.hp + (s.lv > .05 ? -.05 : st(6, -s.pitch * .8)), 3.5 * fast, dt); a.bx = servo('bx', W.bx, 1.0 * fast, dt); a.by = servo('by', W.by + (s.lv > .05 ? s.yaw * .25 : st(4, s.yaw * .4)), 4.5 * fast, dt); a.d = servo('d', W.d, 9 * fast, dt);
       const A = { L: [servo('L0', W.L[0], 9 * fast, dt), servo('L1', W.L[1], 13 * fast, dt)], R: [servo('R0', W.R[0], 9 * fast, dt), servo('R1', W.R[1], 13 * fast, dt)] };
       o.yaw = 0; o.sx = 1 + .03 * hb; const br = s.lv > .05 ? 0 : .004 * Math.sin(t * 2.1);
-      K.rot('root', 0, 0, 0); K.rot('body', 0, a.by, 0); K.shift('body', a.bx, br + .018 * hit, .03 * hb); K.rot('head', a.hp - .05 * hit, a.hy + spin - (s.lv > .05 ? a.by : 0), a.hr); K.shift('head', a.hx, .012 * hb, 0); K.rot('dial', 0, 0, a.d);
+      const tl = servo('tl', W.tl, 2.2 * fast, dt), sf = servo('st', W.st, 16 * fast, dt), jolt = kick * Math.cos(t * 70) * .012; K.rot('root', .05 * hb, 0, tl); K.shift('root', -tl * .05, Math.abs(tl) * .10, 0); K.rot('body', -.10 * hb, a.by, jolt * 1.5); K.shift('body', a.bx + jolt, br + .03 * hit - .028 * hb, .05 * hb); K.rot('head', a.hp - .05 * hit, a.hy + spin - (s.lv > .05 ? a.by : 0), a.hr); K.shift('head', a.hx, .012 * hb, 0); K.rot('dial', 0, 0, a.d);
       for (const k2 of ['L', 'R']) { const sg = k2 === 'L' ? 1 : -1, up = A[k2][0] + .16 * hb, el = up + A[k2][1]; K.dir('sh' + k2, sg * Math.sin(up), -Math.cos(up), .10); K.dir('el' + k2, sg * Math.sin(el), -Math.cos(el), .24); K.dir('ha' + k2, sg * Math.sin(el), -Math.cos(el), .24); }
       /* the spring on his head: the one loose thing, so you SEE how hard he stopped */
       const wob = K.spring('wob', -(a.hx * 7 + a.hr * 1.2 + a.bx * 6) - a.hy * .25, 4.2, .10, dt), wo2 = K.spring('wo2', o.y * -2 - hb * .5 - a.hp * .6, 4.6, .10, dt); K.rot('aer0', wo2 * .5, 0, cl(wob, -1.1, 1.1) * .55); K.rot('aer1', wo2 * .6, 0, cl(wob, -1.1, 1.1) * .8); kick *= Math.exp(-dt * 9);
-      K.rot('ftL', 0, 0, 0); K.rot('ftR', 0, 0, 0);
+      for (const [n, sg] of [['ftL', 1], ['ftR', -1]]) { const up = Math.max(0, sf * sg); K.rot(n, -.34 * up, 0, 0); K.shift(n, 0, .085 * up, .05 * up); }
       for (const n in PART) K.glow(PART[n], 0, 0, 1, Math.max(lit === n ? k : 0, hb * .8, chk * .25)); K.glow(6, 0, 0, 1, hb * .6); K.glow(7, 0, 0, 1, hb * .6); K.glow(8, 0, 0, 1, hb * .8 + (s.song ? .25 * Math.exp(-(s.beat % 1) * 4) : 0)); if (lit === 'L' || lit === 'R') { o.gx = lit === 'L' ? .9 : -.9; o.gy = (A[lit][0] + A[lit][1] > 2 ? .6 : -.5); } else if (lit === 'dial') { o.gy = -.9; } else if (lit === 'head' && s.lv > .05) { o.gx = a.hx * 9 + a.hy; }
       if (lit === 'all' && hb > .15) o.happy = 1; o.open = Math.max(o.open, hb * .9);
     } };
   },
+  vol: { hi: 9, move: 13, cheer: 7, hit: 6 },   /* all friends equally loud, well under Nova's voice and the song (tools/n3d/friends/sounds.cjs) */
   sounds: {
     hi: Object.assign(q => { [[0, 659], [.11, 880], [.22, 784], [.36, 1175]].forEach(([t, f]) => q.tone(t, .09, f, { type: 'square', v: .13, a: .004, form: [['lowpass', 2600, .7]] })); q.noise(.36, .05, 3200, { v: .1 }); }, { sec: .55 }),
     move: Object.assign(q => { q.tone(0, .11, [190, 420], { type: 'sawtooth', v: .12, a: .01, form: [['bandpass', [700, 1500], 3]] }); q.noise(.11, .035, 2600, { v: .35, a: .002, q: 3 }); q.tone(.11, .05, 1320, { type: 'square', v: .07, a: .002 }); }, { sec: .2, quiet: true }),

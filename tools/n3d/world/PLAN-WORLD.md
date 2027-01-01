@@ -6,7 +6,7 @@ Reading taken: decided alone, versions where unsure. Cost of this job: 0. Nothin
 Pictures are in the repo under `tools/n3d/world/pics/` (public links below work after the merge to main).
 
 ## 0. Short
-- **The cast is 13:** New Nova, Rio, Mog, Pom, the four animals the child becomes (frog, monkey, tiger, dragon), and five NEW friends. Each new friend stands for one dance idea nobody else has: **Klik** the robot (isolation: one part moves, the rest is still), **Nalu** (the wave), **Tali** the tall crane (tutting: arms in right angles), **Mo** the tortoise (slow motion and the glide), **Suki** the pup (locking and the point). On a phone never more than two friends at once.
+- **The cast is 13:** New Nova, Rio, Mog, Pom, the four animals the child becomes (frog, monkey, tiger, dragon), and five NEW friends. Each new friend stands for one dance idea nobody else has: **Klik** the robot (isolation: one part moves, the rest is still), **Nalu** (the wave), **Tali** the tall crane (tutting: arms in right angles), **Tobi** the tortoise (slow motion and the glide), **Dottie** the pup (locking and the point). On a phone never more than two friends at once.
 - **Every one has a sheet to paste** (part 2): picture prompt, pose, pieces, phone budget, how it gets bones and a face, the checks.
 - **Six spaces** (part 3). One idea ties them: **every place has its own circle behind the dancer** (Nova's round window, Rio's sun, the cave mouth, the wave, the ring of lights, the moon). A child knows at once where the dancer stands, on any screen.
 - **Built today, cost 0, all new files:**
@@ -33,13 +33,13 @@ The six spaces:
 ## 1. THE CAST
 
 Rules for the whole cast:
-- **One dance idea each, and no idea twice.** Nova: the groove, and she teaches everything. Rio: popping as a whole, the hit. Mog: the bounce on the beat. Pom: the hop and the freeze (only Pom freezes with the child). Klik: isolation. Nalu: the wave. Tali: tutting. Mo: slow motion and the glide. Suki: locking. A friend who stands for nothing is cut (that happened to one in the first draft, see part 7 of the report).
+- **One dance idea each, and no idea twice.** Nova: the groove, and she teaches everything. Rio: popping as a whole, the hit. Mog: the bounce on the beat. Pom: the hop and the freeze (only Pom freezes with the child). Klik: isolation. Nalu: the wave. Tali: tutting. Tobi: slow motion and the glide. Dottie: locking. A friend who stands for nothing is cut (that happened to one in the first draft, see part 7 of the report).
 - **The silhouette test:** filled black, at true size and at thumb size, a child names the right one. The sheet above shows it for the five new ones. It is my own test on my own drawings; the real test is with the generated models in c=world-lab.
-- **Different shapes:** a box (Klik), a drop with ribbons (Nalu), a tall thin line (Tali), a low dome (Mo), a child shape with a cap and ears (Suki), two balls (Mog with horns, Pom with long ears).
-- **Different sizes** (Nova is 1.32 m to the top of her head in the engine's units; Pom is 0.56 m and Mog 0.40 m today): Tali 1.00, Suki 0.60, Nalu 0.50 and floating, Klik 0.45, Mo 0.30.
-- **Different ages:** Mog 5, Pom and Nalu 6, Klik and Suki 7, Nova 11 to 12, Tali 13, Rio 16, Mo a grandfather.
-- **Girls and boys:** Nova, Nalu, Tali and Suki are girls; Rio, Mog, Klik and Mo are boys; Pom is left open.
-- **One main colour each.** Nova magenta and purple, Rio teal and orange, Mog green, Pom cream, Klik yellow, Nalu coral pink, Tali white with a red crown, Mo deep green with gold, Suki caramel with a red cap. Yellow as a small accent belongs to Nova (scarf) and Klik only.
+- **Different shapes:** a box (Klik), a drop with ribbons (Nalu), a tall thin line (Tali), a low dome (Tobi), a child shape with a cap and ears (Dottie), two balls (Mog with horns, Pom with long ears).
+- **Different sizes** (Nova is 1.32 m to the top of her head in the engine's units; Pom is 0.56 m and Mog 0.40 m today): Tali 1.00, Dottie 0.75, Nalu 0.50 and floating, Tobi 0.40, Klik 0.35.
+- **Different ages:** Mog 5, Pom and Nalu 6, Klik and Dottie 7, Nova 11 to 12, Tali 13, Rio 16, Tobi a grandfather.
+- **Girls and boys:** Nova, Nalu, Tali and Dottie are girls; Rio, Mog, Pom, Klik and Tobi are boys.
+- **One main colour each.** Nova magenta and purple, Rio teal and orange, Mog green, Pom cream, Klik yellow, Nalu coral pink, Tali slate blue with a yellow crest, Tobi deep green with gold, Dottie caramel with a red cap. Yellow is the crew's shared accent in small amounts (Nova's scarf, Pom's scarf, Mog's headphones, Tobi's spiral); only Klik is yellow all over.
 - **Own designs only.** Each sheet says what to avoid. Names were chosen to be free of famous characters as far as I know; **the owner should search each name once before it is printed anywhere.** "Mog" is also the name of a well known picture book cat: if that worries him, "Mogo" is the spare name.
 - **Never negative, never scary.** Every friend cheers what the camera really saw.
 
@@ -86,7 +86,7 @@ They are our own paintings (`public/n3d/live/magic/pic-*.webp`) and already have
 |---|---|---|---|---|---|
 | **Frog** | 6, always ready to jump | the jump | wide mouth, two eye bumps on top, long bent legs | bright green, cream belly, amber eyes | Magic: a jump becomes a giant jump |
 | **Monkey** | 7, the clown | the swing and the arm reach | two big round ears, a tuft, long arms | brown fur, cream face | Magic: arms make it swing |
-| **Tiger** | 8, brave and proud | the roar and the power pose | round ears, stripes, thick tail | orange, black stripes, cream muzzle | Magic: mouth or arms make it roar |
+| **Tiger** | 8, brave and proud | the power pose (and a roar with it) | round ears, stripes, thick tail | orange, black stripes, cream muzzle | Magic: mouth or arms make it roar |
 | **Dragon** | 7, gentle and a bit clumsy | the flap | two horns, side fins, wings | turquoise scales, purple wings, cream belly | Magic: flapping makes it fly |
 
 ### 1.9 Klik, the robot (NEW)
@@ -105,28 +105,28 @@ They are our own paintings (`public/n3d/live/magic/pic-*.webp`) and already have
 - **In games:** Wave and Wave Pass (the light runs out of Nova's arm, through Nalu, to the child). The beach is her home. She floats, so she needs no floor and fits a narrow phone.
 - **Avoid:** eight arms, a bulb nose, a skirt of arms like a sea witch, a pink ball with a face and feet. Four smooth ribbons and a wave curl.
 
-### 1.11 Tali, the tall crane who tuts (NEW)
+### 1.11 Tali, the tall heron who tuts (NEW)
 - **Age feel:** 13, a girl, the oldest of the friends. **One line:** calm and exact; she makes a shape, holds it, and raises one brow: your turn.
 - **Dance idea:** tutting: arms in clean right angles, hit and held. Her long wings fold like rulers.
 - **Silhouette:** tall and thin: long legs, long neck, a small head with a beak and a crown feather, wings bent in corners. The only tall, thin shape in the cast.
-- **Colours:** white, black wing tips, a red crown feather, orange legs and beak.
+- **Colours:** slate blue, darker wing tips, a yellow crest feather, orange legs and beak. (A grey-blue heron type on purpose: a white crane with a red crown next to a tortoise, a tiger and a monkey would recall a well known martial arts animal film.)
 - **In games:** Trick Mirror (the four arm places UP, OUT, DOWN, BENT are her shapes; she shows, the child copies, then she copies the child), Statue Museum. On a phone she stands behind and beside Nova and her neck brings her head to Nova's shoulder height.
 - **Avoid:** a pink flamingo, a stork with a bundle, a bird with a hat or glasses, a ballet dress.
 
-### 1.12 Mo, the tortoise (NEW)
-- **Age feel:** a grandfather. **One line:** never in a hurry; every move takes as long as a yawn and lands exactly.
+### 1.12 Tobi, the tortoise (NEW)
+- **Age feel:** a grandfather (a woolly hat, no beard, no stick). **One line:** never in a hurry; every move takes as long as a yawn and lands exactly.
 - **Dance idea:** slow motion and the glide. The slow one is the smoothest: he slides over the floor as if on ice.
-- **Silhouette:** a low dome shell, a long neck to one side, a woolly hat with a bobble.
-- **Colours:** deep forest green shell with one gold spiral (a small galaxy, for Nova's stars), sand skin, a red-orange hat. Green, not teal: teal is Rio's.
+- **Silhouette:** a low dome shell, a very long neck to one side, a woolly hat with a bobble. The neck is what the child copies: his head glides slowly from side to side and the child's head and hands glide with it.
+- **Colours:** deep forest green shell with one gold spiral (a small galaxy, for Nova's stars), sand skin, a red-orange hat. Green, not teal: teal is Rio's. He never stands next to Mog or the frog (the two-friends rule picks pairs of different colour).
 - **In games:** Slow Motion Moon (he moves with the child and his spiral glows while the child stays slow). The sky room is his.
 - **Avoid:** a mask or headband, a stick or staff, a beard, a muscled body standing upright, a surfer look, a spiked shell.
 
-### 1.13 Suki, the locking pup (NEW)
+### 1.13 Dottie, the locking pup (NEW)
 - **Age feel:** 7, a girl. **One line:** all elbows and grin; stops like a photo, then cracks up laughing.
 - **Dance idea:** locking: the lock (a sudden stop in a funny pose) and the point.
 - **Silhouette:** a flat cap, two long ears that stand out sideways from the head, a muzzle, one arm that points.
 - **Colours:** caramel fur, cream muzzle and shirt, red cap, braces, mint and cream striped socks, white shoes. Cap, braces and striped socks are the classic clothes of the first lockers.
-- **In games:** Crew Battle (she calls the child out by pointing), later her own game "Point and Lock". The battle stage is hers.
+- **In games:** Crew Battle (she points to the floor and bows: "your turn, if you like"; a child who does not come is never pointed at twice). Her lock is a loud, funny stop in a silly shape with a laugh after it, where Pom's freeze is quiet and still, later her own game "Point and Lock". The battle stage is hers.
 - **Avoid:** any police pup or rescue pup look, a collar with a badge, a vest with a sign, a flat paper look, a knitted beanie (the cap is a flat cap with a brim).
 
 ---
@@ -158,7 +158,7 @@ They are our own paintings (`public/n3d/live/magic/pic-*.webp`) and already have
 | Hair of a main character | under 20,000 | under 1.5 MB | 1024 | kind `hair` in reduce.sh |
 | One thing in a room | under 5,000 (8,000 at most) | under 0.6 MB | 1024 | most things need 1,500 to 3,000 |
 | A whole room with all its things | under 60,000 | under 3 MB | | one or two lights, shadows baked |
-| A whole page on a phone | under 200,000 and 60 draws | | | today's New Nova page in the new room: 98,752 and 36. Room 25 draws at most, two friends 4, a game's lights the rest. Weak phones get the mid and far levels |
+| A whole page on a phone | under 200,000 and 60 draws | | | today's New Nova page in the new room with Pom and Mog: 98,752 and 36 (c=world-lab has no room friends and shows 92,122 and 31 with the boombox). Room 25 draws at most, two friends 4, a game's lights the rest. Weak phones get the mid and far levels |
 
 **Words for every picture.** Paste STYLE and POSE after each character's own words.
 
@@ -180,7 +180,7 @@ A PIECE alone (a cap, headphones, a hat): `[the piece in the words of the sheet]
 - **Pieces:** (A) head and neck, from the target picture, hair left on: the face part is used, the hair part only guides the shape. (B) the ponytail with the braid crown as its own model. Body, clothes, scarf, shoes: ours, not generated.
 - **Hair prompt:**
 ```
-a hairstyle alone on a smooth plain grey mannequin head with no face: magenta pink hair, a braid crown across the front of the head, a very high ponytail tied with a yellow scrunchie, the ponytail falls in one big soft S curve to the right with thick flowing locks that end in thin curled tips, a few loose curls at the temples, soft stylised 3D animation look, clean smooth forms, matte soft hair with gentle shine, even soft studio light, plain light grey background, front three-quarter view, nothing else in the picture, no text
+a hairstyle alone on a smooth plain grey mannequin head, the face left blank: magenta pink hair, a braid crown across the front of the head, a very high ponytail tied with a yellow scrunchie, the ponytail falls in one big soft S curve to the right with thick flowing locks that end in thin curled tips, a few loose curls at the temples, soft stylised 3D animation look, clean smooth forms, matte soft hair with gentle shine, even soft studio light, plain light grey background, straight front view (and the same from the side and the back)
 ```
 - **Budget after reduction:** head 25,000, hair 20,000 near, 9,000 mid, 4,000 far; whole Nova under 90,000 and 4 MB.
 - **Bones and face:** the wrap of part 2.0. Her 30 face shapes keep their names. The ponytail hangs on her existing ponytail bones, so it swings as today.
@@ -190,13 +190,13 @@ a hairstyle alone on a smooth plain grey mannequin head with no face: magenta pi
 - **Source:** his target picture, already generated by the owner in Tripo. **Pieces:** (A) head: in work on n52. (B) hair: n52's second piece (curls as soft bundles, teal tips). Body and clothes: ours.
 - **Hair prompt, if a new hair piece is wanted:**
 ```
-a hairstyle alone on a smooth plain grey mannequin head with no face: a round cloud of dark brown curls on top, soft open C and S shaped curls with thick roots and thin tips, a fringe of curls falling over the left brow, the tips of the fringe curls are teal, the sides are shaved short in a clean fade, soft stylised 3D animation look, clean forms, matte soft hair, even soft studio light, plain light grey background, front three-quarter view, nothing else in the picture, no text
+a hairstyle alone on a smooth plain grey mannequin head, the face left blank: a round cloud of dark brown curls on top, soft open C and S shaped curls with thick roots and thin tips, a fringe of curls falling over the left brow, the tips of the fringe curls are teal, the sides are shaved short in a clean fade, soft stylised 3D animation look, clean forms, matte soft hair, even soft studio light, plain light grey background, straight front view (and the same from the side and the back)
 ```
 - **Budget, bones, face, checks:** as New Nova; his 57 face shape names stay. The credit "Snow Rig (CC) Blender Foundation | studio.blender.org" stays on every page with Rio.
 
 ### 2.3 Mog
 ```
-a small round furry monster friend for young children, the size of a football, apple green soft short fur, a cream belly, two small cream horns with rounded tips, a little tuft of purple hair between the horns, two big round open eyes, a small pouting mouth, short arms and short legs with round feet
+a small round furry monster friend for young children, apple green soft short fur, a cream belly, two small cream horns with rounded tips, a little tuft of purple hair between the horns, two big round open eyes, a small pouting mouth, short arms and short legs with round feet
 ```
 + STYLE + POSE.
 - **Pieces:** 2. The body; and the headphones from their own picture ("a pair of big round toy headphones, yellow with lilac pads").
@@ -236,7 +236,7 @@ a small friendly toy robot, a body like a rounded yellow lunch box with a round 
 + STYLE + POSE. (The glass face is plain and dark in the model: his eyes and mouth are lights the page draws.)
 - **Pieces:** 4 models, each from its own picture: head with aerial · body · one arm with its mitt · one leg with its boot. The second arm and leg are mirror copies. He is made of separate closed parts because he moves one part at a time.
 - **Budget:** under 12,000 triangles, under 1 MB, one 1024 picture, 1 draw.
-- **Bones and face:** no skin: nine rigid parts on nine bones in one mesh, moved by code. Eyes and mouth are LIGHTS on the glass, drawn by the page: blink, wink, a bar that jumps when he talks. The aerial is one springy part.
+- **Bones and face:** no skin: seven rigid parts (head, aerial, body, two arms, two legs) on seven bones in one mesh, moved by code. Eyes and mouth are LIGHTS on the glass, drawn by the page: blink, wink, a bar that jumps when he talks. The aerial is one springy part.
 - **Version B, if the generated parts do not fit each other:** Klik is built by hand from boxes and balls in three.js, like the room, in half a day. He is the one friend for whom that looks right.
 - **Checks:** each part turns alone without a gap; the light face is readable at phone size.
 
@@ -252,15 +252,15 @@ a small cute sea creature, a round soft head with one curl on top shaped like th
 
 ### 2.11 Tali
 ```
-a tall slender friendly crane bird, a white body, a very long thin neck, a small round head with a short orange beak and one red crown feather, big round open eyes, two long white wings with black tips held straight out to the sides, two very long thin orange legs, standing straight
+a tall slender friendly heron bird, a slate blue body, a very long thin neck, a small round head with a short orange beak and one yellow crest feather, big round open eyes, two long slate blue wings with darker tips held straight out to the sides, two very long thin orange legs, standing straight
 ```
 + STYLE + "straight front view, perfectly symmetrical, wings spread level like arms".
 - **Pieces:** 1 model.
 - **Budget:** under 12,000 triangles, under 1 MB, 1 draw.
-- **Bones and face:** neck 4 bones, head 1, each wing 3 (shoulder, elbow, wrist: the right angles of tutting), each leg 2: 15 bones. Her four shapes are four stored poses; the page snaps between them with a hit and a hold. Lid caps; her beak opens by one bone.
+- **Bones and face:** neck 4 bones, head 1, each wing 3 (shoulder, elbow, wrist: the right angles of tutting), each leg 2, body 1, beak 1: 17 bones. Her four shapes are four stored poses; the page snaps between them with a hit and a hold. Lid caps; her beak opens by one bone.
 - **Checks:** the wings bend in clean corners without folding paper thin; at 1.00 m her head stays inside a phone picture next to Nova; thin legs do not flicker at the far level.
 
-### 2.12 Mo
+### 2.12 Tobi
 ```
 a friendly small tortoise, a big smooth dome shell in deep forest green with one golden spiral painted on it, a darker green rim around the shell, sand coloured skin, a long neck, a round head with round open eyes and a small calm closed smile, four short thick legs, a tiny tail, standing on four legs
 ```
@@ -270,11 +270,11 @@ a friendly small tortoise, a big smooth dome shell in deep forest green with one
 - **Bones and face:** neck 3 bones, head 1, legs 1 each, shell fixed (8 bones). He slides over the floor by code (the glide). Lid caps that rest half closed (his calm look is the lids, not the paint), mouth patch.
 - **Checks:** the spiral reads from the front three-quarter view; he never tips in the slide; at 0.30 m he still reads on a phone.
 
-### 2.13 Suki
+### 2.13 Dottie
 ```
 a friendly puppy standing on two legs like a small child, caramel brown fur, a cream muzzle that sticks out, a black nose, big dark round open eyes, two long ears that stand out sideways from the head, the left ear dark brown and the right ear cream, a cream shirt with two braces, short legs with mint green and cream striped socks and big white sneakers, a short curled tail, four fingers on each hand
 ```
-+ STYLE + POSE.
++ STYLE + POSE (her shape is the same left and right; only the colours of the two ears differ).
 - **Pieces:** 2 models. The pup; and her cap from its own picture ("a flat red cap with a short brim").
 - **Budget:** under 15,000 triangles, under 1 MB, 1 draw.
 - **Bones and face:** she stands and dances like a child, so she takes a small copy of our own skeleton (the same bone names, 22 body bones, no fingers) with Blender's automatic weights. Then our move files play on her. Each ear 2 bones. Lid caps, mouth patch. The most work of the five.
@@ -304,7 +304,7 @@ a friendly puppy standing on two legs like a small child, caramel brown fur, a c
 2. **She is the bright middle.** The room's light is painted darker to the sides and to the top, and there is a pool of light on the floor under her.
 3. **Her colours are hers.** A room never uses the main colour of its dancer at her size: Nova's room is blue with a dusk sky and a warm peach ring, so her purple jacket, magenta hair and yellow scarf stand out; Rio's rooftop is warm orange and dusty purple, so his teal stands out. (The first build today broke this rule with violet walls and a pink ring; the judge caught it and it was changed.)
 4. **Nothing small and sharp behind the face or the body.** Small bright things (fairy lights, stars, town lights, the moon) stay above the head or at the sides. In the round window the stars are dimmed and the town lights are off in the middle third.
-5. **Nothing in front of her,** except low at the two bottom corners and under 0.5 m high.
+5. **Nothing in front of her.** Friends stand beside or behind her; things in front only low at the two bottom corners, under 0.5 m high.
 6. **Her edge light comes from the room's own lights** (the ring is pink, so her rim light is pink), so she belongs to the place.
 7. **The flash law.** Nothing in a room goes to white, nothing changes its brightness by more than about a fifth on a beat, and never more than 3 quick changes a second. A room pulses, it does not flash. "Reduce motion" stops all of it.
 8. **The game's signals win.** When a game turns the room gold or ice, the whole room follows and no room light fights the cue lights.
@@ -313,14 +313,14 @@ a friendly puppy standing on two legs like a small child, caramel brown fur, a c
 - **By hand in three.js:** floor, walls, sky, the circle, light, and everything that moves with the beat.
 - **Generated, one by one:** the THINGS in the room (a generator makes objects, not rooms). Each through `reduce.sh` as a prop.
 - **Baked light:** no new light in the scene. Walls, floor and plain furniture are painted once at load with their light already in the colours. Soft dark patches under things instead of real shadows. Generated things get the two lights the engine already has.
-- **Budget per room:** under 60,000 triangles, under 3 MB, at most 25 draws for the room, one or two lights, shadows baked. Today's room uses 14,872 triangles, 16 draws and 0 MB, so it has room for **at most 9 generated things, about 30,000 triangles and 2 MB together**; each thing is one draw (reduce.sh joins it). Each thing that comes in replaces a hand shape.
+- **Budget per room:** under 60,000 triangles, under 3 MB, at most 25 draws for the room, one or two lights, shadows baked. Today's room uses 14,872 triangles, 16 draws and 0 MB, so it has room for **at most 8 generated things, about 30,000 triangles and 2 MB together**; each thing is one draw (reduce.sh joins it). Each thing that comes in replaces a hand shape.
 - **With the beat:** the circle pulses, the floor sends rings, something low jumps like sound bars, small lights run. Without music everything breathes slowly. "Reduce motion" and weak phones: the room stands still.
 
 ### 3.1 Nova's dance room: BUILT TODAY (room key `studio`, page c=room-lab)
 - **Mood picture:** dusk. A deep blue room lit by a warm peach ring and small warm lights. The ring is a **round window**: behind Nova is a deep dusk sky with a moon, stars, two lines of hills and a small town whose lights blink. A wooden floor whose boards run to the back wall. A warm floor lamp and a bean bag on the left, shelves with books and a star lamp on the right, two speakers.
 - **Depth, with no cost:** the window shows a far world behind her; the wall has thickness in the window; side walls open towards the viewer; floor boards run to the back; furniture stands at three depths with soft dark patches under it; hanging lamps at different depths.
 - **With the beat:** ring and its glow on wall and floor; rings of light run out over the floor disc; 44 sound bars along the wall jump; the fairy lights run in threes; speaker cones push; the town's lights and a ribbon of light in the sky answer. **With the game:** the room reads the engine's own numbers, so "the room turns gold", the cold of Freeze and the win party work here too.
-- **By hand:** everything. **To generate later** (each replaces a plain hand shape): boombox, speaker tower, bean bag, floor lamp, bookshelf with books, plant, star lamp, paper lantern, mirror ball (9).
+- **By hand:** everything. **To generate later** (each replaces a plain hand shape): boombox, speaker tower, bean bag, floor lamp, bookshelf with books and star lamp, plant, paper lantern, mirror ball (8).
 - **Cost, measured on the test computer** (software drawing, New Nova's page, both sizes): 20 draws and 83,917 triangles with the old picture room; 36 draws and 98,752 triangles with the new one. So **+16 draws and +14,835 triangles**, no model file, three small drawn pictures (256, 256 and 64 pixels), the room's own work each picture 0.02 to 0.2 ms. **Not measured: a real phone.** The new room fills the whole screen at full sharpness, where the old picture was drawn at half size every third picture; that is the real cost and only a phone can show it. A phone that struggles drops the glows and the dust by itself.
 - **Weak points:** on a wide screen the old rendered picture has softer, more real light than hand shapes painted by a formula; the furniture is plain boxes and balls (that is what the generated props are for); no curtains; a phone sees the ring, the window, half of each speaker, the bars and the floor disc, and none of the furniture at the sides.
 
@@ -352,8 +352,8 @@ a friendly puppy standing on two legs like a small child, caramel brown fur, a c
 - **Budget:** under 40,000 triangles, 2 MB.
 
 ### 3.5 The battle stage, for Crew Battle and Boom Hit (room key `stage`)
-- **Mood picture:** a small dark hall. A ring of warm lamps stands behind the dancer: the circle. Two soft light beams from above, orange from the left and teal from the right (two crews, each of boys and girls together). Speaker towers at both sides. A round lit floor. At the very bottom the heads of a small crowd as dark shapes, some holding small lights.
-- **Props to generate:** a speaker tower · a ring truss with lamps · a stage lamp on a stand · a crowd barrier · a crew flag on a pole (two colours).
+- **Mood picture:** a small dark hall. A ring of warm lamps stands behind the dancer: the circle. Two soft light beams from above, orange from the left and teal from the right (two crews, each of boys and girls together). Speaker towers at both sides. A round lit floor. At the very bottom a small crowd of our own friends (Pom, Mog and the animals, seen from behind, lit warm), some holding small lights: friends, not strangers in the dark.
+- **Props to generate:** a speaker tower · a ring truss with lamps · a stage lamp on a stand · a crowd barrier · a crew flag on a pole (two colours) · the mirror ball of Nova's room.
 - **By hand:** floor, back wall, beams as soft see-through shapes, the crowd as one row of plain shapes, haze.
 - **Baked light:** dark room, light only in the middle; orange and teal edge light on the dancer from the two beams.
 - **With the beat:** lamps of the ring run round; beams cross on the strong beat; the crowd's small lights sway; at a child's big hit the ring's lamps glow up one step and the crowd jumps (the flash law holds here too).
@@ -361,7 +361,7 @@ a friendly puppy standing on two legs like a small child, caramel brown fur, a c
 - **Budget:** under 35,000 triangles, 2 MB. Battles are friendly: both crews cheer every move.
 
 ### 3.6 The sky room, for Slow Motion Moon and the Magic moments (room key `sky`)
-- **Mood picture:** above the clouds at first light. A huge pale moon with one gold ring stands behind the dancer: the circle. A sky from soft blue to pink to cream. The floor is one round cloud. Small clouds drift at the sides, two paper lanterns hang from nothing. Mo's home.
+- **Mood picture:** above the clouds in bright daylight. A huge pale sun-planet with one gold ring stands behind the dancer: the circle (the ring passes ABOVE her head, not through it). A sky of clear blue going to warm cream at the bottom: no pink and no lilac, those are Nova's. The one day-bright room beside the beach. The floor is one round cloud. Small clouds drift at the sides, two paper lanterns hang from nothing. Tobi's home.
 - **Props to generate:** a cloud (one model, three sizes) · a paper lantern (the same model as Nova's) · a crescent moon swing · a small hot-air balloon · a kite.
 - **By hand:** sky, moon and ring, the cloud floor, drifting far clouds, slow falling sparkles.
 - **Baked light:** soft from everywhere, a little pink from below.
@@ -389,13 +389,13 @@ a friendly puppy standing on two legs like a small child, caramel brown fur, a c
 | 9 | ★ 5 | Mog body | 2.3 | friend | | every room, arrival, Crew Battle |
 | 10 | ★ 5 | Mog headphones | 2.3 | prop | | |
 | 11 | ★ 6 | Pom | 2.4 | friend | | every room, arrival, Freeze |
-| 12 | ★ 7 | Mo | 2.12 | friend | | Slow Motion Moon, sky room |
-| 13 | ★ 7 | Mo's hat | 2.12 | prop | | |
+| 12 | ★ 7 | Tobi | 2.12 | friend | | Slow Motion Moon, sky room |
+| 13 | ★ 7 | Tobi's hat | 2.12 | prop | | |
 | 14 | ★ 8 | Ice crystal cluster | "a cluster of five clear pale blue ice crystals of different heights, smooth flat faces" + S | prop | | ice cave (Freeze) |
 | 15 | ★ 9 | Boombox | "a chunky toy boombox, lilac and yellow, two big round speakers, a handle, big buttons" + S | prop | | Nova's room, rooftop |
 | 16 | ★ 10 | Rock arch | "a smooth rounded rock arch standing in shallow water, warm sandstone" + S | prop | | beach (its circle) |
-| 17 | | Suki | 2.13 | friend | | Crew Battle, stage |
-| 18 | | Suki's cap | 2.13 | prop | | |
+| 17 | | Dottie | 2.13 | friend | | Crew Battle, stage |
+| 18 | | Dottie's cap | 2.13 | prop | | |
 | 19 | | Speaker tower | "a tall stage speaker tower of three stacked speaker boxes, dark blue with round cones" + S | prop | | Nova's room, stage |
 | 20 | | Bean bag | "a big soft bean bag chair, warm cream yellow, with one star stitched on it" + S | prop | | Nova's room |
 | 21 | | Floor lamp | "a floor lamp with a thin pale pole and a warm cream cone shade" + S | prop | | Nova's room |
@@ -431,7 +431,7 @@ a friendly puppy standing on two legs like a small child, caramel brown fur, a c
 | 54 | | Dragon wings | "a pair of small purple dragon wings" + S | prop | | Magic |
 | (55) | | Rio hair, only if lane n52 asks | prompt 2.2 | hair | | rio pages |
 
-**Count: 54 models** (row 0 is done and not counted): Nova 2, Klik 4, Nalu 1, Tali 1, Mog 2, Pom 1, Mo 2, Suki 2, animals 5, things 34. Plan a second try for each of the 13 character bodies and heads (Nova's head and hair, Klik's four, Nalu, Tali, Mog, Pom, Mo, Suki, and one spare): **about 67 runs**. The Top 10 alone is 16 models: a better Nova, the five friends a child meets first, and the first thing of three rooms.
+**Count: 54 models** (row 0 is done and not counted): Nova 2, Klik 4, Nalu 1, Tali 1, Mog 2, Pom 1, Tobi 2, Dottie 2, animals 5, things 34. Plan a second try for each of the 13 character bodies and heads (Nova's head and hair, Klik's four, Nalu, Tali, Mog, Pom, Tobi, Dottie, and one spare): **about 67 runs**, plus about one in five of the 34 things again: **about 74 runs**. Each model also needs one target picture and one yes from the owner before it is generated. The Top 10 alone is 16 models: a better Nova, six friends, and the first thing of three rooms (a single thing goes into a room only on its lab page; a live room takes generated things only as a full set, risk 6).
 
 ---
 
@@ -450,7 +450,7 @@ Every job: new files only, its own branch `lane/nNN-name` from the newest main, 
 | 7 | **ROOF** | Rio's rooftop | `live/world/rooms/roof.js`, its props, page c=room-roof, later one key in rio-up | stills both sizes; before and after with Rio; page cost under budget |
 | 8 | **ICE** | The ice cave, wired to Freeze's own events | `live/world/rooms/ice.js`, page c=room-ice | the cave freezes at "Freeze!" and breathes at release, in a film; the flash law |
 | 9 | **PALS-3D** | Generated Pom and Mog through `friend.js` on test pages; the friends' lane decides when they replace the drawn ones | `live/world/friends/pom.*`, `mog.*` | next to the drawn ones: children must know them again; Mog reads as cute, not angry |
-| 10 | **MO, SUKI** | The tortoise; then the pup with a small copy of our skeleton | `live/world/friends/mo.*`, `suki.*`, `tools/n3d/world/suki/*` | Mo's glide; our move files play on Suki without broken joints; lock and point read on a phone |
+| 10 | **TOBI, DOTTIE** | The tortoise; then the pup with a small copy of our skeleton | `live/world/friends/tobi.*`, `dottie.*`, `tools/n3d/world/dottie/*` | Tobi's glide; our move files play on Dottie without broken joints; lock and point read on a phone |
 | 11 | **BEACH, STAGE, SKY** | The three other spaces, each with the game it belongs to | one file per room | as ROOF |
 | 12 | **ANIMALS-3D** | Generated frog, monkey, tiger, dragon into the magic game | with the magic lane | c=t-magic robots; head in every kept picture |
 
@@ -462,7 +462,7 @@ For every job: a fresh helper judges as a child of 8, a mother and an art direct
 
 1. **Licences of generated models.** What the owner may do with a generated model depends on his plan at the generator: private or public models, commercial use or not, credit needed or not. **The owner must read his plan's terms before anything generated is sold or shown as a product.** Keep the log (`batch/LOG.md`): model, date, plan, source picture. The same check for the picture tool that makes the target pictures.
 2. **No real people.** No prompt names a person, no photo of a person goes into a generator, no child's picture ever. Rio and Nova come from our own target pictures.
-3. **No known characters.** No prompt names a film, game, studio, toy or artist, and the style words name a vinyl toy look, not a film look (the judge warned that "animated family film" pulls every result to one studio). Each friend has an "avoid" line for the human eye. The likeliest look-alikes, named by the judge, to watch for at the picture stage: a green one-eyed film monster (Mog always has two eyes and horns), a wise old film tortoise (Mo has a woolly hat and no stick), a rapping dog in a beanie (Suki has a flat cap and braces), a games console robot (Klik has a plain glass face), a film snowman (the ice cave has a snow bunny instead), the famous tiger cubs, frogs and monkeys of television (ours come from our own paintings). If a result reminds the owner or a judge of a known character, it is thrown away and the prompt is changed. Borrowed rigs keep their credit lines on the page (Spring Rig for Nova, Snow Rig for Rio).
+3. **No known characters.** No prompt names a film, game, studio, toy or artist, and the style words name a vinyl toy look, not a film look (the judge warned that "animated family film" pulls every result to one studio). Each friend has an "avoid" line for the human eye. The likeliest look-alikes, named by the judge, to watch for at the picture stage: a green one-eyed film monster (Mog always has two eyes and horns), a wise old film tortoise (Tobi has a woolly hat and no stick), a rapping dog in a beanie (Dottie has a flat cap and braces), a games console robot (Klik has a plain glass face), a film snowman (the ice cave has a snow bunny instead), the famous tiger cubs, frogs and monkeys of television (ours come from our own paintings). If a result reminds the owner or a judge of a known character, it is thrown away and the prompt is changed. Borrowed rigs keep their credit lines on the page (Spring Rig for Nova, Snow Rig for Rio).
 4. **Phone speed.** Budgets of part 2.0, measured with `window.stats` on every page. Every model ships with its three levels. A real phone is the only proof; nothing here was measured on one.
 5. **A pretty statue is a failure.** Every main character must still blink, look, smile, talk and dance after the new head is on: that is why our own rigged face is wrapped onto the generated shape and a generated face is never used raw. Every small friend must blink, make its sound and dance before it is shown.
 6. **Two styles on one screen.** Generated models may look more real than the hand-built room or the drawn friends. Rule: a pair is always of one style; a room takes generated props only when all its big things are replaced together.

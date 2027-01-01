@@ -76,7 +76,7 @@ export async function make(API) {
     const fg = new T.PlaneGeometry(7.4, 5.4, 30, 22); fg.rotateX(-PI / 2); fg.translate(0, -.004, ZW + 2.7); const P = fg.attributes.position, c = [], base = col(0xc2a090), up = V(0, 1, 0);
     for (let i = 0; i < P.count; i++) { vp.fromBufferAttribute(P, i); const k = lit(vp, up, base); c.push(k.r, k.g, k.b); } fg.setAttribute('color', new T.Float32BufferAttribute(c, 3));
     const FLOOR = new T.Mesh(fg, new T.MeshBasicMaterial({ map: t, vertexColors: true, toneMapped: false })); FLOOR.frustumCulled = false; G.add(FLOOR);
-    const rg = new T.CircleGeometry(1.0, 48, 0, 2 * PI); rg.rotateX(-PI / 2); rg.translate(0, -.002, .05); { const P = rg.attributes.position, c = [], b2 = col(0xc9b6ee), b3 = col(0xa88fdc); for (let i = 0; i < P.count; i++) { vp.fromBufferAttribute(P, i); const k = lit(vp, up, Math.hypot(vp.x, vp.z - .05) > .9 ? b3 : b2); c.push(k.r, k.g, k.b); } rg.setAttribute('color', new T.Float32BufferAttribute(c, 3)); }
+    const rg = new T.CircleGeometry(1.0, 48, 0, 2 * PI); rg.rotateX(-PI / 2); rg.translate(0, -.002, .05); { const P = rg.attributes.position, c = [], b2 = col(0xb9c4ee), b3 = col(0x8fa2dc); for (let i = 0; i < P.count; i++) { vp.fromBufferAttribute(P, i); const k = lit(vp, up, Math.hypot(vp.x, vp.z - .05) > .9 ? b3 : b2); c.push(k.r, k.g, k.b); } rg.setAttribute('color', new T.Float32BufferAttribute(c, 3)); }
     G.add(new T.Mesh(rg, mat0)); }
 
   /* ---- soft dark patches where things stand on the floor or hang on the wall: shadows without a shadow map ---- */
@@ -92,10 +92,10 @@ export async function make(API) {
       vec3 c=mix(vec3(1.,.62,.52),vec3(.50,.28,.68),smoothstep(0.,.26,y));c=mix(c,vec3(.14,.13,.42),smoothstep(.14,.62,y));c=mix(c,vec3(.06,.07,.25),smoothstep(.55,1.2,y));       /* dusk: peach at the hills, violet, deep blue above */
       c+=vec3(1.,.5,.35)*exp(-abs(p.y-hz)*7.)*.22;
       vec2 g=floor(p*26.),f=fract(p*26.)-.5;float s=h(g);vec2 o=vec2(h(g+3.1),h(g+7.7))-.5;float tw=.55+.45*sin(tm*(1.+s*3.)+s*40.);c+=step(.88,s)*smoothstep(.16,.0,length(f-o*.6))*tw*smoothstep(.12,.5,y)*(.35+.65*smoothstep(.22,.5,abs(p.x)))*vec3(1.,.96,.88);   /* stars */
-      vec2 m=p-vec2(-.56,.58);float d=length(m);c=mix(c,vec3(1.,.97,.86),smoothstep(.155,.14,d));c-=smoothstep(.05,.03,length(m-vec2(.045,.03)))*.05+smoothstep(.03,.02,length(m-vec2(-.05,-.05)))*.04;c+=vec3(1.,.9,.75)*exp(-d*4.5)*(.30+.05*sin(tm*.7));   /* the moon breathes */
+      vec2 m=p-vec2(-.60,.62);float d=length(m);c=mix(c,vec3(.86,.84,.80),smoothstep(.125,.11,d));c-=smoothstep(.05,.03,length(m-vec2(.045,.03)))*.05+smoothstep(.03,.02,length(m-vec2(-.05,-.05)))*.04;c+=vec3(1.,.9,.75)*exp(-d*5.5)*(.18+.04*sin(tm*.7));   /* the moon breathes */
       float w=sin(p.x*3.1+tm*.25)*.05+sin(p.x*7.3-tm*.18)*.025;float band=exp(-pow((y-.42-w)*7.,2.));c+=mix(vec3(.45,1.,.8),vec3(1.,.6,.9),.5+.5*sin(p.x*2.+tm*.3))*band*(.10+.16*beat);            /* a ribbon of light that sways, brighter on the beat */
       float h1=hz+.10+.07*sin(p.x*2.3+1.)+.035*sin(p.x*6.1),h2=hz+.02+.05*sin(p.x*3.7+4.)+.02*sin(p.x*11.);
-      c=mix(c,vec3(.27,.23,.55),smoothstep(.006,-.006,p.y-h1));c=mix(c,vec3(.11,.11,.32),smoothstep(.006,-.006,p.y-h2));                                                         /* far hills, near hills */
+      c=mix(c,vec3(.16,.30,.50),smoothstep(.006,-.006,p.y-h1));c=mix(c,vec3(.06,.16,.30),smoothstep(.006,-.006,p.y-h2));                                                         /* far hills, near hills */
       vec2 q=vec2(floor(p.x*34.),floor((p.y-h2)*34.));float l=h(q);float on=step(.72,l)*step(p.y,h2-.012)*step(h2-.2,p.y)*smoothstep(.30,.48,abs(p.x));float bl=.55+.45*sin(tm*.8+l*30.)+beat*step(.9,l)*1.2;c+=on*smoothstep(.42,.1,length(fract(vec2(p.x,p.y-h2)*34.)-.5))*vec3(1.,.82,.5)*bl*.8;   /* the town */
       vec3 hue=.5+.5*cos(6.2832*(p.x*.6+p.y*.3+tm*.33+vec3(0.,.33,.67)));c=mix(c,c*(.7+.6*hue),party*.55);c=mix(c,vec3(dot(c,vec3(.3,.5,.2)))*vec3(.62,.86,1.25)+vec3(.0,.03,.08),ice*.8);c+=vec3(1.,.78,.3)*gold*.16;
       gl_FragColor=vec4(c,1.);}` });
@@ -110,7 +110,7 @@ export async function make(API) {
   const shineM = haloM.clone(); shineM.opacity = .16; const SHINE = new T.Mesh(new T.PlaneGeometry(hs * 1.05, hs * 1.5), shineM); SHINE.rotation.x = -PI / 2; SHINE.position.set(0, -.0015, ZW + 1.32); G.add(SHINE);   /* the ring mirrored in a polished floor */
 
   /* ---- the dance disc under her feet: rings of light run outwards on every beat ---- */
-  const disc = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false, uniforms: { ph: { value: 0 }, k: { value: 0 }, c1: { value: col(0xffd23f) }, c2: { value: col(0xff7fd0) } }, vertexShader: 'varying vec2 v;void main(){v=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `
+  const disc = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false, uniforms: { ph: { value: 0 }, k: { value: 0 }, c1: { value: col(0xffd8a0) }, c2: { value: col(0x7fb0ff) } }, vertexShader: 'varying vec2 v;void main(){v=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `
     varying vec2 v;uniform float ph,k;uniform vec3 c1,c2;void main(){float r=length(v);if(r>1.)discard;float a=0.;for(int i=0;i<3;i++){float q=fract(ph+float(i)/3.);a+=exp(-pow((r-q)*9.,2.))*(1.-q)*(1.-q);}
       float rim=exp(-pow((r-.93)*22.,2.))*.55+exp(-pow((r-.62)*30.,2.))*.18;gl_FragColor=vec4(mix(c2,c1,r)*(a*(.25+.75*k)+rim*(.5+.5*k)),1.);}` });
   const DISC = new T.Mesh(new T.PlaneGeometry(1.96, 1.96), disc); DISC.rotation.x = -PI / 2; DISC.position.set(0, .0008, .05); G.add(DISC);
@@ -131,7 +131,7 @@ export async function make(API) {
   const NE = 44, bars = new T.InstancedMesh(new T.BoxGeometry(.052, 1, .04).translate(0, .5, 0), new T.MeshBasicMaterial({ toneMapped: false }), NE), EH = new Float32Array(NE), EX = i => -2.16 + i * (4.32 / (NE - 1));
   for (let i = 0; i < NE; i++) { const k = i / (NE - 1); bars.setColorAt(i, cc.setHSL(.92 - k * .44, .8, .62)); } bars.frustumCulled = false; G.add(bars);
   /* ---- speaker cones that push on the beat ---- */
-  const cones = new T.InstancedMesh(new T.SphereGeometry(1, 16, 8, 0, 2 * PI, 0, PI / 2).rotateX(PI / 2).scale(1, 1, .45), new T.MeshBasicMaterial({ color: 0x9a78c8, toneMapped: false }), CONES.length); cones.frustumCulled = false; G.add(cones);
+  const cones = new T.InstancedMesh(new T.SphereGeometry(1, 16, 8, 0, 2 * PI, 0, PI / 2).rotateX(PI / 2).scale(1, 1, .45), new T.MeshBasicMaterial({ color: 0x7890d0, toneMapped: false }), CONES.length); cones.frustumCulled = false; G.add(cones);
   { const g = cones.geometry, P = g.attributes.position, c = []; for (let i = 0; i < P.count; i++) { const z = P.getZ(i) / .45, k = .45 + .75 * z; c.push(k, k, k); } g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); cones.material.vertexColors = true; }
   /* ---- dust in the light ---- */
   const ND = 46, dp = new Float32Array(ND * 3), ds = []; for (let i = 0; i < ND; i++) { dp[i * 3] = (rnd() - .5) * 3.6; dp[i * 3 + 1] = .3 + rnd() * 1.7; dp[i * 3 + 2] = ZW + .3 + rnd() * 1.7; ds.push(rnd()); }
@@ -171,7 +171,7 @@ export async function make(API) {
     const k = song ? .80 + .20 * kick : .82 + .12 * breathe; cc.setHex(0xffb89a).lerp(K.gold, Math.min(1, gold * 1.3)).lerp(K.ice, ice); if (party > .01) cc.offsetHSL(S.t * .35 % 1 * party, 0, 0); ringA.color.copy(cc).multiplyScalar(k + .15); haloM.color.copy(cc); haloM.opacity = .30 + .18 * (song ? kick : breathe * .5);   /* FLASH LAW: nothing in the room changes its brightness by more than about a fifth on a beat, and never to white */ shineM.color.copy(cc); shineM.opacity = .10 + .12 * (song ? kick : breathe * .3);
     const s = 1 + (song ? .012 * kick : 0); RA.scale.setScalar(s); HALO.scale.setScalar(1 + (song ? .03 * kick : 0));
     mat0.color.setRGB(1 + gold * .10 - ice * .28, 1 + gold * .04 - ice * .08, 1 - gold * .12 + ice * .22);                    /* the whole room warms to gold or cools to ice with the game */
-    disc.uniforms.ph.value = song ? ph : (S.t * .18) % 1; disc.uniforms.k.value = song ? .55 + .45 * kick : .22; disc.uniforms.c1.value.setHex(0xffd23f).lerp(K.ice2, ice); disc.uniforms.c2.value.setHex(0xff7fd0).lerp(K.ice, ice);
+    disc.uniforms.ph.value = song ? ph : (S.t * .18) % 1; disc.uniforms.k.value = song ? .55 + .45 * kick : .22; disc.uniforms.c1.value.setHex(0xffd8a0).lerp(K.gold, Math.min(1, gold * 1.3)).lerp(K.ice2, ice); disc.uniforms.c2.value.setHex(0x7fb0ff).lerp(K.ice, ice);
     if (slow && S.t - tPrev < .2) { S.info.ms = performance.now() - t0; return; } tPrev = S.t;
     for (let i = 0; i < NE; i++) { const want = song ? .06 + .24 * kick * (.35 + .65 * (.5 + .5 * Math.sin(i * 1.7 + n * 2.1))) + .05 * Math.sin(S.t * 6 + i) ** 2 : .06 + .05 * (.5 + .5 * Math.sin(S.t * 1.3 + i * .45)); EH[i] = ez(EH[i], want, want > EH[i] ? 30 : 7, slow ? .2 : dt); bars.setMatrixAt(i, m4.makeScale(1, EH[i], 1).setPosition(EX(i), 0, ZW + .07)); } bars.instanceMatrix.needsUpdate = true;
     for (let i = 0; i < NB; i++) { const lamp = i >= 30, onb = song ? ((i + n) % 3 === 0 ? 1 : .25) * (.45 + .55 * kick) + .35 : .62 + .3 * Math.sin(S.t * (1 + (i % 5) * .3) + i * 2.4), v = lamp ? .85 + .3 * (song ? kick : breathe * .3) : Math.min(1.25, onb); cc.copy(BC[i]); if (party > .01) cc.offsetHSL((i * .13 + S.t * .4) % 1 * party, 0, 0); cc.lerp(K.ice2, ice * .7); bulbs.setColorAt(i, c0.copy(cc).multiplyScalar(.75 + .45 * v)); glows.setColorAt(i, c0.copy(cc).multiplyScalar(.28 + .5 * v)); }

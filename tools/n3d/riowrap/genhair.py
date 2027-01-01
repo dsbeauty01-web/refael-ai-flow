@@ -59,9 +59,12 @@ def build(H, G, g, Nf, c):
         _, lab = cKDTree(cen).query(Vh); s = np.zeros_like(cen); np.add.at(s, lab, Vh); cn = np.bincount(lab, minlength=len(cen)); cen = np.where(cn[:, None] > 0, s / np.maximum(cn, 1)[:, None], cen)
     zc = ((cen - c0) @ Ry + c0 - np.array(AL['t'])) @ R[:, 2] / AL['s']; seenshare = np.where(zc > np.median(Gg[:, 2]) - Q_.get('front_depth', .12), 1., 0.); lt = np.bincount(lab, tl, len(cen)) / np.maximum(np.bincount(lab, facing, len(cen)), 1)      # a lock in the front half of the mop takes the picture's colour at its place, a lock behind follows the rule
     rule = np.clip(.85 * ss(.20, .55, ss(-.02, .09, cen[:, 2]) * ss(-.03, .06, cen[:, 0])) + .25 * ss(1.24, 1.28, cen[:, 1]) * ss(-.02, .09, cen[:, 2]), 0, .85) * Q_['teal_back']
-    lock_teal = np.where(seenshare > .25, lt > Q_.get('teal_thr', .30), rng.random(len(cen)) < rule).astype(float); teal = lock_teal[lab]      # whole locks are teal or brown, as in the picture
+    lock_rule = (rng.random(len(cen)) < rule).astype(float)
+    # teal: every point that faces the picture in the front half of the mop takes the picture's colour at its place; the points behind it in the same curl take it from the nearest such point; far behind, whole locks by the rule
+    src = facing & (seenshare[lab] > 0); trs_ = cKDTree(Vh[src]); dn, jn = trs_.query(Vh, distance_upper_bound=Q_.get('teal_reach', .011)); near = np.isfinite(dn); teal = np.where(near, tl[src][np.minimum(jn, src.sum() - 1)], lock_rule[lab])
     n = len(Vh); A = coo_matrix((np.ones(len(Fh) * 6), (np.r_[Fh.ravel(), np.roll(Fh, 1, 1).ravel()], np.r_[np.roll(Fh, 1, 1).ravel(), Fh.ravel()])), shape=(n, n)).tocsr(); A.data[:] = 1; L = diags(1 / np.maximum(A.sum(1).A1, 1)) @ A
-    for _ in range(4): teal = .5 * teal + .5 * (L @ teal)
+    for _ in range(Q_.get('teal_smooth', 10)): teal = .5 * teal + .5 * (L @ teal)
+    teal = ss(.22, .50, teal)
     grp = rng.random(len(cen))[lab]
     # 3 the way the strands run
     rad = nm(Vh - c0); tan = nm(np.cross(Nh, rad) + 1e-6 * np.array([1, 0, 0]))      # strands wind round the way out of the head

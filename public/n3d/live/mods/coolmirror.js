@@ -13,7 +13,7 @@
 import { makeCool } from '../coolkit.js';
 const SPOT = { up: [.12, 1.45], out: [1.45, 0], down: [.15, -1.4], corner: [.85, .85] };   /* where a hand is in each place, from its own shoulder, in shoulder widths (out, up) */
 export async function make(X) {
-  const C = Object.assign({ lead: 6, slow: 4.4, fast: 3, fastSec: 12 }, X.CFG.coolmirror), kit = makeCool(X, { id: 'mirror', title: 'Trick Mirror', stars: 3 }), { S, K, CS } = kit;
+  const C = Object.assign({ lead: 6, slow: 4.4, fast: 3, fastSec: 12 }, X.CFG.coolmirror), kit = makeCool(X, { id: 'mirror', title: 'Trick Mirror', stars: 3, starNames: ['3 SHAPES', '2 TRICKS CAUGHT', 'FAST SHAPES'] }), { S, K, CS } = kit;
   const D = window.COOLMIRROR = { phase: '', want: null, fake: null, got: 0, n: [0, 0, 0], caught: 0, fell: 0, led: 0, log: [], kit };
   let holdT = 0, wantAt = 0, coached = false, busyT = 0, rings = true, row = 0, quick = 0, saidFast = false;
   /* she copies him: his arms go into hers, on the same side of the screen, never across her own body or face */
@@ -23,15 +23,17 @@ export async function make(X) {
   kit.layers.push((g, Kp, o) => { const w = D.want; if (!w || !rings || !Kp || !Kp.shL || !Kp.shR) return; const sw = Math.hypot(Kp.shL[0] - Kp.shR[0], Kp.shL[1] - Kp.shR[1]), dir = Math.sign(Kp.shR[0] - Kp.shL[0]) || 1, age = X.clock - wantAt, k = Math.min(1, age / .18), r = Math.max(13, sw * .3) * (1.6 - .6 * (1 - Math.pow(1 - k, 3)));
     [[Kp.shR, w[0], dir, 0], [Kp.shL, w[1], -dir, 1]].forEach(([sh, pl_, d, i]) => { const s = SPOT[pl_], x = sh[0] + d * s[0] * sw, y = Math.min(o.maxY - 6, sh[1] - s[1] * sw), on = kit.place(i) === pl_; g.save(); g.globalAlpha = .9 * k; g.setLineDash(on ? [] : [6, 5]); g.lineWidth = 5.5; g.strokeStyle = '#34205f'; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); g.lineWidth = 3; g.strokeStyle = on ? '#5dff9a' : '#ffd23f'; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); g.restore(); }); });
   const LIST = () => kit.finger() ? [['up', 'up'], ['out', 'out'], ['down', 'down']] : [['up', 'up'], ['out', 'out'], ['up', 'down'], ['corner', 'corner'], ['down', 'up'], ['out', 'down'], ['down', 'out'], ['up', 'out'], ['out', 'up'], ['corner', 'down'], ['down', 'corner']];
-  const busy = () => { if (X.clock - busyT > 6.5 && !X.talking) { busyT = X.clock; if (S.idle > 4.5 || kit.gone()) kit.invite(); else if (!coached) { coached = true; kit.remark('m_look'); } } };
+  /* nothing made for 6 s: a still child is invited; a child who moves all the time gets FREEZE, and after his stop her shape comes again with its beep */
+  const busy = () => { if (X.clock - busyT > 6 && !X.talking) { busyT = X.clock; if (S.idle > 4.5 || kit.gone()) kit.invite(); else kit.freezeCall(() => { kit.word('LOOK AT ME', 1.2); kit.snd('beep', .9, 1.1); kit.big('NOW!', .5); wantAt = X.clock; }); } };
   /* one shape: she lands in it with her beep, he has `sec` seconds. fake = [a, b]: first a shape with no beep. Gives true when he made it */
   function* shape([a, b], sec, round, fake) {
     D.want = null; D.fake = null; holdT = 0; let fell = false; if (X.talking) busyT = X.clock;
-    if (fake) { const was = is(fake[0], fake[1]); D.fake = fake; kit.shape(fake[0], fake[1], .16); kit.snd('whoosh', .5); const t0 = X.clock; while (X.clock - t0 < 1.1) { yield .03; if (!was && is(fake[0], fake[1])) fell = true; } D.fake = null; }   /* fell = he went INTO the fake (standing in it already is no fall) */
-    kit.shape(a, b, .09); kit.snd('beep', .9, 1.1); D.want = [a, b]; wantAt = X.clock; X.fire('cue', { part: 'hands', parts: ['hands'], at: X.clock, mode: 'mirror' }); if (fake && fell && S.seen) { D.fell++; kit.word('TRICK!', .9); if (D.fell === 1) kit.remark('m_ha'); }
+    kit.snd('whoosh', .5); if (fake) { const was = is(fake[0], fake[1]); D.fake = fake; kit.shape(fake[0], fake[1], .16); if (D.phase === 'trick' && K.sign.lastChild) K.sign.lastChild.textContent = 'WAIT...'; const t0 = X.clock; while (X.clock - t0 < 1.1) { yield .03; if (!was && is(fake[0], fake[1])) fell = true; } D.fake = null; }   /* fell = he went INTO the fake (standing in it already is no fall) */
+    kit.shape(a, b, .09); kit.snd('beep', .9, 1.1); if (D.phase === 'trick') { kit.big('NOW!', .5); if (K.sign.lastChild) K.sign.lastChild.textContent = 'NOW!'; }   /* the beep is also seen: NOW! in his picture and on the sign */ D.want = [a, b]; wantAt = X.clock; X.fire('cue', { part: 'hands', parts: ['hands'], at: X.clock, mode: 'mirror' }); if (fake && fell && S.seen) { D.fell++; kit.word('TRICK!', .9); if (D.fell === 1) kit.remark('m_ha'); }
     const t0 = X.clock; let ok = 0;
     while (X.clock - t0 < sec && !K.S.skip && !kit.absent()) { yield .03; const m = is(a, b); if (m) { holdT += .03; if (holdT >= .35) { ok = m; break; } } else holdT = 0; busy(); }
     D.want = null;
+    if (ok && fake && fell) { busyT = X.clock; kit.word('NEXT ONE!', .6); yield .4; return false; }   /* he went into the fake: the shape he makes after it is not counted and gets no cheer */
     if (ok) { const g = ok === 2 || kit.finger() ? 'perfect' : 'good', got = fake && !fell, dt = X.clock - t0; D.got++; D.n[round]++; row++; if (dt < 1.3) quick++; busyT = X.clock; D.log.push([+X.clock.toFixed(1), a, b, +dt.toFixed(2), g]); kit.counted('shape', g); CS.hit = { t: X.clock, part: 'hands', grade: g, amp: 1 }; kit.snd('ding', .7, 1 + .04 * D.n[round]); X.smile = 1; X.gold = .5; if (X.cheer && D.got % 2) X.cheer('small'); X.fire('cool', { k: 'shape', n: D.got, caught: !!got });
       if (got) { D.caught++; kit.word('CAUGHT IT!', .7); if (D.caught === 1) { yield .2; yield* kit.line('m_caught', { pad: 0 }); } } else kit.word('SAME!', .55);
       if (D.got === 1) kit.remark('m_got'); else if (row === 3 && !X.talking) kit.remark('b_row'); else if (quick === 3 && !saidFast && !X.talking) { saidFast = true; kit.remark('c_fast'); } yield .6; } else { row = 0; yield .2; }
@@ -43,18 +45,18 @@ export async function make(X) {
     /* 1 he leads, she copies him */
     X.P('you'); X.shot = 'cool'; kit.turn('you', 'YOU LEAD'); D.phase = 'lead'; X.fire('step', { id: 'mirror lead', i: 0, of: 4 }); yield* kit.line('m_lead', { pad: 0 }); follow(); let t0 = X.clock, said = false, nud = false;
     while (X.clock - t0 < C.lead && !K.S.skip && !kit.absent()) { yield .05; if (S.seen && S.idle < .5) D.led += .05; if (D.led > 1.5 && !said && !X.talking) { said = true; kit.remark('m_copy'); if (X.cheer) X.cheer('small'); } if (S.idle > 4 && !nud && !X.talking) { nud = true; kit.invite(); } }
-    K.S.skip = false; busyT = X.clock; if (!kit.rec.n && !kit.finger() && !kit.absent()) yield* kit.line('b_space', { pad: 0 });
+    K.S.skip = false; busyT = X.clock;
     /* 2 he copies her shapes: the circles show where the hands go */
     if (!kit.absent()) { X.P('copy'); X.shot = 'cool'; kit.turn('me', 'MY SHAPE'); D.phase = 'copy'; X.fire('step', { id: 'mirror copy', i: 1, of: 4 }); kit.shape('up', 'up', .2); yield* kit.line('m_swap', { pad: 0 }); kit.turn('you', 'MAKE MY SHAPE'); busyT = X.clock;
-      for (let i = 0; i < 4 && !K.S.skip && !kit.absent() && !(i >= 2 && !D.got); i++) yield* shape(L[i % L.length], C.slow, 0); K.S.skip = false; if (D.n[0] >= 3) { kit.star(1); yield .5; } }
+      for (let i = 0; i < 4 && !K.S.skip && !kit.absent() && !(i >= 2 && !D.got); i++) yield* shape(L[i % L.length], C.slow, 0); K.S.skip = false; if (D.n[0] >= 3) { kit.star(0); yield .5; } }
     /* 3 the trick: a shape with no beep is a fake. No circles: he watches her */
     if (!kit.absent() && (D.got || S.idle < 5)) { X.P('copy', 1); X.shot = 'cool'; D.phase = 'trick'; X.fire('step', { id: 'mirror trick', i: 2, of: 4 }); kit.turn('me', 'WAIT FOR THE BEEP'); kit.shape('out', 'out', .2); yield* kit.line('m_trick', { pad: 0 }); kit.turn('you', 'WAIT FOR THE BEEP'); rings = false; busyT = X.clock;
       const T = kit.finger() ? [[['out', 'out'], ['up', 'up']], [['up', 'up']], [['down', 'down'], ['out', 'out']], [['up', 'up'], ['down', 'down']], [['out', 'out']], [['up', 'up'], ['out', 'out']]]
         : [[['out', 'out'], ['up', 'up']], [['up', 'down']], [['corner', 'corner'], ['out', 'out']], [['up', 'up'], ['corner', 'corner']], [['out', 'down']], [['down', 'up'], ['out', 'out']]];
-      for (const [real, fake] of T) { if (K.S.skip || kit.absent()) break; yield* shape(real, C.slow, 1, fake); if (D.caught === 2) kit.star(2); } K.S.skip = false; rings = true; }
+      for (const [real, fake] of T) { if (K.S.skip || kit.absent()) break; yield* shape(real, C.slow, 1, fake); if (D.caught === 2) kit.star(1); if (D.phase === 'trick' && K.sign.lastChild && !K.sign.classList.contains('pop')) K.sign.lastChild.textContent = 'WAIT FOR THE BEEP'; } K.S.skip = false; rings = true; }
     /* 4 faster: as many as he can in 12 s */
     if (!kit.absent() && D.got) { X.P('copy', 2); X.shot = 'cool'; D.phase = 'fast'; X.fire('step', { id: 'mirror fast', i: 3, of: 4 }); kit.turn('you', 'FASTER'); yield* kit.line('m_fast', { pad: 0 }); X.songGain(.7, .3); const t1 = X.clock; let prev = -1;
-      while (X.clock - t1 < C.fastSec && !K.S.skip && !kit.absent()) { let i; do { i = Math.floor(Math.random() * L.length); } while (i === prev && L.length > 1); prev = i; yield* shape(L[i], C.fast, 2); if (D.n[2] === 4) kit.star(3); } K.S.skip = false; X.songGain(.45, .3); }
+      while (X.clock - t1 < C.fastSec && !K.S.skip && !kit.absent()) { let i; do { i = Math.floor(Math.random() * L.length); } while (i === prev && L.length > 1); prev = i; yield* shape(L[i], C.fast, 2); if (D.n[2] === 4) kit.star(2); } K.S.skip = false; X.songGain(.45, .3); }
     D.phase = ''; if (S.stars >= 3) X.fire('win', {});
     yield* kit.ending({ unit: 'SHAPES', line: 'm_end', icon: '\u25B2' });
   }

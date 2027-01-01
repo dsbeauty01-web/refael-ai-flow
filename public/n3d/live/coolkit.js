@@ -19,12 +19,12 @@ export const PLACES = { up: [[.22, 1, .1], [.08, 1, .16]], out: [[1, .02, .1], [
 export function makeSee(X) {
   if (X.__coolSee) return X.__coolSee; const { pl } = X;
   const S = { src: '', seen: false, hand: [null, null], v: [0, 0], vr: [0, 0], head: null, mid: null, wide: 0, noise: .3, idle: 0, hist: [], pts: null, stars: 0, count: 0, log: [] }, BAR = { hit: 2.2, soft: 1.3, min: 1.45 };
-  const hitFns = [], softFns = []; let lastK = null, lastT = 0, movedAt = 0, swS = 0, swT = -9;
+  const hitFns = [], softFns = [], waveFns = []; let lastK = null, lastT = 0, movedAt = 0, swS = 0, swT = -9;
   const HS = [0, 1].map(() => ({ arm: false, low: 0, peak: 0, tUp: 0, tLast: 0, cool: -9 })); const P2 = [null, null];
   function detect(t) {
     const stop = cl(S.noise * 2.4 + .35, .7, 1.4), soft = Math.max(BAR.soft, S.noise * 3.2), hit = Math.max(BAR.hit, S.noise * 4.8); S.bars = [stop, soft, hit];
     for (const i of [0, 1]) { const s = HS[i], v = S.vr[i]; if (!S.hand[i]) { s.arm = false; continue; }
-      if (v > soft) { if (!s.arm && t > s.cool) { s.arm = true; s.peak = 0; s.tUp = t; } if (s.arm) { s.low = 0; s.peak = Math.max(s.peak, v); s.tLast = t; if (t - s.tUp > 1.1) { s.arm = false; s.cool = t + .4; } } }
+      if (v > soft) { if (!s.arm && t > s.cool) { s.arm = true; s.peak = 0; s.tUp = t; } if (s.arm) { s.low = 0; s.peak = Math.max(s.peak, v); s.tLast = t; if (t - s.tUp > 1.1) { s.arm = false; s.cool = t + .4; for (const f of waveFns) f({ t, hand: i, peak: s.peak }); } } }
       else if (s.arm && v < stop && ++s.low < 2) { /* one slow picture can be a turn of the hand; two in a row is a stop */ for (const f of softFns) f({ t: t - .07, hand: i, peak: s.peak }); }
       else if (s.arm && v < stop) { s.arm = false; s.low = 0; s.cool = t + .28; const h = S.hand[i], rest = pl.src !== 'finger' && h[1] < -.9 && h[0] < .7;   /* the hand ends hanging by the body: the arm only fell back, that is no hit */
         const e = { t: t - .13 /* the camera sees the stop about .13 s late (two pictures) [CLI-FILL] */, seen: t, hand: i, peak: +s.peak.toFixed(2), ok: s.peak >= hit && !rest, rest, k: cl((s.peak - hit) / hit), at: h.slice() }; S.lastHit = e; if (rest) s.cool = t; /* an arm that fell back does not block the next hit */ else for (const f of hitFns) f(e); }
@@ -61,7 +61,7 @@ export function makeSee(X) {
   }
   const gone = () => pl.src === 'cam' && !S.seen, finger = () => pl.src === 'finger';
 
-  return X.__coolSee = { S, BAR, see, trav, place, gone, finger, onHit: f => hitFns.push(f), onSoft: f => softFns.push(f) /* the first slow picture after a fast move: a stop that is not sure yet (for a sound that must not come late) */ };
+  return X.__coolSee = { S, BAR, see, trav, place, gone, finger, onHit: f => hitFns.push(f), onWave: f => waveFns.push(f) /* a hand that flies for over a second without a stop */, onSoft: f => softFns.push(f) /* the first slow picture after a fast move: a stop that is not sure yet (for a sound that must not come late) */ };
 }
 /* SOUND: small synth sounds of the games and the touches (never her voice) */
 export function makeSnd(X) {
@@ -98,12 +98,15 @@ export function makeCool(X, G) {
 #ckend .c{display:flex;justify-content:center;gap:8px;margin-top:10px}#ckend .c i{width:34px;height:34px;border-radius:50%;background:#ece6fb;border:3px solid #d5caf3;box-sizing:border-box;font-style:normal;font-size:18px;line-height:28px;color:transparent}
 #ckend .c i.on{background:#ffd23f;border-color:#34205f;color:#34205f}#ckend .c i.new{animation:ckpop .7s cubic-bezier(.2,1.6,.4,1)}#ckend .c i.open{border-style:dashed;border-color:#ff8a1f;animation:ckglow 1.2s ease-in-out infinite}@keyframes ckglow{50%{box-shadow:0 0 0 6px #ffd23f66}}
 #ckend .p{margin-top:10px;font-weight:800;font-size:clamp(16px,4.4vw,19px);background:#34205f;color:#fff;border-radius:14px;padding:7px 10px}#ckend .p[hidden]{display:none}
+body.ckdemo #say#say#say#say{visibility:hidden!important}
+#ckend .s{display:flex;flex-direction:column;gap:2px;margin-top:8px;font-weight:800;font-size:clamp(14px,4vw,17px);text-align:left;width:max-content;margin-left:auto;margin-right:auto}#ckend .s span{color:#b9addb}#ckend .s span.on{color:#34205f}#ckend .s span.on::first-letter{color:#ffb300}#ckend .d{font-weight:700;font-size:12px;color:#7a6aa8;margin-top:3px}
 @media (prefers-reduced-motion: reduce){#ckst i.pop,#ckend .c i.new,#ckend .c i.open{animation:none}}`; document.head.append(css);
   K.ui.style.display = 'none';   /* no AGAIN / NEXT on his picture: every step of a small game ends by itself, and Chat has Skip */
   const el = (id, html = '') => { const e = document.createElement('div'); e.id = id; e.hidden = true; e.innerHTML = html; document.body.append(e); return e; };
   const stE = el('ckst'), endE = el('ckend'); stE.setAttribute('role', 'img'); endE.setAttribute('role', 'status');
   const N = G.stars || 3; stE.innerHTML = '<i>\u2605</i>'.repeat(N);
-  function star() { if (S.stars >= N) return; S.stars++;   /* every star is one thing he did; a star that was not earned is not skipped over */ [...stE.children].forEach((s, i) => { s.classList.toggle('on', i < S.stars); if (i === S.stars - 1) s.classList.add('pop'); }); stE.setAttribute('aria-label', S.stars + ' of ' + N + ' stars'); snd('ding', .8, 1 + .12 * S.stars); X.gold = .8; X.burst(26 + 10 * S.stars, 0, 1.05, .35, 1.2); X.smile = 1; if (X.cheer) X.cheer(S.stars >= N ? 'party' : 'big'); X.fire('stepdone', { id: G.id + ' star ' + S.stars }); }
+  const SN = G.starNames || [], got = [];
+  function star(i) { if (S.stars >= N || got.includes(i) || finger() && S.stars >= 2 /* a finger is not a body: two stars at most */) return; got.push(i); S.stars++; if (SN[i]) setTimeout(() => word('\u2605 ' + SN[i], 1.4), 0);   /* every star is one thing he did; a star that was not earned is not skipped over */ [...stE.children].forEach((s, i) => { s.classList.toggle('on', i < S.stars); if (i === S.stars - 1) s.classList.add('pop'); }); stE.setAttribute('aria-label', S.stars + ' of ' + N + ' stars'); snd('ding', .8, 1 + .12 * S.stars); X.gold = .8; X.burst(26 + 10 * S.stars, 0, 1.05, .35, 1.2); X.smile = 1; if (X.cheer) X.cheer(S.stars >= N ? 'party' : 'big'); X.fire('stepdone', { id: G.id + ' star ' + S.stars }); }
   let popT = 0, popWas = null;
   /* one big word for a moment, on the one sign (never a second sign) */
   function word(t, sec = .9) { const s = K.sign; if (s.hidden || !s.lastChild) { X.big(t, '#ffd23f', sec); return; } if (popWas === null) popWas = s.lastChild.textContent; s.lastChild.textContent = t; s.classList.add('pop'); popT = X.clock + sec; }
@@ -115,6 +118,8 @@ export function makeCool(X, G) {
   /* bands of one hand or the head, in the shape bodyBands gives back. side 0 = his right hand (K.wrR), 1 = his left (K.wrL) */
   function bands(Kp, maxY) { const b = bodyBands(Kp, 9, maxY), o = {}; if (b.head) o.head = b.head; if (b.shoulders) o.shoulders = b.shoulders; const sw = Kp.shL && Kp.shR ? Math.hypot(Kp.shL[0] - Kp.shR[0], Kp.shL[1] - Kp.shR[1]) : 40, r = cl(.19 * sw, 9, 20);
     [['handA', Kp.wrR], ['handB', Kp.wrL]].forEach(([n, p]) => { if (p) o[n] = { at: [[p[0], p[1], r, r * .62]], c: p, land: r * 1.32, ang: 0, reach: .9 }; }); if (Kp.wrL || Kp.wrR) { const h = [Kp.wrR, Kp.wrL].filter(Boolean); o.hands = { at: h.map(p => [p[0], p[1], r, r * .62]), c: h[0], land: r * 1.32, ang: 0, reach: .9 /* a small closing ring: two hands over the head must not hide his face */ }; } return o; }
+  let bigW = null; const big = (t, sec = .55, col = '#ffd23f') => { bigW = { t, at: X.clock, sec, col }; };
+  layers.push((g, Kp, o) => { if (!bigW) return; const a = (X.clock - bigW.at) / bigW.sec; if (a >= 1) { bigW = null; return; } const k = 1 + .45 * Math.max(0, 1 - a / .18); g.save(); g.translate(120, 74); g.scale(k, k); g.globalAlpha = Math.min(1, (1 - a) * 3); g.font = `800 ${bigW.t.length > 3 ? 40 : 64}px "Baloo 2",system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 9; g.strokeStyle = '#34205f'; g.strokeText(bigW.t, 0, 0); g.fillStyle = bigW.col; g.fillText(bigW.t, 0, 0); g.restore(); });
   const CS = { t: 0, b: .5, parts: [], rings: [], done: {}, cue: false, hit: null, near: null, dim: 0, rise: {}, calm: null, aura: 0 };
   layers.push((g, Kp, o) => { if (!Kp || !Kp.shL || !Kp.shR) return; CS.t = X.clock; drawYouCues(g, Kp, CS, { parts: ['head', 'shoulders', 'hands', 'handA', 'handB'], bands: bands(Kp, o.maxY), maxY: o.maxY, calm }); });
 
@@ -126,14 +131,16 @@ export function makeCool(X, G) {
   function* until(f, sec) { const t0 = X.clock; while (X.clock - t0 < sec) { if (K.S.skip) return false; if (f && f()) return true; yield .03; } return false; }
 
   /* ---------- hello: one short line, then HE does something inside 5 seconds (the explaining comes after his first move) ---------- */
-  let visit = null, rec = null, goneT = 0;
+  let visit = null, rec = null, goneT = 0; const FZ = { at: 0, calm: 0, cb: null, said: false };
   function* hello(o = {}) {
     rec = MEM.game(G.id) || { n: 0, last: 0, best: 0, hist: [], have: 0, day: '' }; visit = MEM.begin({ game: G.id, who: 'newnova' }); MEM.stat('cool.' + G.id + '.start');
-    Object.assign(S, { stars: 0, count: 0 }); fingerN = 0; kit.tiny = 0; [...stE.children].forEach(s => s.className = ''); stE.hidden = true; endE.hidden = true; K.turn(''); K.ui.hidden = true; K.S.skip = K.S.again = false; goneT = 0;
-    X.P('hello'); X.shot = 'alive'; X.smile = 1; if (o.first) o.first(); else X.go(X.mover('wave'), .35); yield .35;
+    Object.assign(S, { stars: 0, count: 0 }); got.length = 0; fingerN = 0; kit.tiny = 0; FZ.at = 0; FZ.said = false; [...stE.children].forEach(s => s.className = ''); stE.hidden = true; endE.hidden = true; K.turn(''); K.ui.hidden = true; K.S.skip = K.S.again = false; goneT = 0;
+    X.P('hello'); X.shot = 'alive'; X.smile = 1; if (o.first) o.first(); else X.go(X.mover('wave'), .35); yield .25;
+    if (!rec.n && !finger()) kit.turn('you', 'MAKE SPACE');   /* the first time: two words on the sign while she says hello (no extra sentence before his first move) */
     yield* line(rec.n ? 'c_back' : 'c_hi', { pad: .05 }); if (o.after) o.after(); else X.go(X.mover('talk'), .4);
     if (finger()) yield* line('c_finger'); else if (gone() && !(yield* until(() => S.seen, 1.2))) { yield* line('c_where'); yield* until(() => S.seen, 7); }
     if (X.cool && X.cool.fav(G.id)) word('YOUR FAVOURITE!', 1.6); if (o.after) o.after(); K.S.skip = false; stE.hidden = false;
+    if (window.UI && UI.say) UI.say('copy');   /* one layout for the whole play: she and he side by side, nothing jumps */
   }
   /* nobody in the picture for 25 s in a row: the game goes to its short, kind goodbye (no praise) */
   const absent = () => goneT > 25;
@@ -145,13 +152,13 @@ export function makeCool(X, G) {
     const n = S.count, first = !rec.n, last = rec.last, day = new Date().toISOString().slice(0, 10), grew = n > 0 && rec.day !== day;
     const have = Math.min(5, rec.have + (grew ? 1 : 0)), R = { n: rec.n + 1, last: n, best: Math.max(rec.best, n), hist: [...rec.hist, n].slice(-5), have, day: grew ? day : rec.day };
     MEM.game(G.id, R); MEM.end({ done: true, won: S.stars >= N, stars: S.stars, facts: { [G.id]: n } }); if (n > 0 && MEM.stick('cool-' + G.id)) MEM.stat('cool.sticker'); MEM.stat('cool.' + G.id + '.end');   /* saved at the start of the ending: leaving now loses nothing */
-    K.turn(''); K.ui.hidden = true; stE.hidden = true; X.P('end'); X.shot = 'alive'; popT = 0; tap = 0;
+    kit.turn(''); K.ui.hidden = true; stE.hidden = true; if (window.UI && UI.say) UI.say(null); X.P('end'); X.shot = 'alive'; popT = 0; tap = 0;
     /* 1 REWARD, at once; the thing that lands and the promise stand on the same card (nothing to read is needed: number, picture, sound) */
-    endE.innerHTML = `<div class="n">${n > 0 ? n + `<small>${o.unit}</small>` : '\u2728'}</div><div class="l">${n > 0 ? (first ? 'Your first ' + o.unit.toLowerCase() + '!' : rec.n >= 4 ? 'Your best: ' + R.best : 'Last time ' + last + '. Today ' + n + '!') : 'Thanks for playing!'}</div><div class="c">${Array.from({ length: 5 }, (_, i) => `<i class="${i < have ? 'on' : i === have ? 'open' : ''}${grew && i === have - 1 ? ' new' : ''}">${o.icon || '\u2605'}</i>`).join('')}</div><div class="p">${n > 0 ? 'Your number to beat: ' + R.best : 'Next time: your first ' + o.unit.toLowerCase().replace(/s$/, '')}</div>`; endE.hidden = false;
+    endE.innerHTML = `<div class="n">${n > 0 ? n + `<small>${o.unit}</small>` : '\u2728'}</div><div class="l">${n > 0 ? (first ? 'Your first ' + o.unit.toLowerCase() + '!' : rec.n >= 4 ? 'Your best: ' + R.best : 'Last time ' + last + '. Today ' + n + '!') : 'Thanks for playing!'}</div><div class="s">${SN.map((t, i) => `<span class="${got.includes(i) ? 'on' : ''}">\u2605 ${t}</span>`).join('')}</div><div class="c">${Array.from({ length: 5 }, (_, i) => `<i class="${i < have ? 'on' : i === have ? 'open' : ''}${grew && i === have - 1 ? ' new' : ''}">${o.icon || '\u2605'}</i>`).join('')}</div><div class="d">days you played this game</div><div class="p">${n > 0 ? 'Your number to beat: ' + R.best : 'Next time: your first ' + o.unit.toLowerCase().replace(/s$/, '')}</div>`; endE.hidden = false;
     if (n > 0) { snd('ding', 1); X.snd('win', .8); X.gold = 1; X.burst(50, 0, 1.03, .38, 1.3); X.go(X.mover('cheer'), .25); X.smile = 1; if (X.party && S.stars >= N) X.party(3); } else { snd('ding', .4, .7); X.go(X.mover('wave'), .35); X.smile = .8; }
     X.fire('cool', { k: 'end', game: G.id, n, stars: S.stars, first, last }); yield* beat(1.0);
     /* 2 ONE TRUE LINE */
-    X.go(X.mover('talk'), .3); if (n > 0) { yield* line(!first && n > last && last > 0 ? 'c_beat' : o.line, { sure: true, pad: .1 }); } else yield* line('c_thanks', { sure: true, pad: .1 }); yield* beat(1.2);
+    X.go(X.mover('talk'), .3); if (n >= 3) { yield* line(!first && n > last && last > 0 ? 'c_beat' : o.line, { sure: true, pad: .1 }); } else yield* line('c_thanks', { sure: true, pad: .1 });   /* her sentence about what he did needs at least three counted moves */ yield* beat(1.2);
     /* 3 ONE LAST MOVE TOGETHER: the secret handshake (it grows by one move a visit), or both hands high. The card steps aside so he sees himself. The camera answers; if it sees nothing she does it alone, gladly */
     endE.hidden = true; X.halt(); let did = false;
     if (X.cool && X.cool.on.shake && !gone()) did = (yield* X.cool.shake()) > 0;
@@ -162,15 +169,17 @@ export function makeCool(X, G) {
   }
 
   X.on('start', () => { endE.hidden = true; stE.hidden = true; CS.parts = []; CS.hit = CS.near = null; CS.cue = false; popT = 0; });
-  const kit = { S, K, BAR, CS, MEM, see, trav, place, gone, finger, snd, star, word, counted, line, remark, until, hello, ending, layers, calm, get rec() { return rec; }, onHit: SEE.onHit, onSoft: SEE.onSoft,
+  const kit = { S, K, BAR, CS, MEM, see, trav, place, gone, finger, snd, star, word, counted, line, remark, until, hello, ending, layers, calm, get rec() { return rec; }, onHit: SEE.onHit, onSoft: SEE.onSoft, onWave: SEE.onWave,
     /* she stands in a shape: a = her left arm, b = her right arm (places); fade seconds */
     shape(a, b, fade = .12) { X.go(() => { const p = X.MV.idle(X.clock); X.arm(p, true, ...PLACES[a]); X.arm(p, false, ...PLACES[b]); return p; }, fade); },
-    turn(who, words) { popT = 0; popWas = null; K.sign.classList.remove('pop'); K.turn(who, words); },
+    turn(who, words) { popT = 0; popWas = null; K.sign.classList.remove('pop'); document.body.classList.toggle('ckdemo', who === 'me'); K.turn(who, words); },
     /* a still child is invited in words ONCE a game (then the friends wave and she shows it again: something new, not the same sentence); an empty picture hears "step into the picture" at most twice */
     invite() { K.join(); X.fire('miss', { part: G.id, why: gone() ? 'gone' : 'still' }); if (kit.tiny++ < (gone() ? 2 : 1)) remark(gone() ? 'c_where' : 'c_tiny'); },
+    /* the way in for a child who never stops (Robot, Mirror): she calls FREEZE; hands still for half a second inside 3 s = cb() */
+    freezeCall(cb) { if (FZ.at) return; word('FREEZE!', 1.3); big('FREEZE!', .9, '#bfeaff'); snd('snare', .6); if (!FZ.said) { FZ.said = true; remark('b_freeze'); } FZ.at = X.clock; FZ.calm = 0; FZ.cb = cb; }, big,
     absent, music(on, k = 1) { if (on) { X.play(); X.songGain(k, .2); } else X.halt(); },
     /* the clock time of a beat of the song (whole numbers = the clicks) */
     beatAt: b => X.clock + (b - X.beat()) / ((X.CFG.song && X.CFG.song.bps) || 2),
-    tick() { see(); { const t = X.clock; goneT = gone() ? goneT + Math.min(.2, t - (kit.tT || t)) : 0; kit.tT = t; } K.tick(); if (popT && X.clock > popT) { popT = 0; const s = K.sign; s.classList.remove('pop'); if (popWas !== null && s.lastChild) s.lastChild.textContent = popWas; popWas = null; } if (K.sign.hidden) popWas = null; } };
+    tick() { see(); if (FZ.at) { const d = Math.min(.1, X.clock - (kit.tT || X.clock)); FZ.calm = S.seen && Math.max(S.vr[0], S.vr[1]) < (S.bars ? S.bars[0] : .8) * 1.2 ? FZ.calm + d : 0; if (FZ.calm >= .5) { FZ.at = 0; if (FZ.cb) FZ.cb(); } else if (X.clock - FZ.at > 3) FZ.at = 0; } { const t = X.clock; goneT = gone() ? goneT + Math.min(.2, t - (kit.tT || t)) : 0; kit.tT = t; } K.tick(); if (popT && X.clock > popT) { popT = 0; const s = K.sign; s.classList.remove('pop'); if (popWas !== null && s.lastChild) s.lastChild.textContent = popWas; popWas = null; } if (K.sign.hidden) popWas = null; } };
   return kit;
 }

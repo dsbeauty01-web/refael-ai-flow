@@ -4,7 +4,7 @@
 // one mouth (no two lines at once), no red banner, no console error, nothing sent.
 const L = require('../test/lib.cjs'), path = require('path');
 const PAGE = { boom: 'cool-1', robot: 'cool-2', mirror: 'cool-3' }, HANDLE = { boom: 'COOLBOOM', robot: 'COOLROBOT', mirror: 'COOLMIRROR' }, KIDS = ['good', 'wild', 'active', 'faller', 'shy', 'small', 'still', 'nobody', 'finger'];   /* active = wild, but freezes when she calls it (Boom Hit); faller = good, but goes into her fake shapes (Trick Mirror) */
-const PRAISE = /^(b_got|b_stop|b_on|b_row|b_big|b_end|b_photo|b_yes|r_got|r_clean|r_stop|r_end|m_copy|m_got|m_caught|m_end|c_beat|c_fast)$/;
+const PRAISE = /^(b_got|b_stop|b_on|b_row|b_big|b_end|b_photo|b_yes|r_got|r_clean|r_stop|r_end|b_high|b_both|m_copy|m_got|m_caught|m_end|c_beat|c_fast)$/;
 const A = process.argv.slice(2), V = A.includes('--v'), a = A.filter(x => !x.startsWith('--')), games = !a[0] || a[0] === 'all' ? Object.keys(PAGE) : [a[0]], kids = !a[1] || a[1] === 'all' ? KIDS : [a[1]], size = a[2] || '384x693';
 async function one(game, kind, port) {
   const P = await L.open({ c: PAGE[game], size, bot: false, wb: '', port, extra: process.env.EXTRA || '' });

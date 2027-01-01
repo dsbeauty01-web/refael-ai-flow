@@ -80,7 +80,7 @@ export async function make(X) {
     MEM.set('cool.shake', { n, day }); shE.innerHTML = MOVES.slice(0, n).map(v => `<i>${v[0]}</i>`).join(''); shE.hidden = false; const els = [...shE.children]; let got = 0; note('shake', n);
     const w0 = X.clock; while (X.talking && X.clock - w0 < 5) yield .05; say('c_shake'); yield .2; while (X.talking && X.clock - w0 < 9) yield .05;
     for (let i = 0; i < n; i++) { const [, pose, ok] = MOVES[i]; els[i].className = 'now'; X.go(() => { const p = X.MV.idle(X.clock); X.arm(p, true, ...PLACES[pose[0]]); X.arm(p, false, ...PLACES[pose[1]]); return p; }, .12); snd('tick', .8, 1 + .08 * i);
-      const t0 = X.clock, tp = taps; let hold = 0, done = false; while (X.clock - t0 < 3) { yield .03; if (fg ? taps > tp : S.seen && ok()) { hold += .03; if (fg || hold > .25) { done = true; break; } } else { hold = 0; if (!fg && taps > tp) break; } }
+      const t0 = X.clock, tp = taps; let hold = 0, done = false; while (X.clock - t0 < 2.4) { yield .03; if (fg ? taps > tp : S.seen && ok()) { hold += .03; if (fg || hold > .25) { done = true; break; } } else { hold = 0; if (!fg && taps > tp) break; } }
       if (done) { got++; els[i].className = 'ok'; snd('beep', .7, 1 + .1 * i); } else els[i].className = ''; yield .15; }
     if (got) { snd('ding', .9, 1.2); X.gold = .8; X.burst(30, 0, 1.1, .35, 1.1); if (X.cheer) X.cheer('small'); } /* no child, no fanfare: she finishes it alone with a smile */ X.smile = 1; X.go(X.mover('idle'), .4); if (grew && n > 1) { yield .3; say('c_shake2'); } yield .9; shE.hidden = true; X.fire('cool', { k: 'shake', n, got }); return got;
   }

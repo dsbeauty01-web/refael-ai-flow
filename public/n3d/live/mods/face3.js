@@ -35,7 +35,7 @@ if(vUv.y<.2){vec4 b=projectionMatrix*(mvPosition+vec4(0.,0.,.0095,0.));gl_Positi
         h.fragmentShader = h.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uIce;uniform vec3 uKey;').replace('#include <lights_lambert_fragment>', '').replace('#include <lights_fragment_begin>', '').replace('#include <lights_fragment_maps>', '').replace('#include <lights_fragment_end>', '').replace('#include <opaque_fragment>', `{float k=vUv.y,u=vUv.x;vec3 N=normal,V=normalize(vViewPosition),L=normalize((viewMatrix*vec4(uKey,0.)).xyz);float w=clamp(dot(N,L)*.5+.5,0.,1.),nh=clamp(dot(N,normalize(L+V)),0.,1.);
  if(k<.2)outgoingLight=mix(mix(vec3(.030,.014,.012),vec3(.008,.005,.005),k*10.),vec3(.075,.030,.024),u*.6+(1.-k*10.)*.25);
  else if(k<.4)outgoingLight=vec3(.050,.006,.008);
- else {float g=smoothstep(.52,.68,k)*(1.-step(.8,k));vec3 te=mix(vec3(.90,.86,.80),vec3(.60,.50,.43),smoothstep(.45,1.,u)),gu=vec3(.52,.16,.14);if(k>.8){te=mix(vec3(.60,.20,.19),vec3(.16,.03,.035),smoothstep(.15,.85,u));g=0.;}
+ else {float g=smoothstep(.52,.68,k)*(1.-step(.8,k));vec3 te=mix(vec3(.90,.86,.80),vec3(.44,.33,.28),smoothstep(.35,1.,u)),gu=vec3(.52,.16,.14);if(k>.8){te=mix(vec3(.60,.20,.19),vec3(.16,.03,.035),smoothstep(.15,.85,u));g=0.;}
   vec3 A=mix(te,gu,g);outgoingLight=A*(.55+.50*w)+pow(nh,40.)*.10*(1.-g)*(1.-.7*step(.8,k));}
  outgoingLight=mix(outgoingLight,dot(outgoingLight,vec3(.3,.59,.11))*vec3(.78,.95,1.22),uIce*.4);}
 #include <opaque_fragment>`); }; m.customProgramCacheKey = () => 'face3-parts'; o.material = m; } });
@@ -61,7 +61,7 @@ uniform sampler2D map;uniform vec3 uKey,uKeyC,uFill,uFillC,uSky,uRimC;uniform fl
 vec3 vdir(vec3 w){return normalize((viewMatrix*vec4(w,0.)).xyz);}
 vec3 shoulder(vec3 c){return mix(c,1.-exp(-(c-.62)/.38)*.38,step(.62,c));}
 vec3 icy(vec3 c){float l=dot(c,vec3(.3,.59,.11));return mix(c,mix(c,l*vec3(.78,.95,1.22),.42),uIce);}
-void main(){vec3 N=normalize(vN);bool ft=gl_FrontFacing;if(!ft)N=-N;vec3 V=normalize(vV),L=vdir(uKey),A=texture2D(map,vUv).rgb*uGain;
+void main(){vec3 N=normalize(vN);bool ft=gl_FrontFacing;if(!ft)N=-N;vec3 V=normalize(vV),L=vdir(uKey),A=texture2D(map,vUv).rgb*uGain;A=mix(A,A*1.30+vec3(.045,.004,.018),vC.g*vC.g*step(.4,vC.b));
  float hairK=vC.b>.2&&vC.b<.3?0.:1.,lum=dot(A,vec3(.45,.35,.2)),nl=dot(N,L),w=smoothstep(0.,1.,clamp((nl+.55)/1.55,0.,1.));
  vec3 kl=uKeyC/vec3(1.17,1.01,.86),sk=uSky/vec3(.49,.45,.57),c=A*(mix(vec3(.56,.50,.56)*sk,vec3(1.05)*kl,w)+uFillC*.25*clamp(dot(N,vdir(uFill)),0.,1.));
  vec3 T=normalize(vT-N*dot(vT,N)+N*1e-4),H=normalize(L+vec3(0.,.25,0.)+V);float st=clamp(lum*5.2,0.,1.),a=dot(normalize(T+N*(st*.40-.26)),H),b=dot(normalize(T+N*(st*.46-.04)),H),vis=smoothstep(-.2,.6,nl)*vC.r*vC.r*hairK*uShine;
@@ -73,7 +73,7 @@ void main(){vec3 N=normalize(vN);bool ft=gl_FrontFacing;if(!ft)N=-N;vec3 V=norma
 }`;
 export async function make(API) {
   face(API);
-  const { T, Q, CFG, root } = API, O = Object.assign({ shine: .38, swing: 1, rim: 1, gain: 1 }, CFG.wrap), W = window.WRAP = { meshes: {}, level: -1 }, V3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
+  const { T, Q, CFG, root } = API, O = Object.assign({ shine: .38, swing: 1, rim: 1, gain: 1.1 }, CFG.wrap), W = window.WRAP = { meshes: {}, level: -1 }, V3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
   const NAMES = ['Tail', 'TailMid', 'TailFar'], LV = []; root.traverse(o => { if (o.isMesh && /face3mane/.test(o.material && o.material.name || '')) { W.meshes[o.name] = o; const i = NAMES.indexOf(o.name); if (i >= 0) LV[i] = o; } });
   const list = Object.values(W.meshes); if (!list.length) { console.warn('wrap: this model has no wrapped hair (material nova_face3mane), nothing to paint'); return {}; }
   /* levels: the same rule as mods/film.js, used only when film does not do it */

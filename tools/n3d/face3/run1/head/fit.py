@@ -31,7 +31,7 @@ lidv = []; lidt = []
 for k, e in enumerate(ec):
     Lp = min(M.loops(), key=lambda l: np.linalg.norm(M.Pw[l].mean(0) - e)); o = order_loop(M, Lp); p = Y0[o]; hull = tp['hullL' if k == 0 else 'hullR']
     hd = np.concatenate([np.linspace(hull[i], hull[(i + 1) % len(hull)], 12, endpoint=False) for i in range(len(hull))])   # dense outline
-    hc = (hd.min(0) + hd.max(0)) / 2; hw_ = (hd.max(0) - hd.min(0)) / 2; rn = np.linalg.norm((hd - hc) / hw_, axis=1); RK = float(os.environ.get('EYEROUND', .34)); hd = hc + (hd - hc) * (1 - RK + RK / np.maximum(rn, 1e-6))[:, None]   # [face3] a little rounder than the painted opening: on the live page the long inner corner read as sly
+    hc = (hd.min(0) + hd.max(0)) / 2; hw_ = (hd.max(0) - hd.min(0)) / 2; rn = np.linalg.norm((hd - hc) / hw_, axis=1); RK = float(os.environ.get('EYEROUND', .24)); hd = hc + (hd - hc) * (1 - RK + RK / np.maximum(rn, 1e-6))[:, None]   # [face3] a little rounder than the painted opening: on the live page the long inner corner read as sly
     hd = hc + (hd - hc) * [float(os.environ.get('EYEW', 1.02)), float(os.environ.get('EYEH', 1.06))] + [0, float(os.environ.get('EYEUP', .0001))]
     for rh, rt in zip(split(p), split(hd)):
         sh = arc(p[rh]); st = arc(hd[rt]); tx = np.interp(sh, st, hd[rt, 0]); ty = np.interp(sh, st, hd[rt, 1]); dist = .0238 * 1.012 + np.minimum(np.linalg.norm(M.Pw[o[rh]] - e, axis=1) - .0238, .0005)   # the lid edge lies on her eyeball (at most 0.5 mm off, where it was off before): no gap at the corners

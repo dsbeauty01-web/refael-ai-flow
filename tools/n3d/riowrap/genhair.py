@@ -36,7 +36,7 @@ def build(H, G, g, Nf, c):
     rng = np.random.default_rng(Q_['seed']); M = np.load(g + '/fullR.npz'); V = M['V'].astype(float); F = M['F'].astype(int)
     if np.einsum('ij,ij->i', V[F[:, 0]] - V.mean(0), np.cross(V[F[:, 1]] - V.mean(0), V[F[:, 2]] - V.mean(0))).sum() < 0: F = F[:, ::-1].copy()
     # the generated head reads the picture as a nearly frontal face; Rio's picture camera (chosen, as in rio-head) looks from his right. The mop is turned round the upright axis by the difference, so from that camera it lies as in the picture
-    A = json.load(open(g + '/align.json')); R = np.array(A['R']); vdir = R[:, 2]; yaw_gen = np.degrees(np.arctan2(vdir[0], vdir[2])); turn = np.radians(Q_.get('turn', c['yaw'] - yaw_gen) if Q_.get('turn', 'auto') != 'auto' else c['yaw'] - yaw_gen)
+    AL = json.load(open(g + '/align.json')); R = np.array(AL['R']); vdir = R[:, 2]; yaw_gen = np.degrees(np.arctan2(vdir[0], vdir[2])); turn = np.radians(Q_.get('turn', c['yaw'] - yaw_gen) if Q_.get('turn', 'auto') != 'auto' else c['yaw'] - yaw_gen)
     c0 = np.array(json.load(open(H.d + '/meta.json'))['bones']['Head']).reshape(4, 4).T[:3, 3] + [0, .105, -.005]; Ry = np.array([[np.cos(turn), 0, np.sin(turn)], [0, 1, 0], [-np.sin(turn), 0, np.cos(turn)]]); V0 = V; V = (V0 - c0) @ Ry.T + c0
     Pf = H.m['Face']['P']; hm = H.hw > .5; trf = cKDTree(Pf[hm]); _, j = G['tree'].query(V0); ds, js = trf.query(V); outw = ((V - Pf[hm][js]) * Nf[hm][js]).sum(1)
     dcur, _ = cKDTree(G['V'][G['hairy']]).query(V0); hv = (outw > Q_.get('out', .0035)) & (V[:, 1] > 1.11) & (dcur < .02) & ~((G['bump'][j] < .14) & (outw < .016)) & (outw > .006) & ~((np.abs(V[:, 0]) > .075) & (V[:, 2] < .045) & (V[:, 1] < 1.165)); Vh, Fh, outw, Vh0 = compact(V, F[hv[F].all(1)], outw, V0)
@@ -48,7 +48,7 @@ def build(H, G, g, Nf, c):
     Vh, Fh, vis, outw, Vh0 = compact(Vh, Fh[keep], vis, outw, Vh0); Nh = vnorm(Vh, Fh); n_full = len(Fh)
     ao = np.clip(vis / .42, 0, 1) ** .85
     # 2 teal from the target picture, through the generated head's own flat camera
-    reg = json.load(open(g + '/reg2d.json')); Gg = (Vh0 - np.array(A['t'])) @ R / A['s']; Ga = (V0 - np.array(A['t'])) @ R / A['s']; Nh0 = Nh @ Ry
+    reg = json.load(open(g + '/reg2d.json')); Gg = (Vh0 - np.array(AL['t'])) @ R / AL['s']; Ga = (V0 - np.array(AL['t'])) @ R / AL['s']; Nh0 = Nh @ Ry
     px = lambda X: np.c_[reg['tx'] + reg['s'] * X[:, 0], reg['ty'] - reg['s'] * X[:, 1]]; U = px(Gg); Ua = np.floor(px(Ga) / 1.6).astype(int); Ua -= Ua.min(0); ka = Ua[:, 0] * (Ua[:, 1].max() + 1) + Ua[:, 1]; zm = np.full(ka.max() + 1, -9.); np.maximum.at(zm, ka, Ga[:, 2])
     Uh = np.floor(U / 1.6).astype(int) - np.floor(px(Ga) / 1.6).astype(int).min(0); kh = Uh[:, 0] * (Ua[:, 1].max() + 1) + Uh[:, 1]; front = (Gg[:, 2] > zm[np.clip(kh, 0, len(zm) - 1)] - .04) & (Nh0 @ R[:, 2] > -.05)   # R[:,2] = the picture's viewing axis in Rio's space
     T = np.array(Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../riohead/target_closeup.png')).convert('RGB')).astype(float); xi = np.clip(np.round(U[:, 0]).astype(int), 0, T.shape[1] - 1); yi = np.clip(np.round(U[:, 1]).astype(int), 0, T.shape[0] - 1); rgb = T[yi, xi]
@@ -57,7 +57,7 @@ def build(H, G, g, Nf, c):
     cen = Vh[rng.choice(len(Vh), Q_.get('locks', 150), replace=False)]
     for _ in range(6):
         _, lab = cKDTree(cen).query(Vh); s = np.zeros_like(cen); np.add.at(s, lab, Vh); cn = np.bincount(lab, minlength=len(cen)); cen = np.where(cn[:, None] > 0, s / np.maximum(cn, 1)[:, None], cen)
-    zc = ((cen - c0) @ Ry + c0 - np.array(A['t'])) @ R[:, 2] / A['s']; seenshare = np.where(zc > np.median(Gg[:, 2]) - Q_.get('front_depth', .12), 1., 0.); lt = np.bincount(lab, tl, len(cen)) / np.maximum(np.bincount(lab, facing, len(cen)), 1)      # a lock in the front half of the mop takes the picture's colour at its place, a lock behind follows the rule
+    zc = ((cen - c0) @ Ry + c0 - np.array(AL['t'])) @ R[:, 2] / AL['s']; seenshare = np.where(zc > np.median(Gg[:, 2]) - Q_.get('front_depth', .12), 1., 0.); lt = np.bincount(lab, tl, len(cen)) / np.maximum(np.bincount(lab, facing, len(cen)), 1)      # a lock in the front half of the mop takes the picture's colour at its place, a lock behind follows the rule
     rule = np.clip(.85 * ss(.20, .55, ss(-.02, .09, cen[:, 2]) * ss(-.03, .06, cen[:, 0])) + .25 * ss(1.24, 1.28, cen[:, 1]) * ss(-.02, .09, cen[:, 2]), 0, .85) * Q_['teal_back']
     lock_teal = np.where(seenshare > .25, lt > Q_.get('teal_thr', .30), rng.random(len(cen)) < rule).astype(float); teal = lock_teal[lab]      # whole locks are teal or brown, as in the picture
     n = len(Vh); A = coo_matrix((np.ones(len(Fh) * 6), (np.r_[Fh.ravel(), np.roll(Fh, 1, 1).ravel()], np.r_[np.roll(Fh, 1, 1).ravel(), Fh.ravel()])), shape=(n, n)).tocsr(); A.data[:] = 1; L = diags(1 / np.maximum(A.sum(1).A1, 1)) @ A

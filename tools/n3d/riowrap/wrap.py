@@ -71,7 +71,10 @@ def run(d, g):
     L = eyes.lashes(H); B = eyes.brows(H, c); TB = eyes.ride(H, B['pos']); nb = len(B['pos'])
     save(d, 'Brows', pos=np.vstack([B['pos'], L['pos']]), nor=np.vstack([B['nor'], L['nor']]), uv=np.vstack([B['uv'], L['uv']]), idx=np.vstack([B['idx'], L['idx'] + nb]), tpos=np.concatenate([TB, L['T']], 1)); out['Brows'] = dict(replace=1, names=F['names'], normals=False)
     Nf = normals(F['P'], H.I, H.iv)
-    if os.environ.get('HAIR', 'gen') == 'script':      # the curls of rio-head (script), to look at the face alone
+    if os.environ.get('HAIR', 'gen') == 'runb':
+        sys.path.insert(0, os.path.join(H_, 'hair')); import hairb; HR, hinfo = hairb.build(H, G, g, Nf, c); log['hair'] = hinfo
+        for nme in ('Hair', 'HairMid', 'HairFar', 'Wisps'): save(d, nme, **HR[nme]); out[nme] = dict(replace=1)
+    elif os.environ.get('HAIR', 'gen') == 'script':      # the curls of rio-head (script), to look at the face alone
         xb, iou, _, _ = RHAIR.fit_body(RHAIR.dense(F['P'], H.I), c); hm = H.hw > .5; HR, hinfo = RHAIR.build(F['P'][hm], Nf[hm], c, xb); log['hair'] = hinfo
         for nme, k in (('Hair', 0), ('HairMid', 1), ('HairFar', 2), ('Wisps', 'wisps')): save(d, nme, **HR[k]); out[nme] = dict(replace=1)
     else:

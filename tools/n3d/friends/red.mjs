@@ -1,0 +1,4 @@
+// raw generated GLB -> one welded, reduced, unpacked GLB (step 1 of tools/n3d/friends/build.sh)
+import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions'; import { dedup, prune, weld, simplify, flatten, join } from '@gltf-transform/functions'; import { MeshoptSimplifier } from 'meshoptimizer';
+const [a, b, t] = process.argv.slice(2); await MeshoptSimplifier.ready; const io = new NodeIO().registerExtensions(ALL_EXTENSIONS), d = await io.read(a), N = () => d.getRoot().listMeshes()[0].listPrimitives()[0].getIndices().getCount() / 3;
+await d.transform(dedup(), flatten(), join(), weld()); let e = .0004; const n0 = N(); while (N() > t * 1.01 && e < .05) { await d.transform(simplify({ simplifier: MeshoptSimplifier, ratio: t / N(), error: e })); e *= 1.6; } await d.transform(prune()); await io.write(b, d); console.log(a, n0, '->', N(), 'error', e.toFixed(4));

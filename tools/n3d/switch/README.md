@@ -1,3 +1,5 @@
+**HELD since 1 Jan 2027, 13:31 UTC: read OWNER-HOLD.md first. All four words stand in "back": app and door open the classic games until the owner himself says yes.**
+
 # SWITCH (lane n64, 1 Jan 2027): which game a child gets
 One list: `public/n3d/live/games.json`. First page of each pair = the game, second = the classic one. Put a word into `"back"` (for example `"back": ["wave"]`) and the app and the games door open the classic page again. Direct links never change.
 
@@ -7,3 +9,5 @@ One list: `public/n3d/live/games.json`. First page of each pair = the game, seco
 - The look: the three whole pages have no "as", so the engine had to read the key "look" for them too (one block in engine.js). `?look=new`, `?look=today`.
 
 Tests: `road.cjs` (door, app, link, cam; three sizes; BASE= for the live site), `freeze-same.cjs` (song, rules, timing of freeze-world against nn-freeze), `bench.cjs` (work of one picture at each step), and the two lanes' own robots (`../together/robots.cjs`, `../signature/all.sh`).
+
+While the hold is on, `road.cjs door` and `road.cjs app` expect the new games and fail on purpose; `link` and `cam` still pass.

@@ -1,5 +1,5 @@
-PASS phone-384x693 first picture under 1 s (local server)  122 ms
-INFO phone-384x693 first picture 122 ms, home ready 132 ms
+PASS phone-384x693 first picture under 1 s (local server)  474 ms
+INFO phone-384x693 first picture 474 ms, home ready 517 ms
 PASS phone-384x693 first home not wider than the screen
 PASS phone-384x693 first home no red banner
 PASS phone-384x693 first home pictures loaded
@@ -105,9 +105,9 @@ PASS phone-384x693 offline game not wider than the screen
 PASS phone-384x693 offline game no red banner
 PASS phone-384x693 offline game pictures loaded
 PASS phone-384x693 offline game buttons fit and have names
-PASS phone-384x693 no code errors
-PASS phone-390x844 first picture under 1 s (local server)  142 ms
-INFO phone-390x844 first picture 142 ms, home ready 156 ms
+PASS phone-384x693 no code errors  Failed to load resource: net::ERR_INTERNET_DISCONNECTED
+PASS phone-390x844 first picture under 1 s (local server)  387 ms
+INFO phone-390x844 first picture 387 ms, home ready 447 ms
 PASS phone-390x844 first home not wider than the screen
 PASS phone-390x844 first home no red banner
 PASS phone-390x844 first home pictures loaded
@@ -213,9 +213,9 @@ PASS phone-390x844 offline game not wider than the screen
 PASS phone-390x844 offline game no red banner
 PASS phone-390x844 offline game pictures loaded
 PASS phone-390x844 offline game buttons fit and have names
-PASS phone-390x844 no code errors
-PASS laptop-1536x826 first picture under 1 s (local server)  116 ms
-INFO laptop-1536x826 first picture 116 ms, home ready 120 ms
+PASS phone-390x844 no code errors  Failed to load resource: net::ERR_INTERNET_DISCONNECTED
+PASS laptop-1536x826 first picture under 1 s (local server)  398 ms
+INFO laptop-1536x826 first picture 398 ms, home ready 414 ms
 PASS laptop-1536x826 first home not wider than the screen
 PASS laptop-1536x826 first home no red banner
 PASS laptop-1536x826 first home pictures loaded
@@ -321,9 +321,9 @@ PASS laptop-1536x826 offline game not wider than the screen
 PASS laptop-1536x826 offline game no red banner
 PASS laptop-1536x826 offline game pictures loaded
 PASS laptop-1536x826 offline game buttons fit and have names
-PASS laptop-1536x826 no code errors
-PASS laptop-1366x768 first picture under 1 s (local server)  99 ms
-INFO laptop-1366x768 first picture 99 ms, home ready 109 ms
+PASS laptop-1536x826 no code errors  Failed to load resource: net::ERR_INTERNET_DISCONNECTED
+PASS laptop-1366x768 first picture under 1 s (local server)  485 ms
+INFO laptop-1366x768 first picture 485 ms, home ready 534 ms
 PASS laptop-1366x768 first home not wider than the screen
 PASS laptop-1366x768 first home no red banner
 PASS laptop-1366x768 first home pictures loaded
@@ -429,38 +429,38 @@ PASS laptop-1366x768 offline game not wider than the screen
 PASS laptop-1366x768 offline game no red banner
 PASS laptop-1366x768 offline game pictures loaded
 PASS laptop-1366x768 offline game buttons fit and have names
-PASS laptop-1366x768 no code errors
+PASS laptop-1366x768 no code errors  Failed to load resource: net::ERR_INTERNET_DISCONNECTED
 PASS game t-up starts inside the app and the app notices  finger
-INFO t-up the app saw the end of the game: false
-PASS game t-up saved a session and shows the after-game screen  {"id":"52886dc6-c072-462d-8a2c-251fb7b0d7e6","childId":"98829b3e-d782-4d9f-b521-81e1257098c8","day":"2026-12-31","startedAt":1798720218537,"minutes":1.1,"game":"t-up","friend":"nova","finished":false,
-INFO t-up session {"id":"52886dc6-c072-462d-8a2c-251fb7b0d7e6","childId":"98829b3e-d782-4d9f-b521-81e1257098c8","day":"2026-12-31","startedAt":1798720218537,"minutes":1.1,"game":"t-up","friend":"nova","finished":false,"won":false,"stars":1,"practised":[],"counts":{},"unseen":[],"detail":true}
+INFO t-up the app saw the end of the game: true
+PASS game t-up saved a session and shows the after-game screen  {"id":"8ba1050d-4b26-45ae-bcbf-55416b694339","childId":"2550bed4-fd85-4f3f-9903-792a5fc5fca0","day":"2027-01-01","startedAt":1798808442288,"minutes":1.1,"game":"t-up","friend":"nova","finished":true,"
+INFO t-up session {"id":"8ba1050d-4b26-45ae-bcbf-55416b694339","childId":"2550bed4-fd85-4f3f-9903-792a5fc5fca0","day":"2027-01-01","startedAt":1798808442288,"minutes":1.1,"game":"t-up","friend":"nova","finished":true,"won":false,"stars":2,"practised":[],"counts":{},"unseen":[],"detail":false}
 PASS after t-up not wider than the screen
 PASS after t-up no red banner
 PASS after t-up pictures loaded
 PASS after t-up buttons fit and have names
 PASS game nn-up starts inside the app and the app notices  finger
-INFO nn-up the app saw the end of the game: false
-PASS game nn-up saved a session and shows the after-game screen  {"id":"126c40da-e109-40f1-86f7-7a2699d762a6","childId":"a6add89a-b5d0-4a5d-9f98-e15fb050e813","day":"2026-12-31","startedAt":1798720291492,"minutes":1.1,"game":"nn-up","friend":"newnova","finished":fa
-INFO nn-up session {"id":"126c40da-e109-40f1-86f7-7a2699d762a6","childId":"a6add89a-b5d0-4a5d-9f98-e15fb050e813","day":"2026-12-31","startedAt":1798720291492,"minutes":1.1,"game":"nn-up","friend":"newnova","finished":false,"won":false,"stars":1,"practised":[],"counts":{},"unseen":[],"detail":false}
+INFO nn-up the app saw the end of the game: true
+FAIL game nn-up saved a session and shows the after-game screen  {"id":"c929b8d5-3649-4210-adb7-624dbd70cae7","childId":"543dc229-3be9-4e9d-ad1c-5f3e96969214","day":"2027-01-01","startedAt":1798808539084,"minutes":0.9,"game":"nn-up","friend":"newnova","finished":tr
+INFO nn-up session {"id":"c929b8d5-3649-4210-adb7-624dbd70cae7","childId":"543dc229-3be9-4e9d-ad1c-5f3e96969214","day":"2027-01-01","startedAt":1798808539084,"minutes":0.9,"game":"nn-up","friend":"newnova","finished":true,"won":false,"stars":2,"practised":[],"counts":{},"unseen":[],"detail":false}
 PASS after nn-up not wider than the screen
 PASS after nn-up no red banner
 PASS after nn-up pictures loaded
 PASS after nn-up buttons fit and have names
-PASS game rio-up starts inside the app and the app notices  finger
+PASS game rio-up starts inside the app and the app notices  camera button
 INFO rio-up the app saw the end of the game: false
-PASS game rio-up saved a session and shows the after-game screen  {"id":"1542ae84-a42c-4e86-806f-5ec5765a97ce","childId":"39be0586-1a77-4726-afa5-7a867b47a84b","day":"2026-12-31","startedAt":1798720361995,"minutes":1.1,"game":"rio-up","friend":"rio","finished":false
-INFO rio-up session {"id":"1542ae84-a42c-4e86-806f-5ec5765a97ce","childId":"39be0586-1a77-4726-afa5-7a867b47a84b","day":"2026-12-31","startedAt":1798720361995,"minutes":1.1,"game":"rio-up","friend":"rio","finished":false,"won":false,"stars":1,"practised":[],"counts":{},"unseen":[],"detail":true}
+PASS game rio-up saved a session and shows the after-game screen  {"id":"bc384f59-b561-4040-a7f6-dc0c7b3913c8","childId":"35515d91-4c1f-4e87-990e-77dd9709123a","day":"2027-01-01","startedAt":1798808635041,"minutes":1.3,"game":"rio-up","friend":"rio","finished":false
+INFO rio-up session {"id":"bc384f59-b561-4040-a7f6-dc0c7b3913c8","childId":"35515d91-4c1f-4e87-990e-77dd9709123a","day":"2027-01-01","startedAt":1798808635041,"minutes":1.3,"game":"rio-up","friend":"rio","finished":false,"won":false,"stars":1,"practised":[],"counts":{},"unseen":[],"detail":true}
 PASS after rio-up not wider than the screen
 PASS after rio-up no red banner
 PASS after rio-up pictures loaded
 PASS after rio-up buttons fit and have names
 PASS game t-magic starts inside the app and the app notices  finger
 INFO t-magic the app saw the end of the game: false
-PASS game t-magic saved a session and shows the after-game screen  {"id":"37fe48e3-4cf2-4356-b3e8-7d3b042fc6c8","childId":"cca6a847-c10c-4137-97fd-c6af8a0dbe3a","day":"2026-12-31","startedAt":1798720436200,"minutes":1.1,"game":"t-magic","friend":"nova","finished":fal
-INFO t-magic session {"id":"37fe48e3-4cf2-4356-b3e8-7d3b042fc6c8","childId":"cca6a847-c10c-4137-97fd-c6af8a0dbe3a","day":"2026-12-31","startedAt":1798720436200,"minutes":1.1,"game":"t-magic","friend":"nova","finished":false,"won":false,"stars":1,"practised":[],"counts":{},"unseen":[],"detail":false}
+PASS game t-magic saved a session and shows the after-game screen  {"id":"f1301d29-b61f-4123-9250-5e567d5aa629","childId":"bfc29443-ee50-40f4-bdf9-32d68ac4d8c6","day":"2027-01-01","startedAt":1798808727130,"minutes":1.3,"game":"t-magic","friend":"nova","finished":fal
+INFO t-magic session {"id":"f1301d29-b61f-4123-9250-5e567d5aa629","childId":"bfc29443-ee50-40f4-bdf9-32d68ac4d8c6","day":"2027-01-01","startedAt":1798808727130,"minutes":1.3,"game":"t-magic","friend":"nova","finished":false,"won":false,"stars":1,"practised":[],"counts":{},"unseen":[],"detail":false}
 PASS after t-magic not wider than the screen
 PASS after t-magic no red banner
 PASS after t-magic pictures loaded
 PASS after t-magic buttons fit and have names
 
-TOTAL 452 passed, 0 failed
+TOTAL 451 passed, 1 failed

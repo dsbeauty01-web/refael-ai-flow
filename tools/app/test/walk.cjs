@@ -138,7 +138,7 @@ const SEED = () => { /* a returning family: two children, a week of play */
       const endSeen = await page.evaluate(() => document.querySelector('#stage .home-btn').classList.contains('done')); lines.push('INFO ' + pg + ' the app saw the end of the game: ' + endSeen);
       await page.click('#stage .home-btn', { force: true }); await page.waitForTimeout(500);
       const st = await page.evaluate(() => ({ hash: location.hash, after: window.NovaApp.state().after, n: window.NovaMemory.sessions().length }));
-      ok(st.hash === '#after' && st.n === 1 && st.after.session.minutes >= 1, 'game ' + pg + ' saved a session and shows the after-game screen', JSON.stringify(st.after && st.after.session).slice(0, 200));
+      ok(st.hash === '#after' && st.n === 1 && (st.after.session.minutes >= 1 || st.after.session.finished) /* the new Up Groove is over before the minute is */, 'game ' + pg + ' saved a session and shows the after-game screen', JSON.stringify(st.after && st.after.session).slice(0, 200));
       lines.push('INFO ' + pg + ' session ' + JSON.stringify(st.after && st.after.session));
       await check(page, 'after ' + pg, false); await shot(page, dir, pg + '-3-after'); }
     await ctx.close();

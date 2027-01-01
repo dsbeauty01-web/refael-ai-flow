@@ -1,0 +1,14 @@
+#!/usr/bin/env node
+/* n53: which events a game fires for add-ons, counted over one whole game of a pretend child, and a proof still with dots on HER joints (bones projected to CSS pixels).  node events.cjs wave|freeze [c] [out.jpg] */
+const path = require('path'), [game = 'wave', c = game === 'wave' ? 'nn-wave' : 'nn-freeze', out = ''] = process.argv.slice(2);
+const NAMES = ['cue', 'lift', 'near', 'miss', 'step', 'stepdone', 'streak', 'still', 'lost', 'found', 'win', 'trying', 'tried', 'sign', 'turn', 'snd', 'w3', 'iso', 'say', 'side', 'tap', 'start', 'end', 'hold', 'freeze', 'star', 'camlost', 'away', 'back', 'level', 'energy', 'magic', 'rio'];
+const HER = `(() => { const n = __n, vp = window.__vp || { w: innerWidth, h: innerHeight }, T = n.T, at = b => { const v = n.B[b].getWorldPosition(new T.Vector3()).project(n.cam); return [(v.x + 1) / 2 * vp.w, (1 - v.y) / 2 * vp.h].map(Math.round); }; const o = {}; for (const b of ['Head', 'LeftArm', 'LeftForeArm', 'LeftHand', 'RightArm', 'RightForeArm', 'RightHand', 'Hips', 'LeftLeg', 'RightLeg', 'LeftFoot', 'RightFoot']) { o[b] = at(b); const e = document.createElement('div'); e.style.cssText = 'position:fixed;z-index:99;width:8px;height:8px;margin:-5px 0 0 -5px;border-radius:50%;border:1px solid #fff;background:#00e5ff;left:' + o[b][0] + 'px;top:' + o[b][1] + 'px'; document.body.append(e); } return JSON.stringify({ vp, ...o }); })()`;
+(async () => { let P, srv, L;
+  if (game === 'wave') { const R = require('../wave3/robots.cjs'); L = R.L; srv = await L.serve(0); P = await R.open('cooperative', srv.port, { c, size: '384x693', doll: true }); }
+  else { const F = require('../freeze3/play.cjs'); L = F.L; const r = await F.play('good', { c, size: '384x693' }); P = r.P; srv = r.srv; }
+  await P.p.evaluate(N => { window.EV = {}; window.EV1 = {}; for (const k of N) __n.api.on(k, d => { EV[k] = (EV[k] || 0) + 1; if (!EV1[k]) EV1[k] = JSON.stringify(d || {}).slice(0, 110); }); }, NAMES);
+  await P.p.evaluate(g => QA.until(() => g === 'wave' ? W3.step === 'elbow' && W3.copy : FZ.phase === 'hold' && FZ.round >= 2, 200, 1 / 30), game); await P.p.evaluate('QA.run(.8)'); await P.p.evaluate('QA.draw()');
+  console.log('her joints (CSS px)', await P.p.evaluate(HER)); if (out) await P.p.screenshot({ path: out, type: 'jpeg', quality: 60 });
+  console.log('game object', await P.p.evaluate(() => { const g = __n.api.game; return JSON.stringify({ keys: g && Object.keys(g), st: g && g.st && Object.keys(g.st), task: g && g.st && g.st.task, trying: !!__n.api.trying, tryingNow: __n.api.trying && __n.api.trying.now }); }));
+  await P.p.evaluate(() => QA.until(() => window.P.n === 'done', 300, 1 / 30)); console.log('events', JSON.stringify(await P.p.evaluate('EV'))); console.log('first of each', JSON.stringify(await P.p.evaluate('EV1'), null, 0));
+  await P.close(); await L.closeBrowser(); await srv.close(); })().catch(e => { console.error('CRASH', e); process.exit(2); });

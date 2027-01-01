@@ -15,7 +15,7 @@ let opened = null; const sound = API => opened = opened || Promise.resolve(API.F
 const nova = (k, x) => { const A = window.REAL && REAL.api; if (A) A.do(k, x); };
 
 /* ---- one friend beside Nova ---- */
-export function lab(API, load, O) {
+export async function lab(API, load, O) {
   css(); const names = O.names, H = {}, bar = el('div', document.body); bar.id = 'fl'; const nm = el('div', document.body); nm.id = 'fn'; nm.setAttribute('aria-live', 'polite'); const cr = API.$('cr'); let cur = null, mode = ''; const B = {}, A = {};
   const r1 = el('div', bar, 'r'), r2 = el('div', bar, 'r'); if (cr) bar.append(cr); r1.hidden = names.length < 2; if (r1.hidden) r1.style.display = 'none';
   const press = k => { sound(API); const F = H[cur]; if (!F) return; if (k === 'freeze') { const on = mode !== 'freeze'; if (on) { mode = 'freeze'; nova('freeze'); F.freeze(true); } else { mode = ''; F.freeze(false); F.cheer('small'); nova('calm'); } } else { F.freeze(false); if (k === 'dance') { const on = mode !== 'dance'; mode = on ? 'dance' : ''; F.manual = 1; if (on) { nova(O.nova[cur] || 'groove'); if (!API.song()) API.play(); F.dance(2); } else { F.dance(0); nova('stop'); } } else { mode = mode === 'freeze' ? '' : mode; if (!mode) nova('hello'); F.cheer('big'); } } mark(); };
@@ -24,7 +24,10 @@ export function lab(API, load, O) {
   for (const n of names) { const b = B[n] = el('button', r1, 'f'), i = el('img', b); i.src = new URL(n + '.webp', import.meta.url).href; i.alt = ''; b.append(SAY[n][0]); b.onclick = () => pick(n); } for (const [k, t] of [['dance', 'Dance'], ['cheer', 'Cheer'], ['freeze', 'Freeze']]) { const b = A[k] = el('button', r2, 'a'); b.innerHTML = icon(k) + t; b.onclick = () => press(k); }
   if (O.partyPage) { const a = el('a', r2, 'a'); a.style.flex = '0 0 56px'; a.href = '?c=friends-party'; a.innerHTML = icon('party'); a.setAttribute('aria-label', 'All friends dance'); }
   addEventListener('keydown', e => { const i = +e.key - 1; if (names[i]) pick(names[i]); });
-  const first = names.includes(API.Q.get('friend')) ? API.Q.get('friend') : names[0]; window.FLAB = { pick, press, H, get cur() { return H[cur]; } }; mark(); return pick(first, true);
+  const first = names.includes(API.Q.get('friend')) ? API.Q.get('friend') : names[0]; window.FLAB = { pick, press, H, get cur() { return H[cur]; } }; mark(); await pick(first, true);
+  /* Nova's ponytail: in her hold the film look makes the hair's swing 1.3 times bigger in every picture (novafilmlook.js, mods/film.js) and nothing sets it back, so after half a second the tail is a long string. Here it is set back. */
+  const loose = () => [window.STAR && STAR.U && STAR.U.uSw, window.REAL && REAL.SEC && REAL.SEC.uSc, window.REAL && REAL.SEC && REAL.SEC.uHm].filter(u => u && u.value && u.value.clone); let keep = null;
+  return { tick() { if (mode !== 'freeze') { keep = null; return; } const L = loose(); if (!keep) keep = L.map(u => u.value.clone()); else L.forEach((u, i) => keep[i] && u.value.copy(keep[i])); } };
 }
 
 /* ---- the party: on our own song everybody gets eight counts, then all together. On a phone two friends at a time, on a wide screen all four in a half circle round Nova ---- */

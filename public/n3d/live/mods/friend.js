@@ -2,7 +2,7 @@
    ONE LINE in a page json:   "mods+": ["friend"], "friend": { "who": "nalu" }            (more: "at": [x, z] metres on the floor, "atWide": [x, z], "size": metres, "pals": "pom" | "mog" | "both" | "" = which of the two old room friends stay)
    OR from a game's own code: const { load } = await import('./mods/friend.js'); const nalu = await load(API, 'nalu', { at: [.5, .4] });
    THE CALLS (all are safe at any time, nothing here ever throws into a game):
-     load(API, name, place)   -> the friend. place = { at: [x, z], y: metres above the floor, size: metres, turn: degrees }
+     load(API, name, place)   -> the friend. place = { at: [x, z], y: metres above the floor (Nalu flies there; the others then stand on a small round stage), size: metres, turn: degrees }
      .look(at)                'child' | 'nova' | a THREE.Vector3 | null = by itself (mostly the child; Nova while she talks)
      .dance(level)            0 = only alive · 1 = its own dance idea, small · 2 = full · 3 = a show. Always on the song's beat (without a song: its own quiet beat)
      .cheer(size)             'small' | 'big' | 'party'
@@ -20,7 +20,7 @@ const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ss = x => { x = cl(
 const R = window.FRIENDS = window.FRIENDS || { list: [], info: {}, log: [] }; let GL = null;
 
 /* ---------- the face: written into the material's colouring ---------- */
-const VERT = `attribute vec2 _fx;varying vec3 vR;varying vec2 vF;varying float vG;uniform mat4 uRest;uniform vec4 uG[10];uniform float uUnit;
+const VERT = `attribute vec2 _fx;varying vec3 vR;varying vec2 vF;varying float vG;uniform mat4 uRest;uniform vec4 uG[10];uniform float uUnit;uniform vec3 uSw;
   float gl(vec2 f){int p=int(f.y*16.+.5);vec4 g=uG[p];float d=(f.x-g.x)/g.z;return g.y*exp(-d*d)+g.w;}`;
 const FRAG = `varying vec3 vR;varying vec2 vF;varying float vG;uniform vec3 uO,uX,uU,uF,uSk[8],uGc,uC[4],uRc;uniform vec4 uE[2],uMo,uG[10];uniform vec2 uLid[2],uGz;uniform float uOpen,uFz,uSmile,uTm,uRim;vec3 fEmi=vec3(0.),fEye=vec3(0.);float fFlat=0.,fGls=0.;
   float cov(float d,float w){return clamp(.5-d/max(w,1e-5),0.,1.);}`;
@@ -55,10 +55,10 @@ export async function load(API, name, place = {}) {
   /* rest places of the bones in the model (all bones are unturned at rest) */
   const P0 = {}, par = {}; for (const n in b) { const v = V(); for (let o = b[n]; o && o.isBone; o = o.parent) v.add(o.position); P0[n] = v; par[n] = b[n].parent && b[n].parent.isBone ? b[n].parent.name : null; } const rest = Object.fromEntries(Object.keys(b).map(n => [n, b[n].position.clone()]));
   const F_ = EX.face, c3 = a => new T.Color(a[0], a[1], a[2]), v3 = a => new T.Vector3(...a), hex = h => new T.Color(h);
-  const ri = sk.bones.findIndex(o => o.name === 'root'), U = { uRest: { value: sk.boneInverses[ri].clone().multiply(mesh.bindMatrix) }, uO: { value: v3(F_.o) }, uX: { value: v3(F_.x) }, uU: { value: v3(F_.u) }, uF: { value: v3(F_.f) }, uE: { value: F_.eyes.map(e => new T.Vector4(...e)) }, uSk: { value: F_.skin.flat().map(a => c3(a).multiplyScalar(D.gain || 1)) }, uMo: { value: new T.Vector4(...F_.mouth) }, uLid: { value: [new T.Vector2(), new T.Vector2()] }, uGz: { value: new T.Vector2() }, uOpen: { value: 0 }, uSmile: { value: 1 }, uFz: { value: D.faceZ ?? 0 }, uTm: { value: 0 }, uRim: { value: D.rim ?? .34 }, uRc: { value: hex(D.rimCol || '#000000') }, uUnit: { value: 1 }, uG: { value: Array.from({ length: 10 }, () => new T.Vector4(0, 0, .2, 0)) }, uGc: { value: hex(D.glow) }, uC: { value: (D.eye || ['#000', '#000', '#000', '#fff']).map(hex) }, ...(D.uniforms ? D.uniforms(T, EX) : {}) };
+  const ri = sk.bones.findIndex(o => o.name === 'root'), U = { uRest: { value: sk.boneInverses[ri].clone().multiply(mesh.bindMatrix) }, uO: { value: v3(F_.o) }, uX: { value: v3(F_.x) }, uU: { value: v3(F_.u) }, uF: { value: v3(F_.f) }, uE: { value: F_.eyes.map(e => new T.Vector4(...e)) }, uSk: { value: F_.skin.flat().map(a => c3(a).multiplyScalar(D.gain || 1)) }, uMo: { value: new T.Vector4(...F_.mouth) }, uLid: { value: [new T.Vector2(), new T.Vector2()] }, uGz: { value: new T.Vector2() }, uOpen: { value: 0 }, uSmile: { value: 1 }, uFz: { value: D.faceZ ?? 0 }, uTm: { value: 0 }, uRim: { value: D.rim ?? .34 }, uRc: { value: hex(D.rimCol || '#000000') }, uUnit: { value: 1 }, uSw: { value: new T.Vector3(0, 0, .3) }, uG: { value: Array.from({ length: 10 }, () => new T.Vector4(0, 0, .2, 0)) }, uGc: { value: hex(D.glow) }, uC: { value: (D.eye || ['#000', '#000', '#000', '#fff']).map(hex) }, ...(D.uniforms ? D.uniforms(T, EX) : {}) };
   const m0 = mesh.material, mat = mesh.material = new T.MeshStandardMaterial({ map: m0.map, normalMap: m0.normalMap, roughness: D.rough ?? .7, metalness: 0 }); mat.envMapIntensity = D.env ?? .8; if (m0.normalMap) mat.normalScale.setScalar(D.bump ?? .7); if (mat.map) mat.map.anisotropy = 4;
   mat.defines = { ...mat.defines, EYE: D.eyeKind | 0, IRIS: (D.iris || .6).toFixed(3), MOUTHH: (D.mouthH || 1.1).toFixed(2), LIDREST: 0, PATCH: (D.patch || 1.16).toFixed(2), ARC: (D.arc || .12).toFixed(3) }; const face = D.face || EYES;
-  mat.onBeforeCompile = s => { Object.assign(s.uniforms, U); s.vertexShader = VERT + '\n' + (D.vertHead || '') + '\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\nvR=(uRest*vec4(position,1.)).xyz;vF=_fx;vG=gl(_fx);transformed+=normal*vG*${(D.bulge || 0).toFixed(4)}*uUnit;`);
+  mat.onBeforeCompile = s => { Object.assign(s.uniforms, U); s.vertexShader = VERT + '\n' + (D.vertHead || '') + '\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\nvR=(uRest*vec4(position,1.)).xyz;vF=_fx;vG=gl(_fx);transformed+=normal*vG*${(D.bulge || 0).toFixed(4)}*uUnit;{float sw=(_fx.x-uSw.x)/uSw.z;transformed+=normal*uSw.y*exp(-sw*sw)*step(_fx.y,.01)*uUnit;}`);
     s.fragmentShader = FRAG + '\n' + (D.fragHead || '') + '\n' + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>\ndiffuseColor.rgb*=${(D.gain || 1).toFixed(3)};` + (D.ownGlow ? '' : 'float gK=clamp(vG,0.,1.);diffuseColor.rgb*=1.-.85*gK;fEmi+=uGc*(gK*.92+max(0.,vG-.8)*.5);') + (D.paint || '') + face).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=normalize(mix(normal,nonPerturbedNormal,fFlat));').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.34,fGls);')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance+=fEmi*(1.-fFlat)+fEye;`).replace('#include <opaque_fragment>', 'outgoingLight+=uRc*pow(1.-saturate(dot(normalize(normal),normalize(vViewPosition))),3.2);outgoingLight+=(diffuseColor.rgb*.75+.06)*(1.-.7*smoothstep(.45,.9,dot(diffuseColor.rgb,vec3(.33))))*pow(1.-saturate(dot(normalize(normal),normalize(vViewPosition))),2.6)*uRim;\n#include <opaque_fragment>'); }; mat.customProgramCacheKey = () => 'friend-' + name + (m0.normalMap ? 1 : 0);
   U.uUnit.value = 1 / new T.Vector3().setFromMatrixColumn(U.uRest.value, 0).length();
@@ -79,20 +79,23 @@ export async function load(API, name, place = {}) {
     glow(p, at, k, w, all = 0) { U.uG.value[p].set(at, k, w, all); } };
   const mv = F.mv = D.make(K, F, API);
   /* ---- place ---- */
-  const wide = () => innerWidth > innerHeight * 1.05; F.place = p => { Object.assign(place, p); const at = wide() && place.atWide || place.at || D.at; F.at.set(at[0], place.y ?? D.y ?? 0, at[1]); F.size = place.size || D.size; F.k = F.size / EX.H; F.turn = (place.turn ?? 0) * PI / 180; }; F.place(place); F.move = (x, z) => F.place({ at: [x, z], atWide: null }); addEventListener('resize', () => F.place({}));
+  const wide = () => innerWidth > innerHeight * 1.05; F.place = p => { Object.assign(place, p); const at = wide() && place.atWide || place.at || D.at; F.at.set(at[0], place.y ?? D.y ?? 0, at[1]); F.size = place.size || D.size; F.k = F.size / EX.H; F.turn = (place.turn ?? 0) * PI / 180; };
+  /* a half screen shows no floor: with "y" a friend who does not fly stands on a small round stage of that height (one more draw) */
+  const stage = () => { const y = F.at.y; if (D.fly || y < .06) { if (F.box) F.box.visible = false; return; } const r = Math.max(.15, D.shade[0] * F.size * .50); if (!F.box) { F.box = new T.Mesh(new T.LatheGeometry([[0, 1], [.90, 1], [.97, .985], [1, .95], [1, .90], [.97, .87], [.90, .85], [.90, 0]].reverse().map(q => new T.Vector2(...q)), 36), new T.MeshStandardMaterial({ color: 0x5a4fb0, roughness: .6, vertexColors: true })); const P = F.box.geometry.attributes.position, c = []; for (let i = 0; i < P.count; i++) { const h = P.getY(i), k = h > .999 ? [1.25, 1.2, 1.35] : h > .88 ? [2.3, 1.75, .8] : [.55 + .35 * h, .5 + .35 * h, .7 + .3 * h]; c.push(...k); } F.box.geometry.setAttribute('color', new T.Float32BufferAttribute(c, 3)); scene.add(F.box); } F.box.visible = true; F.box.position.set(F.at.x, 0, F.at.z); F.box.scale.set(r, y, r); };
+  const place0 = F.place; F.place = p => { place0(p); stage(); }; F.place(place); F.move = (x, z) => F.place({ at: [x, z], atWide: null }); addEventListener('resize', () => F.place({}));
   /* ---- the calls ---- */
   const note = (k, v) => { F.log.push([+F.t.toFixed(2), k, v]); if (F.log.length > 60) F.log.shift(); };
   F.look = at => { F.lookAt = at || null; return F; };
   F.dance = (n = 1) => { F.level = cl(+n || 0, 0, 3); F.idle = 0; if (F.level && F.act && F.act.n !== 'hi') F.act = null; note('dance', F.level); return F; };
   F.cheer = (size = 'big') => { if (F.frozen) return F; if (F.ch && F.ch.t < F.ch.d * .6 && size !== 'party') return F; const d = { small: .8, big: 1.35, party: 1.5 }[size] || 1.35; F.ch = { size, t: 0, d, p: size === 'small' ? .6 : 1 }; F.idle = 0; F.party = size === 'party' ? 5 : 0; note('cheer', size); if (size !== 'small' || Math.random() < .6) F.sound('cheer'); if (size !== 'small' && API.fx && API.fx.paper && !calmUser()) setTimeout(() => API.fx.paper(F.at.x, F.at.y + F.size, F.at.z + .05, 8, 1), 320); return F; };
-  F.freeze = (on = true) => { F.frozen = !!on; F.froze = 0; note('freeze', F.frozen); if (F.frozen) { F.ch = null; F.q.length = 0; } return F; };
+  F.freeze = (on = true) => { F.frozen = !!on; F.froze = 0; note('freeze', F.frozen); if (F.frozen) { if (!D.settle) F.ch = null; F.q.length = 0; F.act = null; } return F; };
   F.calm = v => { F._calm = v == null ? null : cl(v); return F; };
   F.pass = (power = .8, dir = 1) => { if (F.frozen) return 0; const d = D.passSec || 1, p = { t: 0, d, p: cl(power, .2, 1), dir: dir < 0 ? -1 : 1 }; F.passes.push(p); if (F.passes.length > 3) F.passes.shift(); F.idle = 0; note('pass', p.p); F.sound(D.passSound || 'move', p.p); return d; };
   F.hi = () => { if (F.frozen) return F; F.act = { n: 'hi', t: 0, d: 1.7, v: 1 }; F.lookAt = null; F.eye = 'child'; F.lookT = 2; F.sound('hi'); note('hi'); return F; }; F.nod = () => { if (!F.frozen) F.act = { n: 'nod', t: 0, d: .9, v: 1 }; return F; };
   F.sound = (kind = 'hi', p = 1) => { play(API, F, kind, p); return F; };
   F.say = sec => { F.talk = Math.max(F.talk, sec); return F; };
   F.hide = () => { F.want = 0; return F; }; F.show = () => { F.want = 1; return F; };
-  F.remove = () => { scene.remove(G); mesh.geometry.dispose(); for (const k of ['map', 'normalMap']) mat[k] && mat[k].dispose(); mat.dispose(); R.list.splice(R.list.indexOf(F), 1); };
+  F.remove = () => { scene.remove(G); if (F.box) { scene.remove(F.box); F.box.geometry.dispose(); F.box.material.dispose(); } mesh.geometry.dispose(); for (const k of ['map', 'normalMap']) mat[k] && mat[k].dispose(); mat.dispose(); R.list.splice(R.list.indexOf(F), 1); };
   F.update = dt => step(API, F, Math.min(.1, dt)); F.bo = { EX, mat }; if (place.hidden) { F.want = F.vis = 0; }
   R.list.push(F); const tri = mesh.geometry.index.count / 3; R.info[name] = { tri, lod: lod || 'near', draws: 2, bones: sk.bones.length }; hook(API); F.update(.001); return F;
 }
@@ -125,10 +128,12 @@ function step(API, F, dt) {
     F.talk = Math.max(0, F.talk - dt); }
   s.t = F.t; s.lv = F.lv; s.act = F.act; s.u = F.act ? F.act.t / F.act.d : 0; s.ch = F.ch; s.cu = F.ch ? F.ch.t / F.ch.d : 0; s.cp = F.ch ? F.ch.p : 0; s.passes = F.passes;
   /* ---- the body: the friend's own mover ---- */
-  const o = s.out || (s.out = {}); if (!F.frozen || o.sx === undefined) Object.assign(o, { x: 0, y: 0, z: 0, yaw: 0, tilt: 0, roll: 0, sx: 1, sy: 1, happy: 0, open: 0, lids: 0, gx: 0, gy: 0, sh: 1, smile: 1, wide: 0 });
-  if (!F.frozen) mv.pose(s, o, dt); else if (mv.hold) mv.hold(s, o, dt);
+  const o = s.out || (s.out = {}); const live = !F.frozen || F.froze < (D.settle || 0); s.fz = F.frozen && D.settle ? ss(cl(F.froze / D.settle * 1.15)) : 0; if (F.frozen && !live) F.ch = null;   /* a friend with a statue pose of his own gets a blink of time to land in it */
+  if (live || o.sx === undefined) Object.assign(o, { x: 0, y: 0, z: 0, yaw: 0, tilt: 0, roll: 0, sx: 1, sy: 1, happy: 0, open: 0, lids: 0, gx: 0, gy: 0, sh: 1, smile: 1, wide: 0 });
+  if (live) mv.pose(s, o, dt); else if (mv.hold) mv.hold(s, o, dt);
   const k = F.k * (.02 + .98 * ss(F.vis)); F.g.position.copy(F.at); F.body.position.set(o.x, o.y, o.z); F.body.scale.set(k * o.sx, k * o.sy, k * o.sx); F.body.rotation.set(o.tilt, o.yaw, o.roll, 'YXZ');
-  const sh = F.g.children[1], hi = cl(1 - (F.at.y + o.y) * .9, .35, 1), w = D.shade[0] * F.size * (1.25 - .25 * hi) * F.vis * o.sh; sh.position.set(o.x, .004 - F.at.y + .0006 * NAMES.indexOf(F.name), o.z + .02); sh.scale.set(w, w * D.shade[1], 1); sh.material.opacity = .34 + .26 * hi;
+  if (F.box) F.box.visible = F.at.y >= .06 && !D.fly && F.vis > .5;
+  const sh = F.g.children[1], hi = cl(1 - ((D.fly ? F.at.y : 0) + o.y) * .9, .35, 1), w = D.shade[0] * F.size * (1.25 - .25 * hi) * F.vis * o.sh; sh.position.set(o.x, .004 - (D.fly ? F.at.y : 0) + .0006 * NAMES.indexOf(F.name), o.z + .02); sh.scale.set(w, w * D.shade[1], 1); sh.material.opacity = .34 + .26 * hi;
   /* ---- the face ---- */
   if (!F.frozen) { if (F.hx > .05) F.nextBlink = Math.max(F.nextBlink, F.t + .5); if (F.t > F.nextBlink) { F.blinkT = F.t; F.nextBlink = F.t + (Math.random() < .2 ? .32 : 1.3 + Math.random() * 2.5); } }
   const bu = (F.t - F.blinkT) / (D.blink || .21), bk = F.frozen ? 0 : bu >= 0 && bu < 1 ? (bu < .3 ? ss(bu / .3) : bu < .5 ? 1 : 1 - ss((bu - .5) / .5)) : 0; F.hx = ez(F.hx, Math.max(o.happy, F.ch ? .95 : 0) * (F.frozen ? 0 : 1), 24, dt); const base = Math.max(o.lids, s.sleep), lid = Math.max(base, bk * (1 - F.hx));
@@ -149,7 +154,7 @@ export function play(API, F, kind, p = 1) {
 }
 
 /* ---------- the games' own events, one listener for all friends ---------- */
-let hooked = null; function hook(API) { if (hooked === API || !API.on) return; hooked = API; const on = API.on, all = f => R.list.forEach((F, i) => F.want && f(F, i)), later = (F, t, f) => F.q.push({ t, f }); let last = -9;
+let hooked = null; function hook(API) { if (hooked === API || !API.on) return; hooked = API; R.API = API; const on = API.on, all = f => R.list.forEach((F, i) => F.want && f(F, i)), later = (F, t, f) => F.q.push({ t, f }); let last = -9;
   const now = () => performance.now() / 1000;
   on('start', () => all((F, i) => later(F, .9 + i * .5, () => F.hi()))); on('wave', () => all((F, i) => later(F, .3 + i * .3, () => F.hi())));
   on('lift', d => { if (d && d.part === 'freeze') return; if (now() - last < 1.4) return; last = now(); const pw = d && d.grade === 'perfect' ? 1 : .6; all((F, i) => later(F, .06 + i * .12, () => { F.pass(pw, 1); if (pw === 1) F.hx = 1; })); });   /* the child's move goes through the friend: that is its answer */

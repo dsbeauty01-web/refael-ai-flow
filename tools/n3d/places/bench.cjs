@@ -1,0 +1,10 @@
+// node bench.cjs "page[&extra]" ...   the cost of one picture at his phone's size (384x693 at 2.81 dots a point), drawn by the processor (no graphics card here).
+// js = the page's own work with the processor slowed 4 times (CDP), ms a picture. dr = drawing one picture, measured to the last pixel (readPixels), NOT slowed: only good for comparing pages with each other.
+// ON='{"crew":0}' switches kit features first; JS='code' runs before the measure.
+const { open } = require('./lib.cjs'); const N = +process.env.N || 14;
+(async () => { const rows = []; for (const a of process.argv.slice(2)) { const [c, ...e] = a.split('&'), o = await open(c, { dpr: 2.81, size: process.env.SIZE || '384x693', extra: '&px=2.81' + (e.length ? '&' + e.join('&') : '') }), { p } = o;
+  await p.evaluate(([on, js]) => { if (window.PLACE && on) Object.assign(PLACE.on, JSON.parse(on)); if (window.MOTION) MOTION.play('hype'); if (js) (0, eval)(js); for (let i = 0; i < 6; i++) step(1 / 30); }, [process.env.ON || '', process.env.JS || '']);
+  const dr = await p.evaluate(N => { const gl = __n.renderer.getContext(), px = new Uint8Array(4), L = []; for (let i = 0; i < N; i++) { const t = performance.now(); step(1 / 30); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); L.push(performance.now() - t); } return L.sort((a, b) => a - b); }, N);
+  const s = await p.context().newCDPSession(p); await s.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  const js = await p.evaluate(() => { const r = __n.renderer, R = r.render; r.render = () => { }; const L = [], K = []; for (let i = 0; i < 60; i++) { const t = performance.now(); step(1 / 30); L.push(performance.now() - t); window.PLACE && K.push(PLACE.info.ms); } r.render = R; const m = a => a.sort((x, y) => x - y)[a.length >> 1]; return [m(L), K.length ? m(K) : 0, L[57]]; });
+  const st = await p.evaluate('stats'); const row = { page: a + (process.env.ON || ''), draw_ms: Math.round(dr[N >> 1]), js_ms_x4: +js[0].toFixed(1), place_js_x4: +js[1].toFixed(2), js_worst: +js[2].toFixed(1), calls: st.calls, tri: st.tri, err: o.errors.length }; rows.push(row); console.log(JSON.stringify(row)); await o.close(); } })();

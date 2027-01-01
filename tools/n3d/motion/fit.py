@@ -5,7 +5,7 @@ import sys,os,json,numpy as np,jax,jax.numpy as jnp,time
 from scipy.optimize import minimize
 from scipy.ndimage import gaussian_filter1d as gf,median_filter
 jax.config.update('jax_enable_x64',False)
-CHAR=os.environ.get('CHAR','nova');EDGE=float(os.environ.get('EDGE','.05'));FREE=float(os.environ.get('FREE','1'))
+CHAR=os.environ.get('CHAR','nova');EDGE=float(os.environ.get('EDGE','.05'));FREE=float(os.environ.get('FREE','1'));YAWDP=os.environ.get('YAWDP','1')=='1';YAWP=float(os.environ.get('YAWP','20'));HEADLIM=float(os.environ.get('HEADLIM','3'));TRUNKS=float(os.environ.get('TRUNKS','1'));AWS=float(os.environ.get('AWS','1'))   # TRUNKS: price of change for hips, spine, neck, head and collar bones (1 = as before; lower keeps head and chest pops sharper and lets more tracker shake through)   # round 6: turns (YAWDP=0 = the old start for the body's turn)
 CP_=dict(nova=dict(toe=(-.012,-.072,.125),toe2=(.036,-.072,.095),heel=(0,-.072,-.05),ear=(.088,.06,-.005),eye=(.030,.065,.075),nose=(0,.035,.095)),rio=dict(toe=(-.008,-.064,.118),toe2=(.036,-.064,.090),heel=(0,-.064,-.05),ear=(.094,.085,-.005),eye=(.032,.088,.070),nose=(0,.060,.100)))[CHAR]
 RS=json.load(open('m/rest.json'));P0={k:np.array(v['p']) for k,v in RS.items()}
 J=['Hips','Spine','Spine1','Spine2','Neck','Head','LeftShoulder','LeftArm','LeftForeArm','LeftHand','RightShoulder','RightArm','RightForeArm','RightHand','LeftUpLeg','LeftLeg','LeftFoot','RightUpLeg','RightLeg','RightFoot']
@@ -56,7 +56,25 @@ def run(name,W=None):
     bone=[(list(KI).index(a),list(KI).index(b)) for a,b in ((5,7),(7,9),(6,8),(8,10),(11,13),(13,15),(12,14),(14,16),(5,6),(11,12),(11,5),(12,6),(15,17),(16,20),(9,100),(10,121),(3,4),(96,108),(117,129))];Ba=np.array([b[0] for b in bone]);Bb=np.array([b[1] for b in bone])
     wb=np.array([1,1,1,1,1,1,1,1,1.2,1.2,.25,.25,.6,.6,.4,.4,.6,.5,.5],np.float32)
     sx=(k2[:,list(KI).index(5)]-k2[:,list(KI).index(6)]);dz=(z[:,list(KI).index(5)]-z[:,list(KI).index(6)]);mzs=mz[:,0]-mz[:,1];px=np.median(np.abs(k2[:,list(KI).index(5),1]-k2[:,list(KI).index(15),1]));sc=.90/px
-    yaw=np.arctan2(-(median_filter(dz*.9+mzs*.4,5)),sx[:,0]*sc*1.0);yaw=np.unwrap(yaw);yaw-=2*np.pi*np.round(np.median(yaw)/(2*np.pi));yaw=gf(yaw,1.5)
+    yaw=np.arctan2(-(median_filter(dz*.9+mzs*.4,5)),sx[:,0]*sc*1.0);turned=np.zeros(N,np.float32)
+    if YAWDP:                                                   # a body seen from the side or the back (round 6): how far it is turned comes from the width of the shoulder line in the picture,
+        c_=np.clip(sx[:,0]/np.percentile(np.abs(sx[:,0]),90),-1,1);side=np.abs(c_)<.6   # which way from the depth hint (MediaPipe first: RTMW's depth flips sign there) and from the pictures before and after.
+        if side.any():                                          # before, one wrong depth sign sent the turn the wrong way round: the body flipped by 170 degrees in 4 pictures and unwound backwards
+            mag=np.arccos(c_);hint=np.clip(-(median_filter(mzs,5)+.3*median_filter(dz,5))/.10,-1,1);cand=np.where(side[:,None],np.stack([mag,-mag],1),yaw[:,None]);un=np.where(side[:,None],np.stack([-hint,hint],1),0.)
+            wr_=lambda a:(a+np.pi)%(2*np.pi)-np.pi;cost=un[0].copy();back=np.zeros((N,2),int)
+            for i in range(1,N):
+                m=cost[:,None]+3.*wr_(cand[i][None,:]-cand[i-1][:,None])**2;back[i]=m.argmin(0);cost=m.min(0)+un[i]
+            k_=int(cost.argmin());pth=np.zeros(N)
+            for i in range(N-1,-1,-1):pth[i]=cand[i,k_];k_=back[i,k_]
+            yaw=pth;turned=np.clip((.75-c_)/.25,0,1).astype(np.float32)
+            i=0                                                 # a face "seen" for one or two pictures while the back is to the camera is a guess: dropped
+            while i<N:
+                if not fok[i]:i+=1;continue
+                j=i
+                while j<N and fok[j]:j+=1
+                if j-i<3 and turned[i:j].max()>.5:fok[i:j]=False
+                i=j
+    yaw=np.unwrap(yaw);yaw-=2*np.pi*np.round(np.median(yaw)/(2*np.pi));yaw=gf(yaw,1.5);yaw0J=jnp.asarray(yaw,jnp.float32);turnedJ=jnp.asarray(turned)
     th=np.zeros((N,NP),np.float32);th[:,3]=yaw;D=fo*sc;gy=np.percentile(k2[:,FT,1],96);hipi=(k2[:,list(KI).index(11)]+k2[:,list(KI).index(12)])/2
     th[:,0]=(hipi[:,0]-Wi/2)*sc;th[:,1]=(gy-hipi[:,1])*sc;th[:,25]=-1.2;th[:,28]=1.2;th[:,29]=th[:,31]=.4;th[:,43]=th[:,44]=.15
     cam=np.array([D,(gy-Hi/2)*sc,0.,1.,1.,0.,0.],np.float32);ls=np.ones(len(SG),np.float32)          # distance, height, pitch, depth scales
@@ -64,7 +82,7 @@ def run(name,W=None):
     def proj(X,cam):
         y=X[...,1]-cam[1];zc=-X[...,2];c,s=jnp.cos(cam[2]),jnp.sin(cam[2]);yy=c*y+s*zc;zz=cam[0]+c*zc-s*y;return jnp.stack([Wi/2+fo*X[...,0]/zz,Hi/2-fo*yy/zz],-1)
     lam=dict(rot=W.get('rot',.010),root=W.get('root',1.6),pr=.0006)
-    aw=np.ones(NP,np.float32)*lam['rot'];aw[0:3]=lam['root'];aw[[4,5,6]]*=2.2;aw[7:13]*=2.6;aw[3]*=2;aw[13:19]*=1.5;aw[19:23]*=3;aw[29:33]*=.5;aw[33:37]*=.6;aw[45:51]*=.8
+    aw=np.ones(NP,np.float32)*lam['rot'];aw[0:3]=lam['root'];aw[[4,5,6]]*=2.2;aw[7:13]*=2.6;aw[3]*=2;aw[13:19]*=1.5;aw[19:23]*=3;aw[29:33]*=.5;aw[33:37]*=.6;aw[45:51]*=.8;aw[4:23]*=TRUNKS;aw*=AWS
     pw=np.zeros(NP,np.float32);pw[4:7]=.6;pw[7:13]=2./FREE;pw[13:19]=.6;pw[19:23]=5/FREE**2;pw[[23,26]]=.25;pw[29:33]=.05;pw[[30,32]]=.5;pw[33:37]=.9;pw[37:43]=.12;pw[[38,41]]=.8;pw[45:51]=.7
     p0=np.zeros(NP,np.float32);p0[[43,44]]=.1;ec=np.ones(NP,np.float32)*max(EDGE,1e-6);ec[0:3]=max(EDGE,1e-6)*.2
     def loss(x,con,cw,zw):
@@ -80,7 +98,9 @@ def run(name,W=None):
         L+=3*(com**2).sum()+8*(jnp.maximum(jnp.abs(com)-.06,0)**2).sum()+N*20*((T[:,ix['Head'],2]-fz).mean()-.02)**2+N*20*((T[:,0,2]-fz).mean()+.02)**2
         L+=60*((ls-1)**2).sum()+600*((ls[6:8]-.97)**2).sum()+40*(cam_[2])**2*0+20*((cam_[3:5]-1)**2).sum()+4*(cam_[5:7]**2).sum()
         # a real arm does not whip round in one picture: a flip of depth does
-        dG=((G[1:]-G[:-1])**2).sum((-1,-2));L+=1.2*(jnp.maximum(dG[:,np.array([ix['LeftArm'],ix['RightArm']])]-.55,0)).sum()+1.2*(jnp.maximum(dG[:,np.array([ix['LeftForeArm'],ix['RightForeArm']])]-.95,0)).sum()+.8*(jnp.maximum(dG[:,np.array([ix['LeftHand'],ix['RightHand']])]-1.3,0)).sum()
+        L+=YAWP*(turnedJ*(1-jnp.cos(th[:,3]-yaw0J))).sum()      # while turned away, the body's turn stays near the path found above (0 for a body that faces the camera)
+        dG=((G[1:]-G[:-1])**2).sum((-1,-2));L+=HEADLIM*(jnp.maximum(dG[:,ix['Head']]-.35,0)*jnp.maximum(turnedJ[1:],turnedJ[:-1])).sum()   # a head does not flip in one picture (24 degrees a picture is the limit), checked only while the body is turned away
+        L+=1.2*(jnp.maximum(dG[:,np.array([ix['LeftArm'],ix['RightArm']])]-.55,0)).sum()+1.2*(jnp.maximum(dG[:,np.array([ix['LeftForeArm'],ix['RightForeArm']])]-.95,0)).sum()+.8*(jnp.maximum(dG[:,np.array([ix['LeftHand'],ix['RightHand']])]-1.3,0)).sum()
         for f in (0,1):
             C=X[:,np.array(CP[f])];v=C[1:]-C[:-1];c2=con[1:,f]*con[:-1,f];L+=cw*((v**2).sum(-1)*c2).sum()*400+cw*((C[...,1]-.014)**2*con[:,f]).sum()*60;L+=cw*(jnp.minimum(C[...,1]-.014,0)**2).sum()*60
         return L

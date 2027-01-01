@@ -1,0 +1,1 @@
+{"as": "nova-star", "title": "Room lab: Nova's dance room, built in 3D (test)", "mods+": ["world", "pals"], "world": {"room": "studio", "clean": 1}, "pals": {"rabbit": {"at": [-0.63, -1.0]}, "monster": {"at": [0.6, -1.05]}}}

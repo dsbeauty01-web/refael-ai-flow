@@ -1,0 +1,1 @@
+{"as": "nova-star", "title": "World lab: a new model in Nova's room (test)", "mods+": ["world"], "world": {"room": "studio", "lab": 1, "props": [{"glb": "boombox", "at": [-0.62, 0.12], "h": 0.3, "ry": 28}]}}

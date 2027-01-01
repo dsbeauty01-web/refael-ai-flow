@@ -18,7 +18,7 @@
 
   /* ---------- 2: one small quiet link under the start buttons ---------- */
   function link() { if (!S.neu && !rd(CL)[S.id]) return; var go = D.getElementById('go'); if (!go) { addEventListener('DOMContentLoaded', link, { once: true }); return; }
-    var st = D.createElement('style'); st.textContent = '#go button.nsw{order:9;min-width:0;min-height:44px;background:none;color:#fff;font:600 15px/1 system-ui,sans-serif;padding:10px 18px;margin:-6px 0 -14px;text-decoration:underline;text-underline-offset:3px;text-shadow:0 1px 3px #2a1b52,0 0 8px #2a1b52;opacity:.92;box-shadow:none}#go:has(#cam[disabled]) .nsw{visibility:hidden}'; D.head.appendChild(st);
+    var st = D.createElement('style'); st.textContent = '#go button.nsw{order:9;min-width:0;min-height:44px;background:none;color:#fff;font:600 15px/1 system-ui,sans-serif;padding:10px 18px;margin:-12px 0 16px;text-decoration:underline;text-underline-offset:3px;text-shadow:0 1px 3px #2a1b52,0 0 8px #2a1b52;opacity:.92;box-shadow:none}#go:has(#cam[disabled]) .nsw{visibility:hidden}'; D.head.appendChild(st);
     var b = S.btn = D.createElement('button'); b.type = 'button'; b.className = 'nsw'; b.textContent = S.neu ? 'Classic version' : 'New version'; b.onclick = function (e) { e.stopPropagation(); S.choose(S.neu); }; go.appendChild(b); }
 
   /* ---------- the game runs ---------- */

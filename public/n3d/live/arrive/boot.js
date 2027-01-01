@@ -20,8 +20,10 @@
   var QA_ = Q.get('arrive') || '', OFF = QA_ === 'off', ROBOT = Q.has('film') || Q.has('bot'), STAGED = Q.get('staged') === '1' && W !== W.top;
   var KNOWN = 'nova.arrive.pages', known = {}; try { known = JSON.parse(localStorage.getItem(KNOWN)) || {}; } catch (e) { }
   if (OFF || known[NAME] === 0 && !QA_) { check(false); return; }
+  /* [n73 READY] a treehouse page starts with a picture of HER in her room (play.html), and the live picture takes its place where she stands: no empty room, no ring, no door before it. &arrive=a|b|c = the entrance as before */
+  var STILL = /-tree(-|$)/.test(NAME) && !QA_ && Q.get('treehouse') !== '0' && Q.get('intro') !== '1' && !Q.get('in');
   /* nobody may see another picture first: the page's own first picture stays dark until we know */
-  var hold = D.createElement('style'); hold.textContent = '#poster{opacity:0!important}'; D.head.appendChild(hold);
+  var hold = D.createElement('style'); hold.textContent = '#poster{opacity:0!important}'; if (!STILL) D.head.appendChild(hold);
   var holdT = setTimeout(function () { if (!A) hold.remove(); }, 1500), A = null;
   check(true);
 
@@ -50,7 +52,7 @@
     if (introOn) way = 'b';   /* the approved concept: the ring of light fills while she loads */
     var calm = W.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches, cn = navigator.connection || {};
     var simple = QA_ === 'simple' || Q.get('lite') === '1' || Q.get('simple') !== '0' && ((navigator.hardwareConcurrency || 4) <= 2 || (navigator.deviceMemory || 4) <= 2 || !!cn.saveData);
-    var visual = show && !ROBOT && !STAGED;   /* robots and a page made ready under the door's talk get no loading room; the ending still comes */
+    var visual = show && !ROBOT && !STAGED && !STILL;   /* robots and a page made ready under the door's talk get no loading room; the ending still comes */
     var T0 = now(), ev = {}, fire = function (n, d) { (ev[n] || []).forEach(function (f) { try { f(d); } catch (e) { console.warn('arrive', n, e); } }); };
     A = W.ARRIVE = { who: who, way: way, cfg: O, demo: demo, visual: visual, simple: simple, calm: calm, visits: visits, state: visual ? 'load' : 'off', p: 0, taps: 0, tapped: false, t: {}, STK: null, rect: null,
       on: function (n, f) { (ev[n] = ev[n] || []).push(f); }, fire: fire };

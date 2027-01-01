@@ -11,6 +11,7 @@
     17.0  SLEEP        the room goes dark blue, stars come out, the card stays
     18.0  BUTTONS      "Again" once and small (gone at the day's play cap), "All games", "For grown-ups" (plain summary, what is kept, Forget)
    Never: streaks that can be lost, countdowns, sad faces, "don't go", rewards for more minutes, surprise boxes. Leaving in the middle is always fine: what was played is saved, nothing is lost.
+   [n47 ENDINGS, 31 Dec 2026] A page that lists the add-on "ends" gets its game's own ending (mods/ends.js) and this file stays silent; `?end=old` brings this ending back.
    Settings (page json "arrive": {...}): cap (minutes a day, default guard.capMin or 15), game ('wave' | 'up' | 'energy' | 'freeze' | 'magic'; default from the page name). Debug: window.BYE. */
 import { MEM } from '../memory.js';
 import { best, line as factLine, factId, tiles, grownUp, gameOf, counted, GAMES } from '../arrive/facts.js';
@@ -54,6 +55,7 @@ const STK_OF = { wave: 'wave', up: 'up', freeze: 'freeze', energy: 'energy', mag
 export async function make(API) {
   if (made) return null; made = {};
   const A = window.ARRIVE; if (!A) return {};
+  if ((API.CFG.mods || []).includes('ends') && API.Q.get('end') !== 'old' && !(API.CFG.ends && API.CFG.ends.on === false && API.Q.get('end') !== 'new')) return {};   /* [n47 ENDINGS] this page has its game's own ending (mods/ends.js); ?end=old = this one */
   const O = A.cfg || {}, who = A.who, $ = API.$, body = document.body, D = document, CFG = API.CFG, page = API.Q.get('c') || '', game = O.game || gameOf(page);
   const st = D.createElement('style'); st.textContent = CSS; D.head.append(st);
   let V = A.voice || null; const voice = async () => V = V || A.voice || await makeVoice(API, who).catch(() => null);

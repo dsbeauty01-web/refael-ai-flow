@@ -1,0 +1,69 @@
+{
+ "source": "BoomBox.glb",
+ "sourceMb": 10.122,
+ "kind": "prop",
+ "budget": {
+  "tri": 5000,
+  "mb": 0.6,
+  "tex": 1024,
+  "what": "one thing in a room"
+ },
+ "levels": [
+  {
+   "level": "near",
+   "file": "boombox.glb",
+   "trianglesIn": 6036,
+   "welded": 6036,
+   "triangles": 5000,
+   "target": 5000,
+   "shapeError": 0.0005,
+   "mb": 0.248,
+   "pictures": [
+    "1024x1024 jpeg",
+    "1024x1024 jpeg",
+    "1024x1024 jpeg",
+    "1024x1024 jpeg"
+   ],
+   "rigged": false,
+   "draws": 1
+  },
+  {
+   "level": "mid",
+   "file": "boombox.mid.glb",
+   "trianglesIn": 6036,
+   "welded": 6036,
+   "triangles": 2500,
+   "target": 2500,
+   "shapeError": 0.004,
+   "mb": 0.093,
+   "pictures": [
+    "512x512 jpeg",
+    "512x512 jpeg",
+    "512x512 jpeg",
+    "512x512 jpeg"
+   ],
+   "rigged": false,
+   "draws": 1
+  },
+  {
+   "level": "far",
+   "file": "boombox.far.glb",
+   "trianglesIn": 6036,
+   "welded": 6036,
+   "triangles": 997,
+   "target": 1000,
+   "shapeError": 0.008,
+   "mb": 0.036,
+   "pictures": [
+    "256x256 jpeg",
+    "256x256 jpeg",
+    "256x256 jpeg",
+    "256x256 jpeg"
+   ],
+   "rigged": false,
+   "draws": 1
+  }
+ ],
+ "fits": true,
+ "made": "2027-01-01"
+}

@@ -46,7 +46,7 @@
       try { if (mem) localStorage.setItem(KEY, JSON.stringify(mem)); else localStorage.removeItem(KEY); } catch (e) { } }
     var visits = mem && mem.sessions ? mem.sessions.length : 0, stickers = mem && mem.stickers || [];
     var WAYS = ['b', 'a', 'c'], way = /^[abc]$/.test(QA_) ? QA_ : /^[abc]$/.test(O.in || '') ? O.in : WAYS[visits % 3];
-    var inQ = Q.get('in') || '', introOn = Q.get('intro') !== '0' && (!!O.intro || Q.get('intro') === '1' || /^[123]$/.test(inQ)), inN = /^[123]$/.test(inQ) ? +inQ : /^[123]$/.test(String(O.in)) ? +O.in : 1 + visits % 3;   /* [n48 INTRO] */
+    var inQ = Q.get('in') || '', introOn = Q.get('intro') !== '0' && (!!O.intro || Q.get('intro') === '1' || /^[123]$/.test(inQ)), inN = /^[123]$/.test(inQ) ? +inQ : /^[123]$/.test(String(O.in)) ? +O.in : 1;   /* 1 Jan 2027: the owner left the choice to us; entrance 1 is the one (Rio's entrance 1 is his own slide). 2 and 3 stay behind &in= */   /* [n48 INTRO] */
     if (introOn) way = 'b';   /* the approved concept: the ring of light fills while she loads */
     var calm = W.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches, cn = navigator.connection || {};
     var simple = QA_ === 'simple' || Q.get('lite') === '1' || Q.get('simple') !== '0' && ((navigator.hardwareConcurrency || 4) <= 2 || (navigator.deviceMemory || 4) <= 2 || !!cn.saveData);

@@ -25,7 +25,7 @@ const VERT = `attribute vec2 _fx;varying vec3 vR;varying vec2 vF;varying float v
 const FRAG = `varying vec3 vR;varying vec2 vF;varying float vG;uniform vec3 uO,uX,uU,uF,uSk[8],uGc,uC[4];uniform vec4 uE[2],uMo,uG[10];uniform vec2 uLid[2],uGz;uniform float uOpen,uFz,uSmile,uTm,uRim;vec3 fEmi=vec3(0.),fEye=vec3(0.);float fFlat=0.,fGls=0.;
   float cov(float d,float w){return clamp(.5-d/max(w,1e-5),0.,1.);}`;
 /* eyes of a soft animal: 0 = one dark oval (Nalu), 1 = white eyeball with an iris (Tobi, Dottie) */
-const EYES = `{vec3 fr=vR-uO;vec2 fp=vec2(dot(fr,uX),dot(fr,uU));float fz=dot(fr,uF);if(fz>uFz){for(int i=0;i<2;i++){vec2 q=(fp-uE[i].xy)/uE[i].zw;float d=length(q);if(d<1.5){
+const EYES = `{vec3 fr=vR-uO;vec2 fp=vec2(dot(fr,uX),dot(fr,uU));float fz=dot(fr,uF);if(fz>uFz){for(int i=0;i<2;i++){vec2 q=(fp-uE[i].xy)/uE[i].zw;float d=length(q);if(d<1.7){
   float aa=length(fwidth(q))*.75;float wx=clamp(q.x*.39+.5,0.,1.),wy=clamp(q.y*.39+.5,0.,1.);vec3 sk=mix(mix(uSk[i*4+1],uSk[i*4],wy),mix(uSk[i*4+2],uSk[i*4+3],wx),abs(q.x)/(abs(q.x)+abs(q.y)+.001));
   float asp=uE[i].z/uE[i].w;vec2 p2=vec2(q.x*asp,q.y);vec2 gz=uGz*vec2(.34*asp,.26);vec3 e;
   #if EYE==0
@@ -35,12 +35,12 @@ const EYES = `{vec3 fr=vR-uO;vec2 fp=vec2(dot(fr,uX),dot(fr,uU));float fz=dot(fr
     e=uC[3]*(1.-.30*smoothstep(.35,1.05,q.y)-.16*smoothstep(.7,1.,d));vec2 a=p2-gz-vec2(0.,-.02);float r=length(a),ri=IRIS;e=mix(e,mix(uC[1],uC[0],smoothstep(-.9*ri,.5*ri,a.y)),cov(r-ri,aa*1.1));e=mix(e,uC[2],cov(r-ri*.62,aa*1.1));
     vec2 h=a-vec2(.34,.40)*ri;e=mix(e,vec3(1.),cov(length(h)-.27*ri,aa));h=a-vec2(-.34,-.38)*ri;e=mix(e,vec3(1.,.96,.9),cov(length(h)-.11*ri,aa)*.7);
   #endif
-  float c=uLid[i].x,hp=uLid[i].y,x2=q.x*q.x;float yu=mix(1.5,-.20,c)-mix(.42,-.34,c)*x2,yl=mix(-1.5,-.30,smoothstep(.5,1.,c))+mix(0.,.34,c)*x2;float ya=.30-.85*x2;yu=mix(yu,ya,smoothstep(.1,.9,hp));yl=mix(yl,ya,smoothstep(.0,.8,hp));   /* joy: both lids meet in one clean curved line */
+  float c=uLid[i].x,hp=uLid[i].y,x2=q.x*q.x;float yu=mix(1.5,-.20,c)-mix(.62,-.34,smoothstep(.55,1.,c))*x2,yl=mix(-1.5,-.30,smoothstep(.5,1.,c))+mix(0.,.34,smoothstep(.55,1.,c))*x2;float ya=.30-.85*x2;yu=mix(yu,ya,smoothstep(.1,.9,hp));yl=mix(yl,ya,smoothstep(.0,.8,hp));   /* joy: both lids meet in one clean curved line */
   yu+=(i==0?.17:-.17)*q.x*min(1.,c*1.6);float ins=cov(d-1.03,aa),lid=max(cov(yu-q.y,aa),cov(q.y-yl,aa));
   #if LIDREST==1
     lid=max(lid,0.);
   #endif
-  vec3 lc=sk*(1.-.12*smoothstep(.5,0.,abs(q.y-yu))*step(yu,q.y));float pat=1.-smoothstep(1.16,1.38,d);diffuseColor.rgb=mix(diffuseColor.rgb,e,ins);diffuseColor.rgb=mix(diffuseColor.rgb,lc,lid*pat);
+  vec3 lc=sk*(1.-.12*smoothstep(.5,0.,abs(q.y-yu))*step(yu,q.y));float pat=1.-smoothstep(PATCH,PATCH+.24,d);diffuseColor.rgb=mix(diffuseColor.rgb,e,ins);diffuseColor.rgb=mix(diffuseColor.rgb,lc,lid*pat);
   float vis=step(.06,c+hp);float ln=max(cov(abs(q.y-yu)-.055-.03*c,aa)*step(.06,c)*(1.-smoothstep(.4,.8,hp)),cov(abs(q.y-ya)-.095,aa*1.2)*smoothstep(.55,.9,hp)*cov(abs(q.x)-.80,aa*1.5))*cov(d-1.12,aa);diffuseColor.rgb=mix(diffuseColor.rgb,uC[0]*.5,ln*.92*vis);
   fFlat=max(fFlat,max(ins*(1.-lid),lid*pat));fGls=max(fGls,ins*(1.-lid));}}
   vec2 m=(fp-uMo.xy)/uMo.z;if(uOpen>.02&&abs(m.x)<1.3&&abs(m.y)<2.4){float w=mix(.66,.96,uSmile),mx=m.x/w,k=1.-mx*mx,aa=length(fwidth(m))*.75;if(k>0.){float top=-uMo.w/uMo.z*(1.-m.x*m.x),bot=top-uOpen*MOUTHH*sqrt(k);float in_=cov(m.y-top,aa)*cov(bot-m.y,aa);
@@ -57,10 +57,10 @@ export async function load(API, name, place = {}) {
   const F_ = EX.face, c3 = a => new T.Color(a[0], a[1], a[2]), v3 = a => new T.Vector3(...a), hex = h => new T.Color(h);
   const ri = sk.bones.findIndex(o => o.name === 'root'), U = { uRest: { value: sk.boneInverses[ri].clone().multiply(mesh.bindMatrix) }, uO: { value: v3(F_.o) }, uX: { value: v3(F_.x) }, uU: { value: v3(F_.u) }, uF: { value: v3(F_.f) }, uE: { value: F_.eyes.map(e => new T.Vector4(...e)) }, uSk: { value: F_.skin.flat().map(a => c3(a).multiplyScalar(D.gain || 1)) }, uMo: { value: new T.Vector4(...F_.mouth) }, uLid: { value: [new T.Vector2(), new T.Vector2()] }, uGz: { value: new T.Vector2() }, uOpen: { value: 0 }, uSmile: { value: 1 }, uFz: { value: D.faceZ ?? 0 }, uTm: { value: 0 }, uRim: { value: D.rim ?? .34 }, uUnit: { value: 1 }, uG: { value: Array.from({ length: 10 }, () => new T.Vector4(0, 0, .2, 0)) }, uGc: { value: hex(D.glow) }, uC: { value: (D.eye || ['#000', '#000', '#000', '#fff']).map(hex) }, ...(D.uniforms ? D.uniforms(T, EX) : {}) };
   const m0 = mesh.material, mat = mesh.material = new T.MeshStandardMaterial({ map: m0.map, normalMap: m0.normalMap, roughness: D.rough ?? .7, metalness: 0 }); mat.envMapIntensity = D.env ?? .8; if (m0.normalMap) mat.normalScale.setScalar(D.bump ?? .7); if (mat.map) mat.map.anisotropy = 4;
-  mat.defines = { ...mat.defines, EYE: D.eyeKind | 0, IRIS: (D.iris || .6).toFixed(3), MOUTHH: (D.mouthH || 1.1).toFixed(2), LIDREST: 0 }; const face = D.face || EYES;
+  mat.defines = { ...mat.defines, EYE: D.eyeKind | 0, IRIS: (D.iris || .6).toFixed(3), MOUTHH: (D.mouthH || 1.1).toFixed(2), LIDREST: 0, PATCH: (D.patch || 1.16).toFixed(2) }; const face = D.face || EYES;
   mat.onBeforeCompile = s => { Object.assign(s.uniforms, U); s.vertexShader = VERT + '\n' + (D.vertHead || '') + '\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\nvR=(uRest*vec4(position,1.)).xyz;vF=_fx;vG=gl(_fx);transformed+=normal*vG*${(D.bulge || 0).toFixed(4)}*uUnit;`);
     s.fragmentShader = FRAG + '\n' + (D.fragHead || '') + '\n' + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>\ndiffuseColor.rgb*=${(D.gain || 1).toFixed(3)};` + (D.ownGlow ? '' : 'float gK=clamp(vG,0.,1.);diffuseColor.rgb*=1.-.85*gK;fEmi+=uGc*(gK*.92+max(0.,vG-.8)*.5);') + (D.paint || '') + face).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=normalize(mix(normal,nonPerturbedNormal,fFlat));').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.22,fGls);')
-      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance+=fEmi*(1.-fFlat)+fEye;`).replace('#include <opaque_fragment>', 'outgoingLight+=(diffuseColor.rgb*.75+.06)*pow(1.-saturate(dot(normalize(normal),normalize(vViewPosition))),2.6)*uRim;\n#include <opaque_fragment>'); }; mat.customProgramCacheKey = () => 'friend-' + name + (m0.normalMap ? 1 : 0);
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance+=fEmi*(1.-fFlat)+fEye;`).replace('#include <opaque_fragment>', 'outgoingLight+=(diffuseColor.rgb*.75+.06)*(1.-.7*smoothstep(.45,.9,dot(diffuseColor.rgb,vec3(.33))))*pow(1.-saturate(dot(normalize(normal),normalize(vViewPosition))),2.6)*uRim;\n#include <opaque_fragment>'); }; mat.customProgramCacheKey = () => 'friend-' + name + (m0.normalMap ? 1 : 0);
   U.uUnit.value = 1 / new T.Vector3().setFromMatrixColumn(U.uRest.value, 0).length();
   /* a soft dark spot on the floor */
   const sh = new T.Mesh(shadowGeo(T), shadowMat(T)); sh.rotation.x = -PI / 2; sh.renderOrder = 1; G.add(sh);
@@ -121,7 +121,7 @@ function step(API, F, dt) {
   if (!F.frozen) { F.t += dt; for (let i = F.q.length - 1; i >= 0; i--) if ((F.q[i].t -= dt) <= 0) F.q.splice(i, 1)[0].f();
     F.lv = ez(F.lv, F.level * (1 - s.sleep), F.level > F.lv ? 3.5 : 2.5, dt); if (F.party > 0) F.party -= dt; if (F.ch) { F.ch.t += dt; if (F.ch.t >= F.ch.d) { if (F.party > 0) F.ch.t = 0; else F.ch = null; } }
     for (const p of F.passes) { p.t += dt; if (p.t >= p.d && !p.out) { p.out = 1; API.fire && API.fire('friend', { k: 'out', who: F.name, power: p.p, dir: p.dir }); } } F.passes = F.passes.filter(p => p.t < p.d + .5);
-    if (F.act) { F.act.t += dt; if (F.act.t >= F.act.d) F.act = null; } else if (F.t > F.next && F.lv < .3 && !F.ch && s.sleep < .2 && !rm) { const L = Object.keys(D.acts).filter(a => a !== F.last), n = L[Math.floor(Math.random() * L.length)]; F.act = { n, t: 0, d: D.acts[n], v: Math.random() < .5 ? -1 : 1 }; F.last = n; F.next = F.t + D.acts[n] + 2.5 + Math.random() * 4.5; }
+    if (F.act) { F.act.t += dt; if (F.act.t >= F.act.d) F.act = null; } else if (F.t > F.next && F.lv < .3 && !F.ch && s.sleep < .2 && !rm) { const L = Object.keys(D.acts).filter(a => a !== F.last), n = L[Math.floor(Math.random() * L.length)]; F.act = { n, t: 0, d: D.acts[n], v: Math.random() < .5 ? -1 : 1 }; F.last = n; F.next = F.t + D.acts[n] + .9 + Math.random() * 2.4; }
     F.talk = Math.max(0, F.talk - dt); }
   s.t = F.t; s.lv = F.lv; s.act = F.act; s.u = F.act ? F.act.t / F.act.d : 0; s.ch = F.ch; s.cu = F.ch ? F.ch.t / F.ch.d : 0; s.cp = F.ch ? F.ch.p : 0; s.passes = F.passes;
   /* ---- the body: the friend's own mover ---- */
@@ -131,7 +131,7 @@ function step(API, F, dt) {
   const sh = F.g.children[1], hi = cl(1 - (F.at.y + o.y) * .9, .35, 1), w = D.shade[0] * F.size * (1.25 - .25 * hi) * F.vis * o.sh; sh.position.set(o.x, .004 - F.at.y + .0006 * NAMES.indexOf(F.name), o.z + .02); sh.scale.set(w, w * D.shade[1], 1); sh.material.opacity = .34 + .26 * hi;
   /* ---- the face ---- */
   if (!F.frozen) { if (F.t > F.nextBlink) { F.blinkT = F.t; F.nextBlink = F.t + (Math.random() < .2 ? .32 : 1.3 + Math.random() * 2.5); } }
-  const bu = (F.t - F.blinkT) / (D.blink || .24), bk = F.frozen ? 0 : bu >= 0 && bu < 1 ? (bu < .3 ? ss(bu / .3) : bu < .5 ? 1 : 1 - ss((bu - .5) / .5)) : 0; F.hx = ez(F.hx, Math.max(o.happy, F.ch ? .95 : 0) * (F.frozen ? 0 : 1), 14, dt); const base = Math.max(o.lids, s.sleep), lid = Math.max(base, bk * (1 - F.hx));
+  const bu = (F.t - F.blinkT) / (D.blink || .21), bk = F.frozen ? 0 : bu >= 0 && bu < 1 ? (bu < .3 ? ss(bu / .3) : bu < .5 ? 1 : 1 - ss((bu - .5) / .5)) : 0; F.hx = ez(F.hx, Math.max(o.happy, F.ch ? .95 : 0) * (F.frozen ? 0 : 1), 14, dt); const base = Math.max(o.lids, s.sleep), lid = Math.max(base, bk * (1 - F.hx));
   F.wink = Math.max(0, F.wink - dt); const wk = bell((.5 - F.wink) / .5) * (F.wink > 0 ? 1 : 0); U.uLid.value[0].set(lid, F.hx * (1 - lid)); U.uLid.value[1].set(Math.max(lid, wk), F.hx * (1 - lid) * (1 - wk));
   const tk = F.talk > 0 ? .25 + .6 * Math.abs(Math.sin(F.t * 13.1) * Math.sin(F.t * 7.3 + 1)) : 0; F.mo = ez(F.mo || 0, F.frozen ? Math.min(F.mo || 0, .2) : Math.max(o.open, tk, F.ch ? .85 : 0), 20, dt); U.uOpen.value = F.mo; U.uSmile.value = F.talk > 0 && !F.ch ? .55 : 1; U.uGz.value.set(cl(F.gx + o.gx, -1, 1), cl(F.gy + o.gy, -1, 1)); U.uTm.value = F.t; if (mv.face) mv.face(s, o, { lid, happy: F.hx, open: F.mo, wink: wk });
 }

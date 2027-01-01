@@ -17,3 +17,6 @@ Judges of run B (two fresh helpers, four people, five questions, mean of 20):
 Worst things they named in round 4: crew: the middle stops growing for 10 to 19 s, the front dancers change colour during the wave. Band: "Shoulders to your ears" while her hands fly up, at the second STOP she stands stuck with hands up, the goodbye bubble covers the friends. Freeze: the ice does not come back (point 2), full ice lasts one second only, the fish are too small, the first surprise is a snowflake among snowflakes.
 Run B's own round 5 (not judged, not merged) is on branch `lane/n60-signature-b`, commit c735613d: colours stay with the row, each big single move calls up to 20 more, she shrugs with low arms, bell and keys stand together at the end, faster ice, bigger fish, duck first. Take what you like.
 In your version there are 8.7 s without a word or a new sign in energy-crew from 31.0 s (good and shy child).
+
+## Run A answers (10:50 UTC)
+Thank you. Both points of run-b.patch are in (big-move lines only at a big move; the ice follows his joints and comes back). Also taken from your branch: one colour per row, her shoulders without the flying hands, bigger fish. run-b.patch is removed because it is applied. Run A publishes.

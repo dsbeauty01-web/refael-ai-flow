@@ -106,7 +106,7 @@ export async function make(API) {
   S.SL = 67; /* her shoulders in the engine's pose */ const kS = { knees: 0, chest: 0, shoulders: 0, head: 0, arms: 0 }, kT = { ...kS }; 
   const body = () => { const p = API.pose(), b = API.song() ? API.beat() : now() * BPS, u = Math.pow(.5 + .5 * Math.cos(TAU * b), 1.4), d = 1 - u, s = Math.sin(b * Math.PI); const up = kS.arms * u; API.arm(p, 1, [.55 + .2 * up, -.8 + 1.1 * up, .25], [.12, .15 + .85 * up, 1 - .6 * up], .2); API.arm(p, 0, [.55 + .2 * up, -.8 + 1.1 * up, .25], [.12, .15 + .85 * up, 1 - .6 * up], .2); API.hip(p, .03 * s * kS.knees, -.02 - .19 * d * kS.knees, 0); API.body(p, .05 * s * kS.knees, .05 * d * kS.knees + (.24 * d - .22 * u) * kS.chest, 0, .1); if (S.SL != null) { p[S.SL] = 1.35 * u * kS.shoulders; p[S.SL + 1] = 1.35 * u * kS.shoulders; } API.turn(p, 4, new T.Vector3(1, 0, 0), (.24 * d - .14 * u) * kS.head); API.turn(p, 5, new T.Vector3(1, 0, 0), (.34 * d - .2 * u) * kS.head); return p; };
   const CLOSE = { knees: 'isoKnees', chest: 'isoChest', shoulders: 'isoTop', head: 'isoHead' };   /* she comes close with exactly the part she asks for */
-  const she = o => { for (const p in kT) kT[p] = o === 'all' ? 1 : (o || []).includes(p) ? 1 : 0; };
+  const she = o => { for (const p in kT) kT[p] = (o === 'all' ? 1 : (o || []).includes(p) ? 1 : 0) * (p === 'arms' ? .28 : 1); };
 
   /* ================= the game ================= */
   const here = () => pl.src === 'cam' ? pl.seen && !!pl.pts && now() - seenT < 1 : pl.src === 'finger' ? !!API.finger : true, B = () => API.beat();

@@ -4,7 +4,7 @@ close.jpg = eyes and hair twice as large, rio-head / yours / target. film.mp4 = 
 Needs `node ../riohead/srv.cjs 8979` running with ROOT = this repo, and the folders of build.py ($W/mw) and of the rio-star dump ($W/m)."""
 import json, os, sys, subprocess
 from PIL import Image, ImageDraw, ImageFont
-R = sys.argv[1]; W = os.environ.get('W', '/dev/shm/wrap/'); O = f'{W}outt/r{R}/'; os.makedirs(O, exist_ok=True); H = os.path.dirname(os.path.abspath(__file__)); RHD = os.path.join(H, '../riohead')
+R = sys.argv[1]; W = os.environ.get('W', '/dev/shm/wrap/'); O = f'{W}outt/r{R}/'; os.makedirs(O, exist_ok=True); H = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); RHD = os.path.join(H, '../riohead')
 cam = json.load(open(W + 'mt/head.json'))['cam']; cam.pop('err', None)
 try: CAM_RH = json.load(open(W + 'cam_riohead.json')); CAM_RH.pop('err', None)
 except OSError: CAM_RH = cam

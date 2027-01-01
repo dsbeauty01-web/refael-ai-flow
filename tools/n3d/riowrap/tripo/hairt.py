@@ -25,7 +25,7 @@ def build(H, G, g, Nf, c):
     brow = (V[:, 2] > hl[2] - .04) & (V[:, 1] < hl[1] - .012) & (outw < .010)                                   # brows and lashes are dark too, but lie on the face
     ear = (np.abs(V[:, 0]) > .075) & (V[:, 2] < .045) & (V[:, 1] < 1.165)
     _, jg = G['tree'].query(V); bump = G['bump'][jg]; curly = (bump > Q_.get('bump', .22)) & (V[:, 1] > 1.12) & ~ear & ~brow; dcur, _ = cKDTree(V[curly]).query(V)      # curls turn every way inside 8 mm; the shaved sides are as dark but smooth, they stay skin
-    hv = (dcur < Q_.get('reach', .007)) & ~(skin_coloured(C) & (bump < .15)) & (outw > -.03) & (V[:, 1] > 1.105) & ~brow & ~ear & (ds < .09)      # colour alone will not do: the light side of a brown curl is as warm as skin. Skin colour only counts where the surface is smooth (the forehead under the fringe)
+    hv = (dcur < Q_.get('reach', .012)) & ~(skin_coloured(C) & (bump < .15)) & (outw > -.03) & (V[:, 1] > 1.105) & ~brow & ~ear & (ds < .09)      # colour alone will not do: the light side of a brown curl is as warm as skin. Skin colour only counts where the surface is smooth (the forehead under the fringe)
     Vh, Fh, Ch, outw = compact(V, F[hv[F].all(1)], C, outw); n = len(Vh); A = coo_matrix((np.ones(len(Fh) * 3), (Fh.ravel(), np.roll(Fh, 1, 1).ravel())), shape=(n, n)); nc, lab = connected_components(A, directed=False); big = np.bincount(lab)[lab] > Q_['piece']
     Vh, Fh, Ch, outw = compact(Vh, Fh[big[Fh].all(1)], Ch, outw); n_full = len(Fh); tr_full = cKDTree(Vh)
     # Rio's skull under the mop was not fitted (the bought head shows no scalp there) and may stand INTO the curls and cut them to shreds: where curls lie lower than 3 mm over his scalp, the scalp is drawn in under them, smoothly
@@ -35,17 +35,17 @@ def build(H, G, g, Nf, c):
         sm = np.zeros_like(dw); cn = np.zeros_like(dw)
         for a_, b_ in ((0, 1), (1, 0)): np.add.at(sm, iv[e_[:, a_]], dw[iv[e_[:, b_]]]); np.add.at(cn, iv[e_[:, a_]], 1)
         dw = np.minimum(dw, .5 * dw + .5 * sm / np.maximum(cn, 1))
-    disp = dw[iv] * ss(hl[1] - .03, hl[1] + .01, Pf[:, 1]); Pf = Pf + Nf * disp[:, None]; H.m['Face']['P'] = Pf; Nf = normals(Pf, I, iv); save(H.d, 'Face', pos=Pf, nor=Nf); print('scalp drawn in under the curls: %d points, %.1f mm at most' % ((disp < -.0005).sum(), -disp.min() * 1000))
+    disp = dw[iv] * ss(hl[1] - .03, hl[1] + .01, Pf[:, 1]) * ss(hl[2] - .015, hl[2] - .045, Pf[:, 2])      # not at the front: a ledge at the hairline shows as a band on the forehead; Pf = Pf + Nf * disp[:, None]; H.m['Face']['P'] = Pf; Nf = normals(Pf, I, iv); save(H.d, 'Face', pos=Pf, nor=Nf); np.save(H.d + '/scalp_disp.npy', disp); print('scalp drawn in under the curls: %d points, %.1f mm at most' % ((disp < -.0005).sum(), -disp.min() * 1000))
     cen = Vh[rng.choice(len(Vh), 70, replace=False)]; grpc = rng.random(70); out = {}
     for name, target in zip(('Hair', 'HairMid', 'HairFar'), Q_['tri']):
         v2, f2 = fs.simplify(Vh.astype(np.float32), Fh.astype(np.int32), target_count=target, agg=Q_.get('agg', 5)); v2 = v2.astype(float); f2 = f2.astype(int); ok = (f2[:, 0] != f2[:, 1]) & (f2[:, 1] != f2[:, 2]) & (f2[:, 0] != f2[:, 2]); v2, f2 = compact(v2, f2[ok])
         _, jj = tr_full.query(v2, k=4); cc = Ch[jj].mean(1) if name != 'Hair' else Ch[jj[:, 0]]; ow = outw[jj[:, 0]]; n2 = vnorm(v2, f2); t2 = nm(np.cross(n2, nm(v2 - c0)) + 1e-6 * np.array([1, 0, 0])); _, lc = cKDTree(cen).query(v2)
         out[name] = dict(pos=v2, nor=n2, uv=cc[:, :2], col=np.c_[np.ones(len(v2)), cc[:, 2], grpc[lc], ss(.006, .04, ow) * .9], tan=t2, idx=f2)
     # a dark core: Rio's own scalp under the mop, so no skin shows through the rings (one ring inside the mop's edge)
-    dh, jh = tr_full.query(Pf, distance_upper_bound=.03); cov = np.isfinite(dh) & hm & (Pf[:, 1] > hl[1] + .004); I = H.I; bad = np.zeros(len(Pf), bool); e_ = np.vstack([I[:, [0, 1]], I[:, [1, 2]], I[:, [2, 0]]]); np.logical_or.at(bad, H.iv[e_[:, 0]], ~cov[e_[:, 1]]); np.logical_or.at(bad, H.iv[e_[:, 1]], ~cov[e_[:, 0]]); cov &= ~bad[H.iv]
+    dh, jh = tr_full.query(Pf, distance_upper_bound=.03); _, ja = cKDTree(V).query(Pf); cov = np.isfinite(dh) & hm & (Pf[:, 1] > hl[1] + .004) & ~skin_coloured(C)[ja];      # never where the bought paint shows skin (the forehead under the fringe) I = H.I; bad = np.zeros(len(Pf), bool); e_ = np.vstack([I[:, [0, 1]], I[:, [1, 2]], I[:, [2, 0]]]); np.logical_or.at(bad, H.iv[e_[:, 0]], ~cov[e_[:, 1]]); np.logical_or.at(bad, H.iv[e_[:, 1]], ~cov[e_[:, 0]]); cov &= ~bad[H.iv]
     Pc, Ic, Nc = compact(Pf + Nf * .0012, I[cov[I].all(1)], Nf); ncore = len(Ic)
     for name in ('Hair', 'HairMid', 'HairFar'):
-        o = out[name]; k = len(o['pos']); o['pos'] = np.vstack([o['pos'], Pc]); o['nor'] = np.vstack([o['nor'], Nc]); o['uv'] = np.vstack([o['uv'], np.tile([.16, .10], (len(Pc), 1))]); o['col'] = np.vstack([o['col'], np.tile([.8, .07, .5, 0.], (len(Pc), 1))]); o['tan'] = np.vstack([o['tan'], nm(np.cross(Nc, [0, 1, 0]) + 1e-6)]); o['idx'] = np.vstack([o['idx'], Ic + k])
+        o = out[name]; k = len(o['pos']); o['pos'] = np.vstack([o['pos'], Pc]); o['nor'] = np.vstack([o['nor'], Nc]); o['uv'] = np.vstack([o['uv'], np.tile([.07, .045], (len(Pc), 1))]); o['col'] = np.vstack([o['col'], np.tile([0., .03, .5, 0.], (len(Pc), 1))]); o['tan'] = np.vstack([o['tan'], nm(np.cross(Nc, [0, 1, 0]) + 1e-6)]); o['idx'] = np.vstack([o['idx'], Ic + k])
     # loose hairs round the outline (as rio-head): small thin arcs that leave the mop; teal where the paint under them is teal
     Nh = vnorm(Vh, Fh); cand = np.where((outw > .022) & ((Nh * nm(Vh - c0)).sum(1) > .5))[0]; pw = cand[rng.choice(len(cand), Q_['wisps'], replace=False)]; Wl = [[], [], [], [], [], []]; n0 = 0
     for j in pw:

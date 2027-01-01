@@ -4,8 +4,8 @@
       dances it: the knees stop at the bottom between the counts, she SNAPS UP on the count and stays up. Film speed; only the quiet moment at the top is stretched or cut by a few hundredths so every "up" lands on the count.
    2. THE LESSON: the page's own moves, lights and judge stay. Only the curve of the lift (held up, sharp drop, short stop, snap up, read from the film) and her loose hanging arms and her stance come from the film;
       "all of it" is the film's first, calm phrase.
-   Face, eyes and mouth are not touched. Data: live/groove/nova.bin + .json (tools/n3d/groove). A row = the engine's own pose, 69 numbers. Cost: two rows mixed a picture, no draw calls. Debug: window.GROOVE. */
-const NC = 69;
+   Face, eyes and mouth are not touched. Data: live/groove/nova.bin + .json (tools/n3d/groove). A row = the engine's own pose, 69 numbers, and 10 finger curls. Cost: two rows mixed a picture, no draw calls. Debug: window.GROOVE. */
+const NC = 79, NP = 69;
 export async function make(API) {
   const { T, CFG, Q, part } = API; if (!CFG.groove || Q.get('groove') === '0') return {};
   const O = Object.assign({ data: 'groove/nova', dance: 1, lesson: 1, half: 1, deep: 1.5, judge: 0 }, CFG.groove === true ? null : CFG.groove);
@@ -16,7 +16,7 @@ export async function make(API) {
   /* ---------- the film ---------- */
   function read(t, o) { const f = cl(t * M.rate, 0, M.n - 1.001), i = Math.floor(f), k = f - i, a = i * NC, b = a + NC; for (let c = 0; c < NC; c++) o[c] = (BIN[a + c] * (1 - k) + BIN[b + c] * k) / 16000; for (let j = 0; j < 14; j++) { const w = j * 4, l = Math.hypot(o[w], o[w + 1], o[w + 2], o[w + 3]) || 1; for (let c = 0; c < 4; c++) o[w + c] /= l; } return o; }
   const SRC = [0, 1, 2, 3, 4, 5, 9, 10, 11, 6, 7, 8, 13, 12], TM = new Float32Array(NC);
-  function mirror(o) { TM.set(o); for (let j = 0; j < 14; j++) { const s = SRC[j] * 4, d = j * 4; o[d] = TM[s]; o[d + 1] = TM[s + 1]; o[d + 2] = -TM[s + 2]; o[d + 3] = -TM[s + 3]; } o[56] = -TM[56]; for (const [d, s] of [[59, 62], [62, 59]]) { o[d] = -TM[s]; o[d + 1] = TM[s + 1]; o[d + 2] = TM[s + 2]; } o[65] = TM[66]; o[66] = TM[65]; o[67] = TM[68]; o[68] = TM[67]; return o; }
+  function mirror(o) { TM.set(o); for (let j = 0; j < 14; j++) { const s = SRC[j] * 4, d = j * 4; o[d] = TM[s]; o[d + 1] = TM[s + 1]; o[d + 2] = -TM[s + 2]; o[d + 3] = -TM[s + 3]; } o[56] = -TM[56]; for (const [d, s] of [[59, 62], [62, 59]]) { o[d] = -TM[s]; o[d + 1] = TM[s + 1]; o[d + 2] = TM[s + 2]; } o[65] = TM[66]; o[66] = TM[65]; o[67] = TM[68]; o[68] = TM[67]; for (let i = 0; i < 5; i++) { o[69 + i] = TM[74 + i]; o[74 + i] = TM[69 + i]; } return o; }
   /* k = 0 a .. 1 b. Feet step: one after the other, lifted, never dragged */
   function melt(o, a, b, k, step = true) { const e = ss(k); for (let j = 0; j < 14; j++) { gq(a, j, q1); gq(b, j, q2); pq(o, j, q1.slerp(q2, j > 11 && step ? ss(k * 2 - (j - 12)) : e)); } for (let c = 56; c < 59; c++) o[c] = mix(a[c], b[c], e);
     for (const i of [0, 1]) { const f = 59 + i * 3, h = step ? ss(k * 2 - i) : e, d = Math.hypot(a[f] - b[f], a[f + 2] - b[f + 2]); for (let c = 0; c < 3; c++) o[f + c] = mix(a[f + c], b[f + c], h); if (step) o[f + 1] += Math.sin(Math.PI * h) * Math.min(.045, d * .6); } for (let c = 65; c < NC; c++) o[c] = mix(a[c], b[c], e); return o; }
@@ -39,8 +39,12 @@ export async function make(API) {
   const game = () => API.game, st = () => API.game && API.game.st; let c0 = 0, was = false, ownEnv = null;
   const B = API.B, TOE = ['LeftToeBase', 'RightToeBase'].map(n => B[n] && { b: B[n], q: B[n].quaternion.clone() });
   const prev = API.poseHook; API.poseHook = (p, dt) => { if (prev) prev(p, dt); hook(p, dt); };
+  const put = (p, r) => { for (let i = 0; i < NP; i++) p[i] = r[i]; };
+  /* every finger by itself (he points, he opens one hand): the engine closes all fingers of a hand by one number. Its two ends are read once while the page is still loading */
+  const FC = new Float32Array(10), FB = []; let probe = 0; for (const s of ['Left', 'Right']) for (const f of ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky']) FB.push([1, 2, 3].map(n => B[s + 'Hand' + f + n]).filter(Boolean).map(b => ({ b, a: null, z: null })));
   function hook(p, dt) {
-    if (S.mode === 'film') { read(S.t, R0); p.set(R0); S.k = 1; zero(1); return; }
+    if (probe < 2) { p[65] = p[66] = probe; return; }
+    if (S.mode === 'film') { read(S.t, R0); put(p, R0); FC.set(R0.subarray(69)); S.k = 1; zero(1); return; }
     const s = st(); if (!s) return; const jam = O.dance && !!s.jam && !!API.song();
     if (jam && !was) { c0 = Math.round(API.beat()); if (c0 < 0) c0 = 0; } was = jam;
     S.k = ez(S.k, jam ? 1 : 0, jam ? 9 : 7, dt); if (S.k < .002) S.k = 0;
@@ -51,7 +55,7 @@ export async function make(API) {
       for (let j = 6; j < 12; j++) { gq(p, j, q1); gq(R0, j, q2); pq(p, j, q1.slerp(q2, k * a)); } p[65] = mix(p[65], R0[65], k * a); p[66] = mix(p[66], R0[66], k * a);
       const cx = (R0[59] + R0[62]) / 2; for (const f of [59, 62]) { p[f] = mix(p[f], R0[f] - cx, k); p[f + 1] = mix(p[f + 1], 0, k); p[f + 2] = mix(p[f + 2], R0[f + 2] - (R0[61] + R0[64]) / 2, k); } for (const j of [12, 13]) { gq(p, j, q1); gq(R0, j, q2); pq(p, j, q1.slerp(q2, k)); }
       if (all > .01) { R0[57] = mix(hT / 16000, R0[57], O.deep); const w = ss(all * 1.2) * (1 - S.k); for (let j = 0; j < 12; j++) { gq(p, j, q1); gq(R0, j, q2); pq(p, j, q1.slerp(q2, w)); } p[56] = mix(p[56], R0[56] - cx, w); p[57] = mix(p[57], R0[57], w); p[58] = mix(p[58], R0[58], w); p[67] = mix(p[67], R0[67], w); p[68] = mix(p[68], R0[68], w); S.all = w; } else S.all = 0; } else S.all = 0;
-    if (S.k > 0) { if (S.k > .998) p.set(R1); else melt(p, p.slice(), R1, S.k, false); }
+    if (S.k > 0) { FC.set(R1.subarray(69)); if (S.k > .998) put(p, R1); else { R2.set(p); melt(R2, p.slice(), R1, S.k, false); put(p, R2); } }
     zero(Math.max(S.k, S.all));
   }
   /* the page's own shrug and chin lift are added by the engine: not on top of the film */
@@ -59,6 +63,8 @@ export async function make(API) {
   return {
     before() { const s = st(); if (!s || !O.lesson) return; if (s.jam) return;
       if (!s.env) { if (ownEnv && s.env === null) { } s.env = ownEnv = { t0: 0, beat: shape(soft), own: 1 }; } else if (s.env.beat && !s.env.beat.g) s.env.beat = shape(s.env.beat); },
-    after() { if (S.k > .5 || S.l > .5) for (const t of TOE) if (t) t.b.quaternion.copy(t.q); }
+    after() { if (probe < 2) { for (const f of FB) for (const x of f) x[probe ? 'z' : 'a'] = x.b.quaternion.clone(); probe++; return; }
+      if (S.k > .01) for (let i = 0; i < 10; i++) for (const x of FB[i]) { q1.copy(x.a).slerp(x.z, FC[i]); x.b.quaternion.slerp(q1, S.k); }
+      if (S.k > .5 || S.l > .5) for (const t of TOE) if (t) t.b.quaternion.copy(t.q); }
   };
 }

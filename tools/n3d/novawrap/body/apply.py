@@ -1,6 +1,6 @@
 """NOVA-WRAP, step C (run B): the clothes colours of the generated body on New Nova.   python3 tools/n3d/novawrap/body/apply.py IN.glb OUT.glb      (a few seconds, no graphics card)
-IN = public/n3d/puppet/nova-film.glb, or the output of the hair and head stages (any order: this stage touches only the two cloth pictures A_color2 and B_color2, no mesh, no bone, no weight, no UV).
-What it does: puts the finished pictures data/tex_A_color2.webp (jacket, top, scarf) and data/tex_B_color2.webp (trousers, shoes, small parts) into the model. They were made once by make.sh from the raw generated body (not in the repo).
+IN = public/n3d/puppet/nova-film.glb, or the output of the hair and head stages (any order: this stage touches only three cloth pictures, A_color2, B_color2 and B_normal, no mesh, no bone, no weight, no UV).
+What it does: puts the finished pictures data/tex_A_color2.webp (jacket, top, scarf) and data/tex_B_color2.webp (trousers, shoes, small parts) and data/tex_B_normal.webp (her own trouser folds, made calmer on the navy cloth) into the model. They were made once by make.sh from the raw generated body (not in the repo).
 It stops if IN has no such pictures or if the UVs are not the ones the pictures were baked for (a short sum over Jacket and Trousers, data/made_for.json).
 Needs: W (work folder, default /dev/shm/nw/) with npm/node_modules (@gltf-transform/core, extensions, functions, meshoptimizer, sharp)."""
 import subprocess, sys, os, shutil, json

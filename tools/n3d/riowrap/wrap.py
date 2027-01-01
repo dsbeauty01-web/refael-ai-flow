@@ -34,7 +34,8 @@ def fit(H, G, lm, log):
     for it, (sigma, thr, floor) in enumerate(P_['sched']):
         Pe = H.expr(P_['pose']); N = normals(Pe, H.I, H.iv); P = F['P']
         eye = np.minimum(np.linalg.norm(Pe - H.pts['eyeL'], axis=1), np.linalg.norm(Pe - H.pts['eyeR'], axis=1)) < H.ball * P_['eye_r']
-        m = (H.hw > .55) & (P[:, 1] > .995) & ~eye; ids = np.where(m)[0]; dd, j = G['tree'].query(Pe[ids]); ok = (dd < thr) & ((G['N'][j] * N[ids]).sum(1) > .45) & ~G['hairy'][j]; ids, j = ids[ok], j[ok]
+        low = (Pe[:, 1] < H.pts['eyeL'][1] - .012) & (Pe[:, 2] > .02) & (np.abs(Pe[:, 0]) < .074)      # the face under the eyes (not the ears): the generated head has a hard smile crease, a soft chin and a baby jaw there, so only the coarse steps take it; the fine steps are for forehead, temples, skull and ears
+        m = (H.hw > .55) & (P[:, 1] > .995) & ~eye & ~(low & (it >= P_.get('low_its', 2))); ids = np.where(m)[0]; dd, j = G['tree'].query(Pe[ids]); ok = (dd < thr) & ((G['N'][j] * N[ids]).sum(1) > .45) & ~G['hairy'][j]; ids, j = ids[ok], j[ok]
         D = G['N'][j] * ((G['V'][j] - Pe[ids]) * G['N'][j]).sum(1, keepdims=True); res = np.abs((D * G['N'][j]).sum(1)) * 1000
         if len(ids) > 2600: s = rng.choice(len(ids), 2600, replace=False); ids, D = ids[s], D[s]
         X = [Pe[ids]]; Dl = [D]
@@ -48,9 +49,13 @@ def run(d, g):
     H = RH.Head(d); F = H.m['Face']; ix = H.ix; log = {}; G = gen_load(g); lm = picks(g)
     for k in [k for k in lm if k.startswith('ear')]: lm.pop(k)      # the ears go by the surface alone
     V = G['V']; mid = np.where((np.abs(V[:, 0] - lm['nb'][0]) < .006) & (V[:, 2] > lm['nb'][2] - .05) & (V[:, 1] < lm['mR'][1] - .012) & (V[:, 1] > lm['nb'][1] - .10) & ~G['hairy'])[0]
-    if len(mid) and P_.get('chin', 1): lm['chin'] = V[mid[np.argmax(V[mid] @ np.array([0, -.8, .6]))]]; print('chin of the generated head (the point furthest forward and down on the middle line):', lm['chin'].round(4), '(Rio now:', F['P'][ix['chin']].round(4), ')')
-    fit(H, G, lm, log)
-    for it in range(int(P_.get('marks2d', 3))):
+    if len(mid) and P_.get('chin', 0): lm['chin'] = V[mid[np.argmax(V[mid] @ np.array([0, -.8, .6]))]]; print('chin of the generated head (the point furthest forward and down on the middle line):', lm['chin'].round(4), '(Rio now:', F['P'][ix['chin']].round(4), ')')
+    if P_.get('face', 'riohead') == 'wrap': fit(H, G, lm, log)
+    else:
+        # the face of rio-head, step for step (its own code, run from its file so nothing is copied or changed): narrower head, ears, six fits to the target's marks in the picture plane, chin back, soft smile folds.
+        # Why: judged in round 1, the face wrapped onto the generated head was less "the same boy" (5.6) than rio-head's (6.3): the free generator reads the 3/4 picture as a frontal face and gives it a soft, wide lower face.
+        import inspect, textwrap; src = inspect.getsource(RH.run); body = src[src.index('    # 1 narrower head'):src.index('    H.cam = c')]; ns = dict(vars(RH)); ns.update(H=H, F=F, ix=ix, log=log); exec(textwrap.dedent(body), ns)
+    for it in range(int(P_.get('marks2d', 3)) if P_.get('face', 'riohead') == 'wrap' else 0):
         c = H.camfit(P_['yaw']); P = F['P']; SC = RH.SC; keep = (H.hw > .55) & (P[:, 1] > .99); notear = ~((np.abs(P[:, 0]) > .078) & (P[:, 2] < .04)); U, m, on = H.outline(c, P, keep & notear); X = []; D = []
         jaw = np.array(K.JAW, float) * SC; prs = H.contour_pairs(c, P, jaw[:7], on, U, -1) + H.contour_pairs(c, P, jaw[12:], on, U, 1); Ue, me, one = H.outline(c, P, keep & ~notear); prs += H.contour_pairs(c, P, np.array(K.EAR_R, float)[1:-1] * SC, one, Ue, -1)
         for k, dU in prs: X.append(P[k]); D.append(lift(dU[None], P[k][None], c)[0])
@@ -59,7 +64,7 @@ def run(d, g):
         X = np.array(X); D = np.array(D) * P_.get('marks2d_k', .7); res = np.linalg.norm(D, axis=1) * 1000; print(f'picture marks {it}: off by {res.mean():.2f} mm on average, {res.max():.2f} worst ({len(X)} marks)'); log[f'marks{it}'] = float(res.mean())
         H.warp(field(X, D, sigma=.028, floor=.30))
     c = H.camfit(P_['yaw']); H.cam = c; log['cam'] = c
-    log['eye_mm'] = eyes.open_eye(H, c, P_['eye_open'], wide=P_['eye_wide']); r = eyes.seat_ball(H); log['ball'] = r
+    log['eye_mm'] = eyes.open_eye(H, c, P_['eye_open'], wide=P_['eye_wide'] if P_.get('face', 'riohead') == 'wrap' else 1.05); r = eyes.seat_ball(H); log['ball'] = r
     if P_['log']: print('camera: pitch %.1f roll %.1f dist %.2f, marks off %.1f px | eye opening: %.2f mm mean, %.2f worst; ball radius %.4f' % (c['pitch'], c['roll'], c['dist'], c['err'][0], *log['eye_mm'], r))
     out = {}
     for n, m in H.m.items():

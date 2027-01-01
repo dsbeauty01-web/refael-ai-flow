@@ -113,10 +113,10 @@ def mouth(M, X1, Dw, AMT, zf, JA):
         q = Xp[mask]; t = q + D[mask]; c0, c1 = q.mean(0), t.mean(0); U, S, Vt = np.linalg.svd((t - c1).T @ (q - c0)); R = U @ np.diag([1, 1, np.sign(np.linalg.det(U @ Vt))]) @ Vt; return R, c0, c1
     T = []
     for nme in M.names:
-        D = M.old[nme][M.sl['FaceParts']] * AMT.get(nme, 1.) + M.old['jawOpen'][M.sl['FaceParts']] * JA.get(nme, 0.); o = np.zeros_like(P); drop = {'smileOpen': ev('UPDROP', .0024), 'laugh': .0024}.get(nme, 0.); o[own == 0, 1] -= drop; o[own == 0, 0] += P[own == 0, 0] * dict(smileOpen=.08, laugh=.08, mouthSmileLeft=.05, mouthSmileRight=.05).get(nme, 0.); nar = dict(viseme_O=.30, viseme_U=.42, mouthPucker=.45, wow=.25, viseme_RR=.15, viseme_CH=.15).get(nme, 0.); up_ = own == 0; o[up_, 0] -= nar * P[up_, 0]; o[up_, 2] -= nar * .008
+        D = M.old[nme][M.sl['FaceParts']] * AMT.get(nme, 1.) + M.old['jawOpen'][M.sl['FaceParts']] * JA.get(nme, 0.); o = np.zeros_like(P); drop = {'smileOpen': ev('UPDROP', .0024), 'laugh': .0024}.get(nme, 0.); o[own == 0, 1] -= drop; o[own == 0, 0] += P[own == 0, 0] * dict(smileOpen=.12, laugh=.12, mouthSmileLeft=.12, mouthSmileRight=.12).get(nme, 0.); nar = dict(viseme_O=.30, viseme_U=.42, mouthPucker=.45, wow=.25, viseme_RR=.15, viseme_CH=.15).get(nme, 0.); up_ = own == 0; o[up_, 0] -= nar * P[up_, 0]; o[up_, 2] -= nar * .008
         for tg, nm2 in ((1, 'low'), (2, 'tongue')):
             R, c0, c1 = aff(part[nm2], D); m = own == tg; sh = (X1[cn].mean(0) - M.Pw[cn].mean(0)); o[m] = (P[m] - sh - c0) @ R.T + c1 + sh - P[m]; o[m, 0] -= nar * P[m, 0]; o[m] *= (.72 if tg == 2 else 1.)
-        R, c0, c1 = aff(part['low'], D); m = own == 3; o[m] = ((P[m] - sh - c0) @ R.T + c1 + sh - P[m]) * np.clip(1 - C[m, :1] * 1.15, 0, 1) * .56; o[m, 0] += P[m, 0] * dict(smileOpen=.12, laugh=.12, mouthSmileLeft=.06, mouthSmileRight=.06, jawOpen=.06).get(nme, 0.); T.append(o)
+        R, c0, c1 = aff(part['low'], D); m = own == 3; o[m] = ((P[m] - sh - c0) @ R.T + c1 + sh - P[m]) * np.clip(1 - C[m, :1] * 1.15, 0, 1) * .56; o[m, 0] += P[m, 0] * dict(smileOpen=.24, laugh=.24, mouthSmileLeft=.17, mouthSmileRight=.17, jawOpen=.06).get(nme, 0.); T.append(o)
     return P, N, F, C, np.array(T)
 
 

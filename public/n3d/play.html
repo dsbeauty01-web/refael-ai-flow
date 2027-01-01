@@ -13,6 +13,7 @@
 </style>
 <script src="live/mods/guard-boot.js"></script>
 <script src="live/arrive/boot.js"></script><!-- [n40 MAGIC] arrival and ending: does nothing on a page whose json has no "arrive" key -->
+<script src="live/switch.js"></script><!-- [n64 SWITCH] which game the door opens, the small "Classic version" link, lighter pictures on a weak phone: live/games.json. Does nothing on other pages -->
 <script>/* [n51 SHOW, 1 Jan 2027] NEW NOVA IS THE FIRST FRIEND. The door of the games (c=home) opens New Nova's door (c=nn-home) unless this family chose the first Nova (her picture button on the door; kept on this device as "nova.friend.v1"). c=home&who=first = the first Nova's door, always. The test tools (film=1, bot=1) see the page they ask for */{const q=new URLSearchParams(location.search);let f='';try{f=localStorage.getItem('nova.friend.v1')||''}catch(e){}if(q.get('c')==='home'&&q.get('who')!=='first'&&f!=='first'&&!q.has('film')&&!q.has('bot')){q.set('c','nn-home');location.replace(location.pathname+'?'+q.toString())}}</script>
 <script>/* [n43] c=nova-star&v=old = New Nova as she was before the film lane */{const q=new URLSearchParams(location.search);if(q.get('c')==='nova-star'&&q.get('v')==='old'){q.set('c','nova-star-old');q.delete('v');history.replaceState(null,'','?'+q)}}</script>
 <script>/* [n44] c=rio-star&v=old = Rio's face before job FACE */{const q=new URLSearchParams(location.search);if(q.get('c')==='rio-star'&&q.get('v')==='old'){q.set('c','rio-star-old');q.delete('v');history.replaceState(null,'','?'+q)}}</script>

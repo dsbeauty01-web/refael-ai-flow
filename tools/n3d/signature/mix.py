@@ -13,9 +13,9 @@ def bells(d, L, k, a): t = tt(d); return sum(np.where(t > o, np.sin(P2 * f * (t 
 SYN = {'win': bells(1.3, ((659, 0), (784, .09), (988, .18), (1318, .27)), 5, .22), 'ice': bells(.9, ((1760, 0), (2637, .05), (3520, .1)), 7, .22), 'tick': bells(.16, ((830, 0), (1660, 0)), 38, .22), 'fz_chime': bells(.7, ((784, 0),), 5, 1), 'fz_spark': bells(.5, ((1568, 0), (2093, .07), (2637, .14), (3136, .21)), 16, .25), 'fz_snap': rg.uniform(-1, 1, int(.06 * SR)) * np.exp(-90 * tt(.06)) * .4, 'fz_shatter': rg.uniform(-1, 1, int(.32 * SR)) * np.exp(-28 * tt(.32)) * .22 + bells(.32, ((3100, 0), (4300, .02), (5200, .05), (3700, .08), (6100, .11)), 34, .16)}
 for i in range(8): SYN['fz_ding%d' % i] = np.sin(P2 * 1046.5 * 2 ** (i / 12) * tt(.4)) * np.minimum(1, tt(.4) / .008) * np.exp(-9 * tt(.4))
 files = {}
-for d in ['voice-chat', 'voice-up', 'voice', 'voice-live', 'voice-iso', 'voice-try', 'voice-up2', 'voice-fe']:
+for d in ['voice-chat', 'voice-up', 'voice', 'voice-live', 'voice-iso', 'voice-try', 'voice-up2', 'voice-fe', 'voice-sig']:
     for f in glob.glob(f'{live}/{d}/*.mp3'): files[os.path.basename(f)[:-4]] = f
-files['sg_move'] = live + '/voice/c_be.mp3'
+files['sg_move'] = live + ('/voice-sig/f_ice.mp3' if R.get('ice') else '/voice/c_be.mp3')
 G = R['REC']['g']; cuts = [(g[0], g[2]) for g in G if g[1] == 'cut']; seen = {}; miss = set()
 for t, n, g, *s in R['REC']['snd']:
     if n.startswith('end_') or n in ('song', 'song2', 'fin') and n != 'fin': continue

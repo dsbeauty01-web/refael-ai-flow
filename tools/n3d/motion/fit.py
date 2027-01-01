@@ -5,7 +5,7 @@ import sys,os,json,numpy as np,jax,jax.numpy as jnp,time
 from scipy.optimize import minimize
 from scipy.ndimage import gaussian_filter1d as gf,median_filter
 jax.config.update('jax_enable_x64',False)
-CHAR=os.environ.get('CHAR','nova');EDGE=float(os.environ.get('EDGE','.05'));FREE=float(os.environ.get('FREE','1'));YAWDP=os.environ.get('YAWDP','1')=='1';YAWP=float(os.environ.get('YAWP','20'));HEADLIM=float(os.environ.get('HEADLIM','3'))   # round 6: turns (YAWDP=0 = the old start for the body's turn)
+CHAR=os.environ.get('CHAR','nova');EDGE=float(os.environ.get('EDGE','.05'));FREE=float(os.environ.get('FREE','1'));YAWDP=os.environ.get('YAWDP','1')=='1';YAWP=float(os.environ.get('YAWP','20'));HEADLIM=float(os.environ.get('HEADLIM','3'));TRUNKS=float(os.environ.get('TRUNKS','1'));AWS=float(os.environ.get('AWS','1'))   # TRUNKS: price of change for hips, spine, neck, head and collar bones (1 = as before; lower keeps head and chest pops sharper and lets more tracker shake through)   # round 6: turns (YAWDP=0 = the old start for the body's turn)
 CP_=dict(nova=dict(toe=(-.012,-.072,.125),toe2=(.036,-.072,.095),heel=(0,-.072,-.05),ear=(.088,.06,-.005),eye=(.030,.065,.075),nose=(0,.035,.095)),rio=dict(toe=(-.008,-.064,.118),toe2=(.036,-.064,.090),heel=(0,-.064,-.05),ear=(.094,.085,-.005),eye=(.032,.088,.070),nose=(0,.060,.100)))[CHAR]
 RS=json.load(open('m/rest.json'));P0={k:np.array(v['p']) for k,v in RS.items()}
 J=['Hips','Spine','Spine1','Spine2','Neck','Head','LeftShoulder','LeftArm','LeftForeArm','LeftHand','RightShoulder','RightArm','RightForeArm','RightHand','LeftUpLeg','LeftLeg','LeftFoot','RightUpLeg','RightLeg','RightFoot']
@@ -82,7 +82,7 @@ def run(name,W=None):
     def proj(X,cam):
         y=X[...,1]-cam[1];zc=-X[...,2];c,s=jnp.cos(cam[2]),jnp.sin(cam[2]);yy=c*y+s*zc;zz=cam[0]+c*zc-s*y;return jnp.stack([Wi/2+fo*X[...,0]/zz,Hi/2-fo*yy/zz],-1)
     lam=dict(rot=W.get('rot',.010),root=W.get('root',1.6),pr=.0006)
-    aw=np.ones(NP,np.float32)*lam['rot'];aw[0:3]=lam['root'];aw[[4,5,6]]*=2.2;aw[7:13]*=2.6;aw[3]*=2;aw[13:19]*=1.5;aw[19:23]*=3;aw[29:33]*=.5;aw[33:37]*=.6;aw[45:51]*=.8
+    aw=np.ones(NP,np.float32)*lam['rot'];aw[0:3]=lam['root'];aw[[4,5,6]]*=2.2;aw[7:13]*=2.6;aw[3]*=2;aw[13:19]*=1.5;aw[19:23]*=3;aw[29:33]*=.5;aw[33:37]*=.6;aw[45:51]*=.8;aw[4:23]*=TRUNKS;aw*=AWS
     pw=np.zeros(NP,np.float32);pw[4:7]=.6;pw[7:13]=2./FREE;pw[13:19]=.6;pw[19:23]=5/FREE**2;pw[[23,26]]=.25;pw[29:33]=.05;pw[[30,32]]=.5;pw[33:37]=.9;pw[37:43]=.12;pw[[38,41]]=.8;pw[45:51]=.7
     p0=np.zeros(NP,np.float32);p0[[43,44]]=.1;ec=np.ones(NP,np.float32)*max(EDGE,1e-6);ec[0:3]=max(EDGE,1e-6)*.2
     def loss(x,con,cw,zw):

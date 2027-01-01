@@ -48,11 +48,12 @@ export async function make(API) {
   const wipe = () => { Object.assign(S, { st: '', at: 0, over: null, ans: null, more: [], kind: '', act: '', pose: null, rest: '', words: 0, short: 0, lost: 0, onset: 0, sp: 0, end: 0 }); plan = null; cur = null; }; wipe();
   const lg = (k, d = {}) => { S.log.push([+c().toFixed(2), k, d]); if (S.log.length > 300) S.log.shift(); fire('live', { k, ...d }); };
   const red = t => { let e = document.getElementById('liverr'); if (!e) { e = document.createElement('div'); e.id = 'liverr'; e.setAttribute('role', 'alert'); e.style.cssText = 'position:fixed;left:8px;right:8px;top:8px;background:#c8102e;color:#fff;font:700 13px/1.3 system-ui,sans-serif;padding:8px 12px;border-radius:12px;text-align:center;z-index:9'; document.body.append(e); } e.textContent = t; };
-  const VO = new URL('../voice-live/', import.meta.url).href; try { LN = await fetch(VO + 'lines.json').then(r => { if (!r.ok) throw 0; return r.json(); }); } catch (e) { red('Her answers (voice-live/lines.json) are missing. She can not answer in her recorded voice.'); }
+  const VO = new URL(O.voice ? '../' + O.voice : '../voice-live/', import.meta.url).href; /* [n74 RIOTALK] "live": {"voice": "riotalk/voice/"} = another character's own recordings */ try { LN = await fetch(VO + 'lines.json').then(r => { if (!r.ok) throw 0; return r.json(); }); } catch (e) { red('Her answers (voice-live/lines.json) are missing. She can not answer in her recorded voice.'); }
   S.keys = Object.keys(LN); if (CH()) for (const k in LN) CH().TEXT[k] = LN[k].t;
   let loading = null; const load = () => loading || (loading = (async () => { const AC = API.AC; if (!AC || API.FILM) return; await easy(Object.keys(LN), k => fetch(VO + k + '.mp3').then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(b => { buf[k] = b; }).catch(() => red('Voice file missing: ' + k))); })());
   const clip = k => LN[k] ? { ...LN[k], buf: buf[k] } : CH() && CH().clip(k), text = k => (clip(k) || {}).t || '';
   const utter = (k, pr = 2) => { const l = clip(k); if (!l) { red('Voice line missing: ' + k); return 0; } const d = API.say(k, pr, { t: l.t, m: l.m, d: l.d, buf: l.buf, by: 'live' }); if (d && CH()) CH().said = l.t; return d; };
+  Object.assign(S, { clip, utter, load }); const vary = (k, t) => S.vary ? S.vary(k, t) || k : k; /* [n74] the character's file may choose between several takes, so the same words never come twice in a row; no S.vary = as before */
   const START = () => window.START || {}, to = s => { S.st = s; S.at = c(); };
   const shut = () => API.frozen || !!(CH() && CH().shut && CH().shut());   /* a freeze or its countdown: no word of hers over it */
   /* may the game stand still now? With music on only for what matters more than the dance (`must`): stop, hurt, sad, called away, not understanding */
@@ -74,7 +75,7 @@ export async function make(API) {
   /* ---------- 4 answer (recorded voice) ---------- */
   S.expects = t => !!(!(c() - lineEnd < 1.2 && norm(t).split(/\W+/).filter(Boolean).every(w => lineW.includes(w))) && S.kind && S.st && (yesNo(t) || /\b(yes|yeah|no|nope|ok|okay|ready|not)\b/i.test(t)));   /* listen.js asks this before it throws a phrase away as her echo: while she waits for a yes or a no, a yes or a no is his */
   S.partial = (x, over) => { if (S.live || !API.started) return false; const t = x.trim(), w = t.split(/\s+/).length, st = START().step; if (!t || FOLLOW.test(t)) return over; const urgent = NOW.test(t); if (over && !urgent && w < 2) return false; if (st === 'name' && (!over || CH() && CH().read(t, 'voice').name)) return false; return hear(over, urgent, t); };
-  const say = (k, kind = '', act = '') => { S.ans = k; S.kind = kind; S.act = act; if (S.st === 'yield') plan.then = true; else to('think'); return { key: k, text: text(k) }; };
+  const say = (k, kind = '', act = '') => { k = vary(k); S.ans = k; S.kind = kind; S.act = act; if (S.st === 'yield') plan.then = true; else to('think'); return { key: k, text: text(k) }; };
   const leave = () => { out(); const W = CH(); W.input('tired', '', 'voice', { intent: 'tired' }); return { key: 'leave', text: W.said || '' }; };
   /* his word to her question */
   function reply(t) { const y = yesNo(t), k = S.kind; if (k === 'give') { if (y === 'yes' || FOLLOW.test(t)) { lg('follows', { text: t }); API.smile = 1; done(); return { key: 'follows', text: '' }; } if (y === 'no' && !leaving(t) || /^not? (yet|ready)/.test(norm(t))) return say('v_rush', 'rush'); return null; }
@@ -99,7 +100,8 @@ export async function make(API) {
     if (no && /^(again|skip)$/.test(g) && !m.strong) return ask1([{ k: 'v_stay', act: '' }], t, o);
     let L = m.list.slice(0, 2); if (!L.length) { const u = o.weak ? 'v_again' : n < 3 ? 'v_more' : ['v_lost', 'v_more'][nLost++ % 2]; L = [{ k: u, act: u === 'v_lost' ? '' : 'more' }]; }
     return ask1(L, t, o); };
-  function ask1(L, t, o) { const q = L[0], strong = /^(care|help|talk|sad|sit|shall|rush|check|quiet|music)$/.test(q.act); L = L.map(z => ({ ...z, k: z.k === '@about' ? ABOUT[nAbout++ % ABOUT.length] : z.k })); const k = L[0].k;
+  S.ask = (L, t, o = {}) => ask1(L, t, o); S.drop = () => drop(); /* [n74] */
+  function ask1(L, t, o) { if (S.vary) L = L.map(z => ({ ...z, k: vary(z.k, t) })); const q = L[0], strong = /^(care|help|talk|sad|sit|shall|rush|check|quiet|music)$/.test(q.act); L = L.map(z => ({ ...z, k: z.k === '@about' ? ABOUT[nAbout++ % ABOUT.length] : z.k })); const k = L[0].k;
     if (q.act === 'brief') S.brief = true; if (q.act === 'quiet') API.voiceVol = .55; if (q.act === 'music') API.musicVol = .4; if (q.act === 'sit') fire('live.sit', {});
     if (q.act === 'name') { const nm = nameIn(t.replace(/\bnot \w+.*$/i, '')); if (nm) { START().keep && START().keep(nm); START().name = nm; API.big(nm + '!', '#ffd23f', 2); } } if (q.act === 'showname') API.big(myName() + '!', '#ffd23f', 2.4);
     if (!S.st || S.st === 'yield' && !can(plan && plan.must)) { if (S.st === 'yield') wipe(); if (!hear(false, true, t, strong)) {   /* music, or a freeze: over the music as soon as her mouth is free and the freeze is over */

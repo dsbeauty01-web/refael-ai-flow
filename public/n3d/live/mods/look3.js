@@ -1,4 +1,4 @@
-/* MADE BY tools/n3d/look/build.sh from live/mods/face3.js of 11ea99df (lane n57). Do not edit here: the games' own copy, so that it always fits puppet/nova-star-look.glb. */
+/* MADE BY tools/n3d/look/build.sh from live/mods/face3.js of 8ed0cc52 (lane n57). Do not edit here: the games' own copy, so that it always fits puppet/nova-star-look.glb. */
 /* The key "wrap" (1 Jan 2027, lane n56): the paint of New Nova's wrapped hair (model nova-wrap.glb, made by tools/n3d/novawrap/hair/apply.py). In the list of mods after "star" and "film", before "life".
    The hair is three whole levels (meshes Tail, TailMid, TailFar; material "nova_face3mane") with ONE painted picture. The old hair paint of live/novastar.js has no picture, so this add-on gives these meshes a small program of their own:
    picture colour, her lamps (the numbers of window.STAR.U, so the film light of mods/film.js and the ice of a freeze reach the hair too), a soft shine along the strand that breaks up in the painted strands, a pink edge from behind,

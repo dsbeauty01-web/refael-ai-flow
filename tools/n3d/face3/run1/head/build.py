@@ -46,15 +46,16 @@ def lashes(M, X1, Dw, loops, d, MO):
             cl = closed[side]
             for s_, up, u, L, sp_, w in blades:
                 if s_ != side: continue
+                if not up: L = L * (1 - .9 * cl)
                 c, tg, r, n = cu[up]; f = u * 119; i = min(int(f), 118); q = lambda z: z[i] * (1 - f + i) + z[i + 1] * (f - i); c, tg, r, n = q(c), q(tg), q(r), q(n); fan = (u - .36) * 1.45 + sp_
                 out = r * .95 + tg * fan * .9 + n * (.10 if up else .05); lift = (n * (.95 if up else .75)) * (1 - 1.55 * cl * up); root = c + r * .0004 + n * (.0002 if up else -.0001)
                 for k in range(K):
-                    t = k / (K - 1); p = root + L * (out * (t - .30 * t * t) * .72 + lift * (.12 * t + .88 * t * t) + tg * fan * .25 * t * t); wd = w * (1 - .96 * t ** 1.4); P += [p - tg * wd * .5, p + tg * wd * .5] if k < K - 1 else [p]
+                    t = k / (K - 1); p = root + L * (out * (t - .30 * t * t) * .72 + lift * (.12 * t + .88 * t * t) + tg * fan * .25 * t * t); wd = w * (1 - .96 * t ** 1.4) * (1 if up else 1 - cl); P += [p - tg * wd * .5, p + tg * wd * .5] if k < K - 1 else [p]
             # the lid line (the lower one goes away under the upper one when the eye is shut): a thin strip on the edge
             for up in (1, 0):
                 c, tg, r, n = cu[up]; uu = np.linspace(0, 1, 120)
                 for i in range(0, 120, 5):
-                    i = min(i, 119); u = uu[i]; w = ((.00035 + .00085 * np.clip(u * 1.3, 0, 1)) if up else .00028 * np.clip(u * 2, 0, 1)) * ev('LINEW', 1.35) * min(1, 6 * (1 - u) + .25) * min(1, 8 * u + .1) * (1 if up else 1 - .9 * cl); b = c[i] + r[i] * .00045; P += [b - n[i] * .00015, b + n[i] * w + r[i] * w * .25]
+                    i = min(i, 119); u = uu[i]; w = ((.00035 + .00085 * np.clip(u * 1.3, 0, 1)) if up else .00028 * np.clip(u * 2, 0, 1)) * ev('LINEW', 1.35) * min(1, 6 * (1 - u) + .25) * min(1, 8 * u + .1) * (1 if up else 1 - cl); b = c[i] + r[i] * .00045; P += [b - n[i] * .00015 * (1 if up else 1 - cl), b + n[i] * w + r[i] * w * .25]
         return np.array(P)
     F = []; col = []; v = 0
     for side in (0, 1):
@@ -141,7 +142,7 @@ def build(M, d, C=None, log=print):
     Dw = {n: carry2(AMT.get(n, 1.) * Dold[n] - OFF.get(n, 0.) * Smi) for n in M.names}
     # [round 4] open mouths rounder, not wider: the corners go out only half as far, the jaw opens a little more, and the chin stays round when it goes down
     lowf = sm((1.120 - X1[:, 1]) / .02) * sm((X1[:, 2] + .0) / .03); mreg = sm((.045 - np.linalg.norm((X1 - [0, 1.128, .075]) * [1, 1.2, .8], axis=1)) / .02)
-    for n, kx, kj in (('smileOpen', .45, .16), ('laugh', .45, .10)): Dw[n][:, 0] *= 1 - (1 - kx) * mreg * (np.sign(Dw[n][:, 0]) == np.sign(X1[:, 0])); Dw[n] += kj * Dw['jawOpen']; JA.update({n: kj})
+    for n, kx, kj in (('smileOpen', .45, .16), ('laugh', .45, .10)): Dw[n][:, 0] *= 1 - (1 - kx) * mreg * (np.sign(Dw[n][:, 0]) == np.sign(X1[:, 0])); Dw[n] += kj * Dw['jawOpen']; JA.update({n: kj}); Dw[n][:, 1] += .0024 * np.exp(-(X1[:, 0] / .012) ** 2) * sm((X1[:, 1] - 1.1215) / .003) * sm((1.139 - X1[:, 1]) / .010) * sm((.25 - M.jw) / .15) * (X1[:, 2] > .07); Dw[n] += .55 * (Dw['cheekSquintLeft'] + Dw['cheekSquintRight'])
     for n in ('jawOpen', 'smileOpen', 'laugh', 'wow', 'viseme_aa', 'viseme_O'): Dw[n][:, 0] += X1[:, 0] * lowf * .07 * np.clip(np.linalg.norm(Dw[n], axis=1) / .018, 0, 1)
     iz = np.where(zf > 0)[0]; oz = np.where(zf == 0)[0]; Adj = (M.A > 0).astype(float).tocsr(); inn = np.where(np.linalg.norm(Pw - [0, 1.131, .078], axis=1) < .05, 1., 0.) * np.where((zf == 0) & (Pw[:, 2] < .045), 0., 1.); lk_ = sp.diags(np.where(zf == 2, .02, 1.) * np.where(zf == 0, inn, 1.)); Adj = Adj @ lk_; Lb = (sp.diags(np.maximum(np.asarray(Adj.sum(1)).ravel(), 1e-9)) - Adj).tocsr(); LU = spla.splu(Lb[iz][:, iz].tocsc()); LO = Lb[iz][:, oz]
     for n in M.names: Dw[n][iz] = LU.solve(-(LO @ Dw[n][oz]))   # the first centimetre behind the lips is a membrane between the lips and the deep mouth: no tears at the corners

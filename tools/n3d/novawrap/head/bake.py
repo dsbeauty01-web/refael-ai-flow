@@ -1,0 +1,49 @@
+"""Step 5: the colours. The Tripo head's colour picture is carried onto HER Face UVs (2048): every texel of her face knows its place on the fitted skin (fit.npz, Y1),
+the nearest place on the Tripo surface gives the colour. Where Tripo shows hair, lashes, teeth, eyeball, cloth or the inside of the mouth nothing is taken: those texels are filled from the skin around them.
+Far under the hair the old dark under-hair paint stays. The inside of her mouth and everything that is not Face or neck tube (the ankles use this picture too) keep the old picture.
+Writes skin.webp into this folder (her own UVs, her finished face: allowed in the repo) and $W/head/out/skin_new.png."""
+from common import *; import os, json
+import sculpt
+from scipy.spatial import cKDTree
+from scipy import ndimage as ndi
+WH = '/dev/shm/nw/head/'; HERE = os.path.dirname(os.path.abspath(__file__)); S = 2048
+M = sculpt.Model(WH + 'm/nova', ['Face', 'FaceParts']); f = np.load(WH + 'fit.npz'); rz = np.load(WH + 'rest.npz'); tp = np.load(WH + 'tp.npz'); TX, TFc, cls, Tuv_ = tp['X'].astype(float), tp['F'], tp['cls'], tp['uv'].astype(float)
+Y = f['Y1'][M.wi]; vis = f['vis'][M.wi]; inside = rz['inside'][M.wi]; NY = M.wnormals(f['Y1'])[M.wi]
+old = np.asarray(Image.open(WH + 'nf/tex_skin_color.webp').convert('RGB'), np.float32) / 255
+# ---- her texels -> places on her fitted skin
+fid, bar, _ = rast(uv * S, np.zeros(len(uv)), F, S, S); m = fid >= 0; ff = F[fid[m]]; b = bar[m].astype(float); pos = (Y[ff] * b[:, :, None]).sum(1); nor = (NY[ff] * b[:, :, None]).sum(1); t_in = inside[ff].all(1); print('texels on the face', m.sum())
+# ---- samples on the Tripo surface near her skin, with colour and class
+ty = cKDTree(f['Y1']); cen = TX[TFc].mean(1); near = ty.query(cen, distance_upper_bound=.012)[0] < .012; Tn = TFc[near]; a_ = np.linalg.norm(np.cross(TX[Tn[:, 1]] - TX[Tn[:, 0]], TX[Tn[:, 2]] - TX[Tn[:, 0]]), axis=1) / 2
+rng = np.random.default_rng(1); cnt = np.maximum(1, np.round(a_ / a_.sum() * 3.2e6).astype(int)); ti = np.repeat(np.arange(len(Tn)), cnt); r1 = np.sqrt(rng.random(len(ti))); r2 = rng.random(len(ti)); bc = np.stack([1 - r1, r1 * (1 - r2), r1 * r2], 1)
+sp = (TX[Tn[ti]] * bc[:, :, None]).sum(1).astype(np.float32); su = (Tuv_[Tn[ti]] * bc[:, :, None]).sum(1); sc_ = cls[Tn].max(1)[ti]; fnT = np.cross(TX[Tn[:, 1]] - TX[Tn[:, 0]], TX[Tn[:, 2]] - TX[Tn[:, 0]]); fnT /= np.maximum(np.linalg.norm(fnT, axis=1), 1e-12)[:, None]; print('Tripo samples', len(sp))
+tree = cKDTree(sp); d, j = tree.query(pos.astype(np.float32), workers=2); col = tex(timg, su[j])[:, :3]; c = sc_[j]; agree = (nor * fnT[ti[j]]).sum(1)
+good = (c == 0) & (d < .0035) & (agree > .2) & ~t_in
+# under the hair: the nearest Tripo surface is hair
+hairy = (c == 1) & (d < .02)
+img = np.zeros((S, S, 3), np.float32); ok = np.zeros((S, S), bool); hz = np.zeros((S, S), bool); ins = np.zeros((S, S), bool); img[m] = col; ok[m] = good; hz[m] = hairy; ins[m] = t_in
+dist = np.full((S, S), 9., np.float32); dist[m] = d
+# ---- fill what was not taken: nearest taken colour, then soften inside the filled part only
+ok = ndi.binary_erosion(ok, iterations=2)   # one texel ring back from every edge: no hair or lash colour creeps in
+_, (iy, ix) = ndi.distance_transform_edt(~ok, return_indices=True); fill = img[iy, ix]; w = (~ok).astype(np.float32); dd = ndi.distance_transform_edt(~ok)
+blur = fill.copy()
+for sg in (3, 8, 20):
+    g = cv2.GaussianBlur(blur, (0, 0), sg); k = np.clip(dd / (sg * 1.5), 0, 1)[..., None]; blur = blur * (1 - k) + g * k
+new = np.where(ok[..., None], img, blur)
+# ---- far under the hair the old dark paint stays (it hides gaps between locks); the first centimetre behind the hairline is skin
+far = hz & (dd > float(os.environ.get('HAIRPX', 70))); farw = cv2.GaussianBlur(far.astype(np.float32), (0, 0), 14)[..., None]; dark = cv2.GaussianBlur(old, (0, 0), 6); oldlum = old.mean(2); isdark = (cv2.GaussianBlur((oldlum < .3).astype(np.float32), (0, 0), 10) > .5)[..., None]
+new = new * (1 - farw * isdark) + dark * farw * isdark
+# ---- the inside of the mouth keeps the old picture, with a soft edge
+iw = cv2.GaussianBlur(ins.astype(np.float32), (0, 0), 2)[..., None]; new = new * (1 - iw) + old * iw
+# ---- neck tube and ankles read ONE small colour patch in the corner of the picture (uv .992, .987 to .998): it gets the skin tone from under the chin, so neck and face match (the neck's own point colours shade it)
+Nuv = A('Neck', 'uv.f32', 2); chin = m.copy(); chin[m] = good & (pos[:, 1] < pos[:, 1].min() + .03) & (pos[:, 2] < .05); tone = np.median(img[chin], 0) if chin.sum() > 500 else np.median(img[ok], 0)
+x0, y0 = int(Nuv[:, 0].min() * S) - 6, int(Nuv[:, 1].min() * S) - 6; patch = np.zeros((S, S), bool); patch[y0:, x0:] = True; print('neck tone', tone.round(3), 'old', old[patch].mean(0).round(3), 'patch texels', patch.sum(), 'of them on the face', (patch & m).sum())
+mask = m & ~patch; out = old.copy()
+# ---- tone: her skin paint was made for a lighter picture (the old one); the Tripo colours are lifted part of the way to the old level, all colour differences inside the face are kept
+TONE = float(os.environ.get('TONE', .5)); ref = m.copy(); ref[m] = good & (pos[:, 1] > 1.13) & (pos[:, 1] < 1.23) & (np.abs(pos[:, 0]) < .05); mo = np.median(old[ref], 0); mnw = np.median(img[ref], 0); gain = (mo / mnw) ** TONE; print('skin tone median: old picture', mo.round(3), 'Tripo', mnw.round(3), 'gain used', gain.round(3))
+new = 1 - (1 - np.clip(new * gain, 0, 2)) * (np.clip(new * gain, 0, 2) <= 1) if False else np.clip(new * gain, 0, 1); tone = np.clip(tone * gain, 0, 1)
+# texels just outside the triangles get the nearest colour (no seam lines), the rest of the picture is the old one
+_, (iy, ix) = ndi.distance_transform_edt(~mask, return_indices=True); grow = ndi.binary_dilation(mask, iterations=6); out[grow] = new[iy, ix][grow]; out[patch] = tone
+Image.fromarray((np.clip(out, 0, 1) * 255).astype(np.uint8)).save(WH + 'out/skin_new.png')
+q = int(os.environ.get('Q', 84)); Image.fromarray((np.clip(out, 0, 1) * 255).astype(np.uint8)).save(HERE + '/skin.webp', quality=q, method=6); print('skin.webp', os.path.getsize(HERE + '/skin.webp') // 1024, 'KB (old picture %d KB)' % (os.path.getsize(WH + 'nf/tex_skin_color.webp') // 1024), ' taken from Tripo: %.0f %% of the face texels' % (100 * good.mean()))
+dbg = out.copy(); dbg[m & ~ok] = dbg[m & ~ok] * .6 + np.array([0, .4, .4]); Image.fromarray((np.clip(dbg[::2, ::2], 0, 1) * 255).astype(np.uint8)).save(WH + 'out/skin_dbg.jpg', quality=85)
+np.savez_compressed(WH + 'bake.npz', d=dist[::2, ::2], ok=ok[::2, ::2])

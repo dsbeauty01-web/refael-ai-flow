@@ -19,7 +19,7 @@ vx=np.clip(np.round(p2[:,0]).astype(int),0,S-1); vy=np.clip(np.round(p2[:,1]).as
 cls[front&inside[vy,vx]&(cls==0)]=3; cls[front&mouth[vy,vx]&(cls!=1)]=4
 # teeth and tongue behind the lips that the picture did not see
 deep=(cls==0)&(np.abs(X[:,0])<.03)&(X[:,1]>L[INNER][:,1].min()*0+(-(L[INNER][:,1].max()-S/2)/sc+c0[1]))&(X[:,1]<(-(L[INNER][:,1].min()-S/2)/sc+c0[1]))&(X[:,2]<zb[vy,vx]-.004)&(X[:,2]>.0); cls[deep]=4
-for e in ec: cls[(cls==0)&(tc.max(1)<.28)&(np.linalg.norm(X-(e+[0,0,.02]),axis=1)<.03)]=5   # lashes: spikes of their own, not skin
+for e in ec: cls[(cls==0)&(tc.max(1)<.50)&(np.linalg.norm(X-(e+[0,-.002,.02]),axis=1)<.027)]=5   # lashes: spikes of their own, not skin
 print('lash',(cls==5).sum(),'points',len(X),'skin',(cls==0).sum(),'hair',(cls==1).sum(),'cloth',(cls==2).sum(),'eyeball',(cls==3).sum(),'mouth',(cls==4).sum())
 np.savez(WH+'tp.npz',X=X.astype(np.float32),N=N.astype(np.float32),F=TF,uv=Tuv.astype(np.float32),cls=cls,hullL=hulls[0],hullR=hulls[1],LT=XT,LTf=fT,L2=L,view=np.array([S,sc,*c0]))
 o=im.copy(); cm={1:(1,0,1),2:(1,1,0),3:(0,0,1),4:(0,1,1),5:(1,0,0)}; f=fidk; m=f>=0; c=cls[TF[f[m]]].max(1); oo=o[m]

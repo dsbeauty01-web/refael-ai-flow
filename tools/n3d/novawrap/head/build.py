@@ -50,8 +50,10 @@ def build(M, d, C=None, log=print):
     base = np.zeros((M.n, 3)); base[fs] = (X1 - Pw)[M.wi]; S = {n: np.zeros((M.n, 3)) for n in M.names}
     for n in M.names: S[n][fs] = Dw[n][M.wi]
     Xp = X0[fp]; lash = Xp[:, 1] > 1.148; dq, jq = M.tree.query(Xp, k=4); wq = 1 / (dq + 1e-4) ** 2; wq /= wq.sum(1)[:, None]
+    # a lash is long: tip and root must move as one piece, so every lash point hangs on the lid EDGE (not on the skin nearest to its tip)
+    lgd = dijkstra(M.G, indices=np.concatenate(loops), min_only=True, limit=.01); rimv = np.where(np.isfinite(lgd) & (lgd < .003))[0]; rt = cKDTree(Pw[rimv]); dr, jr = rt.query(Xp[lash], k=6); wr = np.exp(-(dr / .002) ** 2) + 1e-9; wr /= wr.sum(1)[:, None]; jq[lash] = 0; wq[lash] = 0; jq = np.concatenate([jq, np.zeros((len(Xp), 2), int)], 1); wq = np.concatenate([wq, np.zeros((len(Xp), 2))], 1); jq[lash] = rimv[jr]; wq[lash] = wr
     # lashes ride on the lid skin: rest move and every shape of their nearest skin points (so they stay on the lid in a blink)
-    bl = ((X1 - Pw)[jq] * wq[:, :, None]).sum(1); sl_, Rl = s[jq[:, 0]], R[jq[:, 0]]
+    anc = (Pw[jq] * wq[:, :, None]).sum(1); sl_, Rl = s[jq[:, 0]], R[jq[:, 0]]; bl = ((X1 - Pw)[jq] * wq[:, :, None]).sum(1) + carry(sl_, Rl, Xp - anc) - (Xp - anc)
     # teeth and tongue: one turn, size and place for all of them, taken from the skin round the mouth
     mz = sm(1 - np.linalg.norm(Pw - [0, 1.131, .075], axis=1) / .04); st, Rt, tt = umeyama(Pw[mz > 0], X1[mz > 0], mz[mz > 0]); log('teeth and tongue: size %.3f, moved mm %s' % (st, np.round((st * Rt @ np.array([0, 1.131, .075]) + tt - [0, 1.131, .075]) * 1e3, 1)))
     bt = st * Xp @ Rt.T + tt - Xp; b = np.where(lash[:, None], bl, bt); base[fp] = b

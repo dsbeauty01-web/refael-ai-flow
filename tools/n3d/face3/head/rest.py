@@ -2,10 +2,10 @@
 turned and scaled with the skin (X1 = Y1 - T * smile). Round the mouth her own closed lips are carried by a smooth warp of space, so the lips still meet. Then left and right are made equal.
 Writes the small cache wrap.npz into the repo folder (her own mesh only): rest skin and the new open smile, as float16 moves from today's points."""
 from common import *; import os
-sys.path.insert(0,'/home/claude/refael-ai-flow/tools/n3d/face'); import sculpt; from shape import *
+sys.path.insert(0,'/dev/shm/nw/r57/tools/n3d/face'); import sculpt; from shape import *
 from scipy.interpolate import RBFInterpolator
 from scipy.sparse.csgraph import dijkstra
-WH='/dev/shm/nw/head/'; HERE=os.path.dirname(os.path.abspath(__file__)); M=sculpt.Model(WH+'m/nova',['Face','FaceParts']); f=np.load(WH+'fit.npz'); Y0,Y1,DE,vis=f['Y0'],f['Y1'],f['DE'],f['vis']; nw=M.nw
+WH='/dev/shm/f3/head/'; HERE=os.path.dirname(os.path.abspath(__file__)); M=sculpt.Model(WH+'m/nova',['Face','FaceParts']); f=np.load(WH+'fit.npz'); Y0,Y1,DE,vis=f['Y0'],f['Y1'],f['DE'],f['vis']; nw=M.nw
 s,Rt=local(M,Y0,Y1); X1=Y1-carry(s,Rt,DE); Xraw=X1.copy()
 # the mouth: inside = never seen at rest near the mouth; lips = skin near it along the surface
 Ra=f['Ra']; mc=np.array([0,1.131,.08]); inside=~vis&(np.linalg.norm(M.Pw-mc,axis=1)<.045)&(M.Pw[:,1]<1.15); g=dijkstra(M.G,indices=np.where(inside)[0],min_only=True,limit=.06); g=np.where(np.isfinite(g),g,9); m=sculpt.sm((float(os.environ.get('LIPR',.012))-g)/.008)
@@ -52,6 +52,8 @@ for _ in range(8): jws=.5*jws+.5*(M.A@jws)
 ex*=float(os.environ.get('SMEX',.55))*(1-m2*(1-jws*float(os.environ.get('LIPEX',1.))))[:,None]; ex[inside]*=jws[inside,None]   # round the mouth only what hangs on the jaw takes the extra drop: the upper lip stays where her own smile puts it (the mouth must not slide down the face)
 for _ in range(10): ex=ex+.7*np.maximum(m2,.3)[:,None]*(M.A@ex-ex)
 Ds=(car+ex)*wf[:,None]; Ds=relax(X1+Ds,band(.013)*.8,int(os.environ.get('FOLDS',8)))-X1; print('new open smile: her own carried, plus Tripo extra mm mean',np.linalg.norm(ex,axis=1)[vis].mean()*1e3,'max',np.linalg.norm(ex,axis=1).max()*1e3)
+# [face3] the new lower face is slimmer than today's: the back corners of the mouth bag came through the jaw skin when the jaw opened (dark slivers). The bag is made narrower and shorter towards its back
+BAG=float(os.environ.get('BAG',.78)); zf=X1[inside][:,2].max(); kb=np.clip((zf-X1[:,2])/.02,0,1)*inside; X1[:,0]*=1-(1-BAG)*kb; X1[:,2]+=(1-BAG)*kb*(zf-X1[:,2])*.5; print('mouth bag: %d points, narrowed to %.2f at its back'%(inside.sum(),BAG))
 j,dj=mirror_w(M); MI=mirror_i(M); print('mirror twins: distance mm p99',np.percentile(dj,99)*1e3,'worst',dj.max()*1e3,'over 1 mm:',(dj>.001).sum()); asym=np.linalg.norm(X1-X1[j]*[-1,1,1],axis=1); X1u=X1.copy(); X1=M.Pw+symi(X1-M.Pw,MI); Ds=symi(Ds,MI)
 print('left/right difference of the fitted rest face mm mean',asym[vis].mean()*1e3,'p95',np.percentile(asym[vis],95)*1e3)
 np.savez(WH+'rest.npz',X1=X1,X1u=X1u,Xraw=Xraw,Xsm=X1+Ds,Ds=Ds,m=m,inside=inside)
@@ -62,11 +64,13 @@ lipc=(m>.9)&vis&(np.abs(M.Pw[:,0])<.006); a0=M.Pw[lipc].mean(0); a1=symi(Xlong-M
 # [round 2] every tooth and tongue point gets its own rest place and its own move in the open smile (stored in the cache). The upper row is made bigger and is let down in the smile so it shows as a white arc;
 # lower teeth and tongue go down with the jaw as far as the chin does
 jo=np.linalg.norm(M.old['jawOpen'][M.sl['FaceParts']],axis=1); ut=tm&(jo<.0004); utf=ut&(np.abs(Xp[:,0])<.008)&(Xp[:,2]>.075); T0=squeeze(ts*Xp@tR.T+tt); tb=T0.copy()   # the same squeeze of space as the skin: teeth and tongue stay inside the mouth bag
-XS_=X1+Ds; col_=vis&(np.abs(M.Pw[:,0])<.004)&(np.abs(XS_[:,1]-X1[lipc][:,1].mean())<.03)&(XS_[:,2]>X1[lipc][:,2].mean()-.012); ys=np.sort(XS_[col_][:,1]); gi=np.diff(ys).argmax(); lips_s=ys[gi+1]; low_s=ys[gi]; lipy=X1[lipc][:,1].mean(); print('mouth opening in the smile, middle column: upper lip edge y %.4f, lower lip edge y %.4f, gap mm %.1f'%(lips_s,low_s,(lips_s-low_s)*1e3)); top=T0[ut][:,1].max(); zc=T0[ut][:,2].max(); TS=np.array([float(os.environ.get('TEETHW',1.12)),float(os.environ.get('TEETHH',1.30)),1.])
-tb[ut]=(T0[ut]-[0,top,zc])*TS+[0,top,zc]; yb=tb[utf][:,1].min(); sh=(lipy-float(os.environ.get('TEETHLOW',.003)))-yb; tb[ut,1]+=sh; yb+=sh   # at rest the row ends 3 mm under the lip line, behind the lower lip (as her old row did)
+XS_=X1+Ds; col_=vis&(np.abs(M.Pw[:,0])<.004)&(np.abs(XS_[:,1]-X1[lipc][:,1].mean())<.03)&(XS_[:,2]>X1[lipc][:,2].mean()-.012); ys=np.sort(XS_[col_][:,1]); gi=np.diff(ys).argmax(); lips_s=ys[gi+1]; low_s=ys[gi]; lipy=X1[lipc][:,1].mean(); print('mouth opening in the smile, middle column: upper lip edge y %.4f, lower lip edge y %.4f, gap mm %.1f'%(lips_s,low_s,(lips_s-low_s)*1e3)); top=T0[ut][:,1].max(); zc=T0[ut][:,2].max(); TS=np.array([float(os.environ.get('TEETHW',1.0)),float(os.environ.get('TEETHH',1.0)),1.])
+tb[ut]=(T0[ut]-[0,top,zc])*TS+[0,top,zc]; yb=tb[utf][:,1].min(); sh=(lipy-float(os.environ.get('TEETHLOW',.0045)))-yb; tb[ut,1]+=sh; yb+=sh   # at rest the row ends 3 mm under the lip line, behind the lower lip (as her old row did)
 show=float(os.environ.get('TEETHSHOW',.0058)); tsm=ts*M.old['smileOpen'][M.sl['FaceParts']]@tR.T*float(f['smile']); tsm[ut]=0; tsm[ut,1]=min(0,(lips_s-min(show,.62*(lips_s-low_s)))-yb)
 chinv=vis&(M.jw>.8); exj=ex[chinv].mean(0); jwp=np.clip(jo/np.percentile(jo[tm],98),0,1); tsm[tm&~ut]+=jwp[tm&~ut,None]*exj; tb[tm&~ut,2]-=float(os.environ.get('TONGUEBACK',.0025))
 print('upper teeth: %d points, scaled %s, lower edge at rest y %.4f (lip line %.4f), upper lip edge in the smile y %.4f, row let down in the smile mm %.1f; jaw extra for lower teeth mm %s'%(ut.sum(),TS[:2],yb,lipy,lips_s,-tsm[ut,1].mean()*1e3,(exj*1e3).round(1)))
+# [face3] gums and the back teeth are wider than the new slimmer jaw and came through the skin beside the chin when the jaw opened: beyond 12 mm from the middle they are drawn in
+PX=float(os.environ.get('PARTSX',.72)); ax_=np.abs(tb[:,0]); tb[:,0]=np.where(tm&(ax_>.012),np.sign(tb[:,0])*(.012+(ax_-.012)*PX),tb[:,0]); print('mouth parts: drawn in to %.2f beyond 12 mm, widest now mm %.1f'%(PX,np.abs(tb[tm][:,0]).max()*1e3))
 tbd=np.zeros_like(Xp); tbd[tm]=(tb-Xp)[tm]; tsd=np.zeros_like(Xp); tsd[tm]=tsm[tm]
 np.savez_compressed(HERE+'/wrap.npz',tb=tbd.astype(np.float16),tsm=tsd.astype(np.float16),teeth=np.r_[ts,tR.ravel(),tt],dX=(X1-M.Pw).astype(np.float16),dS=Ds.astype(np.float16),dY=(Y1-M.Pw).astype(np.float16),ref=M.Pw.astype(np.float32),smile=f['smile'])
 print('cache',os.path.getsize(HERE+'/wrap.npz')//1024,'KB')

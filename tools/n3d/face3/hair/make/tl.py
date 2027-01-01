@@ -2,7 +2,7 @@ import numpy as np,colorsys
 from PIL import Image
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
-T='/dev/shm/nw/hair/tmp/'
+T='/dev/shm/f3/hair/tmp/'
 def load(f):
     d=np.load(T+f+'.npz'); V,F,UV,N=d['V'],d['F'],d['UV'],d['N']; img=np.asarray(Image.open(T+f+'_col.png').convert('RGB')).astype(np.float32)/255
     return V,F,UV,N,img

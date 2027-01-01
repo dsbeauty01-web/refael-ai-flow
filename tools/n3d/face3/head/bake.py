@@ -6,7 +6,7 @@ from common import *; import os, json
 import sculpt
 from scipy.spatial import cKDTree
 from scipy import ndimage as ndi
-WH = '/dev/shm/nw/head/'; HERE = os.path.dirname(os.path.abspath(__file__)); S = 2048
+WH = '/dev/shm/f3/head/'; HERE = os.path.dirname(os.path.abspath(__file__)); S = 2048
 M = sculpt.Model(WH + 'm/nova', ['Face', 'FaceParts']); f = np.load(WH + 'fit.npz'); rz = np.load(WH + 'rest.npz'); tp = np.load(WH + 'tp.npz'); TX, TFc, cls, Tuv_ = tp['X'].astype(float), tp['F'], tp['cls'], tp['uv'].astype(float)
 Y = f['Y1'][M.wi]; vis = f['vis'][M.wi]; inside = rz['inside'][M.wi]; NY = M.wnormals(f['Y1'])[M.wi]
 old = np.asarray(Image.open(WH + 'm/nova/tex_skin_color.webp').convert('RGB'), np.float32) / 255
@@ -20,7 +20,7 @@ tree = cKDTree(sp); d, j = tree.query(pos.astype(np.float32), workers=2); col = 
 from scipy.sparse.csgraph import dijkstra
 lg_ = dijkstra(M.G, indices=f['lidv'][:136], min_only=True, limit=.02); lg_ = np.where(np.isfinite(lg_), lg_, 9.)[M.wi]; rimd = (lg_[ff] * b).sum(1)   # [round 2] within 4 mm of her lid edge nothing is taken (the Tripo lashes smear brown there): skin colour from around fills it
 lipz = (rz['m'][M.wi][ff] * b).sum(1); good = (c == 0) & (d < .0035) & (agree > .2) & ~t_in & ~((lipz > .05) & (col.max(1) < .5)) & (rimd > float(os.environ.get('RIMPX', .004)))
-skl = np.median(col[good & (rimd > .02)].mean(1)); good &= ~((rimd < .016) & (col.mean(1) < .84 * skl))   # [round 3] round the eyes no colour darker than plain skin is taken: the Tripo head has lower lashes PAINTED on the skin, they came out as a brown hatch under the outer eye corner   # round the lips no dark colour is taken (shade between teeth and lip)
+skl = np.median(col[good & (rimd > .02)].mean(1)); good &= ~((rimd < .016) & (col.mean(1) < .84 * skl) & (pos[:, 1] < 1.182))   # [round 3] round the eyes no colour darker than plain skin is taken: the Tripo head has lower lashes PAINTED on the skin, they came out as a brown hatch under the outer eye corner   # round the lips no dark colour is taken (shade between teeth and lip)
 # under the hair: the nearest Tripo surface is hair
 hairy = (c == 1) & (d < .02)
 img = np.zeros((S, S, 3), np.float32); ok = np.zeros((S, S), bool); hz = np.zeros((S, S), bool); ins = np.zeros((S, S), bool); img[m] = col; ok[m] = good; hz[m] = hairy; ins[m] = t_in
@@ -49,7 +49,7 @@ BL = float(os.environ.get('BLUSH', .55)); rg0 = np.median(new[ref][:, 0] / new[r
 new[..., 1] *= np.maximum(new[..., 0] / np.maximum(new[..., 1], 1e-3) / rg0, 1) ** k_; new[..., 2] *= np.maximum(new[..., 0] / np.maximum(new[..., 2], 1e-3) / rb0, 1) ** k_; new = np.clip(new, 0, 1)
 # ---- her own freckles (the target picture has them, the Tripo paint does not): the fine dark dots of the old picture, laid over the new one on nose and cheeks
 fr = np.clip(old / np.maximum(cv2.GaussianBlur(old, (0, 0), 9), 1e-3), .55, 1.); fr = np.where(fr.min(2, keepdims=True) < .965, fr, 1.); yy, xx = np.mgrid[0:S, 0:S] / S; box = np.clip((xx - .30) / .04, 0, 1) * np.clip((.70 - xx) / .04, 0, 1) * np.clip((yy - .555) / .02, 0, 1) * np.clip((.70 - yy) / .02, 0, 1)
-new = new * (1 + (fr - 1) * box[..., None] * float(os.environ.get('FRECK', .8)))
+new = new * (1 + (fr - 1) * box[..., None] * float(os.environ.get('FRECK', 0)))
 # texels just outside the triangles get the nearest colour (no seam lines), the rest of the picture is the old one
 _, (iy, ix) = ndi.distance_transform_edt(~mask, return_indices=True); grow = ndi.binary_dilation(mask, iterations=6); out[grow] = new[iy, ix][grow]; out[patch] = old[patch]   # [round 3] the corner patch stays as it was (the ankles read it); the neck gets its tone through its own point colours (build.py)
 np.save(HERE + '/necktint.npy', (tone / np.maximum(old[patch].mean(0), 1e-3)).astype(np.float32)); print('neck tint (point colours times)', (tone / old[patch].mean(0)).round(3))

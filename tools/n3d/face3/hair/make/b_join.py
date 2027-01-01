@@ -1,10 +1,10 @@
 """stage B: one cleaned joined high source in the head model's space with labels. -> tmp/B.npz
 labels per welded point: kind 0 cap and braid, 1 loose strand, 2 tail, 3 band; tip 0..1 (how far out on a loose strand / along the tail); tpar = way along the tail 0..1"""
-import sys,json,os; sys.path.insert(0,'/dev/shm/nw/hair/c'); from tl import *
+import sys,json,os; sys.path.insert(0,'/dev/shm/f3/hair/c'); from tl import *
 from scipy.spatial import cKDTree
 from scipy.sparse.csgraph import dijkstra
 from scipy.sparse import coo_matrix
-A=np.load(T+'A.npz'); AL='/dev/shm/nw/align.json'
+A=np.load(T+'A.npz'); AL='/dev/shm/f3/align.json'
 if os.path.exists(AL): a=json.load(open(AL)); RH=np.array(a['R'],float).reshape(3,3); SC=float(a['s'])
 else: RH=np.array([[0,0,-1],[0,1,0],[1,0,0]],float); SC=.215
 MM=1/(SC*1000)          # one millimetre of her, in head model units

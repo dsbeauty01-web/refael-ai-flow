@@ -1,8 +1,8 @@
 """[round 3] does TODAY's hair still fit the new skin?  python3 haircheck.py  (needs $W/head/nfu = novafilm/unpack.mjs of nova-film.glb, and m/nova)"""
 import sys, os, numpy as np
-os.environ['NF'] = '/dev/shm/nw/head/nfu'; sys.path.insert(0, '/home/claude/refael-ai-flow/tools/n3d/novafilm'); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import g, sculpt
+os.environ['NF'] = '/dev/shm/f3/head/nfu'; sys.path.insert(0, '/dev/shm/nw/r57/tools/n3d/novafilm'); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import g, sculpt
 from scipy.spatial import cKDTree
-M = sculpt.Model('/dev/shm/nw/head/m/nova', ['Face', 'FaceParts']); C = np.load(os.path.dirname(os.path.abspath(__file__)) + '/wrap.npz'); X1 = M.Pw + C['dX'].astype(float)
+M = sculpt.Model('/dev/shm/f3/head/m/nova', ['Face', 'FaceParts']); C = np.load(os.path.dirname(os.path.abspath(__file__)) + '/wrap.npz'); X1 = M.Pw + C['dX'].astype(float)
 for mesh in ('Hair', 'Tail'):
     H = g.skin(mesh); res = {}
     for nm, X in (('today', M.Pw), ('new', X1)):

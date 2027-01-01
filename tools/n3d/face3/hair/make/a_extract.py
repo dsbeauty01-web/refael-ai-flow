@@ -1,5 +1,5 @@
 """stage A: cut the hair out of both models, fit the body's head onto the head model, bring the tail over. All in the head model's own space. -> tmp/A.npz"""
-import sys; sys.path.insert(0,'/dev/shm/nw/hair/c'); from tl import *
+import sys; sys.path.insert(0,'/dev/shm/f3/hair/c'); from tl import *
 from scipy.spatial import cKDTree
 def hairmask(V,F,UV,img,inv):
     fc=samp(img,UV[F].mean(1)); h,s,v=hsv(fc); hs=(h+180)%360-180; return (hs>-62)&(hs<9)&(s>.33),(hs>20)&(hs<62)&(s>.45),fc

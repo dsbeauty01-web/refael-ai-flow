@@ -1,4 +1,4 @@
-"""NOVA-WRAP, step B: the new hair on New Nova.   python3 tools/n3d/novawrap/hair/apply.py IN.glb OUT.glb      (about 6 s, no graphics card)
+"""NOVA-WRAP, step B: the new hair on New Nova.   python3 tools/n3d/face3/hair/apply.py IN.glb OUT.glb      (about 6 s, no graphics card)
 IN = public/n3d/puppet/nova-film.glb or the head stage's output (or this stage's own output: it can run again).
 What it does:
  1. takes the finished reduced hair (data/hair.npz + pictures, made once by make/ from the two generated models): cap + braid, band, tail; fine and middle level share points, the far level has its own;
@@ -10,10 +10,10 @@ What it does:
  6. skins: cap, braid, band, strands on Head; the tail along Pony1..Pony4 with wide soft weights;
  7. removes her old hair (Hair, Tail, TailMid, TailFar) and packs. New hair = three whole levels named Tail / TailMid / TailFar, materials nova_wrapmane (fine, middle) and nova_wrapmane_far, painted by live/mods/wrap.js.
 Point colours for the paint: r = shade (dark at the skirt and inside), g = how late it swings (0 fixed .. 1 tip), b = 1 tail, .5 loose strand, 0 cap and braid, .25 band; a = a soft number that differs over the hair.
-Needs: W (work folder, default /dev/shm/nw/) with npm/node_modules (@gltf-transform/core, extensions, functions, meshoptimizer).
+Needs: W (work folder, default /dev/shm/f3/) with npm/node_modules (@gltf-transform/core, extensions, functions, meshoptimizer).
 Env: ALIGN=path (default ../align.json, then W/align.json), CLEAR=0 (no lifting out of the face), FAT=1.7, BEND=1 (0 = the tail as generated), STRANDS=0 (none)."""
 import subprocess,sys,os,shutil,json
-H=os.path.dirname(os.path.abspath(__file__)); W=os.environ.get('W','/dev/shm/nw/')
+H=os.path.dirname(os.path.abspath(__file__)); W=os.environ.get('W','/dev/shm/f3/')
 if len(sys.argv)<3: sys.exit(__doc__)
 IN,OUT=os.path.abspath(sys.argv[1]),os.path.abspath(sys.argv[2]); D=os.path.join(W,'hair/ap%d'%os.getpid()); shutil.rmtree(D,ignore_errors=True); os.makedirs(D); os.environ['NF']=D
 def run(what,cmd,cwd=None):

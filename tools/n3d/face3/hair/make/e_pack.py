@@ -1,6 +1,6 @@
 """stage E (round 2): the finished hair as data for apply.py: data/hair.npz (points in the head model's space: fine + middle level share points, the far level has its own, appended; layout, index lists, labels, strand direction) + the four pictures as webp"""
-import sys,os; sys.path.insert(0,'/dev/shm/nw/hair/c'); from tl import *
-B=np.load(T+'B.npz'); C=np.load(T+'C.npz'); MM=float(B['MM']); OUT=os.environ.get('OUT','/dev/shm/nw/hair/data/'); os.makedirs(OUT,exist_ok=True); un=lambda v:v/(np.linalg.norm(v,axis=-1,keepdims=True)+1e-20)
+import sys,os; sys.path.insert(0,'/dev/shm/f3/hair/c'); from tl import *
+B=np.load(T+'B.npz'); C=np.load(T+'C.npz'); MM=float(B['MM']); OUT=os.environ.get('OUT','/dev/shm/f3/hair/data/'); os.makedirs(OUT,exist_ok=True); un=lambda v:v/(np.linalg.norm(v,axis=-1,keepdims=True)+1e-20)
 def one(V,F,UV,kind,tpar,isk,vm):
     n=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]); o=np.zeros((vm.max()+1,3))
     for k in range(3): np.add.at(o,vm[F[:,k]],n)

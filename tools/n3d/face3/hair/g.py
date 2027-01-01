@@ -1,6 +1,6 @@
 """Shared by the novafilm tools: read the unpacked model (unpack.mjs), put her into a pose, write arrays back."""
 import numpy as np,json,os
-D=os.environ.get('NF','/dev/shm/nw/hair/ap')+'/'
+D=os.environ.get('NF','/dev/shm/f3/hair/ap')+'/'
 M=json.load(open(D+'meta.json')); J=M['joints']; JI={n:i for i,n in enumerate(J)}; PAR=[JI.get(M['rest'][n]['par'],-1) for n in J]
 WREST=np.array([np.array(M['rest'][n]['m'],np.float64).reshape(4,4).T for n in J])      # joint -> room, at rest
 def arr(mesh,a):

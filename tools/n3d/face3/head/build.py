@@ -27,7 +27,7 @@ def ball_out(X, k=1.012, skip=None):
 def build(M, d, C=None, log=print):
     C = C or np.load(HERE + '/wrap.npz'); nw = M.nw; fs = M.fs; Pw = M.Pw
     dr, jr_ = cKDTree(C['ref']).query(Pw)   # the cache is matched by place, so a model that was packed again (other rounding, other welding) still fits
-    if dr.max() > 5e-4: raise SystemExit('REFUSED: the Face of this model is not the face the cached fit was made for (%d of %d skin points are more than 0.5 mm away from it; worst %.1f mm). Give the model BEFORE this stage, or run the fit again: REFIT=1 python3 apply.py IN OUT (needs the raw Tripo head in /dev/shm/nw/raw).' % ((dr > 5e-4).sum(), nw, dr.max() * 1e3))
+    if dr.max() > 5e-4: raise SystemExit('REFUSED: the Face of this model is not the face the cached fit was made for (%d of %d skin points are more than 0.5 mm away from it; worst %.1f mm). Give the model BEFORE this stage, or run the fit again: REFIT=1 python3 apply.py IN OUT (needs the raw Tripo head in /dev/shm/f3/raw).' % ((dr > 5e-4).sum(), nw, dr.max() * 1e3))
     C = {'dX': C['dX'][jr_], 'dS': C['dS'][jr_], 'teeth': C['teeth'], 'smile': C['smile'], 'tb': C['tb'], 'tsm': C['tsm']}
     weld = lambda D: (lambda o: (np.add.at(o, M.wi, D), o / np.bincount(M.wi)[:, None])[1])(np.zeros((nw, 3)))
     X1 = Pw + C['dX'].astype(float); Ds = C['dS'].astype(float); fp = M.sl['FaceParts']; X0 = M.X0
@@ -37,9 +37,13 @@ def build(M, d, C=None, log=print):
     we = np.zeros(nw); Re = np.tile(np.eye(3), (nw, 1, 1)); se = np.ones(nw)
     for e in EC:
         dd = np.linalg.norm(Pw - e, axis=1); w = sm((.034 - dd) / .012); reg = dd < .03; s_, R_, _t = umeyama(Pw[reg], X1[reg], np.ones(reg.sum())); Re[w > we] = R_; se[w > we] = s_; we = np.maximum(we, w); log('lid region of the eye at x %+.3f: size %.3f' % (e[0], s_))
-    def carry2(D): return carry(s, R, D) * (1 - we)[:, None] + carry(se, Re, D) * we[:, None]
+    # [face3] the same for the MOUTH: the generated mouth is closed, so the fit rolls her lower lip against the upper one and a point by point turn there sends the jaw's way down sideways into the mouth
+    # (lower lip stayed up when the jaw opened, skin tore at the corners). One turn and size for the whole mouth region, blended out over 1.5 cm
+    ddm = np.linalg.norm(Pw - np.array([0, 1.128, .075]), axis=1); regm = ddm < .042; s_m, R_m, _t = umeyama(Pw[regm], X1[regm], np.ones(regm.sum())); wm = sm((.105 - ddm) / .02) * (1 - we); log('mouth region: one size %.3f for %d points' % (s_m, regm.sum()))
+    def carry2(D): return (carry(s, R, D) * (1 - wm)[:, None] + s_m * D @ R_m.T * wm[:, None]) * (1 - we)[:, None] + carry(se, Re, D) * we[:, None]
     Dw = {n: carry2(weld(M.old[n][fs])) for n in M.names}
-    SM = float(C['smile']); FULL = float(os.environ.get('SMILE_FULL', SM)); Dw['smileOpen'] = Ds * (FULL / SM); SM = FULL   # full = the open smile of the picture (her own open smile at 0.67); SMILE_FULL=1 gives back the old travel
+    SM = float(C['smile']); FULL = float(os.environ.get('SMILE_FULL', SM)); KEEP = True   # [face3] her own open smile is carried like every other shape (the generated head has a closed mouth, it teaches no open smile)
+    if not KEEP: Dw['smileOpen'] = Ds * (FULL / SM); SM = FULL   # full = the open smile of the picture (her own open smile at 0.67); SMILE_FULL=1 gives back the old travel
     for n, k in (('laugh', 1.),):   # whole mouths that were built from the old open smile keep their own size
         pass
     # ---- lids: a blink must end with the upper lid edge on the lower one, on the ball
@@ -71,7 +75,7 @@ def build(M, d, C=None, log=print):
     for n in M.names:
         Do = M.old[n][fp]; skin_old = (weld(M.old[n][fs])[jq] * wq[:, :, None]).sum(1); skin_new = (Dw[n][jq] * wq[:, :, None]).sum(1)
         Dl = skin_new + carry(sl_, Rl, Do - skin_old)   # lashes: the skin's new move plus their own extra move, turned
-        Dt = C['tsm'].astype(float) * (SM / float(C['smile'])) if n == 'smileOpen' else st * Do @ Rt.T; S[n][fp] = np.where(lash[:, None], Dl, Dt)
+        Dt = st * Do @ Rt.T; S[n][fp] = np.where(lash[:, None], Dl, Dt)
     # ---- normals
     N1 = M.wnormals(X1); bn = np.zeros((M.n, 3)); bn[fs] = N1[M.wi] - M.raw['Face']['N']; Nfp = M.raw['FaceParts']['N']; Rp = np.where(lash[:, None, None], Rl, Rt[None]); bn[fp] = np.einsum('iab,ib->ia', Rp, Nfp) - Nfp
     SN = {}

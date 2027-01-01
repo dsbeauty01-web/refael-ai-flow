@@ -17,9 +17,10 @@ export async function make(API) {
   /* Nothing above 2.1 m is ever in the picture (the engine's camera window), so everything worth seeing sits below that line. */, u = bg.uniforms;
 
   /* ---- light painted into the colours, once ---- */
-  const c0 = new T.Color(), lit = (p, n, base, o = {}) => {
+  const gl0 = p => Math.exp(-Math.hypot(p.x, p.y - CY, p.z - ZW) * .45), c0 = new T.Color(), lit = (p, n, base, o = {}) => {
     let r = .27, g = .26, b = .40;                                                                      /* dusk: a violet room light */
-    const ndl = Math.max(0, n.x * -.30 + n.y * .62 + n.z * .72); r += .50 * ndl; g += .45 * ndl; b += .42 * ndl;          /* the key light: warm, from the front and above */
+    const ndl = Math.max(0, n.x * -.30 + n.y * .62 + n.z * .72), kf = o.form ? 1.55 : 1; r += .50 * ndl * kf; g += .45 * ndl * kf; b += .42 * ndl * kf;
+    if (o.form) { const dn = Math.max(0, -n.y), bk = Math.max(0, -n.z * .6 + n.x * Math.sign(-p.x) * .5); r += .10 * dn - .07; g += .05 * dn - .07; b += .02 * dn - .05; r += .30 * bk * gl0(p); g += .10 * bk * gl0(p); b += .24 * bk * gl0(p); }   /* things: rounder. Warm light from the floor below, the ring's pink on the side that faces it */          /* the key light: warm, from the front and above */
     const dr = Math.hypot(Math.hypot(p.x, p.y - CY) - R, (p.z - ZW) * .8), gl = Math.exp(-dr * 2.5) * (o.ring ?? 1); r += .85 * gl; g += .38 * gl; b += .66 * gl;   /* the neon ring */
     const dl = p.distanceTo(LAMP), la = 1.15 / (1 + dl * dl * 2.2) * (o.lamp ?? 1); r += 1.0 * la; g += .72 * la; b += .40 * la;                                       /* the floor lamp: a warm pool */
     const fy = Math.exp(-((Math.hypot(p.x, p.y - CY) - R - .27) ** 2) / .03) * Math.exp(-Math.abs(p.z - ZW) * 2) * (p.y > CY ? .16 : 0); r += fy; g += fy * .78; b += fy * .45;                                /* fairy lights on the wall */
@@ -34,8 +35,8 @@ export async function make(API) {
   const put = (geo, m, hex, o) => { const g = geo.index ? geo.toNonIndexed() : geo, P = g.attributes.position, N = g.attributes.normal, base = col(hex); if (m) nm.getNormalMatrix(m);
     for (let i = 0; i < P.count; i++) { vp.fromBufferAttribute(P, i); vn.fromBufferAttribute(N, i); if (m) { vp.applyMatrix4(m); vn.applyMatrix3(nm).normalize(); } if (o && o.n) vn.copy(o.n); const c = lit(vp, vn, base, o); POS.push(vp.x, vp.y, vp.z); COL.push(c.r, c.g, c.b); } geo.dispose(); if (g !== geo) g.dispose(); };
   const M = (x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) => new T.Matrix4().compose(V(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz, 'YXZ')), V(sx, sy, sz));
-  const box = (w, h, d, x, y, z, hex, ry = 0, o) => put(new T.BoxGeometry(w, h, d), M(x, y + h / 2, z, 0, ry), hex, o);
-  const cyl = (r1, r2, h, x, y, z, hex, seg = 16, o) => put(new T.CylinderGeometry(r1, r2, h, seg), M(x, y + h / 2, z), hex, o);
+  const box = (w, h, d, x, y, z, hex, ry = 0, o = { form: 1 }) => put(new T.BoxGeometry(w, h, d), M(x, y + h / 2, z, 0, ry), hex, o);
+  const cyl = (r1, r2, h, x, y, z, hex, seg = 16, o = { form: 1 }) => put(new T.CylinderGeometry(r1, r2, h, seg), M(x, y + h / 2, z), hex, o);
   const star = (ro, ri, n = 5) => { const s = new T.Shape(); for (let i = 0; i < n * 2; i++) { const a = i * PI / n + PI / 2, r = i % 2 ? ri : ro; s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } s.closePath(); return new T.ShapeGeometry(s); };
 
   { /* back wall with the round window cut out: rings of points from the hole to the wall's edge, so the painted light is smooth */
@@ -46,11 +47,12 @@ export async function make(API) {
     const tube = new T.CylinderGeometry(R, R * .97, .34, 64, 2, true); tube.scale(1, 1, -1); put(tube, M(0, CY, ZW - .17, PI / 2), 0xb79ae6, { ring: 1.5 });                      /* the thickness of the wall in the window: depth you can see */
   }
   { /* side walls, turned in a little so their lines run to the back */
-    for (const s of [-1, 1]) { const g = new T.PlaneGeometry(5.2, HW, 14, 10); put(g, M(s * (XB + Math.sin(SA) * 2.6), HW / 2, ZW + Math.cos(SA) * 2.6, 0, -s * (PI / 2 - SA)), 0x6a5cb0, { dado: 1 }); box(XB - .76, .035, .03, s * (XB + .76) / 2, .62, ZW + .015, 0xb9a6ea); }
-    box(2 * XB, .09, .035, 0, 0, ZW + .018, 0x9a86d8);                                                                   /* skirting board and a picture rail */
+    for (const s of [-1, 1]) { const g = new T.PlaneGeometry(5.2, HW, 14, 10); put(g, M(s * (XB + Math.sin(SA) * 2.6), HW / 2, ZW + Math.cos(SA) * 2.6, 0, -s * (PI / 2 - SA)), 0x6a5cb0, { dado: 1 }); box(XB - .76, .035, .03, s * (XB + .76) / 2, .62, ZW + .015, 0xb9a6ea, 0, {}); }
+    box(2 * XB, .09, .035, 0, 0, ZW + .018, 0x9a86d8, 0, {});                                                                   /* skirting board and a picture rail */
   }
   /* things in the room (all plain shapes, painted by `lit`) */
-  box(.36, .80, .32, -1.38, 0, -1.85, 0x66509e, .22); box(.46, .50, .36, 1.40, 0, -1.85, 0x66509e, -.2); box(.30, .28, .26, 1.40, .50, -1.85, 0x7a62b8, -.2);                  /* speakers: one tall, a stack of two */
+  box(.36, .80, .32, -1.38, 0, -1.85, 0x4e3c86, .22); box(.46, .50, .36, 1.40, 0, -1.85, 0x4e3c86, -.2); box(.30, .28, .26, 1.40, .50, -1.85, 0x5a4696, -.2);
+  for (const [x, y, w, h, ry, d] of [[-1.38, .04, .30, .72, .22, .162], [1.40, .04, .40, .42, -.2, .182], [1.40, .53, .24, .22, -.2, .132]]) put(new T.BoxGeometry(w, h, .012), M(x + Math.sin(ry) * d, y + h / 2, -1.85 + Math.cos(ry) * d, 0, ry), 0x8470c6, { form: 1 });   /* a lighter front plate on each box */                  /* speakers: one tall, a stack of two */
   const CONES = [[-1.38, .57, .095, .22, .165], [-1.38, .25, .125, .22, .165], [1.40, .25, .135, -.2, .185], [1.40, .64, .075, -.2, .135]];   /* x, y, radius, turn, how far the front is from the middle */
   for (const [x, y, r, ry, d] of CONES) put(new T.CylinderGeometry(r * 1.2, r * 1.2, .016, 24), M(x + Math.sin(ry) * d, y, -1.85 + Math.cos(ry) * d, PI / 2, ry), 0x2c2052);
   { /* shelves with books, a plant and a star lamp (right); a bean bag, a floor lamp (left); a ball */
@@ -58,8 +60,8 @@ export async function make(API) {
     const BK = [0xff9fb8, 0xffd23f, 0x8df5c8, 0x9ad0ff, 0xf3e6ff, 0xffb37a]; let x = 1.36; for (let i = 0; i < 9; i++) { const w = .035 + rnd() * .03, h = .2 + rnd() * .1; box(w, h, .16, x + w / 2, 1.16, ZW + .12, BK[i % 6], 0); x += w + .006; }
     cyl(.07, .055, .12, 2.02, 1.16, ZW + .13, 0xf3d9c8); for (let i = 0; i < 6; i++) put(new T.ConeGeometry(.035, .24, 6), M(2.02 + Math.cos(i * 1.05) * .05, 1.36, ZW + .13 + Math.sin(i * 1.05) * .03, Math.sin(i * 1.05) * .35, 0, -Math.cos(i * 1.05) * .4), 0x6fd8a8);
     put(star(.13, .06), M(1.52, 1.85, ZW + .14, 0, 0, .15), 0xfff1c0, { glow: .7 }); for (const [bx, bw, bh, c] of [[1.8, .12, .2, 0xffd23f], [1.94, .1, .15, 0x9ad0ff], [2.06, .09, .24, 0xff9fb8]]) cyl(bw / 2, bw / 2, bh, bx, 1.70, ZW + .12, c, 12);
-    put(new T.LatheGeometry([[0, 0], [.34, .01], [.44, .13], [.42, .27], [.30, .42], [.15, .53], [.06, .60], [0, .62]].map(([a, b]) => new T.Vector2(a, b)), 22), M(-1.78, 0, -1.15, .08, 0, -.06), 0xf3d596); put(star(.11, .05), M(-1.70, .30, -.74, -.5, .1, .1), 0xfff1c0, { n: V(0, .5, .86), ring: 0 });   /* bean bag */
-    put(new T.SphereGeometry(.26, 20, 14), M(1.82, .26, -1.1), 0x6fc8c4);                                                                                                      /* ball */
+    put(new T.LatheGeometry([[0, 0], [.34, .01], [.44, .13], [.42, .27], [.30, .42], [.15, .53], [.06, .60], [0, .62]].map(([a, b]) => new T.Vector2(a, b)), 22), M(-1.78, 0, -1.15, .08, 0, -.06), 0xf3d596, { form: 1 }); put(star(.11, .05), M(-1.70, .30, -.74, -.5, .1, .1), 0xfff1c0, { n: V(0, .5, .86), ring: 0 });   /* bean bag */
+    put(new T.SphereGeometry(.26, 20, 14), M(1.82, .26, -1.1), 0x6fc8c4, { form: 1 });                                                                                                      /* ball */
     cyl(.012, .012, 1.32, LAMP.x, 0, LAMP.z, 0xf3e6ff, 6); cyl(.13, .015, .02, LAMP.x, 0, LAMP.z, 0xf3e6ff, 12); put(new T.CylinderGeometry(.10, .19, .25, 18, 1, true), M(LAMP.x, LAMP.y, LAMP.z), 0xffdc9a, { glow: .55, lamp: 0 });
     /* on the wall: her jacket's own signs (star and lightning) as two big soft shapes, and a little flag line */
     put(star(.2, .09), M(-1.38, 1.66, ZW + .012, 0, 0, -.2), 0x9a7ad8, { ring: .8 }); const bolt = new T.Shape(); [[0, .3], [.14, .3], [.04, .05], [.16, .05], [-.08, -.32], [-.02, -.04], [-.14, -.04]].forEach(([a, b], i) => bolt[i ? 'lineTo' : 'moveTo'](a, b)); put(new T.ShapeGeometry(bolt), M(1.2, 1.62, ZW + .012, 0, 0, -.12, .62), 0x9a7ad8, { ring: .8 });
@@ -76,6 +78,12 @@ export async function make(API) {
     const FLOOR = new T.Mesh(fg, new T.MeshBasicMaterial({ map: t, vertexColors: true, toneMapped: false })); FLOOR.frustumCulled = false; G.add(FLOOR);
     const rg = new T.CircleGeometry(1.0, 48, 0, 2 * PI); rg.rotateX(-PI / 2); rg.translate(0, -.002, .05); { const P = rg.attributes.position, c = [], b2 = col(0xc9b6ee), b3 = col(0xa88fdc); for (let i = 0; i < P.count; i++) { vp.fromBufferAttribute(P, i); const k = lit(vp, up, Math.hypot(vp.x, vp.z - .05) > .9 ? b3 : b2); c.push(k.r, k.g, k.b); } rg.setAttribute('color', new T.Float32BufferAttribute(c, 3)); }
     G.add(new T.Mesh(rg, mat0)); }
+
+  /* ---- soft dark patches where things stand on the floor or hang on the wall: shadows without a shadow map ---- */
+  const blobT = tex(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 1, 32, 32, 31); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.3, 'rgba(255,255,255,.45)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
+  { const F = [[-1.74, -1.1, 1.5, 1.0], [1.82, -1.08, .95, .6], [-1.36, -1.78, .85, .7], [1.38, -1.78, 1.0, .75], [LAMP.x, LAMP.z + .03, .5, .36]], W = [[1.75, 1.05, 1.25, .26], [1.75, 1.59, 1.25, .26], [-1.42, .42, .8, 1.2], [1.44, .36, .95, .95], [0, CY, 0, 0]];
+    const sh = new T.InstancedMesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: blobT, color: 0x160c34, transparent: true, opacity: .62, depthWrite: false, toneMapped: false }), F.length + W.length - 1), qf = new T.Quaternion().setFromAxisAngle(V(1, 0, 0), -PI / 2), q0 = new T.Quaternion(), mm = new T.Matrix4();
+    F.forEach(([x, z, w, d], i) => sh.setMatrixAt(i, mm.compose(V(x, -.0018, z), qf, V(w, d, 1)))); W.slice(0, 4).forEach(([x, y, w, h], i) => sh.setMatrixAt(F.length + i, mm.compose(V(x, y, ZW + .006), q0, V(w, h, 1)))); sh.frustumCulled = false; sh.renderOrder = -1; G.add(sh); }
 
   /* ---- the sky in the round window: dusk, a moon, stars, two lines of hills, a small town whose lights blink with the music ---- */
   const sky = new T.ShaderMaterial({ toneMapped: false, uniforms: { tm: { value: 0 }, beat: { value: 0 }, ice: { value: 0 }, party: { value: 0 }, gold: { value: 0 } }, vertexShader: 'varying vec2 v;void main(){v=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `
@@ -112,7 +120,7 @@ export async function make(API) {
   for (let i = 0; i < 30; i++) { let x, y; if (i < 7) { const k = (i + .5) / 7; x = -XB + .06 + k * (XB - .06 - ex); y = 2.0 + (ey - 2.0) * k - .13 * Math.sin(k * PI); } else if (i < 23) { const a = PI - A0 - (i - 7 + .5) / 16 * (PI - 2 * A0); x = Math.cos(a) * RA_; y = CY + Math.sin(a) * RA_; } else { const k = (i - 23 + .5) / 7; x = ex + k * (XB - .06 - ex); y = ey + (2.0 - ey) * k - .13 * Math.sin(k * PI); }
     BP.push([x, y, ZW + .05, .026]); BC.push(col([0xfff0c0, 0xffd0e6, 0xd8f0ff][i % 3])); if (i) WIRE.push(BP[i - 1][0], BP[i - 1][1] + .02, ZW + .04, x, y + .02, ZW + .04); }
   const PEND = [[-.74, 1.68, -1.15, .07, 0xffd98a], [.78, 1.72, -.85, .06, 0xff9fd0], [1.62, 1.76, -1.5, .06, 0x8df5c8], [-1.42, 1.80, -1.6, .055, 0x9fd8ff]]; for (const [x, y, z, r, c] of PEND) { BP.push([x, y, z, r]); BC.push(col(c)); }
-  const NB = BP.length, bulbs = new T.InstancedMesh(new T.SphereGeometry(1, 10, 8), new T.MeshBasicMaterial({ toneMapped: false }), NB), blobT = tex(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 1, 32, 32, 31); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.3, 'rgba(255,255,255,.45)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
+  const NB = BP.length, bulbs = new T.InstancedMesh(new T.SphereGeometry(1, 10, 8), new T.MeshBasicMaterial({ toneMapped: false }), NB);
   const GLOWS = [...BP.map((b, i) => [b[0], b[1], b[2] + .01, i < 30 ? .26 : b[3] * 6.5, BC[i]]), [LAMP.x, LAMP.y + .02, LAMP.z + .2, .85, col(0x9a6a30)], [1.52, 1.85, ZW + .15, .55, col(0x8a7440)]], NG = GLOWS.length;
   const glows = new T.InstancedMesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: blobT, transparent: true, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }), NG), m4 = new T.Matrix4(), cc = new T.Color();
   BP.forEach((b, i) => { bulbs.setMatrixAt(i, m4.makeScale(b[3], b[3], b[3]).setPosition(b[0], b[1], b[2])); bulbs.setColorAt(i, BC[i]); }); GLOWS.forEach((g, i) => { glows.setMatrixAt(i, m4.makeScale(g[3], g[3], 1).setPosition(g[0], g[1], g[2])); glows.setColorAt(i, g[4]); });

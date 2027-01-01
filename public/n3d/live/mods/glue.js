@@ -20,7 +20,7 @@ body.gends #say{margin-bottom:34px}
 #dgames button small.nx{display:block!important;font-size:12px;line-height:1.05;margin-top:2px;opacity:.9}#dgames button .gs{display:flex;gap:2px;margin-top:2px;opacity:1}body.ui.split #dgames#dgames#dgames button:has(.gs){min-height:64px}#dgames button .gs svg{width:17px;height:17px;flex:none}#dgames button .gs svg path{stroke:${INK}}
 #gbye{position:fixed;inset:0;z-index:12;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:14px;padding:0 20px max(44px,8vh);background:linear-gradient(#1b123800 30%,#1b1238cc 62%,#1b1238f5);color:#fff;text-align:center;font:800 24px/1.15 "Baloo 2","Nunito",system-ui,sans-serif;opacity:0;transition:opacity .6s}#gbye.on{opacity:1}
 #gbye b{font-size:clamp(30px,9vw,46px);line-height:1}#gbye span{color:${GOLD};font-size:clamp(18px,5.2vw,26px)}#gbye button{border:0;border-radius:999px;min-height:56px;padding:0 30px;background:#fff;color:${INK};font:inherit;font-size:20px;cursor:pointer;touch-action:manipulation;box-shadow:0 4px 0 #0005}#gbye button:focus-visible{outline:4px solid ${GOLD}}
-@media (min-aspect-ratio:1/1){#gbye{left:54%;justify-content:center;background:#1b1238f0}}
+@media (min-aspect-ratio:1/1){#endp#endp{left:50%;border-radius:0}#gbye{left:50%;justify-content:center;background:#1b1238f0}}
 @media (prefers-reduced-motion:reduce){#gst i.hit{animation:none}#gst,#gbye{transition:none}}`;
 /* one rule for all games: 1 = something was seen, 2 = most of it, 3 = all of it. From the result the ending shows */
 export const starsOf = (game, R) => { if (!R || !R.some) return 0; const n = a => a >= 3 ? 3 : a >= 2 ? 2 : 1, g = (R.got || []); return game === 'wave' ? (g.length >= 4 ? 3 : g.length >= 2 ? 2 : 1) : game === 'freeze' ? ((R.held || 0) >= 7 ? 3 : (R.held || 0) >= 4 ? 2 : 1) : game === 'up' ? (R.lay >= 5 ? 3 : R.lay >= 3 ? 2 : 1) : n(R.lv || 1); };
@@ -64,7 +64,7 @@ export async function make(API) {
   /* ---------- 2. the stars of the ending ---------- */
   const row = D.createElement('div'); row.id = 'gst'; row.setAttribute('role', 'img'); row.innerHTML = '<i></i><i></i><i></i>'; body.append(row); let won = 0, lit = 0;
   const seat = () => { const w = innerWidth > innerHeight; row.style.setProperty('--gx', w ? '77%' : '50%'); row.style.setProperty('--gy', w ? '93%' : 'calc(54% - 15px)'); };
-  on('ends.begin', e => { const E = window.ENDS; won = S.stars = starsOf(e.game, E && E.R); lit = 0; body.classList.add('gends'); seat(); [...row.children].forEach(i => { i.className = ''; i.innerHTML = STAR(false); }); row.setAttribute('aria-label', won + ' of 3 stars'); row.classList.toggle('on', won > 0); if (won) { const s = MEM.get('gstars', {}) || {}; s[e.game] = Math.max(s[e.game] | 0, won); MEM.set('gstars', s); } if (e.game === 'freeze' && C.page === 'freeze' && e.some && E.R.pose) statueOn(E.R.pose); });
+  on('ends.begin', e => { const E = window.ENDS; won = S.stars = starsOf(e.game, E && E.R); lit = 0; body.classList.add('gends'); seat(); [...row.children].forEach(i => { i.className = ''; i.innerHTML = STAR(false); }); row.setAttribute('aria-label', won + ' of 3 stars'); if (won) { const s = MEM.get('gstars', {}) || {}; s[e.game] = Math.max(s[e.game] | 0, won); MEM.set('gstars', s); } if (e.game === 'freeze' && C.page === 'freeze' && e.some && E.R.pose) statueOn(E.R.pose); });
   on('ends.close', () => { body.classList.remove('gends'); row.classList.remove('on'); statueOff(); });
   addEventListener('resize', seat);
 
@@ -101,6 +101,7 @@ export async function make(API) {
   /* her talking hands rest while she holds his pose */
   const ph = API.poseHook; if (C.page === 'freeze') API.poseHook = (p, dt) => { if (ph) ph(p, dt); if (!pose || !held) return; const k = ss((API.clock - S.pose) / .34), q = pose(API.clock); API.blendArms(p, q, k); };
   return { before(dt) { signs(); if (byeAt && API.clock >= byeAt) bye();
+    if (won && window.ENDS && ENDS.on && ENDS.t > .32 && !byeAt && !card && !row.classList.contains('on')) row.classList.add('on');   /* when the panel stands */
     if (won && lit < won && window.ENDS && ENDS.on && ENDS.t > .7 + lit * .28) { const i = row.children[lit++]; i.innerHTML = STAR(true); i.classList.add('hit'); }
     if (mesh) { window.__uiFace = 0; /* the picture shows both of them, not only her face */ up = Math.min(1, up + dt / .62); const k = ss(up), b = up < 1 ? 1 + .06 * Math.sin(up * Math.PI) : 1; mesh.scale.set(b, Math.max(.001, k), b); if (take && API.clock >= take && !held) { held = 1; API.go(() => pose(API.clock), .34); S.pose = API.clock; API.smile = 1; note('her pose'); } if (!take) held = 0; } } };
 }

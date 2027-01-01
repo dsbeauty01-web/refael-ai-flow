@@ -14,8 +14,10 @@ have = json.loads(r.stdout.splitlines()[-1]); want = json.load(open(H + '/data/m
 def differs(k):
     a, b = want[k], have.get(k)
     if not isinstance(a, dict): return a != b
-    if not b or a['triangles'] != b['triangles'] or abs(a['area'] - b['area']) > .002: return True
-    return sum(abs(x - y) for x, y in zip(a['hist'], b['hist'])) > .03 * a['points']      # packing again rounds UVs: a few points may change their grid cell
+    if not b: return True
+    # packing again rounds UVs (a few points change their grid cell), and a later stage may take a small piece OUT of a mesh (the face3 lane removes her old hair band from Trousers): fewer points are fine, new or moved ones are not
+    more = sum(max(0, y - x) for x, y in zip(a['hist'], b['hist'])); less = sum(max(0, x - y) for x, y in zip(a['hist'], b['hist']))
+    return more > .03 * a['points'] or less > .10 * a['points'] or b['area'] > a['area'] + .002 or b['area'] < a['area'] * .95
 bad = [k for k in want if differs(k)]
 if bad: sys.exit('STOPPED: the base differs from what the pictures were baked for: ' + ', '.join(bad) + ' (run make.sh again on this base)')
 r = subprocess.run(['node', 'wb_build.mjs', IN, OUT, H + '/data'], cwd=W + '/npm', capture_output=True, text=True)

@@ -22,7 +22,7 @@ AL=next((p for p in (os.environ.get('ALIGN'),H+'/../align.json',W+'/align.json')
 if not AL: sys.exit('STOPPED: no align.json (the shared transform of the head helper)')
 a=json.load(open(AL)); S=float(a['s']); Ra=np.array(a['R'],float).reshape(3,3); ta=np.array(a['t'],float); print('-- transform from',os.path.relpath(AL),'scale',round(S,4))
 Z=np.load(H+'/data/hair.npz'); un=lambda v:v/(np.linalg.norm(v,axis=-1,keepdims=True)+1e-20); ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
-V=S*Z['V'].astype(float)@Ra.T+ta; N=un(Z['N'].astype(float)@Ra.T); TN=un(Z['T'].astype(float)@Ra.T); kind=Z['kind']; tip=Z['tip'].astype(float); u=Z['u'].astype(float); shade=Z['shade'].astype(float); rnd=Z['rnd'].astype(float); F=[Z['F0'],Z['F1'],Z['F2']]; skirt=shade<.9
+V=S*Z['V'].astype(float)@Ra.T+ta; N=un(Z['N'].astype(float)@Ra.T); TN=un(Z['T'].astype(float)@Ra.T); kind=Z['kind']; tip=Z['tip'].astype(float); u=Z['u'].astype(float); shade=Z['shade'].astype(float); rnd=Z['rnd'].astype(float); F=[Z['F0'],Z['F1'],Z['F2']]; skirt=shade<.5
 # ---- the tail follows her tail bones: the generated body holds its head tilted, so on her upright head its tail would stand out sideways like in wind. One turn round the middle of the band
 # brings the middle line of the tail onto the line of her bones Pony1..Pony4 (least squares, at most TURNMAX degrees); the band stays where it is, the first bit of the tail blends.
 P=[WREST[JI['Pony%d'%k]][:3,3] for k in (1,2,3,4)]; seg=[np.linalg.norm(P[i+1]-P[i]) for i in range(3)]; seg.append(np.mean(seg)); cum=np.r_[0,np.cumsum(seg)]/np.sum(seg)      # where each bone starts along the chain, 0..1
@@ -36,7 +36,8 @@ print(f"-- tail: band middle {band.round(3)}, Pony1 starts {P[0].round(3)} = {np
 # ---- out of her face: hair that rides on the head must not lie under her skin (her face may have been reshaped by the head stage)
 rep={}
 if os.environ.get('CLEAR','1')!='0':
-    fp,fn=skin('Face',normals=True); fi=arr('Face','I'); rng=np.random.default_rng(5); tri=fp[fi]; ar=np.linalg.norm(np.cross(tri[:,1]-tri[:,0],tri[:,2]-tri[:,0]),axis=1); pick=rng.choice(len(fi),90000,p=ar/ar.sum()); b=rng.dirichlet([1,1,1],90000); sp=(tri[pick]*b[:,:,None]).sum(1); sn=un((fn[fi[pick]]*b[:,:,None]).sum(1)); tree=cKDTree(sp)
+    # her face normals come from her triangles (a reshaped face may carry empty normals)
+    fp=skin('Face'); fi=arr('Face','I'); fn=np.zeros_like(fp); gn=np.cross(fp[fi[:,1]]-fp[fi[:,0]],fp[fi[:,2]]-fp[fi[:,0]]); [np.add.at(fn,fi[:,k],gn) for k in range(3)]; fn=un(fn); rng=np.random.default_rng(5); tri=fp[fi]; ar=np.linalg.norm(np.cross(tri[:,1]-tri[:,0],tri[:,2]-tri[:,0]),axis=1); pick=rng.choice(len(fi),90000,p=ar/ar.sum()); b=rng.dirichlet([1,1,1],90000); sp=(tri[pick]*b[:,:,None]).sum(1); sn=un((fn[fi[pick]]*b[:,:,None]).sum(1)); tree=cKDTree(sp)
     d,j=tree.query(V); sd=((V-sp[j])*sn[j]).sum(1); rigid=(kind!=2)&~skirt; near=d<.02
     want=np.where(kind==1,.0022,.0012); push=np.where(rigid&near,np.clip(want-sd,0,.012),0.)
     edge=rigid&(kind==0); rep=dict(cut=int((rigid&near&(sd<0)).sum()),deep=float(-sd[rigid&near].min()*1000),moved=int((push>0).sum()))
@@ -46,6 +47,11 @@ if os.environ.get('CLEAR','1')!='0':
         acc=np.zeros(len(V)); cnt=np.zeros(len(V)); np.add.at(acc,e[:,0],push[e[:,1]]); np.add.at(acc,e[:,1],push[e[:,0]]); np.add.at(cnt,e[:,0],1); np.add.at(cnt,e[:,1],1); sm=acc/np.maximum(cnt,1); push=np.where(rigid,np.maximum(push,sm*.9),0.)
     # doubled points at picture seams must move the same way
     key=np.round(V/1e-6).astype(np.int64); _,inv=np.unique(key,axis=0,return_inverse=True); inv=inv.ravel(); mx=np.zeros(inv.max()+1); np.maximum.at(mx,inv,push); push=mx[inv]; dirn=np.zeros((inv.max()+1,3)); np.add.at(dirn,inv,sn[j]); V=V+un(dirn)[inv]*push[:,None]; rep['lift']=float(push.max()*1000)
+    # the skirt under the cut edge goes down to her skin and 1.5 mm into it, wherever her skin is near: no slit at ears and nape whatever the head stage did
+    ds,js=tree.query(V); sds=((V-sp[js])*sn[js]).sum(1); dn=skirt&(kind!=2)&(ds<.02)&(sds>-.0015); V[dn]=V[dn]-sn[js[dn]]*(sds[dn]+.0015)[:,None]; rep['skirt']=int(dn.sum())
+    d2,j2=tree.query(V); sd2=((V-sp[j2])*sn[j2]).sum(1); ed=(np.abs(shade-.62)<.05)&(kind==0)&(d2<.03); fr=ed&(V[:,2]>.02); ea=ed&(np.abs(V[:,2])<=.02); na=ed&(V[:,2]<-.02)
+    for nm,m_ in (('forehead and temples',fr),('round the ears',ea),('nape',na)):
+        if m_.any(): print(f"-- cut edge of the cap over her skin, {nm}: middle {np.median(sd2[m_])*1000:.1f} mm, 95 % under {np.quantile(sd2[m_],.95)*1000:.1f} mm, most {sd2[m_].max()*1000:.1f} mm ({int(m_.sum())} points; the skirt reaches 7 mm inwards)")
     hl=rigid&(kind==0)&near; print(f"-- her face skin: {rep['cut']} hair points lay under it (deepest {rep['deep']:.1f} mm), {rep['moved']} lifted, most {rep['lift']:.1f} mm")
 # ---- skin: Head, and the tail along her four tail bones
 J0=[.03,cum[1],cum[2],cum[3]]; HW=[.13,.11,.11,.11]; c=[np.where(kind==2,ss(j-(0 if i==0 else h),j+h,u),0.) for i,(j,h) in enumerate(zip(J0,HW))]

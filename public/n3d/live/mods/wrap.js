@@ -4,7 +4,7 @@
    and the late swing: tail tips follow STAR's uSw, loose strands at the face follow a small spring of their own behind the head. No scene lights, not tone mapped, one pass.
    Point colours (apply.py): r shade, g how late (0 fixed .. 1 tip), b 1 tail / .5 loose strand / .25 band / 0 cap and braid, a a number per lock.
    Levels: mods/film.js switches Tail / TailMid / TailFar by their names; when it does not run (?film0=1, a page without "film") the same rule runs here. Force a level: ?hair=0|1|2.
-   Page json, optional: "wrap": { "shine": 1, "swing": 1, "rim": 1, "gain": 1 }. Off (her hair then shows with the plain cloth paint): ?wrap0=1. Debug: window.WRAP (WRAP.mat, WRAP.level, WRAP.meshes). */
+   Page json, optional: "wrap": { "shine": 1.6, "swing": 1, "rim": 1.2, "gain": 0.86 } (these are the defaults). Off (her hair then shows with the plain cloth paint): ?wrap0=1. Debug: window.WRAP (WRAP.mat, WRAP.level, WRAP.meshes). */
 const VS = `
 #include <common>
 #include <skinning_pars_vertex>
@@ -37,7 +37,7 @@ void main(){vec3 N=normalize(vN);bool ft=gl_FrontFacing;if(!ft)N=-N;vec3 V=norma
  #include <colorspace_fragment>
 }`;
 export async function make(API) {
-  const { T, Q, CFG, root } = API, O = Object.assign({ shine: 1, swing: 1, rim: 1, gain: 1 }, CFG.wrap), W = window.WRAP = { meshes: {}, level: -1 }, V3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
+  const { T, Q, CFG, root } = API, O = Object.assign({ shine: 1.6, swing: 1, rim: 1.2, gain: .86 }, CFG.wrap), W = window.WRAP = { meshes: {}, level: -1 }, V3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
   const NAMES = ['Tail', 'TailMid', 'TailFar'], LV = []; root.traverse(o => { if (o.isMesh && /wrapmane/.test(o.material && o.material.name || '')) { W.meshes[o.name] = o; const i = NAMES.indexOf(o.name); if (i >= 0) LV[i] = o; } });
   const list = Object.values(W.meshes); if (!list.length) { console.warn('wrap: this model has no wrapped hair (material nova_wrapmane), nothing to paint'); return {}; }
   /* levels: the same rule as mods/film.js, used only when film does not do it */

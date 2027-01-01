@@ -25,8 +25,9 @@ export async function lab(API, load, O) {
   if (O.partyPage) { const a = el('a', r2, 'a'); a.style.flex = '0 0 56px'; a.href = '?c=friends-party'; a.innerHTML = icon('party'); a.setAttribute('aria-label', 'All friends dance'); }
   addEventListener('keydown', e => { const i = +e.key - 1; if (names[i]) pick(names[i]); });
   const first = names.includes(API.Q.get('friend')) ? API.Q.get('friend') : names[0]; window.FLAB = { pick, press, H, get cur() { return H[cur]; } }; mark(); await pick(first, true);
-  /* Nova's ponytail: in her hold the film look (novafilmlook.js) turns the tail bones a little more every picture and nothing sets them back, so after a second the tail is a long string. Here they are set back. */
-  const TB = ['Pony1', 'Pony2', 'Pony3', 'Pony4'].map(n => API.B && API.B[n]).filter(Boolean); let keep = null; return { tick() { if (mode !== 'freeze') { keep = null; return; } if (!keep) keep = TB.map(b => b.quaternion.clone()); else TB.forEach((b, i) => b.quaternion.copy(keep[i])); } };
+  /* Nova's ponytail: in her hold the film look makes the hair's swing 1.3 times bigger in every picture (novafilmlook.js, mods/film.js) and nothing sets it back, so after half a second the tail is a long string. Here it is set back. */
+  const loose = () => [window.STAR && STAR.U && STAR.U.uSw, window.REAL && REAL.SEC && REAL.SEC.uSc, window.REAL && REAL.SEC && REAL.SEC.uHm].filter(u => u && u.value && u.value.clone); let keep = null;
+  return { tick() { if (mode !== 'freeze') { keep = null; return; } const L = loose(); if (!keep) keep = L.map(u => u.value.clone()); else L.forEach((u, i) => keep[i] && u.value.copy(keep[i])); } };
 }
 
 /* ---- the party: on our own song everybody gets eight counts, then all together. On a phone two friends at a time, on a wide screen all four in a half circle round Nova ---- */

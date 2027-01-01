@@ -13,26 +13,26 @@ export function makeCut(API, O) {
   const { T, pl, scene, renderer, cam } = API, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), TR = makeTrack(API, new URL('../magic/', import.meta.url).href, { face: false });
   const C = { TR, kind: '', k: null, pts: null, A: 4 / 3, n: 0, e: 0, melt: 0, line: 0, a: 0, show: 1, px: -.36, x: -.4, y: 0, z: -.06, s: 1, feet: false, cutY: 0, gain: 1, glow: 0, lag: 0, rate: 0, weak: false, jump: 0, log: [] };
   const say = (k, d) => { C.log.push([+API.clock.toFixed(2), k, d]); API.fire('log', { k: 'tg.' + k, ...(d || {}) }); };
-  const paint = renderer.render.bind(renderer); const RW = API.LITE ? 224 : 352, RH = API.LITE ? 168 : 264, rt = [0, 1].map(() => new T.WebGLRenderTarget(RW, RH, { depthBuffer: false, type: T.UnsignedByteType })); let cur = 0, fresh = true;
+  const paint = renderer.render.bind(renderer); const RW = API.LITE ? 224 : 448, RH = API.LITE ? 168 : 336, rt = [0, 1].map(() => new T.WebGLRenderTarget(RW, RH, { depthBuffer: false, type: T.UnsignedByteType })); let cur = 0, fresh = true;
   const white = new T.DataTexture(new Uint8Array([0]), 1, 1, T.RedFormat); white.needsUpdate = true; let mt = null, pt = new T.CanvasTexture(TR.pic); pt.generateMipmaps = false; pt.minFilter = pt.magFilter = T.LinearFilter; pt.colorSpace = T.NoColorSpace;
   /* ---- 1: the shape ---- */
   const q = new T.Scene(), qc = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), R = { t: { value: pt }, m: { value: white }, p: { value: null }, keep: { value: 0 }, r: { value: new T.Vector2(1 / RW, 1 / RH) } };
   const qm = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ uniforms: R, depthTest: false, depthWrite: false, toneMapped: false, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: `varying vec2 u;uniform sampler2D t,m,p;uniform float keep;uniform vec2 r;
 void main(){vec3 c=texture2D(t,u).rgb;float s=0.,w=0.,m0=texture2D(m,u).r,lo=1.,hi=0.;
- for(int i=0;i<16;i++){float a=float(i)*2.39996,d=sqrt(float(i)+.5)*1.55;vec2 o=u+vec2(cos(a),sin(a))*d*r;float mi=texture2D(m,o).r;vec3 e=texture2D(t,o).rgb-c;float k=exp(-dot(e,e)*42.)*exp(-d*d*.030)+.002;s+=mi*k;w+=k;lo=min(lo,mi);hi=max(hi,mi);}
+ for(int i=0;i<16;i++){float a=float(i)*2.39996,d=sqrt(float(i)+.5)*1.9;vec2 o=u+vec2(cos(a),sin(a))*d*r;float mi=texture2D(m,o).r;vec3 e=texture2D(t,o).rgb-c;float k=exp(-dot(e,e)*42.)*exp(-d*d*.020)+.002;s+=mi*k;w+=k;lo=min(lo,mi);hi=max(hi,mi);}
  float a=hi-lo<.04?m0:s/w;float b=texture2D(p,u).r,df=abs(a-b);a=mix(a,b,keep*(1.-smoothstep(.12,.55,df)));gl_FragColor=vec4(a,a,a,1.);}` })); qm.frustumCulled = false; q.add(qm);
   /* ---- 2 to 4: the picture ---- */
   const U = { t: { value: pt }, m: { value: rt[0].texture }, px: { value: new T.Vector2(1 / RW, 1 / RH) }, cov: { value: new T.Vector4(-1, -1, 2, 2) }, e: { value: 0 }, a: { value: 0 }, melt: { value: 0 }, line: { value: 0 }, box: { value: new T.Vector4(.5, .5, .3, .9) }, tm: { value: 0 }, gain: { value: 1 }, glow: { value: 0 }, low: { value: -1 }, c1: { value: new T.Color(.22, .91, 1) }, c2: { value: new T.Color(1, .31, .78) }, tint: { value: new T.Color(.86, .84, 1.1) }, dim: { value: 0 }, A: { value: 4 / 3 } };
-  const geo = new T.PlaneGeometry(1, 1); geo.translate(.5, .5, 0); const mesh = new T.Mesh(geo, new T.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, toneMapped: false,
-    vertexShader: 'varying vec2 u;uniform vec4 cov;uniform float e;void main(){u=uv;vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);vec2 c=cov.xy+uv*cov.zw;p.xy=mix(c*p.w,p.xy,e);gl_Position=p;}',
+  const geo = new T.PlaneGeometry(1, 1, 1, 16); geo.translate(.5, .5, 0); const mesh = new T.Mesh(geo, new T.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, toneMapped: false,
+    vertexShader: 'varying vec2 u;uniform vec4 cov;uniform float e;void main(){u=uv;vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);float y=(modelMatrix*vec4(position,1.)).y,f=clamp(.05-y,0.,.4)*4.6;vec4 q=projectionMatrix*(modelViewMatrix*vec4(position,1.)+vec4(0.,0.,f,0.));p.z=q.z/q.w*p.w; /* his shoes stand on the glass, not in it */vec2 c=cov.xy+uv*cov.zw;p.xy=mix(c*p.w,p.xy,e);gl_Position=p;}',
     fragmentShader: `varying vec2 u;uniform sampler2D t,m;uniform vec2 px;uniform vec4 box;uniform float a,e,melt,line,tm,gain,glow,low,dim,A;uniform vec3 c1,c2,tint;
 float M(vec2 p){return texture2D(m,vec2(1.-p.x,p.y)).r;}vec3 P(vec2 p){return texture2D(t,vec2(1.-p.x,p.y)).rgb;}
 float h(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(p.x*p.y);}float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-void main(){vec2 o=px*1.6;float m0=M(u),gx=M(u+vec2(o.x,0.))-M(u-vec2(o.x,0.)),gy=M(u+vec2(0.,o.y))-M(u-vec2(0.,o.y));float in_=step(.004,u.x)*step(u.x,.996)*step(u.y,.998);
+void main(){vec2 o=px*1.9;float m0=M(u),gx=M(u+vec2(o.x,0.))-M(u-vec2(o.x,0.)),gy=M(u+vec2(0.,o.y))-M(u-vec2(0.,o.y));float in_=step(.004,u.x)*step(u.x,.996)*step(u.y,.998);
  float al=smoothstep(.46,.78,m0)*in_;vec2 g=vec2(gx,gy);float gl=length(g);vec3 raw=P(u),c=raw;
- if(gl>.02){vec2 d=g/gl*px*(2.+3.5*(1.-smoothstep(.6,1.,m0)));vec3 ci=P(u+d);c=mix(c,ci,(1.-smoothstep(.70,.99,m0))*.9);}                 /* the border takes its colour from inside him */
+ if(gl>.02){vec2 d=g/gl*px*(2.5+4.4*(1.-smoothstep(.6,1.,m0)));vec3 ci=P(u+d);c=mix(c,ci,(1.-smoothstep(.70,.99,m0))*.9);}                 /* the border takes its colour from inside him */
  float lu=dot(c,vec3(.3,.59,.11));vec3 w=c*gain;w=mix(vec3(dot(w,vec3(.3,.59,.11))),w,1.10);w=w/(1.+max(0.,lu*gain-.75)*.6);w*=mix(vec3(1.),tint,.55);w*=mix(.80,1.05,smoothstep(0.,.65,u.y));
- float wide=0.;for(int i=0;i<8;i++){float q=float(i)*.7854;wide+=M(u+vec2(cos(q),sin(q))*px*mix(3.4,5.,e));}wide/=8.;float rim=clamp((1.-wide)*1.5,0.,1.)*al;float sd=gl>.01?g.x/gl:0.;
+ float wide=0.;for(int i=0;i<8;i++){float q=float(i)*.7854;wide+=M(u+vec2(cos(q),sin(q))*px*mix(4.4,6.,e));}wide/=8.;float rim=clamp((1.-wide)*1.5,0.,1.)*al;float sd=gl>.01?g.x/gl:0.;
  w+=(mix(c1,c2,smoothstep(.35,-.35,sd))*.62+.10)*rim*rim*(.9+.5*glow);w+=vec3(1.,.82,.45)*glow*(.10+.5*rim);
  w=mix(raw,w,smoothstep(0.,.8,melt));                                                                                                     /* in his own room he looks as he is */
  float foot=low<0.?1.:smoothstep(low,low+.10,u.y);al*=mix(1.,foot,smoothstep(.4,1.,e));

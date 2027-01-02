@@ -27,7 +27,7 @@ export async function make(API) {
 
   /* ---------- the camera window on the room ---------- */
   const PW = 1707, PH = 1500, FEET = 1076, V = { h: 900, cx: 838, ff: .92, r: 1.9 }, now = { h: 900, cx: 838, ff: .92 }, half = () => window.__vp || { w: innerWidth, h: innerHeight }, ar = () => half().w / half().h;
-  /* h = her room in the picture, w = at least so wide */ const VIEW = { hello: [800, 560, 838, .985], duo: [985, 905, 838, .925], long: [1120, 905, 838, .965], card: [960, 905, 838, .925] }; J.view = n => { const [h, w, x, f] = VIEW[n]; V.n = n; V.h = Math.min(1290, Math.max(h, w / ar())); V.cx = x; V.ff = f; }; J.view('hello');
+  /* h = her room in the picture, w = at least so wide */ const VIEW = { hello: [800, 560, 838, .985], duo: [985, 905, 838, .925], long: [1120, 905, 838, .965], card: [960, 905, 838, .925] }; J.view = n => { const [h, w, x, f] = VIEW[n]; if (V.n === 'long' && n !== 'long') ST.row(0); /* the camera comes closer: a long row would cover her face */ V.n = n; V.h = Math.min(1290, Math.max(h, w / ar())); V.cx = x; V.ff = f; }; J.view('hello');
   const frame = () => { const h = now.h, w = h * ar(); return [cl(now.cx - w / 2, 0, PW - w), cl(FEET - now.ff * h, 0, PH - h), w, h]; }; addEventListener('resize', () => setTimeout(() => V.n && J.view(V.n), 60));
   const AT = { nova: -.40, klik: [.40, .16], size: 1.02 }, hv = new T.Vector3(), scr = (x, y, z) => { hv.set(x, y, z).project(API.cam); const v = half(); return [(hv.x + 1) / 2 * v.w, (1 - hv.y) / 2 * v.h]; };
 

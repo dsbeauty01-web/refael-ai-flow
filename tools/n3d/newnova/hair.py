@@ -15,6 +15,9 @@ def hair(D, names):
     bad = (b > .9) | (abs(b-.5) < .1) | ((b < .4) & (abs(az) < 76) & (P[:, 1] < braid(az)-.001)) ; base = {}
     for l in ('Tail', 'TailMid', 'TailFar'): F = L_(D, l+'.F', 'u4'); base[l] = F[~(bad[F].sum(1) >= 2)]
     # crumbs: small loose bits that are left over in front
+    import scipy.sparse as sp, scipy.sparse.csgraph as cg
+    wk = np.unique(np.round(P*2e4).astype(int), axis=0, return_inverse=True)[1].ravel()
+    for l, F in base.items(): e = np.vstack([wk[F[:, [0, 1]]], wk[F[:, [1, 2]]]]); _, cl = cg.connected_components(sp.coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), (wk.max()+1,)*2), False); c = cl[wk[F[:, 0]]]; n_ = np.bincount(c); base[l] = F[~((n_[c] < 120) & (P[F[:, 0], 2] > -.02) & (b[F[:, 0]] < .15))]
     # ---- cards
     out = dict(P=[], N=[], T=[], UV=[], C=[], J=[], W=[], F=[], K=[]); nv = [0]
     def card(p, n, w, tile, sh, late, cls, jw, bend=.75, ph=None, v=(0, 1), lift=None):
@@ -41,20 +44,20 @@ def hair(D, names):
     late = lambda s: np.clip(s*.98, 0, 1)**1.15
     NL = 19; gold = 2.39996
     for l in range(NL):
-        th0 = l*gold*1.0+rng.normal(0, .15); rho = [.93, .80, .98, .66][l % 4]; end = rng.uniform(.80, 1.10) if l % 3 else rng.uniform(.62, .84); tw = rng.uniform(-.9, .9); wa = rng.uniform(.006, .014); wl = rng.uniform(.080, .125); w0 = rng.random()*6.28; flip = rng.uniform(.0, .016)*(1 if l % 2 else -.4)
+        th0 = l*gold*1.0+rng.normal(0, .15); rho = [.93, .80, .98, .66][l % 4]; end = rng.uniform(.80, 1.10) if l % 3 else rng.uniform(.62, .84); tw = rng.uniform(-.9, .9); wa = rng.uniform(.009, .019); wl = rng.uniform(.085, .135); w0 = rng.random()*6.28; flip = rng.uniform(.0, .016)*(1 if l % 2 else -.4)
         sz = rng.uniform(.8, 1.2); cards = 8 if rho > .7 else 6
         for c in range(cards):
-            e_ = min(1.14, end*rng.uniform(.90, 1.06)); m = 29; s = np.linspace(0, 1, m)**.95*e_; M, t, e2, e3 = frame(s); u = s/e_; th = th0+tw*s
+            e_ = min(1.14, end*rng.uniform(.90, 1.06)); m = 29; s = np.linspace(0, 1, m)**1.2*e_; M, t, e2, e3 = frame(s); u = s/e_; th = th0+tw*s
             inl = (c/(cards-1)-.5)*2; wd = .52*sz*inl*(1-.62*np.clip((u-.5)/.5, 0, 1)**1.3)                       # place in the lock: the lock closes to its tip
             A_ = wa*np.clip((s-.16)*1.9, 0, 1)**1.2; ph = s*LEN/wl*6.283+w0+inl*.35; q = th+wd; r = rho*(1+.05*np.cos(c*2.4)+rng.normal(0, .03)); x = np.cos(q)*ra(s)*r+A_*np.sin(ph)+flip*np.clip(u-.72, 0, 1)**2*9; z = np.sin(q)*rb(s)*r+A_*.6*np.cos(ph)
             p = M+e2*x[:, None]+e3*z[:, None]; n = nrm(e2*(np.cos(q)/ra(s)*.045)[:, None]+e3*(np.sin(q)/rb(s)*.035)[:, None]); n = nrm(n*.75+(e2*np.cos(th)[:, None]+e3*np.sin(th)[:, None])*.15+nrm(np.cross(t, n))*(-inl*.55))
-            w = .0125*sz*rng.uniform(.8, 1.15)*np.interp(s, [0, .1, .3, .6, 1.1], [.45, .75, 1.05, 1., .72]); G = late(s); sh = (.50+.5*np.clip((rho-.55)/.35, 0, 1))*(1-.28*abs(inl)**3)*np.interp(s, [0, .08, .2], [.55, .8, 1]); card(p, n, w, [0, 1, 0, 0, 1, 2, 1, 2][c], sh, G, 1., onbones(G), bend=.45, ph=(l*.37) % 1)
+            w = .0125*sz*rng.uniform(.8, 1.15)*np.interp(s, [0, .1, .3, .6, 1.1], [.45, .75, 1.05, 1., .72]); G = late(s); sh = (.72+.34*((l*.618) % 1))*(.50+.5*np.clip((rho-.55)/.35, 0, 1))*(1-.28*abs(inl)**3)*np.interp(s, [0, .08, .2], [.55, .8, 1]); card(p, n, w, [0, 1, 0, 0, 1, 2, 1, 2][c], sh, G, 1., onbones(G), bend=.45, ph=(l*.37) % 1)
     for q in range(52):   # thin wisps and single hairs round it
         e_ = rng.uniform(.75, 1.15); s0 = rng.uniform(.02, .45); m = 15; s = np.linspace(s0, e_, m); M, t, e2, e3 = frame(s); th = rng.random()*6.283+rng.normal(0, .5)*s; r = 1.03+rng.uniform(.02, .30)*((s-s0)/(e_-s0))**1.4; A_ = rng.uniform(.004, .011)*np.clip((s-s0)*2.5, 0, 1); ph = s*LEN/rng.uniform(.07, .12)*6.283+rng.random()*6
         p = M+e2*(np.cos(th)*ra(s)*r+A_*np.sin(ph))[:, None]+e3*(np.sin(th)*rb(s)*r+A_*np.cos(ph)*.6)[:, None]; n = nrm(e2*np.cos(th)[:, None]+e3*np.sin(th)[:, None]); G = late(s); card(p, n, rng.uniform(.007, .012), 3 if q % 4 else 2, 1., G, 1., onbones(G))
     ntail = len(out['K'])
     # the core
-    ms, mt = 15, 12; s = np.linspace(.0, .80, ms); M, t, e2, e3 = frame(s); th = np.arange(mt)/mt*6.283; k_ = np.interp(s, [0, .1, .5, .80], [.85, .74, .66, .05])[:, None]; cr = np.stack([np.cos(th)]*ms)*(ra(s)[:, None]*k_*(1+.07*np.sin(th*5+s[:, None]*9))); ci = np.stack([np.sin(th)]*ms)*(rb(s)[:, None]*k_*(1+.07*np.sin(th*5+s[:, None]*9)))
+    ms, mt = 15, 12; s = np.linspace(.0, .52, ms); M, t, e2, e3 = frame(s); th = np.arange(mt)/mt*6.283; k_ = np.interp(s, [0, .1, .3, .52], [.85, .74, .66, .05])[:, None]; cr = np.stack([np.cos(th)]*ms)*(ra(s)[:, None]*k_*(1+.07*np.sin(th*5+s[:, None]*9))); ci = np.stack([np.sin(th)]*ms)*(rb(s)[:, None]*k_*(1+.07*np.sin(th*5+s[:, None]*9)))
     cp_ = (M[:, None]+e2[:, None]*cr[..., None]+e3[:, None]*ci[..., None]).reshape(-1, 3); cn = nrm(e2[:, None]*np.cos(th)[None, :, None]+e3[:, None]*np.sin(th)[None, :, None]).reshape(-1, 3); i0 = (np.arange(ms-1)[:, None]*mt+np.arange(mt)).ravel(); i1 = (np.arange(ms-1)[:, None]*mt+(np.arange(mt)+1) % mt).ravel(); cf = np.concatenate([np.stack([i0, i1, i0+mt], 1), np.stack([i1, i1+mt, i0+mt], 1)])
     g_ = np.repeat(late(s), mt); cj, cw = onbones(g_); core = dict(P=cp_, N=cn, T=np.repeat(t, mt, 0), C=np.stack([np.full(ms*mt, .55), g_, np.ones(ms*mt), np.full(ms*mt, .5)], 1), J=cj, W=cw, F=cf)
     # ---- the hair line: fine hairs from under the braid, parted in the middle, over the temples
@@ -83,11 +86,11 @@ def hair(D, names):
             tw = [0, .9, -.9, .2][c]; n = nrm(o*np.cos(tw)+sd*np.sin(tw)); fr_ = rng.normal(0, .0028)*t**1.5; pp = mid+sd*fr_[:, None]+o*(rng.normal(0, .0016)*t)[:, None]; card(pp, n, wid*[.80, .6, .6, 1.1][c]*np.minimum(1, .35+t*4)*(1-.30*t**2), [1, 2, 2, 3][c] if wid > .005 else 2, [1., .8, .8, 1][c], .88*t**1.2, .5, HW, bend=.6, v=(0, rng.uniform(.86, 1)))
     # ---- over braid and cap: thin hairs that lift off; at the neck: short soft ends instead of a cut edge
     cp = np.where((b < .15) & (P[:, 1] > 1.20) & (P[:, 1] > braid(az)+.052*(abs(az) < 100)))[0]; Kc = cKDTree(P[cp]); e = np.array([.045, 1.268, -.06])
-    for q in range(90):
-        k = cp[rng.integers(len(cp))]; p = P[k].copy(); d = nrm(e-p) if rng.random() < .7 else nrm(p-e); L = []; Ns = []; m = rng.integers(7, 11); st = rng.uniform(.005, .0085); lf = rng.uniform(.002, .009) if q < 46 else rng.uniform(.001, .003)
-        for i in range(m):
-            dd, kk = Kc.query(p, 8); kk = cp[kk]; n = nrm(N[kk].sum(0)); tt = T[kk]*np.sign((T[kk]@d)+1e-6)[:, None]; d = nrm(.6*d+.4*nrm(tt.sum(0))); c = P[kk].mean(0); h = .0012+lf*(i/(m-1))**1.6; p = p-n*((p-c)@n-h); L.append(p.copy()); Ns.append(n); p = p+d*st
-        L = np.array(L); L[1:-1] = (L[:-2]+2*L[1:-1]+L[2:])/4; card(L, np.array(Ns), rng.uniform(.006, .010), 3 if q < 46 else 2, .95, .12*np.linspace(0, 1, m)**2, .5 if q < 46 else 0., HW)
+    for q in range(70):   # from the edge up to the band, in one soft arc over the cap
+        k = cp[rng.integers(len(cp))]; p0, a_, b_ = P[k], *np.sort(rng.random(2)); fly = q < 30; m = 11; t = np.linspace(0, .55+.4*rng.random(), m); L = p0+(e-p0)*t[:, None]; ce = np.array([0, 1.19, -.03]); dr = nrm(L-ce); h = np.array([np.linalg.norm(P[cp[Kc.query(x, 6)[1]]]-ce, axis=1).mean() for x in L])
+        for _ in range(3): dd, kk = Kc.query(ce+dr*h[:, None], 6); h = np.linalg.norm(P[cp[kk]]-ce, axis=2).mean(1)
+        for _ in range(4): h[1:-1] = (h[:-2]+2*h[1:-1]+h[2:])/4
+        lf = rng.uniform(.004, .012) if fly else 0; L = ce+dr*(h+.0015+lf*np.sin(np.pi*np.linspace(0, 1, m)))[:, None]; card(L, dr, rng.uniform(.006, .010), 3 if fly else 2, .95, 0., 0., HW)
     bk = np.where((b < .15) & (abs(az) > 98) & (P[:, 1] < 1.150))[0]
     for q in range(34):
         k = bk[rng.integers(len(bk))]; a = az[k]+rng.normal(0, 2); t = np.linspace(0, 1, 7); ln = rng.uniform(.014, .030); p0 = P[k]+N[k]*.001; o = nrm(np.array([p0[0], 0, p0[2]+.01])); p = p0+np.array([0, .010, 0])*(1-t)[:, None]+np.array([0, -ln, 0])*t[:, None]-o*(.010*t**1.5*rng.uniform(.3, 1.3))[:, None]+np.array([rng.normal(0, .004), 0, 0])*(t**2)[:, None]; card(p, np.broadcast_to(o, (7, 3)), rng.uniform(.005, .008), [2, 3, 1][q % 3], .62+.25*t, .35*t, .5, HW)

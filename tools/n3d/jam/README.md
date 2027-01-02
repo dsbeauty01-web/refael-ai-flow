@@ -1,6 +1,8 @@
 # JAM (lane n75, 2 January 2027): The Treehouse Jam, c=jam
 A test page, one evening in one go: arrival, groove, freeze, wave, Rio, all together, card. Owner's order of 2 January 2027: one showcase with all the parts in one flow. Real pages, app, door and nova-game are not changed.
 
+The second version is its own page, c=jam2 (she listens and answers, no Rio): see `tools/n3d/jam2/README.md`.
+
 ## Files
 - `public/n3d/live/jam.json` page, `live/mods/jam.js` the flow, `live/jam/` band (music and the one clock), eyes (what was seen), stage (evening, lanterns, frame, signs, light, card), actors (her body, statue, Rio), sfx, sounds and pictures.
 - Switches in files of other lanes: `engine.js` (`window.__frameHook` for the camera window, `ownBand`), `play.html` (first picture of c=jam), `ready73/first.json` (entry "jam").

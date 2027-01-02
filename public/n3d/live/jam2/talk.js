@@ -74,7 +74,7 @@ export function makeTalk(API, BD, ST, SE, J, note) {
     if (!T.settled && (!window.__brain || window.__brain.off || API.FILM && !window.__brainFilm)) { T.settled = true; T.why = 'none'; }
     if (T.live && b) { if (!noted) { noted = true; b.note(NOTE(J.name)); } b.S.lastActive = now(); b.S.nudges = 0; if (b.line && b.line.shown) ST.hers(b.line.shown.trim(), .7); if (T.deafTill && API.clock > T.deafTill) { T.deafTill = 0; if (!T.hushed) b.S.deaf = false; } API.starter = API.starter || { S: {} }; API.starter.S.step = 'place'; API.starter.S.see = !SE.seen ? 'nobody' : SE.why && SE.why !== 'legs' ? 'wide' : 'ok'; }
     if (T.stopAsk && API.clock - T.stopAsk > 20) T.stopAsk = 0;
-    BD.talk((she() && !API.part.n.startsWith('hold') || him()) && !BD.soft ? .42 : 1);
+    BD.talk((she() && !API.part.n.startsWith('hold') || him()) ? BD.soft ? .62 : .42 : 1);
     /* the badge: one truth about the microphone */
     const l = LI(); let s = '', lv = 0; if (T.over) s = ''; else if (!T.settled) s = b && b.S.mode === 'connecting' ? 'wait' : ''; else if (T.hushed) s = T.live || l && l.on ? 'stop' : 'off'; else if (T.live && b) { s = b.S.micSilent ? 'off' : b.line || API.talking ? 'talk' : him() ? 'hear' : thinks() ? 'think' : 'listen'; lv = (b.S.level || 0) * 9; } else s = API.talking ? 'talk' : l && l.on ? l.hearing ? 'hear' : 'listen' : 'off'; ST.badge(s, lv); };
   T.end = () => { T.over = true; const b = B(); if (T.live && b) { b.end('done'); } const l = LI(), m = $('lmic'); if (l && l.on && m) m.click(); T.live = false; };

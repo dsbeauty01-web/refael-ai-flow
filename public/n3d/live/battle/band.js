@@ -32,3 +32,4 @@ export function makeBand(API) {
   S.tick = () => { if (pend && S.on && now() >= pend.at - .03) { const p = pend; pend = null; stop(p.at, .01); start(p.at, p.b, p.bps); } const b = window.__brain, he = window.LISTEN && LISTEN.hearing || b && b.S && b.S.mode === 'live' && (b.kid || b.line), k = Math.min(under, he ? .34 : 1); S.he = !!he; if (k !== duck) { duck = k; put('duck', { k }); const c = AC(); if (c) { wire(); bus.gain.setTargetAtTime(k, c.currentTime, k < 1 ? .06 : .25); } } };
   return S;
 }
+export { NAMES as SFX };

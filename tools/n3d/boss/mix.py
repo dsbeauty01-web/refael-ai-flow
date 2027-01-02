@@ -34,4 +34,4 @@ for e in R['he']:
 for e in [q for q in ev if q['op'] == 'sfx']:
     p = SFX + e['n'] + '.wav'
     if os.path.exists(p): put(fx, rd(p), e['t'], e['g']*.5)
-y = (bus*.8 + fx)[:N]; pk = np.abs(y).max(); y = np.tanh(y*1.1)*.9; y[-SR//2:] *= np.linspace(1, 0, SR//2); o = wave.open(OUT, 'wb'); o.setparams((1, 2, SR, 0, 'NONE', '')); o.writeframes((np.clip(y, -1, 1)*32767).astype('<i2').tobytes()); o.close(); v = lambda q: round(20*np.log10(np.sqrt(np.mean(q**2))+1e-9), 1); print('sound', round(N/SR, 1), 's, peak before', round(float(pk), 2), 'music dB', v(bus[:N]*.8), 'voices dB', v(fx[:N]))
+y = (bus*.62 + fx*1.2)[:N]; pk = np.abs(y).max(); y = np.tanh(y*1.1)*.9; y[-SR//2:] *= np.linspace(1, 0, SR//2); o = wave.open(OUT, 'wb'); o.setparams((1, 2, SR, 0, 'NONE', '')); o.writeframes((np.clip(y, -1, 1)*32767).astype('<i2').tobytes()); o.close(); v = lambda q: round(20*np.log10(np.sqrt(np.mean(q**2))+1e-9), 1); print('sound', round(N/SR, 1), 's, peak before', round(float(pk), 2), 'music dB', v(bus[:N]*.8), 'voices dB', v(fx[:N]))

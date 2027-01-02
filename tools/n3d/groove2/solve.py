@@ -58,18 +58,18 @@ bent = ease(8.72, 9.02) * (1 - ease(18.15, 18.55)); KA = num('ARMK', .80); hipsP
 def keys(ks): x = np.array([k[0] for k in ks]); v = np.array([k[1] for k in ks], float); from scipy.interpolate import PchipInterpolator as PC; return PC(x, v)(np.clip(t, x[0], x[-1]))
 from scipy.spatial.transform import Slerp
 def hk(dr, back, sg): x = np.array(dr, float); x /= np.linalg.norm(x); x = x * sg; y = np.array(back, float); y -= x * (x @ y); y /= np.linalg.norm(y); return R.from_matrix(np.stack([x, y, np.cross(x, y)], 1))
-ZW = {'Left': [(8.7, .05), (9.1, .055), (13.3, .055), (13.55, .03), (13.85, .06), (14.15, .15), (17.9, .15), (18.5, .05)], 'Right': [(8.7, .05), (9.1, .055), (13.3, .055), (13.55, .03), (13.85, .08), (14.15, .16), (17.9, .16), (18.5, .05)]}
+ZW = {'Left': [(8.7, .05), (9.1, .055), (13.3, .055), (13.55, .03), (13.85, .06), (14.15, .165), (17.9, .165), (18.5, .05)], 'Right': [(8.7, .05), (9.1, .055), (13.3, .055), (13.55, .03), (13.85, .08), (14.15, .16), (17.9, .16), (18.5, .05)]}
 for s, sg, e_, w_, sh_ in (('Left', 1, 7, 9, 5), ('Right', -1, 8, 10, 6)):
     l1, l2 = np.linalg.norm(O[s + 'ForeArm']), np.linalg.norm(O[s + 'Hand']); v2 = lambda j: np.stack([cl(K[:, j, 0] - K[:, sh_, 0], .8), -cl(K[:, j, 1] - K[:, sh_, 1], .8)], 1) * KA / S
-    el, wr = v2(e_), v2(w_); sg_ = ease(13.85, 14.15) * (1 - ease(17.95, 18.35)); wr[:, 1] *= (num('KY', .60) * (1 - sg_) + num('KYS', .51) * sg_) / KA; el[:, 1] *= num('KYE', .66) / KA; el[:, 0] *= 1 + num('ELX', .5) * (1 - sg_); SIGN = sg_; up, lift = clav(s, sg, 0); sh = hipsP + neck - W2['Spine2'].apply(O['Neck']) + W2['Spine2'].apply(O[s + 'Shoulder']) + (W2['Spine2'] * rz(sg * (up * .34 + lift - up * .34))).apply(O[s + 'Arm'])
+    el, wr = v2(e_), v2(w_); sg_ = ease(13.85, 14.15) * (1 - ease(17.95, 18.35)); wr[:, 1] *= (num('KY', .60) * (1 - sg_) + num('KYS', .51) * sg_) / KA; el[:, 1] *= num('KYE', .66) / KA; el[:, 0] = el[:, 0] * (1 + num('ELX', .5) * (1 - sg_)) + sg * num('ELS', .055) * sg_; SIGN = sg_; up, lift = clav(s, sg, 0); sh = hipsP + neck - W2['Spine2'].apply(O['Neck']) + W2['Spine2'].apply(O[s + 'Shoulder']) + (W2['Spine2'] * rz(sg * (up * .34 + lift - up * .34))).apply(O[s + 'Arm'])
     goal = np.stack([sh[:, 0] + wr[:, 0], sh[:, 1] + wr[:, 1], hz + keys(ZW[s])], 1)
     mid = K[:, [5, 6], 0].mean(1); wide = cl(K[:, w_, 0] - mid) / S * (.70 + (.16 if s == 'Right' else .02) * sg_); goal[:, 0] = tgtX + neck[:, 0] * .5 + wide    # sideways from the middle of the chest: her shoulders are half as wide as the hoodie's
     lo = num('OUTX', .165) * (1 - ease(13.8, 14.05)); goal[:, 0] = np.where(sg * (goal[:, 0] - tgtX) < lo, tgtX + sg * lo, goal[:, 0]); goal[:, 0] = gf(goal[:, 0], .8)
     g = goal - sh; D = np.linalg.norm(g, axis=1); Dm = np.clip(D, .05, (l1 + l2) * .985); g *= (Dm / D)[:, None]; D = Dm; u = g / D[:, None]; c = np.clip((l1 ** 2 + D ** 2 - l2 ** 2) / (2 * l1 * D), -1, 1); rad = l1 * np.sqrt(1 - c * c)
     b1 = np.cross(u, [0, 0, 1.]); b1 /= np.linalg.norm(b1, axis=1)[:, None]; b2 = np.cross(u, b1); phi = np.linspace(-np.pi, np.pi, 91)[:-1]; E_ = (u * (l1 * c)[:, None])[:, None] + rad[:, None, None] * (b1[:, None] * np.cos(phi)[None, :, None] + b2[:, None] * np.sin(phi)[None, :, None])
-    cost = ((E_[..., :2] - el[:, None]) ** 2).sum(-1) + .10 * np.maximum(0, E_[..., 2] - .015) ** 2 * 4 + .6 * np.maximum(0, .02 - sg * E_[..., 0]) ** 2; V = cost[0].copy(); BT = []
+    cost = ((E_[..., :2] - el[:, None]) ** 2).sum(-1) + .10 * np.maximum(0, E_[..., 2] - .015) ** 2 * 4 + .6 * np.maximum(0, .02 - sg * E_[..., 0]) ** 2 + .4 * np.maximum(0, -.085 - E_[..., 2]) ** 2; V = cost[0].copy(); BT = []
     dphi = np.abs((phi[:, None] - phi[None] + np.pi) % (2 * np.pi) - np.pi); 
-    for i in range(1, N): q = V[None] + .012 * dphi ** 2; j = q.argmin(1); BT.append(j); V = q[np.arange(90), j] + cost[i]
+    for i in range(1, N): q = V[None] + .06 * dphi ** 2; j = q.argmin(1); BT.append(j); V = q[np.arange(90), j] + cost[i]
     p_ = [int(V.argmin())]; [p_.append(int(b[p_[-1]])) for b in BT[::-1]]; ph = gf(np.unwrap(phi[np.array(p_[::-1])]), 1.5); El = u * (l1 * c)[:, None] + rad[:, None] * (b1 * np.cos(ph)[:, None] + b2 * np.sin(ph)[:, None])
     for nm, dirv, of_ in ((s + 'Arm', El, O[s + 'ForeArm']), (s + 'ForeArm', g - El, O[s + 'Hand'])):
         cur = W2[nm].apply(of_); cur /= np.linalg.norm(cur, axis=1)[:, None]; dv = dirv / np.linalg.norm(dirv, axis=1)[:, None]; ax = np.cross(cur, dv); sn = np.linalg.norm(ax, axis=1); an = np.arctan2(sn, (cur * dv).sum(1)); W2[nm] = R.from_rotvec(ax / np.maximum(sn, 1e-9)[:, None] * (an * bent)[:, None]) * W2[nm]
@@ -112,6 +112,8 @@ F0 = A[:, 69:79].copy(); i0, i1 = int(13.15 * 30), int(14.35 * 30); fk = [(13.15
 from scipy.interpolate import PchipInterpolator as PC
 B[i0:i1 + 1, 69:79] = PC([k[0] for k in fk[:-1]] + [i1 / 30 + 1e-3], np.array([k[1] for k in fk], float))(np.clip(t[i0:i1 + 1], 13.15, i1 / 30)); B[:, 69:79] = gf(B[:, 69:79], 1.8, axis=0); B[:, 65] = B[:, 70:74].mean(1); B[:, 66] = B[:, 75:79].mean(1)
 # an extra place beside her form is not needed: fingers and hands stay
+# her arrival at the top on the count: what jam.cjs measured on the page, in pictures, a bounce
+if os.path.exists(HERE + '/adj.json'): M['top'] = [round(x + a / 30, 4) for x, a in zip(M['top'], json.load(open(HERE + '/adj.json')))]; M['teach'].update(top=M['top'][2], next=M['top'][3])
 os.makedirs(out, exist_ok=True); np.round(B * 16000).clip(-32767, 32767).astype('<i2').tofile(out + '/nova.bin'); json.dump(M, open(out + '/nova.json', 'w'))
 print('sink cm', (sink.min() * 100).round(1), (sink.max() * 100).round(1), 'bend', np.degrees(th.min()).round(0), np.degrees(th.max()).round(0), 'hips back cm', (hz * 100).min().round(1), (hz * 100).max().round(1), 'capped', (tgtY + off > lim + 1e-4).mean().round(2), 'cap mm', ((tgtY + off - lim).max() * 1000).round(0), 'df', np.degrees(np.abs(df)).max().round(0))
 

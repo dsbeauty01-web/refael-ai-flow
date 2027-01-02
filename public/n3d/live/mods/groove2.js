@@ -1,10 +1,11 @@
-/* GROOVE (lane n70, 1 Jan 2027): original Nova (Ellie rig) dances the Up Groove as she does in her first film (his own dance, Kling).
-   One key: "mods": [the page's own ..., "groove"] and "groove": {}. Address ?groove=0 = the page as before. No key = nothing happens.
+/* GROOVE2 (lane n79, 2 Jan 2027): a copy of groove.js (lane n70) under its own names, with a new dance file. Test page c=o-groove2 only; o-groove and groove.js stay as they are.
+   New in the data (tools/n3d/groove2): every drop as deep as in the film, chest and shoulder line read from the film's picture, the chest stays while the hips swing, hanging arms answer late, hands close to the body, the change to the hand sign picture by picture.
+   One key: "mods": [the page's own ..., "groove2"] and "groove2": {}. Address ?groove2=0 = the page as before. No key = nothing happens.
    1. THE DANCE (parts "jam" and "the dance"): the whole film, 18 bounces in five phrases, then the same mirrored. One bounce = one count: the dance song (100 a minute) is counted in twos, as he
       dances it: the knees stop at the bottom between the counts, she SNAPS UP on the count and stays up. Film speed; only the quiet moment at the top is stretched or cut by a few hundredths so every "up" lands on the count.
    2. THE LESSON: the page's own moves, lights and judge stay. Only the curve of the lift (held up, sharp drop, short stop, snap up, read from the film) and her loose hanging arms and her stance come from the film;
       "all of it" is the film's first, calm phrase.
-   Face, eyes and mouth are not touched. Data: live/groove/nova.bin + .json (tools/n3d/groove). A row = the engine's own pose, 69 numbers, and 10 finger curls. Cost: two rows mixed a picture, no draw calls. Debug: window.GROOVE. */
+   Face, eyes and mouth are not touched. Data: live/groove2/nova.bin + .json (tools/n3d/groove2). A row = the engine's own pose, 69 numbers, and 10 finger curls. Cost: two rows mixed a picture, no draw calls. Debug: window.GROOVE. */
 const NC = 79, NP = 69;
 export async function make(API) {
   const { T, CFG, Q, part } = API; if (!CFG.groove2 || Q.get('groove2') === '0') return {};

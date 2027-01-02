@@ -15,17 +15,17 @@ export function makeTalk(API, BD, ST, SE, J, note) {
   const { on, fire, $ } = API, B = () => window.__brain && window.__brain.S && !window.__brain.off ? window.__brain : null, LI = () => window.LISTEN || null, CH = () => window.CHAT || null, now = () => performance.now() / 1000;
   const T = window.TALK = { live: false, was: false, settled: false, why: '', want: '', got: null, leave: false, stopAsk: 0, finals: 0, dead: 0, cues: 0, cut: 0, turns: [], hushed: false, later: '', log: [], on: true };
   const START = window.START = Object.assign(window.START || {}, { step: '', name: '', keep: n => T.keepName && T.keepName(n) });
-  let gone = 0, hisT = -99, kidT = 0, handT = 0, noted = false, liveAt = 0; const gc = () => API.clock - gone; T.gc = gc;
+  let gone = 0, hisT = -99, kidT = 0, handT = 0, noted = false, liveAt = 0, owe = 0, sawHim = false; const gc = () => API.clock - gone; T.gc = gc;
   /* ---------- who has the floor ---------- */
   const she = () => { const b = B(); return T.live && b ? !!b.line || API.talking : API.talking; };
-  const him = () => { const b = B(), l = LI(); if (T.live && b) return b.voice || b.kid && kidT < 2.5; /* a sound that never becomes a word is a street */ return !!(l && l.on && l.hearing); };
+  const him = () => { const b = B(), l = LI(); if (T.live && b) return b.voice || b.kid && kidT < 2.5 || owe > 0; /* a sound that never becomes a word is a street */ return !!(l && l.on && l.hearing); };
   const thinks = () => { const b = B(); return !!(T.live && b && b.think); }; Object.assign(T, { she, him, thinks });
   BD.may = pr => { const b = B(); return !(T.live && b && (b.line || him() || thinks() && pr < 1)) && !(T.hushed && pr < 2) && !(!T.live && him()) && !(window.LIVE && LIVE.st && pr < 1); };
   BD.around = (f, l) => { const b = B(); if (!T.live || !b) return f(); b.S.recOk = true; let w = 0; try { w = f(); } finally { b.S.recOk = false; } if (w) b.hold(w, T.tell ? l.t : ''); return w; };   /* a page line in the middle of a live talk: one mouth, and she is told what was said in a talk part */
   function* free(max = 7, quiet = .22) { const t = gc(); let q = 0; while (q < quiet && gc() - t < max) { q = she() || him() || thinks() ? 0 : q + .04; yield .04; } }
   T.free = free;
   /* ---------- the page's own lines, one after the other ---------- */
-  function* page(L, tell = true) { for (const n of [].concat(L || [])) { yield* free(6); T.tell = tell; const d = BD.say(n, 1); T.tell = false; if (d) { yield d + .1; const t = gc(); while (API.talking && gc() - t < 4) yield .03; } } }
+  function* page(L, tell = true) { const tw = { thanksagain: ['thanks', 'againq'], name: [], hi2: ['there'] }; /* in a live evening only words in her live voice */ for (const n of [].concat(L || []).flatMap(n => T.was && BD.live && tw[n] || n)) { yield* free(6); T.tell = tell; const d = BD.say(n, 1); T.tell = false; if (d) { yield d + .1; const t = gc(); while (API.talking && gc() - t < 4) yield .03; } } }
   T.page = page;
   /* ---------- a stage note for the live voice, or the page's own words ---------- */
   const send = text => { const b = B(); if (!b || !b.ws || b.ws.readyState !== 1) return false; try { b.ws.send(JSON.stringify({ type: 'user_message', text })); } catch (e) { return false; } b.S.think = now(); b.S.lastActive = now(); b.S.sent.cues++; T.cues++; T.log.push([+API.clock.toFixed(1), 'cue', text]); return true; };
@@ -38,13 +38,13 @@ export function makeTalk(API, BD, ST, SE, J, note) {
     yield* page(o.rec); return false; };
   /* ---------- his answer ---------- */
   const isYes = t => { const n = norm(t), y = yesNo(t); if (y) return y; const d = decide(t); if (/^(ready|play|skip)$/.test(d.act)) return 'yes'; if (/\b(go|start|let's|let us|i'm in|yalla|bring it|do it|come on)\b/.test(n) && n.split(/\s+/).length < 7 && !/\b(not|don't|no|stop|when|how|why|what)\b/.test(n)) return 'yes'; if (/\b(not (yet|ready)|wait|hold on|one (second|sec|minute|moment))\b/.test(n)) return 'no'; return ''; }; T.isYes = isYes;
-  const answer = (v, by) => { if (!T.want || T.got) return; T.got = { v, by, at: gc() }; note('answer', { want: T.want, by, v: T.want === 'name' ? !!v : v }); };
+  const answer = (v, by) => { if (!T.want || T.got) return; { const b = B(); T.got = { v, by, at: gc(), L0: b ? b.S.lines : 0 }; } note('answer', { want: T.want, by, v: T.want === 'name' ? !!v : v }); };
   function onHis(text, by) { T.finals++; hisT = API.clock; const w = text.trim().split(/\s+/).length, q = /\?/.test(text) || /^(what|who|why|how|when|where|can|is|are|do|does)\b/i.test(text), y = isYes(text); T.turns.push({ at: API.clock, act: J.act, w, k: leaving(text) ? 'stop' : y || (q ? 'question' : 'talk'), ans: null }); if (T.hushed) T.later = text;
     if (T.want === 'name') { if (NO_NAME.test(text.trim())) return T.live ? setTimeout(() => answer('', by), 0) : 0; const n = nameIn(text); if (n) T.maybe = n; return; }
     if (T.stopAsk) { if (y === 'yes') { T.stopAsk = 0; return; } if (y === 'no' || leaving(text) || /\b(stop|here|enough)\b/i.test(text)) { T.stopAsk = 0; T.leave = true; return; } }
     else if (T.live && leaving(text)) { T.stopAsk = API.clock; return; }
     if (T.want === 'ready' || T.want === 'again') { if (y === 'yes' || T.want === 'again' && /\bagain\b|\bonce more\b/i.test(text)) answer('yes', by); else if (y === 'no') { if (T.want === 'again') answer('no', by); else T.q = -9; } } }
-  on('heard', d => { if (!d || !API.started) return; const t = String(d.text || '').trim(); if (!t) return; ST.his(t, !!d.final); if (d.final) onHis(t, 'voice'); });
+  on('heard', d => { if (!d || !API.started) return; const t = String(d.text || '').trim(); if (!t) return; ST.his(t, !!d.final); if (d.final) { owe = 0; sawHim = false; onHis(t, 'voice'); } });
   on('name', d => { if (!d) return; const n = cleanName(d.name); if (T.want === 'name' && (n || d.by === 'skip')) answer(n, d.by); });
   ST.onType = v => { if (T.want === 'name') { const n = nameIn(v) || cleanName(v); if (n || NO_NAME.test(v)) { ST.his(v, true); fire('name', { name: n, by: n ? 'typed' : 'skip' }); return; } } ST.his(v, true); onHis(v, 'typed'); if (CH()) CH().input('', v, 'typed'); };
   /* recorded voice: while she asks the name, a name is an answer and not a command (the same road as mods/start.js) */
@@ -57,7 +57,7 @@ export function makeTalk(API, BD, ST, SE, J, note) {
       if (T.q > nd && n < (o.nudges ?? 1)) { n++; T.q = -1; yield* T.stage('nudge ' + kind, o.again || {}); if (T.got) break; } if (T.q > cap) break; yield .05; }
     const r = T.got || { v: '', by: 'quiet' }; T.want = ''; START.step = ''; if (o.show) o.show(false);
     /* her own word to his answer comes first, then the evening goes on */
-    if (T.live && /^(voice|typed|words)$/.test(r.by)) { const b = B(), L0 = b ? b.S.lines : 0, t = gc(); if (!she()) while (T.live && b && b.S.lines === L0 && !she() && gc() - t < 3.2) yield .03; while (she()) yield .03; } else if (!T.live && r.by === 'voice') { const t = gc(); while ((she() || window.LIVE && LIVE.st) && gc() - t < 4) yield .03; }
+    if (T.live && /^(voice|typed|words)$/.test(r.by)) { const b = B(), L0 = r.L0 || 0, t = gc(); if (!she()) while (T.live && b && b.S.lines === L0 && !she() && gc() - t < 3.4) yield .03; while (she()) yield .03; } else if (!T.live && r.by === 'voice') { const t = gc(); while ((she() || window.LIVE && LIVE.st) && gc() - t < 4) yield .03; }
     yield .12; T.got = null; return r; };
   /* ---------- a freeze and its countdown ---------- */
   T.hush = v => { if (v === T.hushed) return; T.hushed = v; const b = B(); if (v) { T.later = ''; fire('fz', { k: 'cue' }); if (T.live && b) b.S.deaf = true; } else { if (T.live && b) { b.S.deaf = false; if (T.later) { const x = T.later; T.later = ''; send(`[STAGE] While you both stood frozen the player said: "${x.slice(0, 120)}". Answer exactly that now, six words at most, over the music.`); } } } };
@@ -70,7 +70,7 @@ export function makeTalk(API, BD, ST, SE, J, note) {
   ST.onMic = () => { const b = B(); if (T.live && b) { b.micRetry && b.micRetry(); return; } const m = $('lmic'); if (m) m.click(); };
   /* words that are answered with silence in a round of music: the guard of the recorded voice uses the engine's song volume; here the band is the music */
   const sg0 = API.songGain; API.songGain = (k, s) => { BD.talk(k); if (sg0) try { sg0(k, s); } catch (e) { } };
-  T.before = dt => { if (API.held) gone += dt; const b = B(); if (!API.started) return; kidT = T.live && b && b.kid && !b.voice ? kidT + dt : 0;
+  T.before = dt => { if (API.held) gone += dt; const b = B(); if (!API.started) return; kidT = T.live && b && b.kid && !b.voice ? kidT + dt : 0; { /* he ended, his words are not here yet: she keeps quiet for them, 3 s at most */ const v = T.live && b && (b.voice || b.kid); if (sawHim && !v) owe = 3; else owe = v || !T.live ? 0 : Math.max(0, owe - dt); sawHim = !!v; }
     if (!T.settled && (!window.__brain || window.__brain.off || API.FILM && !window.__brainFilm)) { T.settled = true; T.why = 'none'; }
     if (T.live && b) { if (!noted) { noted = true; b.note(NOTE(J.name)); } b.S.lastActive = now(); b.S.nudges = 0; if (b.line && b.line.shown) ST.hers(b.line.shown.trim(), .7); if (T.deafTill && API.clock > T.deafTill) { T.deafTill = 0; if (!T.hushed) b.S.deaf = false; } API.starter = API.starter || { S: {} }; API.starter.S.step = 'place'; API.starter.S.see = !SE.seen ? 'nobody' : SE.why && SE.why !== 'legs' ? 'wide' : 'ok'; }
     if (T.stopAsk && API.clock - T.stopAsk > 20) T.stopAsk = 0;

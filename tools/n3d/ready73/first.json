@@ -846,5 +846,31 @@
    "live/freeze3/moves.json",
    "puppet/moves.json"
   ]
+ },
+ "jam2": {
+  "first": [
+   "live/motions.bin",
+   "live/groove/nova.bin",
+   "live/treehouse/tall-far.webp",
+   "live/treehouse/tall-mask.webp",
+   "live/treehouse/tall-near.webp",
+   "live/treehouse/tall-room.webp",
+   "live/treehouse/wide-far.webp",
+   "live/treehouse/wide-mask.webp",
+   "live/treehouse/wide-near.webp",
+   "live/treehouse/wide-room.webp"
+  ],
+  "json": [
+   "live/jam2.json",
+   "live/jam2/lines.json",
+   "live/jam/music.json",
+   "live/jam/plan.json",
+   "live/jam2/voice.json",
+   "live/jam2/voicel.json",
+   "live/groove/nova.json",
+   "live/motions.json",
+   "live/freeze3/moves.json",
+   "puppet/moves.json"
+  ]
  }
 }

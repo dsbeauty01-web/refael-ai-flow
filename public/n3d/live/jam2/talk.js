@@ -15,7 +15,7 @@ export function makeTalk(API, BD, ST, SE, J, note) {
   const { on, fire, $ } = API, B = () => window.__brain && window.__brain.S && !window.__brain.off ? window.__brain : null, LI = () => window.LISTEN || null, CH = () => window.CHAT || null, now = () => performance.now() / 1000;
   const T = window.TALK = { live: false, was: false, settled: false, why: '', want: '', got: null, leave: false, stopAsk: 0, finals: 0, dead: 0, cues: 0, cut: 0, turns: [], hushed: false, later: '', log: [], on: true };
   const START = window.START = Object.assign(window.START || {}, { step: '', name: '', keep: n => T.keepName && T.keepName(n) });
-  let gone = 0, hisT = -99, kidT = 0, handT = 0, noted = false, liveAt = 0, owe = 0, sawHim = false; const gc = () => API.clock - gone; T.gc = gc;
+  let gone = 0, hisT = -99, kidT = 0, handT = 0, noted = false, liveAt = 0, owe = 0, sawHim = false, vLast = -9; const gc = () => API.clock - gone; T.gc = gc;
   /* ---------- who has the floor ---------- */
   const she = () => { const b = B(); return T.live && b ? !!b.line || API.talking : API.talking; };
   const him = () => { const b = B(), l = LI(); if (T.live && b) return b.voice || b.kid && kidT < 2.5 || owe > 0; /* a sound that never becomes a word is a street */ return !!(l && l.on && l.hearing); };
@@ -39,7 +39,7 @@ export function makeTalk(API, BD, ST, SE, J, note) {
   /* ---------- his answer ---------- */
   const isYes = t => { const n = norm(t), y = yesNo(t); if (y) return y; const d = decide(t); if (/^(ready|play|skip)$/.test(d.act)) return 'yes'; if (/\b(go|start|let's|let us|i'm in|yalla|bring it|do it|come on)\b/.test(n) && n.split(/\s+/).length < 7 && !/\b(not|don't|no|stop|when|how|why|what)\b/.test(n)) return 'yes'; if (/\b(not (yet|ready)|wait|hold on|one (second|sec|minute|moment))\b/.test(n)) return 'no'; return ''; }; T.isYes = isYes;
   const answer = (v, by) => { if (!T.want || T.got) return; { const b = B(); T.got = { v, by, at: gc(), L0: b ? b.S.lines : 0 }; } note('answer', { want: T.want, by, v: T.want === 'name' ? !!v : v }); };
-  function onHis(text, by) { T.finals++; hisT = API.clock; const w = text.trim().split(/\s+/).length, q = /\?/.test(text) || /^(what|who|why|how|when|where|can|is|are|do|does)\b/i.test(text), y = isYes(text); T.turns.push({ at: API.clock, act: J.act, w, k: leaving(text) ? 'stop' : y || (q ? 'question' : 'talk'), ans: null }); if (T.hushed) T.later = text;
+  function onHis(text, by) { T.finals++; hisT = API.clock; const w = text.trim().split(/\s+/).length, q = /\?/.test(text) || /^(what|who|why|how|when|where|can|is|are|do|does)\b/i.test(text), y = isYes(text); T.turns.push({ at: by === 'voice' && API.clock - vLast < 4 && vLast > 0 ? vLast : API.clock, act: J.act, w, k: leaving(text) ? 'stop' : y || (q ? 'question' : 'talk'), ans: null }); if (T.hushed) T.later = text;
     if (T.want === 'name') { if (NO_NAME.test(text.trim())) return T.live ? setTimeout(() => answer('', by), 0) : 0; const n = nameIn(text); if (n) T.maybe = n; return; }
     if (T.stopAsk) { if (y === 'yes') { T.stopAsk = 0; return; } if (y === 'no' || leaving(text) || /\b(stop|here|enough)\b/i.test(text)) { T.stopAsk = 0; T.leave = true; return; } }
     else if (T.live && leaving(text)) { T.stopAsk = API.clock; return; }
@@ -70,7 +70,7 @@ export function makeTalk(API, BD, ST, SE, J, note) {
   ST.onMic = () => { const b = B(); if (T.live && b) { b.micRetry && b.micRetry(); return; } const m = $('lmic'); if (m) m.click(); };
   /* words that are answered with silence in a round of music: the guard of the recorded voice uses the engine's song volume; here the band is the music */
   const sg0 = API.songGain; API.songGain = (k, s) => { BD.talk(k); if (sg0) try { sg0(k, s); } catch (e) { } };
-  T.before = dt => { if (API.held) gone += dt; const b = B(); if (!API.started) return; kidT = T.live && b && b.kid && !b.voice ? kidT + dt : 0; { /* he ended, his words are not here yet: she keeps quiet for them, 3 s at most */ const v = T.live && b && (b.voice || b.kid); if (sawHim && !v) owe = 3; else owe = v || !T.live ? 0 : Math.max(0, owe - dt); sawHim = !!v; }
+  T.before = dt => { if (API.held) gone += dt; const b = B(); if (!API.started) return; kidT = T.live && b && b.kid && !b.voice ? kidT + dt : 0; { /* he ended, his words are not here yet: she keeps quiet for them, 3 s at most */ const v = T.live && b && (b.voice || b.kid), v1 = T.live ? v : LI() && LI().hearing; if (v1) vLast = API.clock; if (sawHim && !v) owe = 3; else owe = v || !T.live ? 0 : Math.max(0, owe - dt); sawHim = !!v; }
     if (!T.settled && (!window.__brain || window.__brain.off || API.FILM && !window.__brainFilm)) { T.settled = true; T.why = 'none'; }
     if (T.live && b) { if (!noted) { noted = true; b.note(NOTE(J.name)); } b.S.lastActive = now(); b.S.nudges = 0; if (b.line && b.line.shown) ST.hers(b.line.shown.trim(), .7); if (T.deafTill && API.clock > T.deafTill) { T.deafTill = 0; if (!T.hushed) b.S.deaf = false; } API.starter = API.starter || { S: {} }; API.starter.S.step = 'place'; API.starter.S.see = !SE.seen ? 'nobody' : SE.why && SE.why !== 'legs' ? 'wide' : 'ok'; }
     if (T.stopAsk && API.clock - T.stopAsk > 20) T.stopAsk = 0;

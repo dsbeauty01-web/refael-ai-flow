@@ -26,7 +26,7 @@ export function icon(id, arms) {
   const star = id === 'star' && !arms; if (arms) M_ = arms; else M_ = M;
   for (const [k, s] of A) { const q = M_[k], a = [50 + s * 13, 45], e = p(a[0], a[1], s * q[0], 15.5), h = p(e[0], e[1], s * q[1], 15.5); L.push(`<path d="M${a} L${e} L${h}"/><circle cx="${h[0].toFixed(1)}" cy="${h[1].toFixed(1)}" r="5.6" stroke="none" fill="currentColor"/>`); }
   if (star) return `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 12l11.5 24.5 26.5 3.3-19.6 18.3 5.2 26.5L50 71.4 26.4 84.6l5.2-26.5L12 39.8l26.5-3.3z" fill="currentColor" stroke="currentColor" stroke-width="7" stroke-linejoin="round"/></svg>`;
-  return `<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="rotate(${ln.toFixed(1)} 50 84)"><rect x="38.5" y="17" width="23" height="18" rx="6" fill="currentColor" stroke="none"/><rect x="38" y="40" width="24" height="27" rx="7" fill="currentColor" stroke="none"/>${L.map(x => x.replace(/(\d+\.\d)\d+/g, '$1')).join('')}</g><path d="M${(44 + ln * .3).toFixed(1)} 70V88M${(56 + ln * .3).toFixed(1)} 70V88"/></svg>`; }
+  return `<svg viewBox="5 7 90 90" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="rotate(${ln.toFixed(1)} 50 84)"><rect x="38.5" y="17" width="23" height="18" rx="6" fill="currentColor" stroke="none"/><rect x="38" y="40" width="24" height="27" rx="7" fill="currentColor" stroke="none"/>${L.map(x => x.replace(/(\d+\.\d)\d+/g, '$1')).join('')}</g><path d="M${(44 + ln * .3).toFixed(1)} 70V88M${(56 + ln * .3).toFixed(1)} 70V88"/></svg>`; }
 let M_ = null;
 
 /* ---------- the judge ---------- */

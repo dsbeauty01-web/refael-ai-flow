@@ -1,7 +1,7 @@
 """Puts the voice folder of the Robot Battle together: her new lines (voice.py) and the lines she already had (copied, not changed). python3 pack.py -> live/battle/voice/ (lines.json) and live/battle/chat/ (her small answers, three of them about this game)"""
 import json, os, shutil
 H = os.path.dirname(os.path.abspath(__file__)); L = H + '/../../../public/n3d/live/'; O = L + 'battle/voice/'; C = L + 'battle/chat/'; os.makedirs(C, exist_ok=True); N = json.load(open(O + 'new.json')); R = {k: v for k, v in N.items() if not k.startswith('x_')}
-S = {**{k: 'voice-fe/' + k for k in ['n_hi', 'n_hi2', 'n_meet', 'n_back', 'n_down', 'n_there', 'n_here', 'n_stay', 'u_sNobody', 'u_sDark', 'u_sClose', 's_you', 'l_down', 'l_sNobody', 'l_you']}, 'n_ok': 'voice-fe/n_ok', 'bye': 'voice-together/bye', 'l_again': 'voice-wave2/l_r_again', 'l_there': 'voice-wave2/l_n_there'}
+S = {**{k: 'voice-fe/' + k for k in ['n_hi', 'n_hi2', 'n_meet', 'n_back', 'n_down', 'n_there', 'n_here', 'n_stay', 'u_sNobody', 'u_sDark', 'u_sClose', 's_you', 'l_down', 'l_sNobody', 'l_you']}, 'n_ok': 'voice-fe/n_ok', 'k_go': 'voice-live/v_ready', 'bye': 'voice-together/bye', 'l_again': 'voice-wave2/l_r_again', 'l_there': 'voice-wave2/l_n_there'}
 def src(p):
     d, n = p.split('/'); j = json.load(open(L + d + '/lines.json'))[n]; f = L + d + '/' + n + '.mp3'
     return (f if os.path.exists(f) else os.path.normpath(L + d + '/' + j['file'])), {k: j[k] for k in ('t', 'd', 'm')}

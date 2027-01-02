@@ -4,6 +4,7 @@ A test page, one evening in one go: arrival, groove, freeze, wave, Rio, all toge
 ## Files
 - `public/n3d/live/jam.json` page, `live/mods/jam.js` the flow, `live/jam/` band (music and the one clock), eyes (what was seen), stage (evening, lanterns, frame, signs, light, card), actors (her body, statue, Rio), sfx, sounds and pictures.
 - Switches in files of other lanes: `engine.js` (`window.__frameHook` for the camera window, `ownBand`), `play.html` (first picture of c=jam), `ready73/first.json` (entry "jam").
+- Straight to an act (lane n76): `&from=groove`, `freeze`, `wave`, `rio`, `end`. One tap, then `lead()` in jam.js puts everything as it is in a whole evening (lanterns, view, frame or cut-out, music, Rio for the end) and the evening goes on to the card. Acts left out give nothing on the card. Such an evening counts as a visit, but never touches the best number or the saved stars. After AGAIN comes a whole evening. Nobody in the picture: the room waits (STEP IN) as always.
 - Addresses: `&rio=0` without Rio, `&cut=0` always the frame instead of the cut-out, `&cut=1` cut-out even on a slow phone.
 
 ## Parts that were there before
@@ -18,6 +19,7 @@ Rio is a picture atlas made from his own page (`rio.cjs`, `rio_pack.py`), not a 
 | `real.cjs` | real time: `cam`, `nocam`, `deny`; `BASE=` live site, `SITE_DIR=` packed copy, `NET=1`, `SLOW=4`, `VIDEO=` |
 | `kidvideo.cjs` | the drawn child as a camera film for the real tracker |
 | `again.cjs` | AGAIN, next visit, turned phone, microphone refused |
+| `skip.cjs FROM KID WxH OUTDIR [times]` | straight to an act: pictures, log, card, what was saved; `-` = whole evening, `SITE_DIR=` an older copy to compare |
 | `cost.cjs 4` | processor time of a picture, slowed 4 times |
 
 ## Faults found in the polish pass and mended

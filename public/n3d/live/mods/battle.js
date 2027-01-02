@@ -123,7 +123,7 @@ export async function make(API) {
         if (!sideSaid && h.id !== 'free' && !(i && h.id === fl(row[i - 1]))) { wrong = h.id; wt = c(); J.saw = h.id; ST.tile(i, null, 'no'); note('other move', { ask: e, saw: h.id }); } sideSaid = 0; }
       const q = ST.tiles()[i]; if (q && q[1] === 'no' && c() - Math.max(wt, tw - 2.4) > .55) ST.tile(i, null, 'ask');
       /* a slow child who is on the way gets more time */ if (c() - tw > len(i) && ext < W.extra && cam() && (JU.speed > 1.2 || JU.size > .8)) { ext += .25; tw += .25; }
-      if (c() - tw > len(i)) { ST.target = null; note('miss', { ask: row[i], i, saw: wrong, size: +JU.size.toFixed(2) }); return 'miss'; } }
+      if (c() - tw > len(i) || wrong && c() - wt > (o.slow ? 3.4 : 2.6)) { ST.target = null; note('miss', { ask: row[i], i, saw: wrong, size: +JU.size.toFixed(2) }); return 'miss'; } }
     return 'done'; }
   const nice = (big = 0) => { go(cheer(big), .15); API.smile = 1; if (big && KL.react) KL.react(1); API.burst(big ? 26 : 12, AT.nova + .1, 1.0, .3, .8); BD.sfx(big ? 'star1' : 'pop', .5); };
 

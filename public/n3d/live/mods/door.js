@@ -86,7 +86,7 @@ export async function make(API) {
     if (m.at) { const k = load(); k.at = 0; save(k); } }
   /* ================= a game page: the way back, and the name ================= */
   if (!D.home) {
-    const back = W.mem.door || D.back || 'home', me = API.Q.get('c') || '';
+    const back = D.always && D.back /* [n82] page key door.always: this page has one home, whatever door he came from */ || W.mem.door || D.back || 'home', me = API.Q.get('c') || '';
     const leave = () => { const m = load(); m.played = me; save(m); go(back); };
     const b1 = document.createElement('button'); b1.className = 's dgo'; b1.textContent = 'All games'; b1.onclick = leave; $('go').appendChild(b1);
     let hi = null; if (W.mem.name) { hi = document.createElement('div'); hi.className = 'dhi'; hi.textContent = `Ready, ${W.mem.name}?`; $('go').insertBefore(hi, $('go').firstChild); }

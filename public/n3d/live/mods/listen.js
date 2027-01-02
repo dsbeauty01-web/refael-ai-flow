@@ -199,6 +199,7 @@ export async function make(API) {
   btn.onclick = () => {
     if (!W.can) { say('none'); if (CH.input && !API.talking) { /* her own recorded honest line, as before */ const m = $('cmic'); if (m) m.click(); } return note('tap', 'no recognition'); }
     if (W.on) { note('tap', 'off'); return off('tap'); }
+    if (L.ask && window.__brain && __brain.askEars) { /* [n82] page key listen.ask */ const q = __brain.askEars(); if (q) { note('tap', 'asks a grown-up'); q.then(y => { note('tap', y ? 'a grown-up said yes' : 'no'); if (y && !W.on) { keep({ told: 1 }); btn.onclick(); } }); return; } }
     W.on = true; quick = 0; keep({ on: 1 }); note('tap', 'on'); if (!mem().told) { keep({ told: 1 }); say('first', L.first || 9); if (L.before) { fire('listen', { on: true, why: 'tap' }); tapped = true; retryAt = API.clock + L.before; paint(); return; } /* [n18] the note stands alone for a moment, then she listens (started below, in the picture loop) */ } else say(''); fire('listen', { on: true, why: 'tap' }); start('tap'); paint(); };   /* the browser's own microphone question comes from this tap */
   on('start', () => { paint(); if (!W.can) return say('none', 12); if (mem().on && !liveVoice) { W.on = true; note('kept', 'on'); fire('listen', { on: true, why: 'kept' }); start('kept'); paint(); } else if (!W.on && !L.quiet) say('off', 12); });   /* [n18] quiet: the start of the game has its own microphone button */
   on('done', () => stop('game over'));

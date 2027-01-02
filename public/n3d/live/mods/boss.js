@@ -16,16 +16,16 @@ const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ss = x => { x = cl(
 const DELAY = .42; /* s behind him; with the tracker's own way about half a second */
 /* what she can say about a move: [is it there?, her words, the words in her live voice, its name on the card, the line of its name, for the live voice's note]. Order = what is worth saying first */
 const UP = .52, KINDS = [
-  ['jump', f => f.jump > .055, 'b_jump', '', 'The Boss Jump', 'b_n_jump', 'the child jumped'],
+  ['jump', f => f.jump > .055 && f.grow < 1.12, 'b_jump', '', 'The Boss Jump', 'b_n_jump', 'the child jumped'],
   ['arms', f => f.both > UP && Math.max(...f.armR) > .35, 'b_ups', 'l_arm2', 'The Double Arm', 'b_n_arms', 'both arms went way up'],
   ['arm', f => Math.max(...f.up) > UP && f.armR[f.up[0] > f.up[1] ? 0 : 1] > .35, 'b_up', 'l_arm', 'The Big Arm', 'b_n_arm', 'one arm went way up'],
   ['low', f => f.low > .085 && f.bounce > .05, 'b_low', '', 'The Deep Dip', 'b_n_low', 'the child went down low'],
   ['wide', f => f.wide > .76 && f.move > 1.2, 'b_wide', 'l_arm2', 'The Big Wings', 'b_n_wide', 'both arms went out wide like wings'],
   ['knee', f => f.knee > .07, 'b_knee', 'l_knee', 'The Boss Step', 'b_n_knee', 'the child lifted the knees'],
-  ['lean', f => f.lean > .24 && f.leanR > .26, 'b_lean', '', 'The Big Lean', 'b_n_lean', 'the child leaned far to the side'],
-  ['bounce', f => f.bounce > .045, 'b_bounce', 'l_dance', 'The Boss Bounce', 'b_n_bounce', 'the child bounced in the knees'],
+  ['lean', f => f.lean > .24 && f.leanR > .26 && f.walk < 2, 'b_lean', '', 'The Big Lean', 'b_n_lean', 'the child leaned far to the side'],
+  ['bounce', f => f.bounce > .027 && f.walk < .45 && f.grow < 1.05 /* [n82] a small real bounce was not seen: .027 = 5 cm of a child; a still, talking or walking child stays under it (tools/n3d/sharp) */, 'b_bounce', 'l_dance', 'The Boss Bounce', 'b_n_bounce', 'the child bounced in the knees'],
   ['shr', f => f.shr > .24, 't_shoulders', 'l_shoulders', 'The Shoulder Pop', 'b_n_shr', 'the shoulders popped up'],
-  ['head', f => f.head > .30, 't_head', 'l_head', 'The Cool Head', 'b_n_head', 'the head danced'],
+  ['head', f => f.head > .27 && f.walk < .8, 't_head', 'l_head', 'The Cool Head', 'b_n_head', 'the head danced'],
   ['small', f => f.move > 2.1, 'b_small', 'l_dance', 'The Cool Groove', 'b_n_small', 'a small cool move']];
 export async function make(API) {
   const { CFG, Q, $, B, T, pl } = API; if (!CFG.boss) return {}; CFG.cues = CFG.cues || {}; /* engine.js: with this key it leaves his picture to us */
